@@ -1,0 +1,53 @@
+# KNOWLEDGE.md — HD append-only do projeto
+
+**Convenção:** append-only. Nada se apaga; entradas obsoletas ganham nota `[obsoleto: ...]`. Índice no topo é a única parte editável fora de append.
+
+---
+
+## Índice
+
+1. Contexto e história do projeto
+2. Glossário do domínio
+3. Tentativas que falharam (e por quê)
+4. Referências externas úteis
+
+---
+
+## 1. Contexto e história do projeto
+
+**Origem:** projeto de treinamento em equipe (3 pessoas), sem empresa/cliente real por trás — o objetivo declarado é aprender a modelar disponibilidade de agenda e conflito de horário sob concorrência real.
+
+**Linha do tempo:**
+- **2026-08-29 — PRD recebido:** `C:\Users\emman\Downloads\prd-servico-agendamento.md`.
+- **2026-08-29 — Brainstorming e SDD:** sessão de esclarecimento (stack C#/.NET, EF Core, Railway, JWT, arquitetura em camadas, estratégia de concorrência via `EXCLUDE USING gist`) resultando em `SDD.md` e `RoadMap.md`. Decisões registradas em `ADR.md`.
+- **2026-08-29 — Documentação de projeto:** réplica limpa (sem dados do projeto anterior) do sistema de documentação usado no `app-philipeia` — este arquivo, `ADR.md`, `ARCHITECTURE.md`, `PROGRESS.md`, `padroes/`, `skills/`.
+
+**Time:** 2 pessoas no backend (C#), 1 no frontend, divididos por camada.
+
+---
+
+## 2. Glossário do domínio
+
+| Termo | Significado |
+|---|---|
+| **Prestador** | Profissional que presta o serviço (ex: barbeiro, médico) |
+| **Serviço** | Catálogo de algo que pode ser agendado (ex: Corte, Consulta), com duração fixa |
+| **RequerPrestador** | Flag do Serviço: se `true`, o agendamento precisa de um Prestador vinculado; se `false`, o agendamento só vincula o serviço ao cliente (ex: Exame) |
+| **ServicoDisponibilidade** | Janela de funcionamento de um Serviço num dia da semana (abertura/fechamento) |
+| **Overlap / conflito de horário** | Dois agendamentos cujos intervalos `[hora_inicio, hora_fim)` se sobrepõem — o problema central do projeto |
+| **EXCLUDE constraint** | Recurso do Postgres que impede fisicamente a existência de duas linhas cujos valores (aqui, faixas de horário) se sobrepõem, usado como garantia de concorrência (SDD §6) |
+| **btree_gist** | Extensão do Postgres necessária para combinar igualdade (`PrestadorId =`) com overlap de range (`&&`) numa única constraint de exclusão |
+| **JWT (JSON Web Token)** | Token assinado emitido no login, carregando claims (usuário, papel) — ver `docs/auth.md` |
+| **Claim** | Um dado dentro do JWT (ex: `sub`, `papel`, `prestadorId`) |
+
+---
+
+## 3. Tentativas que falharam (e por quê)
+
+*(Vazio — nenhuma implementação ainda. Regra: 2 correções falhas na mesma área → registrar a lição aqui antes de tentar de novo, ver `padroes/refatoracao.md` R12.)*
+
+---
+
+## 4. Referências externas úteis
+
+*(Vazio — adicionar links conforme forem consultados durante a implementação, ex: documentação oficial de EXCLUDE constraints do Postgres, EF Core raw SQL migrations, ASP.NET Core JWT.)*
