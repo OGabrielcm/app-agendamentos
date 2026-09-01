@@ -82,3 +82,20 @@
 **Alternativas descartadas:**
 - Usuário e Prestador totalmente desligados — mais simples, mas impede filtrar "minha agenda" automaticamente para um prestador logado.
 **Impacto:** Ver SDD §4.2.
+
+---
+
+## ADR-08 · Estratégia de branches: main + staging (bancada de teste) + feat por tarefa
+
+**Data:** 2026-09-01
+**Contexto:** Time de 3 pessoas (2 backend, 1 frontend) precisava de uma organização de branches com um ambiente de teste antes de produção. O repositório é privado no plano gratuito do GitHub, que não libera branch protection rules nem repository rulesets para repositório privado (API retorna 403 "Upgrade to GitHub Pro or make this repository public") — a garantia de "nada quebrado chega em `main`" depende de disciplina de time + CI + code review, não de trava técnica do GitHub.
+**Decisão:**
+- `main` — produção, só recebe merge via PR revisado vindo de uma branch `feat/`.
+- `staging` — bancada de testes descartável (não uma branch de integração linear): cada um publica o estado atual da própria branch ali pra validar antes do PR, e como é compartilhada pelos 3, o time se organiza por combinado verbal (avisar antes de subir algo) em vez de ferramenta.
+- `feat/<nome>-<tarefa>` — uma branch por tarefa, criada a partir de `main`, nomeada com quem está fazendo (ex: `feat/emmanuel-uchoa-cadastro-prestador`). Curta duração, apagada após o merge.
+**Alternativas descartadas:**
+- Branch fixa e duradoura por pessoa (`dev/emmanuel`, `dev/gabriel`, `dev/marcela`) — tende a divergir de `main` ao longo do tempo e gerar merges dolorosos; trocado por branch por tarefa.
+- `staging` como branch de integração linear (merge de todo mundo acumulando ali antes de promover pra `main` com outro PR) — mais fiel ao conceito clássico de staging, mas gera conflito constante numa branch compartilhada por 3 pessoas sem coordenação de merge. O time preferiu o modelo de bancada descartável, mais simples de operar sem ferramenta extra.
+- Hook de pré-push compartilhado (`.githooks/`) pra bloquear push direto em `main`/`staging` — descartado por ninguém do time ter experiência com githooks; preferiram disciplina de PR simples.
+- GitHub Pro (~US$4/mês) pra branch protection real — não descartado definitivamente, só adiado; pode ser revisitado se a disciplina de time não se sustentar na prática.
+**Impacto:** Ver `padroes/git.md` para o fluxo completo por tarefa.
