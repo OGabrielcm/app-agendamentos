@@ -27,6 +27,7 @@ Mudanças nessas três áreas passam pelo gate de review (`/code-review` ou `/se
 | Arquivo | Papel | Carregue quando |
 |---|---|---|
 | `PRD.md`* | Contrato de produto | Alinhar entrega ao pedido original (*ainda em `Downloads`, copiar para a raiz quando o repo for criado) |
+| `REQUISITOS.md` | Levantamento formal de Requisitos Funcionais (RF) e Não Funcionais (RNF) | Entrega acadêmica de requisitos; conferir cobertura antes de implementar |
 | `SDD.md` | Contrato técnico — schema, endpoints, regras de negócio, estratégia de concorrência | Implementar/revisar código de qualquer feature |
 | `ADR.md` | Log append-only de decisões arquiteturais | Antes de propor mudança que contraria decisão existente |
 | `ARCHITECTURE.md` | Snapshot de como o sistema É hoje | Entender o estado atual sem inferir do código |
@@ -71,7 +72,7 @@ Ver `skills/INDEX.md` para as skills globais relevantes já instaladas nesta má
 
 ## Ambiente
 
-- **Repo:** ainda não criado no GitHub — a criar na Etapa 0
+- **Repo:** https://github.com/emmanuelulb/app-agendamentos (privado, branch `main`)
 - **Railway:** projeto ainda não provisionado — a criar na Etapa 0
 - **Vercel:** a configurar quando o frontend for decidido (Etapa 8)
 - **Time:** 3 pessoas — 2 dedicadas ao backend (C#), 1 ao frontend, divididos por camada
