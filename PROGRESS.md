@@ -6,6 +6,31 @@
 
 ---
 
+## Time e divisão de trabalho (combinado em 2026-09-01)
+
+Baseado na trilha de paralelização do `RoadMap.md`. Ajustável a qualquer momento — se alguém quiser trocar de etapa (ex: por afinidade com SQL na Etapa 5), é só atualizar esta seção.
+
+**Trilha A — Emmanuel (backend):**
+Etapa 0 (setup) → Etapa 1 (entidades) → Etapa 3a (define o padrão Controller/Service/Repository) → Etapa 3b (CRUD repetido) → Etapa 5 (constraint de concorrência) → Etapa 6 (criação/cancelamento de agendamento)
+
+**Trilha B — Gabriel (backend):**
+Etapa 2 (autenticação JWT, assim que as entidades da Etapa 1 existirem) → Etapa 4 (cálculo de horários disponíveis, em paralelo com a Etapa 3b)
+
+**Junção — Emmanuel + Gabriel:**
+Etapa 7 (testes de integração) — dividem os cenários entre os dois.
+
+**Marcela (frontend):**
+Etapa 8 (decisão de framework, pode começar assim que a Etapa 2 definir o formato do JWT) → Etapa 9 (setup + auth) → Etapa 10 (CRUD) → Etapa 11 (tela de agendamento).
+
+**Todos:**
+Etapa 12 (deploy) e Etapa 13 (hardening/revisão final), no fim da rodada correspondente.
+
+## Fluxo de Git combinado (2026-09-01)
+
+`main` (produção) + `staging` (bancada de testes descartável, avisar no grupo antes de subir algo) + `feat/<nome>-<tarefa>` (uma branch por tarefa, curta duração). Sem branch protection paga — depende de disciplina + CI + review. Fluxo completo e o porquê de cada escolha: `padroes/git.md` e `ADR-08`.
+
+---
+
 ## Etapa 0 — Setup do ambiente e infraestrutura
 ⚪ Pendente. Ver `RoadMap.md` para os entregáveis.
 
