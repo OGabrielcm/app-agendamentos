@@ -8,7 +8,7 @@
 
 **app-agendamentos.** Sistema interno de agendamento de serviços (ex: barbearia, clínica), operado por um atendente que cadastra prestadores, serviços e agenda em nome do cliente. Projeto técnico/de treinamento em equipe de 3 pessoas (2 backend, 1 frontend) — o objetivo é aprender a modelar corretamente disponibilidade de agenda e conflito de horário sob concorrência real, não validar um modelo de negócio.
 
-**Stack curta:** C# / .NET 8 + ASP.NET Core Web API (camadas Controller→Service→Repository) + Entity Framework Core (Npgsql) + PostgreSQL + JWT (ASP.NET Core Identity) + xUnit/Testcontainers. Backend + Postgres no Railway. Frontend **a decidir** (Etapa 8 do RoadMap), hospedado na Vercel. Monorepo (`/backend`, `/frontend`).
+**Stack curta:** C# / .NET 10 (LTS) + ASP.NET Core Web API (camadas Controller→Service→Repository) + Entity Framework Core (Npgsql) + PostgreSQL + JWT (ASP.NET Core Identity) + xUnit/Testcontainers. Backend + Postgres no Railway. Frontend **a decidir** (Etapa 8 do RoadMap), hospedado na Vercel. Monorepo (`/backend`, `/frontend`).
 
 ---
 

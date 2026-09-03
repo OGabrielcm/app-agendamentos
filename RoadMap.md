@@ -18,7 +18,7 @@
 
 **Entregáveis:**
 - Monorepo criado (`/backend`, `/frontend` vazio por enquanto) e primeiro commit.
-- Solution .NET 8 com projeto `Agendamentos.Api` (Web API) dentro de `/backend`.
+- Solution .NET 10 com projeto `Agendamentos.Api` (Web API) dentro de `/backend`.
 - `docker-compose.yml` com Postgres local (para desenvolvimento, espelhando a versão do Railway) + extensão `btree_gist` habilitada no script de init.
 - Projeto criado no Railway, Postgres provisionado lá, variáveis de ambiente (`ConnectionStrings__Default`) documentadas num `.env.example`.
 - Pipeline básico de CI (GitHub Actions): `dotnet build` + `dotnet test` a cada push/PR (sem deploy ainda).

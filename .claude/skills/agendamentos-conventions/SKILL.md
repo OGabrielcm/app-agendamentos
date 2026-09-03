@@ -16,7 +16,7 @@ If something here contradicts the SDD, the SDD wins — flag the inconsistency.
 
 ## Stack snapshot
 
-C# / .NET 8 · ASP.NET Core Web API · single project, layered (Controller -> Service -> Repository, interfaces + DI) · Entity Framework Core (Npgsql) · PostgreSQL (Railway) · ASP.NET Core Identity + JWT · xUnit + Testcontainers. No Clean Architecture split (decided in ADR-01).
+C# / .NET 10 (LTS) · ASP.NET Core Web API · single project, layered (Controller -> Service -> Repository, interfaces + DI) · Entity Framework Core (Npgsql) · PostgreSQL (Railway) · ASP.NET Core Identity + JWT · xUnit + Testcontainers. No Clean Architecture split (decided in ADR-01).
 
 ## Dependency rule
 

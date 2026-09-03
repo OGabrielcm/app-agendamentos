@@ -10,7 +10,7 @@ Projeto de treinamento em equipe (3 pessoas: 2 no backend, 1 no frontend). O obj
 
 | Camada | Tecnologia | Observação |
 |---|---|---|
-| Backend | C# / .NET 8, ASP.NET Core Web API | Projeto único, arquitetura em camadas (não Clean Architecture completa) |
+| Backend | C# / .NET 10 (LTS), ASP.NET Core Web API | Projeto único, arquitetura em camadas (não Clean Architecture completa) |
 | Acesso a dados | Entity Framework Core (Npgsql provider) | LINQ para CRUD; SQL bruto apenas na constraint de concorrência (via migration) |
 | Banco de dados | PostgreSQL | Hospedado no Railway |
 | Autenticação | ASP.NET Core Identity + JWT | Ver seção 8 |

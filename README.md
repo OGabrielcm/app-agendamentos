@@ -44,7 +44,7 @@ O PRD original está em posse do dono do projeto (fora deste repositório).
 
 ## Stack
 
-- **Backend:** C# / .NET 8 + ASP.NET Core Web API (Controller → Service → Repository) + Entity Framework Core (Npgsql)
+- **Backend:** C# / .NET 10 (LTS) + ASP.NET Core Web API (Controller → Service → Repository) + Entity Framework Core (Npgsql)
 - **Banco:** PostgreSQL, com a extensão `btree_gist` para a constraint de concorrência (SDD §6)
 - **Auth:** ASP.NET Core Identity + JWT
 - **Testes:** xUnit + Testcontainers

@@ -4,7 +4,7 @@
 
 ---
 
-## ADR-01 · Backend em C# / .NET 8 com arquitetura em camadas
+## ADR-01 · Backend em C# / .NET 8 com arquitetura em camadas [versão do .NET corrigida, ver ADR-09]
 
 **Data:** 2026-08-29
 **Contexto:** Projeto de treinamento; o time vai apresentar o projeto e responder perguntas sobre services/repositories/interfaces. O PRD é agnóstico de stack.
@@ -99,3 +99,14 @@
 - Hook de pré-push compartilhado (`.githooks/`) pra bloquear push direto em `main`/`staging` — descartado por ninguém do time ter experiência com githooks; preferiram disciplina de PR simples.
 - GitHub Pro (~US$4/mês) pra branch protection real — não descartado definitivamente, só adiado; pode ser revisitado se a disciplina de time não se sustentar na prática.
 **Impacto:** Ver `padroes/git.md` para o fluxo completo por tarefa.
+
+---
+
+## ADR-09 · Correção: .NET 8 → .NET 10
+
+**Data:** 2026-09-01
+**Contexto:** ADR-01 fixou C# / .NET 8 sem que isso tivesse sido de fato uma decisão discutida — foi escrito como padrão, sem checar se era a versão certa pra começar um projeto novo na data atual. A Microsoft alterna LTS (suporte de 3 anos) e STS (suporte de 18 meses) a cada versão anual em novembro: .NET 8 (nov/2023) é LTS com suporte até novembro de 2026 — a poucos meses de expirar a partir de hoje; .NET 10 (nov/2025) é o LTS seguinte, com suporte até aproximadamente novembro de 2028.
+**Decisão:** Trocar a versão do runtime para **.NET 10 (LTS)** em todos os documentos do projeto. A arquitetura em camadas e as demais decisões de ADR-01 permanecem inalteradas — só a versão do runtime muda.
+**Alternativas descartadas:**
+- Manter .NET 8 — descartado por o suporte LTS expirar poucos meses depois do início do projeto, o que obrigaria uma migração de versão logo no meio do desenvolvimento.
+**Impacto:** SDD.md, CLAUDE.md, README.md, RoadMap.md e a skill `agendamentos-conventions` atualizados para `.NET 10`. Nenhum código foi escrito ainda (projeto ainda na fase de documentação — Etapa 0 do RoadMap não iniciada), então a correção não tem custo de migração real.
