@@ -35,6 +35,7 @@ Mudanças nessas três áreas passam pelo gate de review (`/code-review` ou `/se
 | `RoadMap.md` | Plano de fases do projeto (macro), com complexidade e modelo recomendado por etapa | Localizar em qual etapa estamos |
 | `PROGRESS.md` | Plano ativo da rodada atual | Ao iniciar/retomar/fechar qualquer task da rodada |
 | `docs/auth.md` | Notas de auth (JWT, claims, decisões) | Mexer em autenticação (Etapa 2) |
+| `docs/fluxo-telas.md` | Mapa de navegação e fluxos de decisão das telas | Base para prototipação no Figma (Etapa 8) ou ao discutir UX de qualquer tela |
 | `docs/smoke-test.md` | Procedimento de smoke test | Verificar produção após deploy (Etapa 12/13) |
 | `DESIGN.md` | Fonte única de marca/tom visual | **Ainda não existe de fato** — criado na Etapa 8, quando o frontend for decidido |
 
