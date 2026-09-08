@@ -2,7 +2,7 @@
 
 > Spec-Driven Development. Este documento traduz o PRD (`prd-servico-agendamento.md`) em decisões técnicas concretas: arquitetura, modelo de dados, contratos de API, estratégia de concorrência e não-funcionais. É a fonte de verdade técnica do projeto — qualquer implementação deve seguir o que está aqui; qualquer mudança de decisão técnica deve atualizar este arquivo primeiro.
 
-**Revisão contratual:** 2026-09-05. Decisões de produto aprovadas por Gabriel (ADR-10); detalhamento técnico em ADR-11. Base de schema implementada na fase 2 em 2026-09-08; regras de negócio e contratos HTTP ainda não implementados. Contratos HTTP completos em [docs/api.md](docs/api.md) e critérios verificáveis em [docs/criterios-aceite.md](docs/criterios-aceite.md). O PRD externo não foi inspecionado nesta revisão; as novas decisões têm origem na aprovação registrada, sem atribuí-las ao PRD original.
+**Revisão contratual:** 2026-09-05. Decisões de produto aprovadas por Gabriel (ADR-10); detalhamento técnico em ADR-11. Schema implementado na fase 2; fase 3 adiciona login, cadastros, disponibilidade e consulta da agenda em 2026-09-08. Núcleo de criação/cancelamento/reagendamento e exclusão de overlap ainda previsto para fase 4. Contratos HTTP completos em [docs/api.md](docs/api.md) e critérios verificáveis em [docs/criterios-aceite.md](docs/criterios-aceite.md). O PRD externo não foi inspecionado nesta revisão; as novas decisões têm origem na aprovação registrada, sem atribuí-las ao PRD original.
 
 ## 1. Visão Técnica
 
@@ -102,7 +102,7 @@ class Usuario : IdentityUser<Guid> {
 - `Ativo` de Prestador, Servico e Cliente inicia como `true`. Consultas de histórico incluem vínculos inativos; seletores de novos agendamentos usam apenas cadastros ativos.
 - FKs de Agendamento para Cliente/Servico/Prestador e de Usuario para Prestador usam restrição de exclusão, sem apagar histórico em cascata. Ao excluir um serviço sem reservas, suas janelas podem ser removidas na mesma transação. Prestador vinculado a usuário não pode ser excluído sem resolver esse vínculo pelo procedimento administrativo.
 - `Status` deve ser persistido como texto (`Agendado`, `Cancelado`, `Concluido`), NOT NULL, com conversão explícita no EF Core e CHECK de valores; isso é pré-requisito do SQL da seção 6.1. DiaSemana deve ter mapeamento explícito compatível com `DayOfWeek` (Domingo=0 até Sábado=6).
-- `Data`, `HoraInicio`, `HoraFim` são NOT NULL; CHECK `HoraInicio < HoraFim`. `DuracaoMinutos` inteira positiva, CHECK entre 1 e 1439; preço nulo ou não negativo, persistido como numeric(12,2); CHECK de abertura menor que fechamento. Essas validações também existem no Service.
+- `Data`, `HoraInicio`, `HoraFim` são NOT NULL; CHECK `HoraInicio < HoraFim`. `DuracaoMinutos` inteira positiva, CHECK entre 1 e 1439; preço nulo ou não negativo, até 9999999999,99 e no máximo duas casas decimais, persistido como numeric(12,2); CHECK de abertura menor que fechamento. Essas validações também existem no Service.
 
 ### 4.3 Tempo, histórico e alterações (ADR-10)
 
@@ -229,15 +229,17 @@ Conclusão é manual pelo atendente; não há job automático. O destino do reag
 - ASP.NET Core Identity gerencia usuários e hash de senha.
 - Login (`POST /api/auth/login`) valida credenciais e emite um **JWT** assinado (HMAC-SHA256, chave via variável de ambiente), contendo claims: `sub` (UsuarioId), `papel`, `prestadorId` (se houver), e expiração de 4h — sem refresh token no MVP (fora de escopo, adiciona complexidade sem valor de aprendizado imediato).
 - Frontend guarda o token (localStorage ou memória, a decidir na etapa de frontend) e envia em `Authorization: Bearer <token>` em toda chamada.
-- Na fase 3, middleware/políticas protegem todos os endpoints de negócio exceto `/api/auth/login`. `/health/live` e `/health/ready` são exceções de infraestrutura (ADR-13), sem dados de negócio.
+- Middleware/políticas protegem todos os endpoints de negócio exceto `/api/auth/login`. `/health/live` e `/health/ready` são exceções de infraestrutura (ADR-13), sem dados de negócio.
 - **Nota para o time**: como ninguém trabalhou com JWT antes, o Roadmap tem uma etapa dedicada só para explicar o conceito (o que é um token, o que são claims, por que ele não pode ser alterado sem invalidar a assinatura, como expira) antes de implementar essa parte.
+
+Implementação operacional, comandos e limites: [docs/auth.md](docs/auth.md). Login tem lockout de cinco falhas por 15 minutos e rate limit de 20 requisições/minuto/IP por processo (ADR-14).
 
 ### 8.1 Autorização e provisionamento
 
 - Políticas explícitas para `Atendente` e `Prestador`; mapear a claim `papel` para papel/policy, sem supor que o nome é reconhecido automaticamente. Ver [ASP.NET Core — autorização por papel](https://learn.microsoft.com/en-us/aspnet/core/security/authorization/roles?view=aspnetcore-10.0).
 - Apenas Atendente acessa cadastros, horários livres e comandos de agenda. Prestador pode somente consultar a própria agenda por data. Identidade e vínculo vêm do token validado/contexto autenticado, nunca de um papel enviado no body.
 - Na agenda, Prestador sem filtro recebe somente seu vínculo. Filtro de outro prestador recebe 403; ausência de vínculo válido também recebe 403. Atendente pode consultar todos ou filtrar. A matriz por rota está em docs/api.md.
-- Validar assinatura, algoritmo permitido, emissor, audiência e expiração. Chave fora do código. Ausência/token inválido retorna 401; identidade autenticada sem permissão retorna 403. Não registrar senhas ou tokens em logs.
+- Validar assinatura, algoritmo permitido, emissor, audiência e expiração. A implementação inclui `jti`, `iat` e `sst` para identificar emissão e revogar tokens via SecurityStamp; senha redefinida invalida tokens anteriores. Chave fora do código. Ausência/token inválido retorna 401; identidade autenticada sem permissão retorna 403. Não registrar senhas ou tokens em logs.
 - Procedimento administrativo restrito ao operador do ambiente cria o primeiro atendente e demais contas usando Identity/UserManager. É idempotente por e-mail, sem senha padrão, sem reset de senha de conta existente ao reiniciar a API, sem expor credenciais em argumentos/logs versionados. Senha fornecida por entrada segura/segredo temporário; documentar criação e recuperação no setup de autenticação.
 - Prestador precisa de cadastro prévio para vincular a conta; cliente não recebe conta. Não adicionar tela, registro público ou endpoint de gestão de usuários nesta versão. O procedimento administrativo não roda automaticamente em cada inicialização.
 

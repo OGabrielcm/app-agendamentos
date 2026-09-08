@@ -1,6 +1,6 @@
 namespace Agendamentos.Api.Entities;
 
-public sealed class Cliente
+public sealed class Cliente : ICadastro
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public required string Nome { get; set; }

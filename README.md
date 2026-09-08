@@ -4,7 +4,7 @@ Sistema interno de agendamento de serviços (ex: barbearia, clínica), operado p
 
 ## Status atual
 
-**Fase 2 — base executável local.** API .NET e schema PostgreSQL criados, com migrations e testes de infraestrutura. Login, CRUD, cálculo de horários e exclusões de overlap ainda não estão implementados; a base não é um sistema de agendamento pronto para uso. Ver [PROGRESS.md](PROGRESS.md).
+**Fase 3 — autenticação e cadastros.** Login JWT, procedimento administrativo de contas, autorização, cadastros, disponibilidade e leitura da agenda implementados. Criação/cancelamento/reagendamento de reservas, cálculo de horários e exclusões de overlap entram na fase 4; o fluxo completo ainda não está pronto. Ver [PROGRESS.md](PROGRESS.md).
 
 ## Setup local (macOS/Linux, Bash ou Zsh)
 
@@ -16,7 +16,7 @@ Na raiz do repositório:
 cp -n .env.example .env
 ```
 
-Edite `.env`: substitua os placeholders por segredos locais aleatórios, mantendo a senha do PostgreSQL igual à da connection string. Pode gerar cada segredo com `openssl rand -hex 32`. O arquivo não é versionado. Configure o fuso IANA da unidade; `America/Fortaleza` no exemplo é apenas configuração de desenvolvimento. Variáveis JWT estão reservadas para a fase 3 e ainda não são consumidas.
+Edite `.env`: substitua os placeholders por segredos locais aleatórios, mantendo a senha do PostgreSQL igual à da connection string. Pode gerar cada segredo com `openssl rand -hex 32`. O arquivo não é versionado. Configure o fuso IANA da unidade; `America/Fortaleza` no exemplo é apenas configuração de desenvolvimento. As três variáveis JWT agora são obrigatórias para iniciar a API. Configure chave aleatória, emissor e audiência.
 
 ```bash
 set -a
@@ -42,7 +42,7 @@ curl --fail http://127.0.0.1:5080/health/live
 curl --fail http://127.0.0.1:5080/health/ready
 ```
 
-Ambas retornam `Healthy` após aplicar o schema. `live` verifica o processo; `ready` exige conexão e ausência de migrations pendentes e retorna 503 quando indisponível. São rotas de infraestrutura anônimas, sem dados de negócio nem detalhes internos na resposta. As rotas `/api/*` de negócio ainda não existem.
+Ambas retornam `Healthy` após aplicar o schema. `live` verifica o processo; `ready` exige conexão e ausência de migrations pendentes e retorna 503 quando indisponível. São rotas de infraestrutura anônimas, sem dados de negócio nem detalhes internos na resposta. Login, cadastros e consulta de agenda estão disponíveis conforme [docs/api.md](docs/api.md). Crie primeiro uma conta usando [docs/auth.md](docs/auth.md); não há credencial padrão.
 
 Para parar: Ctrl+C na API e `docker compose stop`. O volume preserva os dados. Não use `docker compose down -v` para uma parada normal: ele remove os dados locais. Alterar a senha no `.env` não altera a senha de um banco já inicializado; preserve a configuração existente ou faça uma alteração administrativa consciente.
 
@@ -54,7 +54,7 @@ dotnet test Agendamentos.slnx -c Release --no-build --logger trx --results-direc
 dotnet ef migrations has-pending-model-changes --project backend/Agendamentos.Api --configuration Release --no-build
 ```
 
-Os testes de integração criam e removem seus próprios bancos/containers com senha aleatória; não usam `.env` nem apagam o banco de desenvolvimento. Os unitários verificam configuração de fuso; integração verifica schema, restrições, preservação de histórico, reaplicação de migration e health checks. A matriz completa do produto continua em [docs/criterios-aceite.md](docs/criterios-aceite.md).
+Os testes de integração criam e removem seus próprios bancos/containers com senha aleatória; não usam `.env` nem apagam o banco de desenvolvimento. Os unitários verificam configuração de fuso/JWT; integração cobre schema, autenticação, permissões, CRUD, histórico, disponibilidade, rollback e repetição de transações Serializable, além de health checks. A matriz completa do produto continua em [docs/criterios-aceite.md](docs/criterios-aceite.md).
 
 CI em `.github/workflows/ci.yml`: restore com lockfiles, formatação, build Release, testes e comparação modelo/migration. Sem deploy automático nesta fase. O workflow só executará no GitHub quando as alterações forem publicadas; os comandos podem ser verificados localmente.
 
@@ -66,7 +66,12 @@ Se Testcontainers não encontrar o Docker Desktop, confirme `docker info`. Em in
 Agendamentos.slnx
 backend/
   Agendamentos.Api/
-    Configuration/    # Validação do fuso configurado
+    Configuration/    # JWT, erros, serialização e comandos administrativos
+    Controllers/      # Rotas autenticadas
+    DTOs/             # Entradas e respostas
+    Interfaces/       # Contratos de serviços e persistência
+    Services/         # Autenticação, cadastros e agenda de leitura
+    Repositories/     # Consultas e unidade de trabalho transacional
     Data/             # DbContext, mapeamentos e migrations
     Entities/         # Entidades e enums; Usuario usa Identity
     Health/           # Disponibilidade do banco/schema
@@ -77,7 +82,11 @@ infra/postgres/       # Inicialização idempotente de btree_gist
 .github/workflows/    # CI de backend
 ```
 
-Services, Repositories de negócio, Controllers, frontend e garantia de overlap serão adicionados nas fases correspondentes. Não criar endpoints mutáveis usando apenas este schema: validações entre tabelas e protocolo transacional do SDD ainda precisam ser implementados.
+Services/Repositories/Controllers desta fase já existem; toda escrita de cadastro usa a unidade transacional com contexto novo por tentativa. Frontend, criação de reservas e garantia de overlap seguem pendentes. O núcleo da fase 4 deve reutilizar o protocolo do SDD. Validação operacional da autenticação e instruções administrativas estão em docs/auth.md.
+
+## Atualização de uma instalação da fase 2
+
+Recarregue o .env com JWT configurado, restaure as dependências, compile e aplique `database update` pelos comandos acima. A migration UniqueUserEmail exige e-mails normalizados únicos: se houver duplicados criados manualmente, resolva-os antes; a migration não apaga contas automaticamente.
 
 ## Documentação
 

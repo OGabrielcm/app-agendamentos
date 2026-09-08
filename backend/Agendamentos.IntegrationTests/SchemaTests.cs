@@ -11,7 +11,9 @@ public sealed class SchemaTests(PostgresFixture fixture) : IClassFixture<Postgre
     {
         await using var db = fixture.CreateContext();
         await db.Database.MigrateAsync();
-        Assert.Single(await db.Database.GetAppliedMigrationsAsync());
+        var applied = (await db.Database.GetAppliedMigrationsAsync()).ToList();
+        Assert.Contains(applied, x => x.EndsWith("InitialCreate", StringComparison.Ordinal));
+        Assert.Contains(applied, x => x.EndsWith("UniqueUserEmail", StringComparison.Ordinal));
         Assert.Empty(await db.Database.GetPendingMigrationsAsync());
         Assert.False(db.Database.HasPendingModelChanges());
         Assert.Equal(1, await db.Database.SqlQueryRaw<int>(

@@ -94,6 +94,7 @@ public sealed class UsuarioConfiguration : IEntityTypeConfiguration<Usuario>
             table.HasCheckConstraint("CK_Usuario_PapelVinculo", "(\"Papel\" = 'Atendente' AND \"PrestadorId\" IS NULL) OR (\"Papel\" = 'Prestador' AND \"PrestadorId\" IS NOT NULL)");
         });
         entity.Property(x => x.Nome).HasMaxLength(150).IsRequired();
+        entity.HasIndex(x => x.NormalizedEmail).HasDatabaseName("EmailIndex").IsUnique();
         entity.Property(x => x.Papel).HasConversion<string>().HasMaxLength(20).IsRequired();
         entity.HasOne<Prestador>().WithMany().HasForeignKey(x => x.PrestadorId).OnDelete(DeleteBehavior.Restrict);
     }

@@ -66,3 +66,10 @@ A expressão “overlap impedido pelo banco” não implica validação de dispo
 Duas correções no teste de exclusão foram necessárias. Com o dependente rastreado, o EF pode bloquear Remove antes do SQL: usar contexto limpo para provar a garantia do PostgreSQL. No PostgreSQL 18.6, DELETE bloqueado por ON DELETE RESTRICT retornou SQLSTATE 23001 (restrict_violation), não 23503 (foreign_key_violation). O teste confere o código específico, o nome da FK e a permanência da reserva; não enfraquecer a constraint para adaptar o teste. Referência: https://www.postgresql.org/docs/18/errcodes-appendix.html.
 
 Verificação final da fase 2: 24 testes aprovados; migration aplicada, health checks confirmados e modelo sem drift. Resultado em docs/fase-2-validacao.md.
+
+
+## 7. Fase 3 — exceções transitórias do provider (2026-09-08)
+
+O teste com duas transações Serializable reais mostrou que Npgsql pode encapsular o SQLSTATE 40001 em InvalidOperationException → DbUpdateException → PostgresException. Reconhecer apenas a exceção direta/um nível não executava retry. UnitOfWork agora percorre a cadeia; os testes cobrem concorrência real, falha antes do commit e esgotamento sem gravação parcial.
+
+Ao fabricar token inválido de teste, remover claims registradas herdadas antes de alterar aud/iss/exp/nbf: manter a audiência válida junto da incorreta testa um token com duas audiências, não uma audiência exclusivamente inválida.

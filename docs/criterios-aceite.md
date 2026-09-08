@@ -1,6 +1,6 @@
 # Critérios de aceite — plano de verificação
 
-Estado em 2026-09-08: a matriz de produto abaixo ainda não foi executada integralmente. A fase 2 aprovou 24 testes de infraestrutura/schema/health, com cobertura parcial de AC05, AC08, AC25 e AC27; exclusões de overlap, endpoints de negócio e CI remoto continuam pendentes. Ver [fase-2-validacao.md](fase-2-validacao.md). Base: [requisitos](../REQUISITOS.md), [SDD](../SDD.md) e [API](api.md).
+Estado em 2026-09-08: 64 testes automatizados aprovados na fase 3, além da verificação real da CLI/HTTP. Há evidências de backend para autenticação/provisionamento, acesso, cadastros, restrições por reservas, disponibilidade e transações (AC01–AC08, AC19 e AC24, conforme casos exercitados). A matriz não está integralmente concluída: UI, comandos de reserva, overlap e suas disputas permanecem para as próximas fases. Relatório detalhado em [fase-3-validacao.md](fase-3-validacao.md). Base: [requisitos](../REQUISITOS.md), [SDD](../SDD.md) e [API](api.md).
 
 ## Matriz de comportamento
 

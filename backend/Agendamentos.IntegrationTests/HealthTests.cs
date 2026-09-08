@@ -6,21 +6,16 @@ namespace Agendamentos.IntegrationTests;
 
 public sealed class HealthTests(PostgresFixture fixture) : IClassFixture<PostgresFixture>
 {
-    private static WebApplicationFactory<Program> CreateApi(string connectionString) =>
-        new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
-        {
-            builder.UseSetting("ConnectionStrings:Default", connectionString);
-            builder.UseSetting("Agenda:TimeZoneId", "Etc/UTC");
-        });
+    private static WebApplicationFactory<Program> CreateApi(string connectionString) => new TestApi(connectionString);
 
     [Fact]
-    public async Task ReportsReadyAfterMigrationAndDoesNotExposeDomainEndpoints()
+    public async Task ReportsReadyAfterMigrationAndProtectsDomainEndpoints()
     {
         await using var api = CreateApi(fixture.ConnectionString);
         using var client = api.CreateClient();
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health/live")).StatusCode);
         Assert.Equal("Healthy", await client.GetStringAsync("/health/ready"));
-        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/agendamentos")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/agendamentos")).StatusCode);
     }
 
     [Fact]

@@ -1,10 +1,10 @@
 # Contrato HTTP — MVP de agendamentos
 
-Status: especificado em 2026-09-05, ainda não implementado. Complemento normativo do [SDD](../SDD.md), especialmente §§4–8. DTOs e políticas abaixo são critérios para implementação, não endpoints disponíveis agora.
+Status em 2026-09-08: login, cadastros, disponibilidade e GET da agenda diária implementados na fase 3. Horários livres e comandos de reserva ainda são contratos da fase 4. Complemento normativo do [SDD](../SDD.md), especialmente §§4–8. A disponibilidade por fase está indicada acima; o restante permanece critério para implementação.
 
 ## Convenções
 
-- JSON camelCase. IDs são UUID; data `YYYY-MM-DD`; hora local `HH:mm`, no fuso da unidade. Preço é decimal não negativo ou nulo. Enums são strings nos valores exatos definidos no SDD.
+- JSON camelCase. IDs são UUID; data `YYYY-MM-DD`; hora local `HH:mm`, no fuso da unidade. Preço é decimal não negativo ou nulo, com até duas casas decimais e máximo 9999999999,99. Enums são strings nos valores exatos definidos no SDD.
 - Nome obrigatório após trim, até 150 caracteres; telefone obrigatório, até 30 caracteres. Não impor unicidade de nome/telefone nem inferir país. E-mail de login é normalizado pelo Identity. Não devolver senha, hash ou informações internas de autenticação.
 - `POST` de cadastro/reserva: 201 + DTO e Location para o GET por ID. `PUT`: 200 + DTO; `DELETE`: 204. Não usar DELETE para cancelar agendamentos.
 - Listagens retornam arrays ordenados (cadastros por nome e ID; agenda por início e ID), incluindo inativos para gestão; seletores usam filtro `ativo=true`. Paginação é evolução posterior caso o volume justifique.
@@ -101,6 +101,7 @@ Formato `{ "codigo": "...", "mensagem": "..." }` para erros gerados pela API, in
 | 409 | `HORARIO_INDISPONIVEL`: sobreposição na pré-checagem ou constraint |
 | 409 | `TRANSICAO_INVALIDA` / `ATENDIMENTO_NAO_TERMINADO`: comando incompatível com status/tempo |
 | 409 | `CONCORRENCIA_REPETIR`: limite de tentativas transacionais atingido |
+| 429 | `TENTATIVAS_EXCEDIDAS`: limite de login atingido, com Retry-After |
 | 500 | `ERRO_INTERNO`: mensagem genérica; detalhes apenas no log interno sem credenciais |
 
 Não converter toda falha do PostgreSQL em conflito de horário: reconhecer os nomes das constraints e os SQLSTATE esperados. Exceção direta e encapsulada devem ser tratadas pela camada de persistência, conforme [Npgsql — exceções](https://www.npgsql.org/doc/diagnostics/exceptions_notices.html). O cliente deve recarregar horários após 409 e permitir nova escolha; não repetir automaticamente um POST cujo resultado ficou desconhecido.
@@ -108,4 +109,4 @@ Não converter toda falha do PostgreSQL em conflito de horário: reconhecer os n
 
 ## Infraestrutura disponível a partir da fase 2
 
-GET `/health/live`: 200 `Healthy` quando o processo responde. GET `/health/ready`: 200 `Healthy` com banco acessível e migrations aplicadas; 503 `Unhealthy` caso contrário. Rotas anônimas somente de infraestrutura, com texto simples e sem informações de negócio, fora do envelope JSON dos endpoints acima. Não aplicam migrations automaticamente. Nenhum endpoint de negócio deste documento está disponível na fase 2.
+GET `/health/live`: 200 `Healthy` quando o processo responde. GET `/health/ready`: 200 `Healthy` com banco acessível e migrations aplicadas; 503 `Unhealthy` caso contrário. Rotas anônimas somente de infraestrutura, com texto simples e sem informações de negócio, fora do envelope JSON dos endpoints acima. Não aplicam migrations automaticamente. Na fase 2 apenas health checks existiam. Na fase 3 os endpoints de acesso/cadastro/leitura identificados no início deste documento estão disponíveis.

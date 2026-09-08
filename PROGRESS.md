@@ -1,3 +1,29 @@
+# PROGRESS.md — Fase 3: autenticação e cadastros
+
+**Atualizado em:** 2026-09-08. **Status:** concluída e verificada localmente.
+
+Gabriel autorizou a fase 3. Branch `feat/gabriel-auth-cadastros`, baseada na fase 2 publicada. Nenhum push desta rodada. Fase 4 aguarda autorização.
+
+## Entregas e evidências
+
+- [x] Identity/JWT, validação de token, papel/vínculo e revogação por SecurityStamp.
+- [x] Provisionamento/recuperação por CLI, sem senha em argumento ou usuário padrão.
+- [x] Cadastros com DTOs, validação, histórico e impedimentos por reservas futuras.
+- [x] Leitura de agenda com isolamento do prestador e cascata de disponibilidade.
+- [x] Transações Serializable com repetição completa e rollback.
+- [x] Migration UniqueUserEmail aplicada e modelo sem drift.
+- [x] Build, restore travado, format e 64 testes aprovados: 11 unitários + 53 integração, sem ignorados.
+- [x] CLI e HTTP/Kestrel exercitados em banco isolado, removido ao fim.
+- [x] Documentação e avaliação de qualidade: [relatório da fase 3](docs/fase-3-validacao.md).
+
+## Próximo passo
+
+Aguardar liberação para fase 4. Ainda não há escrita de reservas, cálculo de horários, conclusão, constraints de overlap nem frontend. O núcleo deverá reutilizar a unidade transacional e provar disputas com os cadastros/disponibilidade.
+
+---
+
+## Histórico — fases anteriores
+
 # PROGRESS.md — Fase 2: base executável
 
 **Atualizado em:** 2026-09-08. **Status:** concluída e verificada localmente.

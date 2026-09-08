@@ -169,3 +169,19 @@ Escritas de cadastros, disponibilidade e reservas executam suas leituras decisó
 **Operação:** somente health checks anônimos /health/live e /health/ready, sem payload de negócio; readiness verifica banco/schema sem migrar. Essa exceção explicita a observação de infraestrutura, sem liberar endpoints de negócio. API requer conexão e fuso IANA; JWT e provisionamento entram na fase 3. Não há usuário com senha padrão.
 
 **CI:** build, format, restore travado, testes reais e checagem de drift; sem deploy por escopo da fase autorizada. Manter ADR-08 para branches (a recomendação genérica de GitHub Flow/deploy automático da skill de infraestrutura não substitui o acordo do projeto).
+
+
+---
+
+## ADR-14 · Autenticação, cadastros e fronteira transacional da fase 3
+
+**Data:** 2026-09-08
+**Status:** implementado no escopo autorizado da fase 3; sem publicação externa nesta rodada.
+
+**Autenticação:** Identity com e-mail normalizado único (migration UniqueUserEmail), senha mínima de 12 caracteres conforme política documentada, JWT HS256 de quatro horas com validação integral. SecurityStamp é conferido por requisição para revogar tokens ao redefinir senha; esta escolha acrescenta uma consulta de conta por chamada, aceitável no volume do MVP. Login usa mensagem genérica, lockout de cinco falhas/15 minutos e limite local de 20 requisições/minuto/IP. O provisionamento/reset é comando administrativo com senha em entrada oculta/stdin, nunca em argumentos ou endpoint público.
+
+**Arquitetura:** Controllers traduzem HTTP; CatalogService e AgendaService decidem regras; IRepository reúne acesso aos cadastros relacionados; IUnitOfWork isola cada tentativa em novo DbContext/transação Serializable. Repositories não fazem commits. Repetição cobre SaveChanges/commit e reconhece PostgresException em toda a cadeia de exceções do provider, inclusive InvalidOperationException → DbUpdateException → PostgresException. Nenhuma falha de rede com commit desconhecido recebe retry cego.
+
+**Escopo:** leitura da agenda foi incluída para comprovar isolamento de prestador. Atualização de disponibilidade executa cascata atômica porque a rota não pode ignorar agendamentos existentes; a fase 4 integrará essa operação à criação de reservas concorrentes. Não implementar criação/cancelamento/reagendamento, horários livres, conclusão ou exclusões de overlap nesta rodada. Contratos principais permanecem os aprovados; preço é validado na precisão do numeric(12,2), sem arredondamento silencioso na API.
+
+**Validação:** testes HTTP/PostgreSQL e procedimento administrativo descritos no relatório de fase 3. Antes de publicar, revisar proxies confiáveis/rate limit e HTTPS; frontend e hospedagem continuam fases posteriores.

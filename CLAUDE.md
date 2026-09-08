@@ -82,19 +82,19 @@ Ver `skills/INDEX.md` para as skills globais relevantes já instaladas nesta má
 
 ## Onde o projeto está (2026-09-08)
 
-**Fase 2 implementada e verificada localmente.** Solution .NET, schema/Identity, Compose e testes de infraestrutura existem. API só expõe health checks; login, CRUD, agenda e constraints de overlap ainda são fases posteriores. Estado e evidências em PROGRESS.md; execução local em README.md.
+**Fase 3 concluída localmente.** API com JWT, CLI administrativa, cadastros/disponibilidade e leitura de agenda. 64 testes aprovados e CLI/HTTP real verificados. Relatório em docs/fase-3-validacao.md; instruções de contas em docs/auth.md. Branch da fase 3 ainda não publicada.
 
 ### O que fazer a seguir
 
-1. Consultar docs/fase-2-validacao.md: 24 testes aprovados, build/schema/HTTP verificados.
-2. Aguardar liberação de Gabriel antes da fase 3 (autenticação e cadastros).
-3. Seguir RoadMap; não confundir schema inicial com regras de negócio ou concorrência implementadas.
+1. Apresentar a entrega e aguardar liberação de Gabriel antes da fase 4.
+2. Implementar o núcleo de reservas apenas na próxima fase, reutilizando IUnitOfWork e os contratos vigentes.
+3. Não confundir leitura de agenda/cascata existentes com criação de reservas/overlap implementados.
 
-ADR-10 contém decisões de produto, ADR-11 o contrato técnico, ADR-13 a base real. Etapas 0–13 são a numeração histórica; roteiro vigente por fases em RoadMap. REQUISITOS.pdf continua na versão anterior. Nenhum deploy autorizado.
+ADR-14 registra decisões técnicas desta fase. Etapas 0–13 são históricas; RoadMap vigente usa sete fases. Nenhum frontend/deploy autorizado nesta rodada.
 
 ### Atenção na continuidade
 
-Repositories e Services de negócio ainda não existem. Respeitar transação compartilhada e tradução de erros do SDD ao implementá-los; templates antigos não são implementação pronta. Usar manifesto local dotnet-ef e `--configuration Release` (a opção `-c` do EF seleciona DbContext).
+Repositories/Services atuais implementam transação compartilhada e tradução de erros; reutilizá-los. Reconhecer SQLSTATE em toda a cadeia de exceções do provider. Templates históricos não substituem o código atual. Usar manifesto local dotnet-ef e `--configuration Release` (a opção `-c` do EF seleciona DbContext).
 
 ---
 
