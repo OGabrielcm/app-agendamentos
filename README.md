@@ -4,7 +4,7 @@ Sistema interno de agendamento de serviços (ex: barbearia, clínica), operado p
 
 ## Status atual
 
-**Aplicação publicada e fluxo verificado; CI final em acompanhamento.** React/Vite, login, cadastros, disponibilidade e fluxo completo de agendamento. Testes de backend e de interface com PostgreSQL real; o smoke test publicado e a restauração de backup passaram; a execução final de CI remoto será registrada na entrega. Estado em [PROGRESS.md](PROGRESS.md).
+**MVP concluído: sete fases entregues, publicação validada e CI aprovado.** React/Vite, login, cadastros, disponibilidade e fluxo completo de agendamento. Testes de backend e de interface com PostgreSQL real; o smoke test publicado e a restauração de backup passaram; o [CI remoto](https://github.com/emmanuelulb/app-agendamentos/actions/runs/34271598080) foi concluído com sucesso. Evidências em [entrega final](docs/entrega-final.md). Estado em [PROGRESS.md](PROGRESS.md).
 
 ## Acesso publicado
 

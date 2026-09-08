@@ -1,17 +1,17 @@
 # ARCHITECTURE.md — Como o sistema É hoje
 
-**Snapshot em:** 2026-09-08 — fase 4 verificada localmente. API ASP.NET Core com autenticação, cadastros, disponibilidade e operações de agendamento, além da base de schema/health checks. A visão de hospedagem abaixo continua pretendida, não publicada.
+**Snapshot em:** 2026-09-08 — MVP publicado e validado. API ASP.NET Core com autenticação, cadastros, disponibilidade e operações de agendamento, além da base de schema/health checks. A hospedagem abaixo está ativa; ver docs/operacao.md.
 
 **Convenção:** divergências entre este arquivo e SDD.md são reconciliadas no próprio SDD (que reflete intenção); toda mudança estrutural real atualiza este arquivo junto com o ADR.md.
 
 ---
 
-## 1. Visão física pretendida (SDD §2, ainda não implementada)
+## 1. Visão física publicada (SDD §2)
 
 ```
 +---------------------------------------------------------------+
 |                          Vercel                                |
-|          Frontend (framework a decidir - fase 5)                |
+|          Frontend React + Vite + TypeScript                |
 +---------------------------------------------------------------+
                           |
                           |  HTTPS + JWT (Authorization: Bearer)
@@ -39,8 +39,8 @@
 - Program configura DbContextFactory, valida fuso/JWT, instala autenticação/policies/rate limit e expõe Controllers. Não migra banco automaticamente. Rotas de infraestrutura continuam anônimas; login é o único endpoint de negócio anônimo.
 - Controllers → Services → IRepository/UnitOfWork → DbContext. Cada escrita de cadastro recebe contexto/transação Serializable próprios e retry integral limitado; leituras também descartam seu contexto ao terminar.
 - Migration UniqueUserEmail adiciona unicidade do e-mail normalizado. AccountProvisioner usa Identity; CLI não inicia HTTP nem publica senha.
-- AgendaService aplica escopo de prestador; CatalogService protege inativação/exclusão/alteração e executa cascata de disponibilidade. BookingService implementa comandos de reserva e usa AvailabilityCalculator para cálculo/validação da grade; o frontend ainda não existe.
-- CI localmente reproduzível em GitHub Actions, sem deploy. Hospedagem externa não configurada por esta entrega.
+- AgendaService aplica escopo de prestador; CatalogService protege inativação/exclusão/alteração e executa cascata de disponibilidade. BookingService implementa comandos de reserva e usa AvailabilityCalculator para cálculo/validação da grade; o frontend consome os contratos HTTP pela SPA React.
+- CI localmente reproduzível em GitHub Actions, sem deploy automático. API e PostgreSQL em Railway; SPA em Vercel. Publicação operacional separada, com migration pré-deploy e health check.
 
 ## 3. Quando atualizar este arquivo
 

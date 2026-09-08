@@ -8,7 +8,7 @@
 
 **app-agendamentos.** Sistema interno de agendamento de serviços (ex: barbearia, clínica), operado por um atendente que cadastra prestadores, serviços e agenda em nome do cliente. Projeto técnico/de treinamento em equipe de 3 pessoas (2 backend, 1 frontend) — o objetivo é aprender a modelar corretamente disponibilidade de agenda e conflito de horário sob concorrência real, não validar um modelo de negócio.
 
-**Stack curta:** C# / .NET 10 (LTS) + ASP.NET Core Web API (camadas Controller→Service→Repository) + Entity Framework Core (Npgsql) + PostgreSQL + JWT (ASP.NET Core Identity) + xUnit/Testcontainers. Backend + Postgres no Railway. Frontend **a decidir** (fase 5 do RoadMap), hospedado na Vercel. Monorepo (`/backend`, `/frontend`).
+**Stack curta:** C# / .NET 10 (LTS) + ASP.NET Core Web API (camadas Controller→Service→Repository) + Entity Framework Core (Npgsql) + PostgreSQL + JWT (ASP.NET Core Identity) + xUnit/Testcontainers. Backend + Postgres no Railway. Frontend React + Vite + TypeScript, hospedado na Vercel. Monorepo (`/backend`, `/frontend`).
 
 ---
 
@@ -37,7 +37,7 @@ Mudanças nessas três áreas passam pelo gate de review (`/code-review` ou `/se
 | `docs/auth.md` | Notas de auth (JWT, claims, decisões) | Mexer em autenticação (fase 3) |
 | `docs/fluxo-telas.md` | Mapa de navegação e fluxos de decisão das telas | Base para prototipação no Figma (fase 5) ou ao discutir UX de qualquer tela |
 | `docs/smoke-test.md` | Procedimento de smoke test | Verificar produção após deploy (fase 7) |
-| `DESIGN.md` | Fonte única de marca/tom visual | Placeholder até a fase 5, quando o frontend for decidido |
+| `DESIGN.md` | Fonte única de marca/tom visual | Tokens e comportamento da interface implementada |
 
 ---
 
@@ -74,19 +74,19 @@ Ver `skills/INDEX.md` para as skills globais relevantes já instaladas nesta má
 ## Ambiente
 
 - **Repo:** https://github.com/emmanuelulb/app-agendamentos (privado, branch `main`)
-- **Railway:** provisionamento não verificado nesta revisão — previsto na fase 7
-- **Vercel:** publicação prevista na fase 7 após escolha de frontend na fase 5
+- **Railway:** API e PostgreSQL publicados; operação em docs/operacao.md
+- **Vercel:** interface publicada; acesso em README.md
 - **Time:** 3 pessoas — 2 dedicadas ao backend (C#), 1 ao frontend, divididos por camada
 
 ---
 
 ## Onde o projeto está (2026-09-08)
 
-Fases 5–7 em finalização, todas autorizadas por Gabriel. Interface implementada e validada localmente; 135 testes backend e regressão UI de seis testes em duas passagens. Publicação Railway/Vercel em validação; dados operacionais públicos e estado privado em work/deploy/STATE.md. Ver PROGRESS.md.
+Sete fases concluídas e verificadas. Estado e evidências em PROGRESS.md e docs/entrega-final.md. Aplicação publicada em Railway/Vercel, CI aprovado e backup restaurado em ambiente isolado.
 
 ### Continuidade
 
-Concluir validação publicada, backup/restauração, artefatos e envio ao remoto. Não pedir novamente autorização entre fases. Não declarar objetivo completo sem prova do ambiente publicado e do CI. Credenciais não entram em Git, logs ou relatório.
+Não reiniciar fases concluídas. Novas evoluções partem da branch feat/gabriel-interface-entrega; main não recebeu merge automático. Credenciais não entram em Git, logs ou relatório.
 
 ### Atenção na continuidade
 

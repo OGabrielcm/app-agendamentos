@@ -1,6 +1,8 @@
 # Smoke Test — Procedimento
 
-**Status:** placeholder — a executar e preencher na fase 7 do RoadMap (ambiente publicado).
+**Status em 08/09/2026:** fluxo público executado e aprovado. Login de atendente, criação pela UI, 409 sem duplicação, cancelamento/liberação de slot e isolamento de prestador com 403/zero gravações confirmados em HTTPS e PostgreSQL remoto. Os quatro cadastros retornam Location relativo, preservando HTTPS sob proxy. Evidências em docs/entrega-final.md.
+
+Os cenários complementares 7–10 abaixo foram validados na regressão local isolada; não alegamos que todos foram repetidos no banco publicado. O roteiro permanece para futuras publicações.
 
 Checklist manual a rodar contra o ambiente de produção (Railway + Vercel) depois de cada deploy, antes de considerar a rodada encerrada:
 

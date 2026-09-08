@@ -1,6 +1,6 @@
 # Critérios de aceite — plano de verificação
 
-Estado em 2026-09-08: fase 4 com 129 casos distintos aprovados (127 na suíte completa + dois complementares), além de SQL direto e HTTP real. O backend tem evidências para os cenários de autenticação, cadastros, horários, reserva e concorrência AC01–AC25 conforme o relatório. A matriz global ainda inclui UI/ambiente publicado: AC26 e a parte de publicação de AC27, além das verificações visuais dos demais itens, permanecem para as fases 5–7. Ver [fase-4-validacao.md](fase-4-validacao.md). Base: [requisitos](../REQUISITOS.md), [SDD](../SDD.md) e [API](api.md).
+Estado em 08/09/2026: AC01–AC27 cobertos no escopo do MVP. A fase 4 registrou a base de backend em [fase-4-validacao.md](fase-4-validacao.md); a suíte final passou com 135 testes. UI01–UI10 complementam os aspectos de interface de AC02, AC04–AC07, AC15–AC19 e AC26. PUB01/PUB02 e CI01 completam a publicação de AC27; PUB03 verifica recuperação. Resultados, ambientes e limites em [entrega-final.md](entrega-final.md). Testes de concorrência continuam pertencendo ao backend/PostgreSQL, não são inferidos de capturas de tela.
 
 ## Matriz de comportamento
 

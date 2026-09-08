@@ -224,3 +224,6 @@ A autorização de Gabriel para finalizar todas as fases substitui as antigas pa
 Docker multistage não root, PORT configurável, comando migrate separado e CORS com origens exatas. API/PostgreSQL no Railway (banco privado e volume); frontend na Vercel com CSP e cabeçalhos de segurança. Configuração atual da API usa SDK Railway em .railway/railway.ts; arquivo antigo CaC foi migrado após revisão do plano, sem remover recursos.
 
 Na prova publicada, Location foi observado com HTTP por causa da terminação TLS no proxy. As quatro rotas de criação agora retornam caminhos relativos, preservando a origem/protocolo do cliente sem confiar em cabeçalhos encaminhados arbitrariamente. As quatro regressões afetadas passaram; validar novamente em produção após a publicação.
+
+
+**Verificação de ADR-17 em 08/09/2026:** republicação concluída, quatro Location relativos confirmados no ambiente HTTPS. Smoke público, restauração de backup e CI aprovados; arquitetura física reconciliada em ARCHITECTURE.md. Evidências em docs/entrega-final.md.
