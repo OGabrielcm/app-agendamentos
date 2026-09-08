@@ -26,3 +26,10 @@ public static class Dto
     public static ServicoDto From(Servico x) => new(x.Id, x.Nome, x.DuracaoMinutos, x.Preco, x.RequerPrestador, x.Ativo);
     public static DisponibilidadeDto From(ServicoDisponibilidade x) => new(x.Id, x.ServicoId, x.DiaSemana, x.HorarioAbertura, x.HorarioFechamento, x.Ativo);
 }
+
+
+public sealed record SlotDto(TimeOnly HoraInicio, TimeOnly HoraFim);
+public sealed record HorariosDto(Guid ServicoId, DateOnly Data, Guid? PrestadorId, string FusoHorario, IReadOnlyList<SlotDto> Horarios);
+public sealed record CriarAgendamentoInput([Required] Guid? ClienteId, [Required] Guid? ServicoId, Guid? PrestadorId, [Required] DateOnly? Data, [Required] TimeOnly? HoraInicio);
+public sealed record ReagendarInput([Required] DateOnly? Data, [Required] TimeOnly? HoraInicio, Guid? PrestadorId);
+public sealed record ReagendamentoDto(Guid AgendamentoOriginalId, AgendamentoDto NovoAgendamento);

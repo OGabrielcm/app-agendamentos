@@ -1,6 +1,6 @@
 # Critérios de aceite — plano de verificação
 
-Estado em 2026-09-08: 64 testes automatizados aprovados na fase 3, além da verificação real da CLI/HTTP. Há evidências de backend para autenticação/provisionamento, acesso, cadastros, restrições por reservas, disponibilidade e transações (AC01–AC08, AC19 e AC24, conforme casos exercitados). A matriz não está integralmente concluída: UI, comandos de reserva, overlap e suas disputas permanecem para as próximas fases. Relatório detalhado em [fase-3-validacao.md](fase-3-validacao.md). Base: [requisitos](../REQUISITOS.md), [SDD](../SDD.md) e [API](api.md).
+Estado em 2026-09-08: fase 4 com 129 casos distintos aprovados (127 na suíte completa + dois complementares), além de SQL direto e HTTP real. O backend tem evidências para os cenários de autenticação, cadastros, horários, reserva e concorrência AC01–AC25 conforme o relatório. A matriz global ainda inclui UI/ambiente publicado: AC26 e a parte de publicação de AC27, além das verificações visuais dos demais itens, permanecem para as fases 5–7. Ver [fase-4-validacao.md](fase-4-validacao.md). Base: [requisitos](../REQUISITOS.md), [SDD](../SDD.md) e [API](api.md).
 
 ## Matriz de comportamento
 

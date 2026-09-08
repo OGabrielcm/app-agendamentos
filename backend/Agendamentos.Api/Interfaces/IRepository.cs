@@ -9,6 +9,8 @@ public interface IRepository
     Task<List<T>> ListAsync<T>(bool? ativo, CancellationToken ct) where T : class, ICadastro;
     void Add<T>(T entity) where T : class;
     void Remove<T>(T entity) where T : class;
+    Task FlushAsync(CancellationToken ct);
+    Task<List<SlotDto>> BusyAsync(DateOnly date, Guid? provider, Guid? ignore, CancellationToken ct);
     Task<bool> HasBookingsAsync(CadastroTipo type, Guid id, DateTime? after, CancellationToken ct);
     Task<bool> HasProviderAccountAsync(Guid id, CancellationToken ct);
     Task<List<ServicoDisponibilidade>> WindowsAsync(Guid serviceId, CancellationToken ct);

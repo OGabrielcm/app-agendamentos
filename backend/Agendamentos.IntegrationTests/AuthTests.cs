@@ -12,12 +12,12 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace Agendamentos.IntegrationTests;
 
-public sealed class AuthTests(PostgresFixture fixture) : IClassFixture<PostgresFixture>
+public sealed class AuthTests(PostgresFixture fixture) : DatabaseTest(fixture), IClassFixture<PostgresFixture>
 {
     [Fact]
     public async Task LoginRateLimitReturnsStandardError()
     {
-        await using var api = new TestApi(fixture.ConnectionString);
+        await using var api = new TestApi(Fixture.ConnectionString);
         using var client = api.CreateClient();
         for (var i = 0; i < 20; i++)
             Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/auth/login", new { email = "invalid", senha = "x" })).StatusCode);
@@ -29,7 +29,7 @@ public sealed class AuthTests(PostgresFixture fixture) : IClassFixture<PostgresF
     [Fact]
     public async Task LoginNormalizesEmailAndDoesNotExposeHash()
     {
-        await using var api = new TestApi(fixture.ConnectionString);
+        await using var api = new TestApi(Fixture.ConnectionString);
         var (user, email, password) = await api.AccountAsync();
         using var client = api.CreateClient();
         var response = await client.PostAsJsonAsync("/api/auth/login", new { email = email.ToUpperInvariant(), senha = password });
@@ -46,7 +46,7 @@ public sealed class AuthTests(PostgresFixture fixture) : IClassFixture<PostgresF
     [Fact]
     public async Task InvalidAndUnknownCredentialsHaveSameResponseAndLockoutWorks()
     {
-        await using var api = new TestApi(fixture.ConnectionString);
+        await using var api = new TestApi(Fixture.ConnectionString);
         var (_, email, password) = await api.AccountAsync();
         using var client = api.CreateClient();
         var unknown = await client.PostAsJsonAsync("/api/auth/login", new { email = "missing@example.test", senha = password });
@@ -68,7 +68,7 @@ public sealed class AuthTests(PostgresFixture fixture) : IClassFixture<PostgresF
     [InlineData("tampered")]
     public async Task RejectsInvalidTokens(string variant)
     {
-        await using var api = new TestApi(fixture.ConnectionString);
+        await using var api = new TestApi(Fixture.ConnectionString);
         var (_, email, password) = await api.AccountAsync();
         using var client = api.CreateClient();
         var valid = await api.LoginAsync(client, email, password);
@@ -96,7 +96,7 @@ public sealed class AuthTests(PostgresFixture fixture) : IClassFixture<PostgresF
     [Fact]
     public async Task ProvisioningIsIdempotentAndPasswordResetRevokesToken()
     {
-        await using var api = new TestApi(fixture.ConnectionString);
+        await using var api = new TestApi(Fixture.ConnectionString);
         var (user, email, password) = await api.AccountAsync();
         using var client = api.CreateClient();
         var oldToken = await api.LoginAsync(client, email, password);
@@ -119,7 +119,7 @@ public sealed class AuthTests(PostgresFixture fixture) : IClassFixture<PostgresF
     [Fact]
     public async Task ProviderProvisioningRequiresExistingLinkAndRejectsDivergentAccount()
     {
-        await using var api = new TestApi(fixture.ConnectionString);
+        await using var api = new TestApi(Fixture.ConnectionString);
         await using var scope = api.Services.CreateAsyncScope();
         var service = scope.ServiceProvider.GetRequiredService<AccountProvisioner>();
         await Assert.ThrowsAsync<BusinessException>(() => service.CreateAsync("new@example.test", "Teste", PapelUsuario.Prestador, Guid.NewGuid(),

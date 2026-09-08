@@ -34,6 +34,14 @@ public sealed class UnitOfWork(IDbContextFactory<AppDbContext> factory) : IUnitO
                 if (attempt == 2) throw new BusinessException(409, "CONCORRENCIA_REPETIR", "A operação encontrou concorrência. Atualize os dados e tente novamente.");
                 await Task.Delay(TimeSpan.FromMilliseconds(25 * (attempt + 1)), ct);
             }
+            catch (Exception error) when (Postgres(error) is
+            {
+                SqlState: PostgresErrorCodes.ExclusionViolation,
+                ConstraintName: "excl_overlap_por_prestador" or "excl_overlap_global"
+            })
+            {
+                throw new BusinessException(409, "HORARIO_INDISPONIVEL", "Horário indisponível para esta agenda.");
+            }
             catch (Exception error) when (Postgres(error)?.SqlState is PostgresErrorCodes.RestrictViolation or PostgresErrorCodes.ForeignKeyViolation)
             {
                 throw BusinessException.Linked();

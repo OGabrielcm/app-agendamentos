@@ -1,3 +1,4 @@
+using NpgsqlTypes;
 using Agendamentos.Api.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -77,6 +78,8 @@ public sealed class AgendamentoConfiguration : IEntityTypeConfiguration<Agendame
         });
         entity.HasKey(x => x.Id);
         entity.Property(x => x.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
+        entity.Property<NpgsqlRange<DateTime>>("FaixaHorario").HasColumnType("tsrange")
+            .HasComputedColumnSql("""tsrange(("Data" + "HoraInicio")::timestamp, ("Data" + "HoraFim")::timestamp, '[)')""", stored: true);
         entity.HasIndex(x => new { x.Data, x.PrestadorId });
         entity.HasOne<Cliente>().WithMany().HasForeignKey(x => x.ClienteId).OnDelete(DeleteBehavior.Restrict);
         entity.HasOne<Servico>().WithMany().HasForeignKey(x => x.ServicoId).OnDelete(DeleteBehavior.Restrict);

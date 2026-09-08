@@ -73,3 +73,10 @@ Verificação final da fase 2: 24 testes aprovados; migration aplicada, health c
 O teste com duas transações Serializable reais mostrou que Npgsql pode encapsular o SQLSTATE 40001 em InvalidOperationException → DbUpdateException → PostgresException. Reconhecer apenas a exceção direta/um nível não executava retry. UnitOfWork agora percorre a cadeia; os testes cobrem concorrência real, falha antes do commit e esgotamento sem gravação parcial.
 
 Ao fabricar token inválido de teste, remover claims registradas herdadas antes de alterar aud/iss/exp/nbf: manter a audiência válida junto da incorreta testa um token com duas audiências, não uma audiência exclusivamente inválida.
+
+
+## 8. Fase 4 — agenda global e testes isolados (2026-09-08)
+
+As exclusões agora impedem que testes distintos deixem reservas no mesmo intervalo global. Cada cenário limpa somente seu banco efêmero; não afrouxar a constraint nem filtrar por serviço para contornar contaminação. A barreira dos testes fica antes da gravação, após as leituras, e as duas ordens de configuração versus criação são exercitadas. Reagendamento exige flush do cancelamento dentro da transação, sem commit; a falha após flush foi testada e restaura o original.
+
+A aplicação local da migration sofreu interrupção de conexão durante recuperação do PostgreSQL. Após conferir histórico e retorno da disponibilidade, a reaplicação terminou e as duas constraints foram confirmadas. A causa da recuperação não foi atribuída sem diagnóstico. Evidências consolidadas em docs/fase-4-validacao.md.

@@ -11,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Agendamentos.IntegrationTests;
 
-public sealed class TestApi(string connectionString) : WebApplicationFactory<Program>
+public sealed class TestApi(string connectionString, Action<IServiceCollection>? configure = null) : WebApplicationFactory<Program>
 {
     public string Key { get; } = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
     public const string Issuer = "integration-tests";
@@ -24,6 +24,7 @@ public sealed class TestApi(string connectionString) : WebApplicationFactory<Pro
         builder.UseSetting("Jwt:Key", Key);
         builder.UseSetting("Jwt:Issuer", Issuer);
         builder.UseSetting("Jwt:Audience", Audience);
+        if (configure is not null) builder.ConfigureServices(configure);
     }
     public async Task<(UserDto User, string Email, string Password)> AccountAsync(PapelUsuario role = PapelUsuario.Atendente, Guid? provider = null)
     {

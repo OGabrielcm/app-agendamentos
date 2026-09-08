@@ -1,3 +1,29 @@
+# PROGRESS.md — Fase 4: núcleo de agendamento
+
+**Atualizado em:** 2026-09-08. **Status:** concluída e verificada localmente.
+
+Gabriel autorizou a fase 4. Branch `feat/gabriel-nucleo-agendamento`, baseada na fase 3. Nenhum push desta rodada; fase 5 aguarda autorização.
+
+## Entregas e evidências
+
+- [x] Horários livres e validação temporal centralizados, com fuso/grade/fechamento.
+- [x] Migration PreventBookingOverlap: tsrange e duas exclusões GiST, provadas por SQL direto.
+- [x] Criação, detalhe, cancelamento, reagendamento atômico e conclusão após o término.
+- [x] Permissões e tradução de conflito para erro de negócio 409.
+- [x] Concorrência controlada contra disponibilidade/cadastros, transições e falha após flush.
+- [x] Suíte completa: 127 aprovados (19 unitários + 108 integração); dois limites complementares aprovados. Total distinto: 129, sem ignorados.
+- [x] Build sem avisos/erros, restore travado, format e comparação modelo/migration aprovados.
+- [x] Migration aplicada no banco local; fluxo HTTP real em banco temporário aprovado e ambiente de teste removido.
+- [x] Documentação e avaliação em [docs/fase-4-validacao.md](docs/fase-4-validacao.md).
+
+## Próximo passo
+
+Aguardar autorização para fase 5 (interface). As fases 6 e 7 validam o conjunto com telas e publicam o sistema. O backend pronto não substitui essas etapas.
+
+---
+
+## Histórico — fases anteriores
+
 # PROGRESS.md — Fase 3: autenticação e cadastros
 
 **Atualizado em:** 2026-09-08. **Status:** concluída e verificada localmente.

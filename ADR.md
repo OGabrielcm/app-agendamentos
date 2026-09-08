@@ -185,3 +185,21 @@ Escritas de cadastros, disponibilidade e reservas executam suas leituras decisó
 **Escopo:** leitura da agenda foi incluída para comprovar isolamento de prestador. Atualização de disponibilidade executa cascata atômica porque a rota não pode ignorar agendamentos existentes; a fase 4 integrará essa operação à criação de reservas concorrentes. Não implementar criação/cancelamento/reagendamento, horários livres, conclusão ou exclusões de overlap nesta rodada. Contratos principais permanecem os aprovados; preço é validado na precisão do numeric(12,2), sem arredondamento silencioso na API.
 
 **Validação:** testes HTTP/PostgreSQL e procedimento administrativo descritos no relatório de fase 3. Antes de publicar, revisar proxies confiáveis/rate limit e HTTPS; frontend e hospedagem continuam fases posteriores.
+
+
+---
+
+## ADR-15 · Núcleo de agendamento e garantia de overlap
+
+**Data:** 2026-09-08
+**Status:** implementado e verificado localmente no escopo autorizado da fase 4.
+
+**Decisão:** materializar as duas exclusões GiST de ADR-04 numa nova migration PreventBookingOverlap, sem alterar migrations aplicadas. FaixaHorario é coluna tsrange calculada e shadow property do EF; não é campo editável. SQL direto comprova o bloqueio por prestador/global antes de o fluxo C# de criação ser ligado ao banco.
+
+AvailabilityCalculator centraliza geração/validação da grade, início futuro, fim no mesmo dia e recusa de início/fim local ambíguo/inexistente. BookingService utiliza esse mesmo cálculo na escrita dentro de IUnitOfWork. Disponibilidade consultada não é reserva de horário.
+
+Reagendamento cancela e faz flush da reserva original ainda dentro da transação para satisfazer a exclusão imediata, depois insere a substituta. Falha desfaz ambos; duas disputas sobre o mesmo original não podem criar duas substitutas. Cancelamento/conclusão seguem as transições já aprovadas em ADR-10.
+
+**Testes:** cenários globais precisam de dados limpos por teste para não compartilhar capacidade indevidamente. Fixtures truncam somente seu banco efêmero; o banco de desenvolvimento não é usado. Barreira de teste antes do SaveChanges garante duas pré-checagens concluídas; outras barreiras controlam ambos os ordenamentos de criação versus alteração de cadastros/disponibilidade. As barreiras estão apenas no projeto de testes, não no código da aplicação.
+
+**Referência:** [ranges e exclusões no PostgreSQL](https://www.postgresql.org/docs/18/rangetypes.html#RANGETYPES-CONSTRAINT). A constraint garante overlap mesmo fora dos Services; as regras entre configuração e reserva dependem do protocolo Serializable compartilhado entre todos os escritores.

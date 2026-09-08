@@ -82,15 +82,15 @@ Ver `skills/INDEX.md` para as skills globais relevantes já instaladas nesta má
 
 ## Onde o projeto está (2026-09-08)
 
-**Fase 3 concluída localmente.** API com JWT, CLI administrativa, cadastros/disponibilidade e leitura de agenda. 64 testes aprovados e CLI/HTTP real verificados. Relatório em docs/fase-3-validacao.md; instruções de contas em docs/auth.md. Branch da fase 3 ainda não publicada.
+**Fase 4 concluída localmente.** Backend com autenticação, cadastros e fluxo de agendamento, incluindo exclusões GiST. 129 casos distintos aprovados (suíte 127 + dois complementares); SQL direto e HTTP real verificados. Relatório em docs/fase-4-validacao.md. Branch da fase 4 ainda não publicada.
 
 ### O que fazer a seguir
 
-1. Apresentar a entrega e aguardar liberação de Gabriel antes da fase 4.
-2. Implementar o núcleo de reservas apenas na próxima fase, reutilizando IUnitOfWork e os contratos vigentes.
-3. Não confundir leitura de agenda/cascata existentes com criação de reservas/overlap implementados.
+1. Apresentar a entrega e aguardar liberação de Gabriel para fase 5 (interface).
+2. Definir frontend/armazenamento de token e experiência das telas antes de codificar UI.
+3. Usar docs/agendamentos.md e docs/api.md para consumir o backend; não omitir tratamento de conflito/expiração.
 
-ADR-14 registra decisões técnicas desta fase. Etapas 0–13 são históricas; RoadMap vigente usa sete fases. Nenhum frontend/deploy autorizado nesta rodada.
+ADR-15 registra o núcleo. Etapas 0–13 são históricas; RoadMap vigente usa sete fases. Frontend/deploy não autorizados nesta rodada.
 
 ### Atenção na continuidade
 

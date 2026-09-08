@@ -2,7 +2,7 @@
 
 > Spec-Driven Development. Este documento traduz o PRD (`prd-servico-agendamento.md`) em decisões técnicas concretas: arquitetura, modelo de dados, contratos de API, estratégia de concorrência e não-funcionais. É a fonte de verdade técnica do projeto — qualquer implementação deve seguir o que está aqui; qualquer mudança de decisão técnica deve atualizar este arquivo primeiro.
 
-**Revisão contratual:** 2026-09-05. Decisões de produto aprovadas por Gabriel (ADR-10); detalhamento técnico em ADR-11. Schema implementado na fase 2; fase 3 adiciona login, cadastros, disponibilidade e consulta da agenda em 2026-09-08. Núcleo de criação/cancelamento/reagendamento e exclusão de overlap ainda previsto para fase 4. Contratos HTTP completos em [docs/api.md](docs/api.md) e critérios verificáveis em [docs/criterios-aceite.md](docs/criterios-aceite.md). O PRD externo não foi inspecionado nesta revisão; as novas decisões têm origem na aprovação registrada, sem atribuí-las ao PRD original.
+**Revisão contratual:** 2026-09-05. Decisões de produto aprovadas por Gabriel (ADR-10); detalhamento técnico em ADR-11. Schema implementado na fase 2; fase 3 adiciona login, cadastros, disponibilidade e consulta da agenda em 2026-09-08. Núcleo de reservas, horários e exclusão de overlap implementado na fase 4, verificado localmente. Contratos HTTP completos em [docs/api.md](docs/api.md) e critérios verificáveis em [docs/criterios-aceite.md](docs/criterios-aceite.md). O PRD externo não foi inspecionado nesta revisão; as novas decisões têm origem na aprovação registrada, sem atribuí-las ao PRD original.
 
 ## 1. Visão Técnica
 
@@ -181,7 +181,7 @@ Quando `ServicoDisponibilidade` é atualizada de forma que desativa um dia ou re
 
 ### 6.4 Coordenação das escritas e repetição (ADR-11)
 
-Todas as transações de escrita de cadastros, disponibilidade e agendamentos usam isolamento `Serializable`, incluindo as leituras que decidem se a escrita é permitida. Consultar fora da transação não serve como validação definitiva. A exclusão GiST continua sendo a garantia independente para overlap.
+Todas as transações de escrita de cadastros, disponibilidade e agendamentos usam isolamento `Serializable`, incluindo as leituras que decidem se a escrita é permitida. Consultar fora da transação não serve como validação definitiva. A exclusão GiST é implementada na migration PreventBookingOverlap como garantia independente para overlap.
 
 O Service orquestra uma fronteira transacional por operação, exposta por interface e implementada na persistência; Repositories participantes compartilham o mesmo contexto/transação da tentativa, sem commits autônomos. Reagendamento, cascata e validação de cadastros não podem ser repartidos em transações distintas. Não é necessário introduzir um projeto/camada adicional.
 
@@ -205,7 +205,7 @@ A escolha de isolamento e repetição é um detalhamento técnico para o volume 
 | Cancelado | Concluir | 409 `TRANSICAO_INVALIDA` |
 | Concluido | Cancelar | 409 `TRANSICAO_INVALIDA` |
 
-Conclusão é manual pelo atendente; não há job automático. O destino do reagendamento obedece a todas as regras de criação e mantém cliente e serviço da reserva original; trocar cliente/serviço usa cancelamento e criação explícitos. Validar o estado original dentro da transação; persistir seu cancelamento antes da inserção substituta, ainda sem commit, para liberar o próprio intervalo na constraint. Falha em qualquer ponto restaura a reserva original por rollback. Em duas tentativas de reagendar a mesma reserva, no máximo uma gera substituta. O sucesso só é devolvido após commit.
+Conclusão é manual pelo atendente; não há job automático. O destino do reagendamento obedece a todas as regras de criação e mantém cliente e serviço da reserva original; trocar cliente/serviço usa cancelamento e criação explícitos. Validar o estado original dentro da transação; persistir seu cancelamento antes da inserção substituta, ainda sem commit, para liberar o próprio intervalo na constraint (`IRepository.FlushAsync`, sem commit). Falha em qualquer ponto restaura a reserva original por rollback. Em duas tentativas de reagendar a mesma reserva, no máximo uma gera substituta. O sucesso só é devolvido após commit.
 
 ## 7. Regras de Negócio → Onde Vivem no Código
 

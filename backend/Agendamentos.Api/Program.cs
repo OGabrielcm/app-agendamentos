@@ -33,6 +33,7 @@ builder.Services.AddScoped<AgendaClock>();
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 builder.Services.AddScoped<ICatalogService, CatalogService>();
 builder.Services.AddScoped<IAgendaService, AgendaService>();
+builder.Services.AddScoped<IBookingService, BookingService>();
 builder.Services.AddScoped<AccountProvisioner>();
 builder.Services.AddDataProtection();
 builder.Services.AddApplicationAuthentication();

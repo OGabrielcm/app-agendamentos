@@ -4,14 +4,14 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Agendamentos.IntegrationTests;
 
-public sealed class HealthTests(PostgresFixture fixture) : IClassFixture<PostgresFixture>
+public sealed class HealthTests(PostgresFixture fixture) : DatabaseTest(fixture), IClassFixture<PostgresFixture>
 {
     private static WebApplicationFactory<Program> CreateApi(string connectionString) => new TestApi(connectionString);
 
     [Fact]
     public async Task ReportsReadyAfterMigrationAndProtectsDomainEndpoints()
     {
-        await using var api = CreateApi(fixture.ConnectionString);
+        await using var api = CreateApi(Fixture.ConnectionString);
         using var client = api.CreateClient();
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health/live")).StatusCode);
         Assert.Equal("Healthy", await client.GetStringAsync("/health/ready"));
@@ -21,7 +21,7 @@ public sealed class HealthTests(PostgresFixture fixture) : IClassFixture<Postgre
     [Fact]
     public async Task ReportsNotReadyForEmptySchemaWithoutApplyingMigrationsAtStartup()
     {
-        await using var api = CreateApi(await fixture.CreateEmptyDatabaseAsync());
+        await using var api = CreateApi(await Fixture.CreateEmptyDatabaseAsync());
         using var client = api.CreateClient();
         var response = await client.GetAsync("/health/ready");
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);

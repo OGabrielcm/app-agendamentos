@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
+using NpgsqlTypes;
 
 #nullable disable
 
@@ -34,6 +35,11 @@ namespace Agendamentos.Api.Data.Migrations
 
                     b.Property<DateOnly>("Data")
                         .HasColumnType("date");
+
+                    b.Property<NpgsqlRange<DateTime>>("FaixaHorario")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("tsrange")
+                        .HasComputedColumnSql("tsrange((\"Data\" + \"HoraInicio\")::timestamp, (\"Data\" + \"HoraFim\")::timestamp, '[)')", true);
 
                     b.Property<TimeOnly>("HoraFim")
                         .HasColumnType("time without time zone");

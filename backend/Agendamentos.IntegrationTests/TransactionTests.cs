@@ -10,30 +10,30 @@ using Npgsql;
 
 namespace Agendamentos.IntegrationTests;
 
-public sealed class TransactionTests(PostgresFixture fixture) : IClassFixture<PostgresFixture>
+public sealed class TransactionTests(PostgresFixture fixture) : DatabaseTest(fixture), IClassFixture<PostgresFixture>
 {
     private UnitOfWork Unit(DbTransactionInterceptor? interceptor = null)
     {
-        var options = new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(fixture.ConnectionString);
+        var options = new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(Fixture.ConnectionString);
         if (interceptor is not null) options.AddInterceptors(interceptor);
         return new(new PooledDbContextFactory<AppDbContext>(options.Options));
     }
     [Fact]
     public async Task FailureRollsBackChanges()
     {
-        var (customer, _, _) = await fixture.SeedAsync();
+        var (customer, _, _) = await Fixture.SeedAsync();
         await Assert.ThrowsAsync<BusinessException>(() => Unit().WriteAsync<bool>(async (r, ct) =>
         {
             (await r.FindAsync<Cliente>(customer.Id, ct))!.Nome = "Não persistir";
             throw BusinessException.Invalid();
         }, CancellationToken.None));
-        await using var db = fixture.CreateContext();
+        await using var db = Fixture.CreateContext();
         Assert.Equal(customer.Nome, (await db.Clientes.FindAsync(customer.Id))!.Nome);
     }
     [Fact]
     public async Task RealSerializableConflictRepeatsWholeOperation()
     {
-        var (customer, _, _) = await fixture.SeedAsync();
+        var (customer, _, _) = await Fixture.SeedAsync();
         var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var reads = 0;
         var attempts = new int[2];
@@ -51,7 +51,7 @@ public sealed class TransactionTests(PostgresFixture fixture) : IClassFixture<Po
         }, CancellationToken.None);
         await Task.WhenAll(Execute(0), Execute(1));
         Assert.Equal(3, attempts.Sum());
-        await using var db = fixture.CreateContext();
+        await using var db = Fixture.CreateContext();
         var name = (await db.Clientes.FindAsync(customer.Id))!.Nome;
         Assert.True(name == customer.Nome + "01" || name == customer.Nome + "10");
     }
@@ -68,7 +68,7 @@ public sealed class TransactionTests(PostgresFixture fixture) : IClassFixture<Po
             return Task.FromResult(true);
         }, CancellationToken.None);
         Assert.Equal(2, attempts);
-        await using var db = fixture.CreateContext();
+        await using var db = Fixture.CreateContext();
         Assert.Single(await db.Clientes.Where(x => x.Nome == name).ToListAsync());
     }
     [Fact]
@@ -83,7 +83,7 @@ public sealed class TransactionTests(PostgresFixture fixture) : IClassFixture<Po
         }, CancellationToken.None));
         Assert.Equal("CONCORRENCIA_REPETIR", error.Code);
         Assert.Equal(3, fault.Calls);
-        await using var db = fixture.CreateContext();
+        await using var db = Fixture.CreateContext();
         Assert.Empty(await db.Clientes.Where(x => x.Nome == name).ToListAsync());
     }
     private sealed class CommitFailure(int failures) : DbTransactionInterceptor

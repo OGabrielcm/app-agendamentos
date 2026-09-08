@@ -6,21 +6,21 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Agendamentos.IntegrationTests;
 
-public sealed class AgendaAndWindowTests(PostgresFixture fixture) : IClassFixture<PostgresFixture>
+public sealed class AgendaAndWindowTests(PostgresFixture fixture) : DatabaseTest(fixture), IClassFixture<PostgresFixture>
 {
     [Fact]
     public async Task ProviderReadsOnlyOwnAgendaAndCannotFilterAnotherProvider()
     {
-        var (customer, service, first) = await fixture.SeedAsync();
-        var (_, _, second) = await fixture.SeedAsync();
+        var (customer, service, first) = await Fixture.SeedAsync();
+        var (_, _, second) = await Fixture.SeedAsync();
         var date = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(10);
-        await using (var db = fixture.CreateContext())
+        await using (var db = Fixture.CreateContext())
         {
             foreach (var provider in new[] { first, second })
                 db.Agendamentos.Add(new() { ClienteId = customer.Id, ServicoId = service.Id, PrestadorId = provider.Id, Data = date, HoraInicio = new(8, 0), HoraFim = new(8, 30) });
             await db.SaveChangesAsync();
         }
-        await using var api = new TestApi(fixture.ConnectionString);
+        await using var api = new TestApi(Fixture.ConnectionString);
         var (_, email, password) = await api.AccountAsync(PapelUsuario.Prestador, first.Id);
         using var client = api.CreateClient();
         client.DefaultRequestHeaders.Authorization = new("Bearer", await api.LoginAsync(client, email, password));
@@ -34,19 +34,19 @@ public sealed class AgendaAndWindowTests(PostgresFixture fixture) : IClassFixtur
     [Fact]
     public async Task WindowReductionCancelsOnlyAffectedFutureAppointmentsAndReturnsContactList()
     {
-        var (customer, service, _) = await fixture.SeedAsync();
+        var (customer, service, _) = await Fixture.SeedAsync();
         var date = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(14);
         var day = (DiaSemana)date.DayOfWeek;
         var outside = new Agendamento { ClienteId = customer.Id, ServicoId = service.Id, Data = date, HoraInicio = new(16, 0), HoraFim = new(16, 30) };
         var inside = new Agendamento { ClienteId = customer.Id, ServicoId = service.Id, Data = date, HoraInicio = new(8, 0), HoraFim = new(8, 30) };
         var past = new Agendamento { ClienteId = customer.Id, ServicoId = service.Id, Data = date.AddDays(-28), HoraInicio = new(16, 0), HoraFim = new(16, 30) };
-        await using (var db = fixture.CreateContext())
+        await using (var db = Fixture.CreateContext())
         {
             db.AddRange(outside, inside, past);
             db.ServicoDisponibilidades.Add(new() { ServicoId = service.Id, DiaSemana = day, HorarioAbertura = new(8, 0), HorarioFechamento = new(17, 0) });
             await db.SaveChangesAsync();
         }
-        await using var api = new TestApi(fixture.ConnectionString);
+        await using var api = new TestApi(Fixture.ConnectionString);
         using var client = await api.AttendantAsync();
         var path = $"/api/servicos/{service.Id}/disponibilidades/{day}";
         var response = await client.PutAsJsonAsync(path, new { horarioAbertura = "08:00", horarioFechamento = "12:00", ativo = true });
@@ -56,7 +56,7 @@ public sealed class AgendaAndWindowTests(PostgresFixture fixture) : IClassFixtur
         Assert.Equal(outside.Id, cancelled.GetProperty("id").GetGuid());
         Assert.Equal(customer.Telefone, cancelled.GetProperty("clienteTelefone").GetString());
         Assert.Equal("Cancelado", cancelled.GetProperty("status").GetString());
-        await using var verify = fixture.CreateContext();
+        await using var verify = Fixture.CreateContext();
         Assert.Equal(StatusAgendamento.Cancelado, (await verify.Agendamentos.FindAsync(outside.Id))!.Status);
         Assert.Equal(StatusAgendamento.Agendado, (await verify.Agendamentos.FindAsync(inside.Id))!.Status);
         Assert.Equal(StatusAgendamento.Agendado, (await verify.Agendamentos.FindAsync(past.Id))!.Status);
@@ -72,12 +72,12 @@ public sealed class AgendaAndWindowTests(PostgresFixture fixture) : IClassFixtur
     [InlineData("8", "08:00", "17:00")]
     public async Task InvalidWindowDoesNotPersist(string day, string start, string end)
     {
-        var (_, service, _) = await fixture.SeedAsync();
-        await using var api = new TestApi(fixture.ConnectionString);
+        var (_, service, _) = await Fixture.SeedAsync();
+        await using var api = new TestApi(Fixture.ConnectionString);
         using var client = await api.AttendantAsync();
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync($"/api/servicos/{service.Id}/disponibilidades/{day}",
             new { horarioAbertura = start, horarioFechamento = end, ativo = true })).StatusCode);
-        await using var db = fixture.CreateContext();
+        await using var db = Fixture.CreateContext();
         Assert.Empty(await db.ServicoDisponibilidades.Where(x => x.ServicoId == service.Id).ToListAsync());
     }
 }

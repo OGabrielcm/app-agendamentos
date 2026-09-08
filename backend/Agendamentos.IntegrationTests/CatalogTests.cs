@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Agendamentos.IntegrationTests;
 
-public sealed class CatalogTests(PostgresFixture fixture) : IClassFixture<PostgresFixture>
+public sealed class CatalogTests(PostgresFixture fixture) : DatabaseTest(fixture), IClassFixture<PostgresFixture>
 {
     [Theory]
     [InlineData("clientes")]
@@ -16,8 +16,8 @@ public sealed class CatalogTests(PostgresFixture fixture) : IClassFixture<Postgr
     [InlineData("servicos")]
     public async Task AnonymousAndProviderCannotManageCatalogs(string resource)
     {
-        await using var api = new TestApi(fixture.ConnectionString);
-        var (_, _, provider) = await fixture.SeedAsync();
+        await using var api = new TestApi(Fixture.ConnectionString);
+        var (_, _, provider) = await Fixture.SeedAsync();
         var (_, email, password) = await api.AccountAsync(PapelUsuario.Prestador, provider.Id);
         using var client = api.CreateClient();
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync($"/api/{resource}")).StatusCode);
@@ -35,7 +35,7 @@ public sealed class CatalogTests(PostgresFixture fixture) : IClassFixture<Postgr
     [InlineData("servicos", """{"nome":"  Serviço  ","duracaoMinutos":30,"requerPrestador":false}""")]
     public async Task CrudReturnsLocationAndSupportsActivationAndDeletion(string resource, string body)
     {
-        await using var api = new TestApi(fixture.ConnectionString);
+        await using var api = new TestApi(Fixture.ConnectionString);
         using var client = await api.AttendantAsync();
         var response = await client.PostAsync($"/api/{resource}", new StringContent(body, Encoding.UTF8, "application/json"));
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
@@ -62,7 +62,7 @@ public sealed class CatalogTests(PostgresFixture fixture) : IClassFixture<Postgr
     [InlineData("servicos", """{"nome":"Teste","duracaoMinutos":30,"preco":1.001,"requerPrestador":false}""")]
     public async Task InvalidAndExtraFieldsAreRejected(string resource, string body)
     {
-        await using var api = new TestApi(fixture.ConnectionString);
+        await using var api = new TestApi(Fixture.ConnectionString);
         using var client = await api.AttendantAsync();
         var result = await client.PostAsync($"/api/{resource}", new StringContent(body, Encoding.UTF8, "application/json"));
         Assert.Equal(HttpStatusCode.BadRequest, result.StatusCode);
@@ -71,8 +71,8 @@ public sealed class CatalogTests(PostgresFixture fixture) : IClassFixture<Postgr
     [Fact]
     public async Task FutureReservationsBlockDeactivationAndServiceChangesButNotNameOrPrice()
     {
-        var (customer, service, provider) = await fixture.SeedAsync();
-        await using var db = fixture.CreateContext();
+        var (customer, service, provider) = await Fixture.SeedAsync();
+        await using var db = Fixture.CreateContext();
         db.Agendamentos.Add(new Agendamento
         {
             ClienteId = customer.Id,
@@ -83,7 +83,7 @@ public sealed class CatalogTests(PostgresFixture fixture) : IClassFixture<Postgr
             HoraFim = new(10, 30)
         });
         await db.SaveChangesAsync();
-        await using var api = new TestApi(fixture.ConnectionString);
+        await using var api = new TestApi(Fixture.ConnectionString);
         using var client = await api.AttendantAsync();
         Assert.Equal(HttpStatusCode.Conflict, (await client.PutAsJsonAsync($"/api/clientes/{customer.Id}", new { nome = customer.Nome, telefone = customer.Telefone, ativo = false })).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await client.PutAsJsonAsync($"/api/prestadores/{provider.Id}", new { nome = provider.Nome, ativo = false })).StatusCode);
@@ -98,11 +98,11 @@ public sealed class CatalogTests(PostgresFixture fixture) : IClassFixture<Postgr
     [Fact]
     public async Task HistoryAndAccountLinksBlockDeletionAndPutRequiresActiveField()
     {
-        var (customer, service, provider) = await fixture.SeedAsync();
-        await using var db = fixture.CreateContext();
+        var (customer, service, provider) = await Fixture.SeedAsync();
+        await using var db = Fixture.CreateContext();
         db.Agendamentos.Add(new Agendamento { ClienteId = customer.Id, ServicoId = service.Id, Data = new(2020, 1, 1), HoraInicio = new(8, 0), HoraFim = new(8, 30), Status = StatusAgendamento.Cancelado });
         await db.SaveChangesAsync();
-        await using var api = new TestApi(fixture.ConnectionString);
+        await using var api = new TestApi(Fixture.ConnectionString);
         await api.AccountAsync(PapelUsuario.Prestador, provider.Id);
         using var client = await api.AttendantAsync();
         foreach (var route in new[] { $"clientes/{customer.Id}", $"servicos/{service.Id}", $"prestadores/{provider.Id}" })

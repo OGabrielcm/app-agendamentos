@@ -13,6 +13,11 @@ public sealed class CatalogRepository(AppDbContext db) : IRepository
         .Where(x => !ativo.HasValue || x.Ativo == ativo.Value).OrderBy(x => x.Nome).ThenBy(x => x.Id).ToListAsync(ct);
     public void Add<T>(T entity) where T : class => db.Set<T>().Add(entity);
     public void Remove<T>(T entity) where T : class => db.Set<T>().Remove(entity);
+    // Persiste dentro da transação da unidade de trabalho, sem realizar commit.
+    public Task FlushAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
+    public Task<List<SlotDto>> BusyAsync(DateOnly date, Guid? provider, Guid? ignore, CancellationToken ct) => db.Agendamentos
+        .Where(x => x.Data == date && x.PrestadorId == provider && x.Status != StatusAgendamento.Cancelado && (!ignore.HasValue || x.Id != ignore.Value))
+        .Select(x => new SlotDto(x.HoraInicio, x.HoraFim)).ToListAsync(ct);
     public Task<bool> HasProviderAccountAsync(Guid id, CancellationToken ct) => db.Users.AnyAsync(x => x.PrestadorId == id, ct);
     public Task<List<ServicoDisponibilidade>> WindowsAsync(Guid serviceId, CancellationToken ct) =>
         db.ServicoDisponibilidades.Where(x => x.ServicoId == serviceId).OrderBy(x => x.DiaSemana).ToListAsync(ct);

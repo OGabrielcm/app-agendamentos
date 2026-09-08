@@ -4,7 +4,7 @@ Sistema interno de agendamento de serviços (ex: barbearia, clínica), operado p
 
 ## Status atual
 
-**Fase 3 — autenticação e cadastros.** Login JWT, procedimento administrativo de contas, autorização, cadastros, disponibilidade e leitura da agenda implementados. Criação/cancelamento/reagendamento de reservas, cálculo de horários e exclusões de overlap entram na fase 4; o fluxo completo ainda não está pronto. Ver [PROGRESS.md](PROGRESS.md).
+**Fase 4 — núcleo de agendamento concluído e verificado localmente.** A API possui login, cadastros, disponibilidade, consulta de horários, criação, cancelamento, reagendamento e conclusão. PostgreSQL impede overlap por prestador e no grupo sem profissional. Interface, validação com telas e publicação continuam nas fases 5–7. Ver [PROGRESS.md](PROGRESS.md).
 
 ## Setup local (macOS/Linux, Bash ou Zsh)
 
@@ -42,7 +42,7 @@ curl --fail http://127.0.0.1:5080/health/live
 curl --fail http://127.0.0.1:5080/health/ready
 ```
 
-Ambas retornam `Healthy` após aplicar o schema. `live` verifica o processo; `ready` exige conexão e ausência de migrations pendentes e retorna 503 quando indisponível. São rotas de infraestrutura anônimas, sem dados de negócio nem detalhes internos na resposta. Login, cadastros e consulta de agenda estão disponíveis conforme [docs/api.md](docs/api.md). Crie primeiro uma conta usando [docs/auth.md](docs/auth.md); não há credencial padrão.
+Ambas retornam `Healthy` após aplicar o schema. `live` verifica o processo; `ready` exige conexão e ausência de migrations pendentes e retorna 503 quando indisponível. São rotas de infraestrutura anônimas, sem dados de negócio nem detalhes internos na resposta. Os endpoints do fluxo de agendamento estão disponíveis conforme [docs/api.md](docs/api.md). Crie primeiro uma conta usando [docs/auth.md](docs/auth.md); não há credencial padrão.
 
 Para parar: Ctrl+C na API e `docker compose stop`. O volume preserva os dados. Não use `docker compose down -v` para uma parada normal: ele remove os dados locais. Alterar a senha no `.env` não altera a senha de um banco já inicializado; preserve a configuração existente ou faça uma alteração administrativa consciente.
 
@@ -54,7 +54,7 @@ dotnet test Agendamentos.slnx -c Release --no-build --logger trx --results-direc
 dotnet ef migrations has-pending-model-changes --project backend/Agendamentos.Api --configuration Release --no-build
 ```
 
-Os testes de integração criam e removem seus próprios bancos/containers com senha aleatória; não usam `.env` nem apagam o banco de desenvolvimento. Os unitários verificam configuração de fuso/JWT; integração cobre schema, autenticação, permissões, CRUD, histórico, disponibilidade, rollback e repetição de transações Serializable, além de health checks. A matriz completa do produto continua em [docs/criterios-aceite.md](docs/criterios-aceite.md).
+Os testes de integração criam e removem seus próprios bancos/containers com senha aleatória; não usam `.env` nem apagam o banco de desenvolvimento. Os unitários verificam configuração e cálculo temporal; integração cobre schema, autenticação, CRUD, reserva, transições, rollback, constraints e disputas de gravação em PostgreSQL real. Cada cenário limpa apenas seu banco efêmero; a concorrência explícita dentro dos testes é preservada. A matriz completa do produto continua em [docs/criterios-aceite.md](docs/criterios-aceite.md).
 
 CI em `.github/workflows/ci.yml`: restore com lockfiles, formatação, build Release, testes e comparação modelo/migration. Sem deploy automático nesta fase. O workflow só executará no GitHub quando as alterações forem publicadas; os comandos podem ser verificados localmente.
 
@@ -82,11 +82,11 @@ infra/postgres/       # Inicialização idempotente de btree_gist
 .github/workflows/    # CI de backend
 ```
 
-Services/Repositories/Controllers desta fase já existem; toda escrita de cadastro usa a unidade transacional com contexto novo por tentativa. Frontend, criação de reservas e garantia de overlap seguem pendentes. O núcleo da fase 4 deve reutilizar o protocolo do SDD. Validação operacional da autenticação e instruções administrativas estão em docs/auth.md.
+Services/Repositories/Controllers desta fase já existem; toda escrita de cadastro usa a unidade transacional com contexto novo por tentativa. Frontend e publicação seguem pendentes. O núcleo de reservas reutiliza a unidade transacional; operação em [docs/agendamentos.md](docs/agendamentos.md). Validação operacional da autenticação e instruções administrativas estão em docs/auth.md.
 
-## Atualização de uma instalação da fase 2
+## Atualização de uma instalação anterior
 
-Recarregue o .env com JWT configurado, restaure as dependências, compile e aplique `database update` pelos comandos acima. A migration UniqueUserEmail exige e-mails normalizados únicos: se houver duplicados criados manualmente, resolva-os antes; a migration não apaga contas automaticamente.
+Recarregue o .env com JWT configurado, restaure as dependências, compile e aplique `database update` pelos comandos acima. A migration UniqueUserEmail exige e-mails normalizados únicos: se houver duplicados criados manualmente, resolva-os antes; a migration não apaga contas automaticamente. PreventBookingOverlap também exige que não existam reservas não canceladas sobrepostas no mesmo grupo; ela não corrige registros automaticamente.
 
 ## Documentação
 
@@ -101,7 +101,7 @@ Recarregue o .env com JWT configurado, restaure as dependências, compile e apli
 - **[docs/api.md](./docs/api.md)** — Payloads, respostas e permissões por rota
 - **[docs/criterios-aceite.md](./docs/criterios-aceite.md)** — Matriz de testes planejados, ainda não executados
 - **[ADR.md](./ADR.md)** — Decisões arquiteturais e o porquê de cada uma (log append-only)
-- **[ARCHITECTURE.md](./ARCHITECTURE.md)** — Como o sistema É hoje (placeholder até haver código)
+- **[ARCHITECTURE.md](./ARCHITECTURE.md)** — Snapshot do backend implementado
 
 **Memória e operação:**
 

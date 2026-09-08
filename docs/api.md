@@ -1,6 +1,6 @@
 # Contrato HTTP — MVP de agendamentos
 
-Status em 2026-09-08: login, cadastros, disponibilidade e GET da agenda diária implementados na fase 3. Horários livres e comandos de reserva ainda são contratos da fase 4. Complemento normativo do [SDD](../SDD.md), especialmente §§4–8. A disponibilidade por fase está indicada acima; o restante permanece critério para implementação.
+Status em 2026-09-08: os endpoints de login, cadastros, disponibilidade, horários e operações de reserva estão implementados até a fase 4; verificação local concluída. Interface e publicação permanecem posteriores. Complemento normativo do [SDD](../SDD.md), especialmente §§4–8. Procedimento do núcleo em [agendamentos.md](agendamentos.md); a implementação deve continuar respeitando os contratos abaixo.
 
 ## Convenções
 
@@ -109,4 +109,4 @@ Não converter toda falha do PostgreSQL em conflito de horário: reconhecer os n
 
 ## Infraestrutura disponível a partir da fase 2
 
-GET `/health/live`: 200 `Healthy` quando o processo responde. GET `/health/ready`: 200 `Healthy` com banco acessível e migrations aplicadas; 503 `Unhealthy` caso contrário. Rotas anônimas somente de infraestrutura, com texto simples e sem informações de negócio, fora do envelope JSON dos endpoints acima. Não aplicam migrations automaticamente. Na fase 2 apenas health checks existiam. Na fase 3 os endpoints de acesso/cadastro/leitura identificados no início deste documento estão disponíveis.
+GET `/health/live`: 200 `Healthy` quando o processo responde. GET `/health/ready`: 200 `Healthy` com banco acessível e migrations aplicadas; 503 `Unhealthy` caso contrário. Rotas anônimas somente de infraestrutura, com texto simples e sem informações de negócio, fora do envelope JSON dos endpoints acima. Não aplicam migrations automaticamente. Na fase 2 apenas health checks existiam. A fase 3 acrescentou acesso/cadastros/leitura; a fase 4 acrescenta horários e operações de reserva.
