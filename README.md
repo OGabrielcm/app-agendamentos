@@ -4,7 +4,14 @@ Sistema interno de agendamento de serviços (ex: barbearia, clínica), operado p
 
 ## Status atual
 
-**Interface e backend implementados; publicação em validação.** React/Vite, login, cadastros, disponibilidade e fluxo completo de agendamento. Testes de backend e de interface com PostgreSQL real; a entrega só é considerada concluída após o smoke test no ambiente publicado e CI remoto. Estado em [PROGRESS.md](PROGRESS.md).
+**Aplicação publicada e fluxo verificado; CI final em acompanhamento.** React/Vite, login, cadastros, disponibilidade e fluxo completo de agendamento. Testes de backend e de interface com PostgreSQL real; o smoke test publicado e a restauração de backup passaram; a execução final de CI remoto será registrada na entrega. Estado em [PROGRESS.md](PROGRESS.md).
+
+## Acesso publicado
+
+- [Abrir Agenda](https://app-agendamentos-alpha.vercel.app)
+- [Saúde da API](https://api-production-ef992.up.railway.app/health/ready)
+
+A conta inicial e sua senha são entregues separadamente ao responsável, nunca no Git. Operação, publicação e recuperação em [docs/operacao.md](docs/operacao.md).
 
 ## Interface local
 

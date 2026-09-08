@@ -80,3 +80,10 @@ Ao fabricar token inválido de teste, remover claims registradas herdadas antes 
 As exclusões agora impedem que testes distintos deixem reservas no mesmo intervalo global. Cada cenário limpa somente seu banco efêmero; não afrouxar a constraint nem filtrar por serviço para contornar contaminação. A barreira dos testes fica antes da gravação, após as leituras, e as duas ordens de configuração versus criação são exercitadas. Reagendamento exige flush do cancelamento dentro da transação, sem commit; a falha após flush foi testada e restaura o original.
 
 A aplicação local da migration sofreu interrupção de conexão durante recuperação do PostgreSQL. Após conferir histórico e retorno da disponibilidade, a reaplicação terminou e as duas constraints foram confirmadas. A causa da recuperação não foi atribuída sem diagnóstico. Evidências consolidadas em docs/fase-4-validacao.md.
+
+
+## 9. Interface e publicação (08/09/2026)
+
+Selects com opções foram localizados nos testes por papel combobox e nome; cabeçalhos repetidos foram escopados à lista, sem usar first para esconder ambiguidade. Diálogo nativo precisou de foco explícito após showModal. Contraste de textos secundários foi corrigido após axe. Resposta 2xx com JSON incompleto é tratada como resultado desconhecido, e não como sucesso.
+
+Railway CLI não encontrou chave fora do diretório padrão; a chave pública dedicada foi registrada pela API documentada, sem mover ou publicar a privada. SSH sem TTY evita echo de senha. O Python local não tinha CA configurada; foi usado o repositório de certificados do sistema, mantendo validação TLS. Location absoluto refletiu HTTP do proxy; corrigido para relativo e comprovado no ambiente publicado.

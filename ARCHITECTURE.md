@@ -52,3 +52,10 @@ A cada etapa do RoadMap que gerar código de verdade, reconciliar esta seção c
 IBookingService/BookingService atendem AgendamentosController e HorariosController. IRepository.BusyAsync consulta intervalos relevantes por data e prestador (incluindo null como grupo global). AvailabilityCalculator usa ticks sem wrap de meia-noite e verifica início/fim locais. Cancelar/concluir atualizam status; reagendar faz flush do cancelamento e insere substituta antes do commit único de IUnitOfWork.
 
 A coluna FaixaHorario é shadow property calculada no banco, fora dos DTOs. A nova migration contém o SQL manual das exclusões e as remove antes de excluir a coluna no Down. UnitOfWork traduz exclusivamente as duas constraints conhecidas para conflito 409.
+
+
+## Interface e hospedagem — fases 5–7
+
+React/Vite/TypeScript em frontend; token somente em memória, hash routes e UI responsiva com diálogos nativos. API recebe PORT e origens CORS exatas; respostas Location são relativas para preservar HTTPS sob proxy. Docker multistage não root; migrate é comando de manutenção separado.
+
+Hospedagem real: Vercel em app-agendamentos-alpha.vercel.app, API em api-production-ef992.up.railway.app, PostgreSQL privado Railway com volume. SDK de infraestrutura na raiz e configuração parcial .railway/railway.ts. Backup/restauração exercitados sem alterar a base ativa. Não confundir essa validação com alta disponibilidade ou teste de carga, fora do escopo do MVP.

@@ -41,3 +41,16 @@ Comandos de referência dentro do serviço: `pg_dump -U agendamentos -d agendame
 A atualização normal não apaga volume. Voltar a uma imagem anterior só é seguro quando compatível com o schema atual; não executar Down de migration em produção como tentativa automática. Se o schema for incompatível, corrigir para frente ou restaurar backup em ambiente separado e validar antes de trocar tráfego.
 
 Evidências de publicação, backup e restauração serão registradas no relatório final após execução efetiva.
+
+
+## Instalação verificada
+
+- Interface: https://app-agendamentos-alpha.vercel.app
+- API: https://api-production-ef992.up.railway.app
+- Projeto Railway app-agendamentos; PostgreSQL 18.6 privado, volume de 500 MB, sem TCP público.
+- Aplicação no commit f245898: API deployment 939a8f92-486a-4f2b-823c-4121044080ed; frontend deployment dpl_mAaJLyU6AxYxMBW5TzU6y691UCdd.
+- Health 200, login público, fluxo UI e permissões confirmados; backup de 08/09/2026 restaurado em banco isolado com inventário de sete tabelas idêntico e duas constraints presentes. A base ativa não foi sobrescrita.
+- Chave administrativa dedicada registrada na conta do responsável; material privado e configuração ficam fora do Git. Para outra máquina, registrar uma chave própria e usar Railway SSH, sem copiar segredos para o repositório.
+- Registros de publicação com prefixo QA foram preservados para auditoria; reservas finais canceladas e catálogos do fluxo final inativos. Uma conta de prestador QA também foi mantida. A lista de IDs está no relatório privado de execução.
+
+A imagem usa autenticação de banco por senha na rede privada. Um aviso de biblioteca GSS/Kerberos apareceu no comando administrativo, sem impedir a operação; Kerberos não é utilizado por este projeto. Não desabilitar validação de certificados para contornar configuração de ferramentas locais.

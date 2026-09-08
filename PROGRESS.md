@@ -1,3 +1,11 @@
+# Entrega das fases 5–7
+
+Aplicação publicada e validada no commit de aplicação f245898. Backend: 135 testes aprovados; quatro regressões de Location relativo reexecutadas após correção de proxy. Interface: seis testes cobrindo UI01–UI09 em duas passagens consecutivas na revisão atual, sem retries. Publicação, CORS/HTTPS, login, criação, conflito, cancelamento e prestador confirmados com banco remoto. Backup exportado/restaurado com inventário idêntico.
+
+Pendente para fechar o objetivo: finalizar artefatos, enviar commits ao remoto e confirmar CI na revisão entregue. Autorização abrange todas essas ações; não solicitar nova liberação entre fases.
+
+## Histórico desta rodada
+
 # PROGRESS — finalização das fases 5–7
 
 Status: EM ANDAMENTO. Gabriel autorizou concluir todas as fases e enviar ao remoto.
