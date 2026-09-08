@@ -1,3 +1,31 @@
+# PROGRESS.md — Fase 2: base executável
+
+**Atualizado em:** 2026-09-08. **Status:** concluída e verificada localmente.
+
+Gabriel autorizou a fase 2 após a entrega da revisão documental. Trabalho local na branch `feat/gabriel-base-executavel`, baseada na revisão de contratos. Fases 3–7 ainda não autorizadas nesta rodada.
+
+## Entregas
+
+- [x] Solution/API .NET 10 e projetos de testes unitários/integração.
+- [x] Versões fixadas, manifesto EF local e lockfiles NuGet.
+- [x] Compose PostgreSQL, configuração local ignorada pelo Git e exemplo sem segredo real.
+- [x] Entidades, IdentityDbContext, CHECKs, FKs e migration InitialCreate.
+- [x] Health checks e validação da configuração de fuso.
+- [x] Workflow de CI sem deploy e README com comandos de execução.
+- [x] Verificação final, avaliação de qualidade e entrega.
+
+**Evidências:** build Release sem avisos/erros; restore travado e formatação aprovados; 6 testes unitários + 18 de integração aprovados (TRX em TestResults/verified); migration aplicada no PostgreSQL local; modelo sem drift; health checks HTTP Healthy. Relatório em [docs/fase-2-validacao.md](docs/fase-2-validacao.md). CI no GitHub ainda não executado; alterações locais, sem publicação.
+
+**Próximo passo:** aguardar autorização para fase 3 (autenticação e cadastros).
+
+## Limite desta fase
+
+Não há login, CRUD, cálculo de horários, exclusões de overlap ou protocolo transacional de negócio implementados. Os testes desta fase cobrem infraestrutura/schema; não aprovam toda a matriz do produto. Testes de exclusão usam contexto separado para exercitar a FK no PostgreSQL, sem serem interceptados antes pelo ChangeTracker do EF.
+
+---
+
+## Histórico da revisão documental
+
 # PROGRESS.md — Revisão de contratos e evolução do MVP
 
 **Atualizado em:** 2026-09-08.

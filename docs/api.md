@@ -104,3 +104,8 @@ Formato `{ "codigo": "...", "mensagem": "..." }` para erros gerados pela API, in
 | 500 | `ERRO_INTERNO`: mensagem genérica; detalhes apenas no log interno sem credenciais |
 
 Não converter toda falha do PostgreSQL em conflito de horário: reconhecer os nomes das constraints e os SQLSTATE esperados. Exceção direta e encapsulada devem ser tratadas pela camada de persistência, conforme [Npgsql — exceções](https://www.npgsql.org/doc/diagnostics/exceptions_notices.html). O cliente deve recarregar horários após 409 e permitir nova escolha; não repetir automaticamente um POST cujo resultado ficou desconhecido.
+
+
+## Infraestrutura disponível a partir da fase 2
+
+GET `/health/live`: 200 `Healthy` quando o processo responde. GET `/health/ready`: 200 `Healthy` com banco acessível e migrations aplicadas; 503 `Unhealthy` caso contrário. Rotas anônimas somente de infraestrutura, com texto simples e sem informações de negócio, fora do envelope JSON dos endpoints acima. Não aplicam migrations automaticamente. Nenhum endpoint de negócio deste documento está disponível na fase 2.

@@ -56,7 +56,7 @@ Primeiro atendente e demais usuários são criados por procedimento administrati
 O sistema deve garantir, mesmo com múltiplas requisições simultâneas tentando o mesmo horário, que dois agendamentos com intervalos conflitantes nunca sejam salvos ao mesmo tempo. Essa garantia é implementada por uma constraint de exclusão a nível de banco de dados (PostgreSQL, `EXCLUDE USING gist`), e não apenas por validação na camada de aplicação — ver SDD §6.
 
 **RNF02 – Segurança de autenticação**
-O acesso ao sistema deve ser controlado por token de autenticação (JWT), com senhas de usuário armazenadas de forma segura (hash via ASP.NET Core Identity). Todos os endpoints da API, exceto o de login, devem exigir um token válido no cabeçalho da requisição.
+O acesso ao sistema deve ser controlado por token de autenticação (JWT), com senhas de usuário armazenadas de forma segura (hash via ASP.NET Core Identity). Todos os endpoints de negócio da API, exceto o de login, devem exigir um token válido no cabeçalho da requisição. Health checks sem dados de negócio são exceções de infraestrutura (ADR-13).
 
 **RNF03 – Revalidação no servidor**
 Todo horário de agendamento selecionado pelo atendente deve ser revalidado no servidor no momento de salvar; o sistema não deve confiar apenas na lista de horários disponíveis previamente calculada e exibida ao cliente.

@@ -1,6 +1,6 @@
 # ARCHITECTURE.md — Como o sistema É hoje
 
-**Snapshot em:** 2026-09-05 — **nenhuma linha de código foi escrita ainda.** Este arquivo descreve o que o código FAZ; até a fase 2 do RoadMap ser implementada, ele fica como placeholder apontando para a arquitetura PRETENDIDA (definida no SDD.md).
+**Snapshot em:** 2026-09-08 — base executável da fase 2. API ASP.NET Core com health checks, DbContext/Identity e schema inicial; ainda sem operações de negócio. A visão de hospedagem abaixo continua pretendida, não publicada.
 
 **Convenção:** divergências entre este arquivo e SDD.md são reconciliadas no próprio SDD (que reflete intenção); toda mudança estrutural real atualiza este arquivo junto com o ADR.md.
 
@@ -32,7 +32,12 @@
 
 ## 2. Stack real
 
-*(Preencher a partir da fase 2 — hoje não há `.csproj` para inspecionar.)*
+- Solution Agendamentos.slnx: uma Web API, testes unitários e testes de integração.
+- SDK 10.0.400 em global.json; EF Core/Identity 10.0.11, provider Npgsql 10.0.3; versões transitivas em packages.lock.json.
+- PostgreSQL 18.6 no Compose e Testcontainers 4.15.0. btree_gist instalado de forma idempotente pelo init local e migration via provider.
+- Schema InitialCreate: entidades do SDD, Identity, FKs restritivas de domínio, CHECKs e janela única. Status persistido como texto; preço numeric(12,2). Exclusões de overlap ainda ausentes, conforme fase 4.
+- Program configura DbContext, valida fuso obrigatório e expõe somente /health/live e /health/ready. Não migra banco ao iniciar e não expõe Controllers de negócio.
+- CI localmente reproduzível em GitHub Actions, sem deploy. Hospedagem externa não configurada por esta entrega.
 
 ## 3. Quando atualizar este arquivo
 

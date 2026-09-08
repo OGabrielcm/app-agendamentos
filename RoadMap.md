@@ -2,7 +2,7 @@
 
 Revisado em 2026-09-05. Planejamento por resultado, independente de responsáveis. Objetivo: atendente administra cadastros/agenda; prestador lê sua própria agenda; reservas permanecem consistentes sob concorrência real. Fonte técnica: [SDD](SDD.md); aceite: [matriz](docs/criterios-aceite.md).
 
-O [roteiro anterior](RoadMap-historico-2026-09-01.md) foi preservado. Seus números de Etapa 0–13 continuam úteis para localizar referências antigas, mas a sequência vigente é esta. A implementação ainda não começou. Somente a fase 1 foi autorizada nesta rodada; começar a fase 2 depende da liberação de Gabriel.
+O [roteiro anterior](RoadMap-historico-2026-09-01.md) foi preservado. Seus números de Etapa 0–13 continuam úteis para localizar referências antigas, mas a sequência vigente é esta. A fase 2 foi autorizada por Gabriel em 2026-09-08; sua base executável foi concluída e verificada localmente. Fases seguintes exigem as liberações combinadas. Estado e evidências em PROGRESS.md.
 
 ## Fase 1 — Contratos fechados
 

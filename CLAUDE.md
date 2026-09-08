@@ -80,21 +80,21 @@ Ver `skills/INDEX.md` para as skills globais relevantes já instaladas nesta má
 
 ---
 
-## Onde o projeto está (2026-09-05)
+## Onde o projeto está (2026-09-08)
 
-**Fase 1 documental revisada; aplicação não implementada.** Cinco decisões de produto aprovadas por Gabriel em ADR-10; detalhamento técnico em ADR-11. API em `docs/api.md`, aceite em `docs/criterios-aceite.md`. Roteiro vigente em sete fases sem responsáveis individuais; antigo em `RoadMap-historico-2026-09-01.md`.
+**Fase 2 implementada e verificada localmente.** Solution .NET, schema/Identity, Compose e testes de infraestrutura existem. API só expõe health checks; login, CRUD, agenda e constraints de overlap ainda são fases posteriores. Estado e evidências em PROGRESS.md; execução local em README.md.
 
 ### O que fazer a seguir
 
-1. Apresentar a revisão documental e aguardar a autorização já combinada antes de implementar.
-2. Quando autorizado, executar fase 2 do RoadMap (base local, schema, CI).
-3. Seguir as dependências das fases 3–7; registrar testes reais em PROGRESS.md. Documentação não prova execução.
+1. Consultar docs/fase-2-validacao.md: 24 testes aprovados, build/schema/HTTP verificados.
+2. Aguardar liberação de Gabriel antes da fase 3 (autenticação e cadastros).
+3. Seguir RoadMap; não confundir schema inicial com regras de negócio ou concorrência implementadas.
 
-Referências a “Etapas 0–13” em instruções antigas usam a numeração histórica; consultar o mapeamento no RoadMap. `REQUISITOS.pdf` é uma versão anterior, não o contrato vigente. Nenhum deploy foi autorizado nesta rodada.
+ADR-10 contém decisões de produto, ADR-11 o contrato técnico, ADR-13 a base real. Etapas 0–13 são a numeração histórica; roteiro vigente por fases em RoadMap. REQUISITOS.pdf continua na versão anterior. Nenhum deploy autorizado.
 
-### Armadilhas conhecidas (nenhuma ainda)
+### Atenção na continuidade
 
-Nenhuma tarefa foi implementada — esta seção começa vazia e é preenchida à medida que o time bater a cabeça em algo que valha a pena registrar (ver `padroes/refatoracao.md` R12 e `padroes/engenharia.md` E6).
+Repositories e Services de negócio ainda não existem. Respeitar transação compartilhada e tradução de erros do SDD ao implementá-los; templates antigos não são implementação pronta. Usar manifesto local dotnet-ef e `--configuration Release` (a opção `-c` do EF seleciona DbContext).
 
 ---
 

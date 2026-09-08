@@ -1,6 +1,6 @@
 # Critérios de aceite — plano de verificação
 
-Estado em 2026-09-05: **todos os cenários abaixo estão não executados**. Documentação de testes planejados, sem afirmar cobertura existente. Base: [requisitos](../REQUISITOS.md), [SDD](../SDD.md) e [API](api.md).
+Estado em 2026-09-08: a matriz de produto abaixo ainda não foi executada integralmente. A fase 2 aprovou 24 testes de infraestrutura/schema/health, com cobertura parcial de AC05, AC08, AC25 e AC27; exclusões de overlap, endpoints de negócio e CI remoto continuam pendentes. Ver [fase-2-validacao.md](fase-2-validacao.md). Base: [requisitos](../REQUISITOS.md), [SDD](../SDD.md) e [API](api.md).
 
 ## Matriz de comportamento
 

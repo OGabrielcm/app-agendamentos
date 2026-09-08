@@ -21,3 +21,11 @@ frontend/.next/
 # OS
 .DS_Store
 Thumbs.db
+
+# Builds e testes em todos os projetos
+**/bin/
+**/obj/
+**/TestResults/
+*.trx
+.env.*
+!.env.example

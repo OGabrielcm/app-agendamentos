@@ -59,3 +59,10 @@
 Gabriel autorizou revisar contratos antes de implementar e aprovou cinco decisões em sessão grill-me/grilling (ADR-10). ADR-11 distingue detalhes técnicos definidos na revisão. API e matriz de aceite foram adicionadas, RoadMap reorganizado por entregas e roteiro antigo preservado. Nenhum backend/frontend/teste executável foi criado.
 
 A expressão “overlap impedido pelo banco” não implica validação de disponibilidade ou status de cadastros entre tabelas. Estas exigem leituras e escritas coordenadas; a estratégia especificada é Serializable com repetição integral limitada, ainda a comprovar em PostgreSQL real. PDF de requisitos ficou preservado como versão anterior; Markdown é o contrato vigente.
+
+
+## 6. Fase 2 — teste de exclusão restrita (2026-09-08)
+
+Duas correções no teste de exclusão foram necessárias. Com o dependente rastreado, o EF pode bloquear Remove antes do SQL: usar contexto limpo para provar a garantia do PostgreSQL. No PostgreSQL 18.6, DELETE bloqueado por ON DELETE RESTRICT retornou SQLSTATE 23001 (restrict_violation), não 23503 (foreign_key_violation). O teste confere o código específico, o nome da FK e a permanência da reserva; não enfraquecer a constraint para adaptar o teste. Referência: https://www.postgresql.org/docs/18/errcodes-appendix.html.
+
+Verificação final da fase 2: 24 testes aprovados; migration aplicada, health checks confirmados e modelo sem drift. Resultado em docs/fase-2-validacao.md.

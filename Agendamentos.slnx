@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/backend/">
+    <Project Path="backend/Agendamentos.Api/Agendamentos.Api.csproj" />
+    <Project Path="backend/Agendamentos.IntegrationTests/Agendamentos.IntegrationTests.csproj" />
+    <Project Path="backend/Agendamentos.UnitTests/Agendamentos.UnitTests.csproj" />
+  </Folder>
+</Solution>

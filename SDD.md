@@ -2,7 +2,7 @@
 
 > Spec-Driven Development. Este documento traduz o PRD (`prd-servico-agendamento.md`) em decisões técnicas concretas: arquitetura, modelo de dados, contratos de API, estratégia de concorrência e não-funcionais. É a fonte de verdade técnica do projeto — qualquer implementação deve seguir o que está aqui; qualquer mudança de decisão técnica deve atualizar este arquivo primeiro.
 
-**Revisão contratual:** 2026-09-05. Decisões de produto aprovadas por Gabriel (ADR-10); detalhamento técnico em ADR-11. Ainda não implementado. Contratos HTTP completos em [docs/api.md](docs/api.md) e critérios verificáveis em [docs/criterios-aceite.md](docs/criterios-aceite.md). O PRD externo não foi inspecionado nesta revisão; as novas decisões têm origem na aprovação registrada, sem atribuí-las ao PRD original.
+**Revisão contratual:** 2026-09-05. Decisões de produto aprovadas por Gabriel (ADR-10); detalhamento técnico em ADR-11. Base de schema implementada na fase 2 em 2026-09-08; regras de negócio e contratos HTTP ainda não implementados. Contratos HTTP completos em [docs/api.md](docs/api.md) e critérios verificáveis em [docs/criterios-aceite.md](docs/criterios-aceite.md). O PRD externo não foi inspecionado nesta revisão; as novas decisões têm origem na aprovação registrada, sem atribuí-las ao PRD original.
 
 ## 1. Visão Técnica
 
@@ -102,7 +102,7 @@ class Usuario : IdentityUser<Guid> {
 - `Ativo` de Prestador, Servico e Cliente inicia como `true`. Consultas de histórico incluem vínculos inativos; seletores de novos agendamentos usam apenas cadastros ativos.
 - FKs de Agendamento para Cliente/Servico/Prestador e de Usuario para Prestador usam restrição de exclusão, sem apagar histórico em cascata. Ao excluir um serviço sem reservas, suas janelas podem ser removidas na mesma transação. Prestador vinculado a usuário não pode ser excluído sem resolver esse vínculo pelo procedimento administrativo.
 - `Status` deve ser persistido como texto (`Agendado`, `Cancelado`, `Concluido`), NOT NULL, com conversão explícita no EF Core e CHECK de valores; isso é pré-requisito do SQL da seção 6.1. DiaSemana deve ter mapeamento explícito compatível com `DayOfWeek` (Domingo=0 até Sábado=6).
-- `Data`, `HoraInicio`, `HoraFim` são NOT NULL; CHECK `HoraInicio < HoraFim`. `DuracaoMinutos` inteira positiva, CHECK entre 1 e 1439; preço nulo ou não negativo; CHECK de abertura menor que fechamento. Essas validações também existem no Service.
+- `Data`, `HoraInicio`, `HoraFim` são NOT NULL; CHECK `HoraInicio < HoraFim`. `DuracaoMinutos` inteira positiva, CHECK entre 1 e 1439; preço nulo ou não negativo, persistido como numeric(12,2); CHECK de abertura menor que fechamento. Essas validações também existem no Service.
 
 ### 4.3 Tempo, histórico e alterações (ADR-10)
 
@@ -229,7 +229,7 @@ Conclusão é manual pelo atendente; não há job automático. O destino do reag
 - ASP.NET Core Identity gerencia usuários e hash de senha.
 - Login (`POST /api/auth/login`) valida credenciais e emite um **JWT** assinado (HMAC-SHA256, chave via variável de ambiente), contendo claims: `sub` (UsuarioId), `papel`, `prestadorId` (se houver), e expiração de 4h — sem refresh token no MVP (fora de escopo, adiciona complexidade sem valor de aprendizado imediato).
 - Frontend guarda o token (localStorage ou memória, a decidir na etapa de frontend) e envia em `Authorization: Bearer <token>` em toda chamada.
-- Middleware `[Authorize]` protege todos os endpoints exceto `/api/auth/login`.
+- Na fase 3, middleware/políticas protegem todos os endpoints de negócio exceto `/api/auth/login`. `/health/live` e `/health/ready` são exceções de infraestrutura (ADR-13), sem dados de negócio.
 - **Nota para o time**: como ninguém trabalhou com JWT antes, o Roadmap tem uma etapa dedicada só para explicar o conceito (o que é um token, o que são claims, por que ele não pode ser alterado sem invalidar a assinatura, como expira) antes de implementar essa parte.
 
 ### 8.1 Autorização e provisionamento
@@ -285,7 +285,7 @@ Autoatendimento do cliente, notificações automáticas, multi-tenant, pagamento
 
 - Framework de frontend (React+Vite / Next.js / Blazor) — etapa própria no Roadmap, antes de iniciar UI.
 - Onde o JWT fica armazenado no frontend (depende da escolha acima).
-- Antes do setup: fixar versões compatíveis do SDK, EF Core, Npgsql e imagem PostgreSQL. Antes da publicação: fornecer fuso IANA da unidade, domínios e segredos. São decisões técnicas/configurações das fases seguintes, não regras de negócio em aberto.
+- Versões da base fixadas em ADR-13/global.json/csproj/lockfiles; revisá-las de forma coordenada nas atualizações. Antes da publicação: fornecer fuso IANA da unidade, domínios e segredos. São decisões técnicas/configurações das fases seguintes, não regras de negócio em aberto.
 
 ## 13. Time
 

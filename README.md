@@ -4,22 +4,80 @@ Sistema interno de agendamento de serviços (ex: barbearia, clínica), operado p
 
 ## Status atual
 
-**Contratos revisados em 2026-09-05 — aplicação ainda não implementada.** A fase 1 documental incorporou as decisões aprovadas por Gabriel. Próximo passo proposto: **fase 2** do [RoadMap](RoadMap.md), base executável, após autorização para implementação. Detalhes em [PROGRESS.md](PROGRESS.md).
+**Fase 2 — base executável local.** API .NET e schema PostgreSQL criados, com migrations e testes de infraestrutura. Login, CRUD, cálculo de horários e exclusões de overlap ainda não estão implementados; a base não é um sistema de agendamento pronto para uso. Ver [PROGRESS.md](PROGRESS.md).
 
-## Setup local
+## Setup local (macOS/Linux, Bash ou Zsh)
 
-*(Ainda não aplicável.) Esta seção será preenchida na fase 2 do RoadMap com os passos reais: clonar, restaurar a solution .NET, subir o Postgres local via docker-compose, configurar variáveis de ambiente.*
+Pré-requisitos: Git, .NET SDK **10.0.400** (aceita patches da mesma faixa via global.json), Docker com Compose e daemon em execução. Os testes usam containers temporários e precisam de Docker mesmo quando o banco local já estiver ligado.
 
-## Estrutura de pastas (pretendida)
+Na raiz do repositório:
 
+```bash
+cp -n .env.example .env
 ```
-backend/     # C# / ASP.NET Core Web API (Controller -> Service -> Repository)
-frontend/    # Framework a decidir (RoadMap fase 5)
-docs/        # Notas de auth, smoke-test
-padroes/     # Padrões de engenharia, git, verificação, agentes
-skills/      # Índice de skills do projeto
-.claude/     # Skills do Claude Code específicas deste projeto
+
+Edite `.env`: substitua os placeholders por segredos locais aleatórios, mantendo a senha do PostgreSQL igual à da connection string. Pode gerar cada segredo com `openssl rand -hex 32`. O arquivo não é versionado. Configure o fuso IANA da unidade; `America/Fortaleza` no exemplo é apenas configuração de desenvolvimento. Variáveis JWT estão reservadas para a fase 3 e ainda não são consumidas.
+
+```bash
+set -a
+source .env
+set +a
+
+docker compose up -d --wait
+dotnet tool restore
+dotnet restore Agendamentos.slnx --locked-mode
+dotnet build Agendamentos.slnx -c Release --no-restore
+dotnet ef database update --project backend/Agendamentos.Api --configuration Release --no-build
+dotnet run --project backend/Agendamentos.Api -c Release --no-build
 ```
+
+O .NET não lê `.env` automaticamente. No PowerShell, defina as variáveis correspondentes em `$env:ConnectionStrings__Default`, `$env:Agenda__TimeZoneId` e `$env:ASPNETCORE_URLS` antes dos comandos dotnet; o Compose lê `.env` por conta própria. Não execute `source` em arquivo de origem desconhecida.
+
+API local em `http://127.0.0.1:5080`, banco em `127.0.0.1:55432`. Porta do banco alterada exige ajustar tanto POSTGRES_PORT quanto a connection string. Não há migração automática na inicialização: alterações de schema são aplicadas pelo comando explícito acima. Não há usuário/senha de aplicação pré-cadastrado.
+
+Em outro terminal:
+
+```bash
+curl --fail http://127.0.0.1:5080/health/live
+curl --fail http://127.0.0.1:5080/health/ready
+```
+
+Ambas retornam `Healthy` após aplicar o schema. `live` verifica o processo; `ready` exige conexão e ausência de migrations pendentes e retorna 503 quando indisponível. São rotas de infraestrutura anônimas, sem dados de negócio nem detalhes internos na resposta. As rotas `/api/*` de negócio ainda não existem.
+
+Para parar: Ctrl+C na API e `docker compose stop`. O volume preserva os dados. Não use `docker compose down -v` para uma parada normal: ele remove os dados locais. Alterar a senha no `.env` não altera a senha de um banco já inicializado; preserve a configuração existente ou faça uma alteração administrativa consciente.
+
+## Testes e verificação
+
+```bash
+dotnet format Agendamentos.slnx --verify-no-changes --no-restore
+dotnet test Agendamentos.slnx -c Release --no-build --logger trx --results-directory TestResults
+dotnet ef migrations has-pending-model-changes --project backend/Agendamentos.Api --configuration Release --no-build
+```
+
+Os testes de integração criam e removem seus próprios bancos/containers com senha aleatória; não usam `.env` nem apagam o banco de desenvolvimento. Os unitários verificam configuração de fuso; integração verifica schema, restrições, preservação de histórico, reaplicação de migration e health checks. A matriz completa do produto continua em [docs/criterios-aceite.md](docs/criterios-aceite.md).
+
+CI em `.github/workflows/ci.yml`: restore com lockfiles, formatação, build Release, testes e comparação modelo/migration. Sem deploy automático nesta fase. O workflow só executará no GitHub quando as alterações forem publicadas; os comandos podem ser verificados localmente.
+
+Se Testcontainers não encontrar o Docker Desktop, confirme `docker info`. Em instalações que não expõem o socket padrão, use `export DOCKER_HOST="$(docker context inspect --format '{{.Endpoints.docker.Host}}')"` no terminal de testes. Não desative a limpeza do Testcontainers para esconder falhas de infraestrutura.
+
+## Estrutura implementada
+
+```text
+Agendamentos.slnx
+backend/
+  Agendamentos.Api/
+    Configuration/    # Validação do fuso configurado
+    Data/             # DbContext, mapeamentos e migrations
+    Entities/         # Entidades e enums; Usuario usa Identity
+    Health/           # Disponibilidade do banco/schema
+    Program.cs
+  Agendamentos.UnitTests/
+  Agendamentos.IntegrationTests/
+infra/postgres/       # Inicialização idempotente de btree_gist
+.github/workflows/    # CI de backend
+```
+
+Services, Repositories de negócio, Controllers, frontend e garantia de overlap serão adicionados nas fases correspondentes. Não criar endpoints mutáveis usando apenas este schema: validações entre tabelas e protocolo transacional do SDD ainda precisam ser implementados.
 
 ## Documentação
 

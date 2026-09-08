@@ -153,3 +153,19 @@ Escritas de cadastros, disponibilidade e reservas executam suas leituras decisó
 **Decisão:** RoadMap vigente em sete fases por resultado, sem atribuição individual; manter etapas 0–13 e divisão antiga como histórico. Testes acompanham o comportamento; hospedagem não é dependência para setup local. A rodada atual conclui contratos e apresenta alterações antes da autorização para implementar. Publicar recursos externos é uma fase posterior, não autorizada nesta rodada.
 
 **Impacto:** roteiro anterior preservado em RoadMap-historico-2026-09-01.md; PROGRESS distingue documentação concluída de implementação pendente. ADR-08 e padroes/git.md continuam regendo branches e revisão.
+
+
+---
+
+## ADR-13 · Base executável da fase 2
+
+**Data:** 2026-09-08
+**Status:** implementado no escopo autorizado da fase 2; sem publicação externa.
+
+**Decisões técnicas:** SDK 10.0.400 (latestPatch), EF Core/Identity/dotnet-ef 10.0.11, Npgsql EF 10.0.3, PostgreSQL 18.6, xUnit 2.9.3, Testcontainers 4.15.0. Versões diretas fixadas e transitivas travadas em lockfiles; ferramenta EF em manifesto local. Compatibilidade verificada por restore/build e banco real, não inferida apenas da numeração. Acesso a dados segue a configuração por DI do [provider Npgsql](https://www.npgsql.org/efcore/); banco de teste usa o [módulo PostgreSQL do Testcontainers](https://dotnet.testcontainers.org/modules/postgres/).
+
+**Schema:** IdentityDbContext com Usuario; campos Ativo em catálogos; status/papel como texto, checks e FKs restritivas; preço numeric(12,2). A extensão btree_gist é declarada no modelo e instalada pelo provider/migration, além do init idempotente do Compose. As exclusões de overlap continuam adiadas à fase 4, sem endpoint de reservas nesta base.
+
+**Operação:** somente health checks anônimos /health/live e /health/ready, sem payload de negócio; readiness verifica banco/schema sem migrar. Essa exceção explicita a observação de infraestrutura, sem liberar endpoints de negócio. API requer conexão e fuso IANA; JWT e provisionamento entram na fase 3. Não há usuário com senha padrão.
+
+**CI:** build, format, restore travado, testes reais e checagem de drift; sem deploy por escopo da fase autorizada. Manter ADR-08 para branches (a recomendação genérica de GitHub Flow/deploy automático da skill de infraestrutura não substitui o acordo do projeto).
