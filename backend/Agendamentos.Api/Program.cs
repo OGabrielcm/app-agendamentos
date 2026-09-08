@@ -1,3 +1,4 @@
+using Agendamentos.Api.AI;
 using System.Text.Json.Serialization;
 using Agendamentos.Api.Configuration;
 using Agendamentos.Api.Data;
@@ -52,6 +53,12 @@ builder.Services.AddScoped<IBookingService, BookingService>();
 builder.Services.AddScoped<AccountProvisioner>();
 builder.Services.AddDataProtection();
 builder.Services.AddApplicationAuthentication();
+builder.Services.AddOptions<AssistantOptions>().BindConfiguration("Assistant").ValidateOnStart();
+builder.Services.AddSingleton<IValidateOptions<AssistantOptions>, AssistantOptionsValidator>();
+builder.Services.AddSingleton<AssistantQuota>();
+builder.Services.AddScoped<AssistantService>();
+builder.Services.AddHttpClient<IIntentInterpreter, OllamaInterpreter>(client => client.Timeout = Timeout.InfiniteTimeSpan)
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false });
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database", tags: ["ready"]);

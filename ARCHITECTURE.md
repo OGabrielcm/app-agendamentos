@@ -59,3 +59,8 @@ A coluna FaixaHorario é shadow property calculada no banco, fora dos DTOs. A no
 React/Vite/TypeScript em frontend; token somente em memória, hash routes e UI responsiva com diálogos nativos. API recebe PORT e origens CORS exatas; respostas Location são relativas para preservar HTTPS sob proxy. Docker multistage não root; migrate é comando de manutenção separado.
 
 Hospedagem real: Vercel em app-agendamentos-alpha.vercel.app, API em api-production-ef992.up.railway.app, PostgreSQL privado Railway com volume. SDK de infraestrutura na raiz e configuração parcial .railway/railway.ts. Backup/restauração exercitados sem alterar a base ativa. Não confundir essa validação com alta disponibilidade ou teste de carga, fora do escopo do MVP.
+
+
+## Assistente local (E1 da evolução)
+
+Na instalação local, AssistantController/AssistantService usam IIntentInterpreter com adaptador Ollama via loopback, sem SDK externo. Saída estruturada é validada e nomes são resolvidos por CatalogService; horários vêm do BookingService existente. O modelo não recebe ferramentas de escrita nem catálogo. A interface preenche o formulário existente e exige confirmação. IA remota foi adiada por Gabriel; a publicação continua utilizável sem modelo local. Ver docs/assistente-ia.md.

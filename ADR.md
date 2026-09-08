@@ -227,3 +227,15 @@ Na prova publicada, Location foi observado com HTTP por causa da terminação TL
 
 
 **Verificação de ADR-17 em 08/09/2026:** republicação concluída, quatro Location relativos confirmados no ambiente HTTPS. Smoke público, restauração de backup e CI aprovados; arquitetura física reconciliada em ARCHITECTURE.md. Evidências em docs/entrega-final.md.
+
+
+## ADR-18 · Evolução autorizada e assistente de IA sem escrita
+
+Gabriel autorizou E1–E5, preservando o MVP e sem merge automático em main. A evolução substitui explicitamente a exclusão de gestão de contas do MVP para E2, sem alterar a base histórica de RF14. Limite de consumo pago de IA: zero.
+
+E1 interpreta português no backend, valida saída estruturada e resolve nomes nos cadastros locais autorizados. Não entrega ferramentas de escrita ao modelo, não envia o catálogo/banco ao provedor e não aceita IDs/horários inventados como autoridade. A interface transfere sugestões ao formulário existente; consulta e confirmação continuam nas regras atuais. Prestadores não acessam o endpoint de IA.
+
+Adaptador Gemini generateContent com JSON Schema, sem SDK adicional; configuração desabilitada por padrão e ativação condicionada a confirmação operacional de projeto Free Tier sem faturamento. A flag local não prova a situação da conta Google: a configuração externa deve ser conferida antes de chamadas reais. Modelo proposto gemini-2.5-flash-lite, sujeito a prova real. Sem fallback pago. Referências consultadas em 08/09/2026: https://ai.google.dev/api/generate-content e https://ai.google.dev/gemini-api/docs/pricing.
+
+
+**Ajuste autorizado por Gabriel:** começar com IA local para testes; integração gratuita/paga publicada fica para evolução posterior. Adaptador escolhido: Ollama via loopback HTTP, modelo qwen3:4b. Sem credenciais externas ou fallback remoto. Configuração de cloud/Gemini acima descreve alternativa considerada e não será implementada nesta rodada. E1 será comprovada com inferência local real; a publicação preserva fluxo manual e informa indisponibilidade quando não houver modelo local.

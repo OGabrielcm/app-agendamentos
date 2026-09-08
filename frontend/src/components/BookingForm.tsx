@@ -1,3 +1,4 @@
+import BookingAssistant from "./BookingAssistant";
 import { useState } from "react";
 import { ApiError, json, message, uncertainMessage, useQuery } from "../api";
 import type { Api } from "../api";
@@ -34,6 +35,7 @@ export default function BookingForm({
   const [refresh, setRefresh] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [assistantNotice, setAssistantNotice] = useState("");
   const [unknown, setUnknown] = useState(false);
   const catalogs = useQuery<{
     customers: Catalog[];
@@ -167,6 +169,26 @@ export default function BookingForm({
           )}
         </ol>
         <div className="booking-fields">
+          {!original && step === 1 ? (
+            <BookingAssistant
+              api={api}
+              apply={(draft) => {
+                setCustomer(draft.clienteId || "");
+                setService(draft.servicoId || "");
+                setProvider(draft.prestadorId || "");
+                if (draft.data) setDate(draft.data);
+                setSlot("");
+                setAssistantNotice(
+                  "Sugestão aplicada. Confira cliente, serviço e profissional antes de escolher o horário.",
+                );
+              }}
+            />
+          ) : null}
+          {assistantNotice ? (
+            <p className="notice" role="status">
+              {assistantNotice}
+            </p>
+          ) : null}
           <ErrorBox>{error}</ErrorBox>
           {catalogs.loading ? (
             <Spinner />

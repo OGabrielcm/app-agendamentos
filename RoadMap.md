@@ -81,3 +81,8 @@ Login, cadastros ativos/inativos, agenda diária, minha agenda somente leitura, 
 ## Critério global de conclusão
 
 Fluxo completo pela UI; prestador restrito à própria agenda; duas reservas conflitantes nunca persistem simultaneamente; cancelamento, reagendamento e mudanças de configuração mantêm integridade; testes passam; ambiente publicado é reproduzível e tem instruções de operação. Não incluir pagamentos, autoatendimento, notificações automáticas ou outras expansões do MVP nesta entrega.
+
+
+## Rodada de evolução E1–E5
+
+Autorizada após a entrega do MVP. Plano em [docs/plano-evolucao.md](docs/plano-evolucao.md). IA local real primeiro, sem consumo pago, conforme ajuste de Gabriel. A inferência remota fica para evolução posterior. Estado executado em PROGRESS.md.

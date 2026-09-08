@@ -1,8 +1,13 @@
 """Start isolated local QA services; preserve data/evidence until explicitly cleaned up."""
 from pathlib import Path
-import datetime,json,os,secrets,socket,subprocess,time,urllib.request,urllib.error
+import argparse,datetime,json,os,re,secrets,socket,subprocess,time,urllib.request,urllib.error
 ROOT=Path(__file__).resolve().parents[1]
-STATE=ROOT/'work/ui-qa';STATE.mkdir(parents=True,exist_ok=True)
+parser=argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--session',default='default')
+parser.add_argument('--with-local-ai',action='store_true')
+args=parser.parse_args()
+if not re.fullmatch(r'[a-z0-9-]{1,40}',args.session):parser.error('Nome de sessão inválido')
+STATE=ROOT/'work'/('ui-qa' if args.session=='default' else 'ui-qa-'+args.session);STATE.mkdir(parents=True,exist_ok=True)
 MANIFEST=STATE/'environment.json'
 def get(url):
  with urllib.request.urlopen(url,timeout=5) as r:return r.status
@@ -35,6 +40,7 @@ apiurl=f'http://127.0.0.1:{apiport}';uiurl=f'http://127.0.0.1:{uiport}'
 env=os.environ.copy();env.pop('PORT',None)
 env.update({'ConnectionStrings__Default':f'Host=127.0.0.1;Port={pgport};Database=agendamentos;Username=agendamentos;Password={password}',
  'Agenda__TimeZoneId':'America/Fortaleza','Jwt__Key':jwt,'Jwt__Issuer':'qa-local','Jwt__Audience':'qa-local','Cors__AllowedOrigins__0':uiurl,'ASPNETCORE_URLS':apiurl})
+env['Assistant__Enabled']='true' if args.with_local_ai else 'false'
 dll=ROOT/'backend/Agendamentos.Api/bin/Release/net10.0/Agendamentos.Api.dll'
 run(['dotnet',str(dll),'migrate'],env)
 accounts={'staff':{'email':'atendente-qa@example.test','password':'Qa!9'+secrets.token_hex(16),'name':'Atendente QA'},'provider':{'email':'prestador-qa@example.test','password':'Qa!9'+secrets.token_hex(16),'name':'Prestador QA'}}

@@ -9,7 +9,9 @@ const env = JSON.parse(
     "utf8",
   ),
 );
-const evidence = path.resolve("../work/qa/ui-mvp-20260908/evidencias");
+const evidence = path.resolve(
+  process.env.QA_EVIDENCE_DIR || "../work/qa/ui-mvp-20260908/evidencias",
+);
 fs.mkdirSync(evidence, { recursive: true });
 const run = Date.now().toString(36);
 function sql(query: string) {

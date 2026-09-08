@@ -17,7 +17,11 @@ export default defineConfig({
     ["list"],
     [
       "json",
-      { outputFile: "../work/qa/ui-mvp-20260908/playwright-results.json" },
+      {
+        outputFile:
+          process.env.QA_RESULTS_FILE ||
+          "../work/qa/ui-mvp-20260908/playwright-results.json",
+      },
     ],
   ],
   use: {
