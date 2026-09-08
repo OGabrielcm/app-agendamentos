@@ -1,0 +1,212 @@
+import { useEffect, useId, useRef } from "react";
+import type { ReactNode } from "react";
+export function Icon({
+  name,
+  size = 20,
+}: {
+  name:
+    | "calendar"
+    | "users"
+    | "work"
+    | "service"
+    | "clock"
+    | "plus"
+    | "arrow"
+    | "exit"
+    | "check"
+    | "search"
+    | "close";
+  size?: number;
+}) {
+  const paths = {
+    calendar:
+      "M8 2v4m8-4v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2zm3 10h2m4 0h2m-8 4h2",
+    users:
+      "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.87M13 3.13a4 4 0 0 1 0 7.75M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0",
+    work: "M8 6V3h8v3M3 7h18v14H3V7zm0 6h18m-11-2v4h4v-4",
+    service: "m12 3 9 5-9 5-9-5 9-5zm-9 9 9 5 9-5m-18 5 9 5 9-5",
+    clock: "M12 8v5l3 2m6-3a9 9 0 1 1-18 0 9 9 0 0 1 18 0",
+    plus: "M12 5v14M5 12h14",
+    arrow: "m9 5 7 7-7 7",
+    exit: "M9 3H3v18h6m5-14 5 5-5 5m-7-5h12",
+    check: "m5 12 4 4L19 6",
+    search: "m21 21-5-5m2-6a8 8 0 1 1-16 0 8 8 0 0 1 16 0",
+    close: "m6 6 12 12M6 18 18 6",
+  };
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={paths[name]} />
+    </svg>
+  );
+}
+export function Brand() {
+  return (
+    <div className="brand">
+      <span className="brand-mark">
+        a<span>·</span>
+      </span>
+      <span>
+        agenda<small>gestão de atendimentos</small>
+      </span>
+    </div>
+  );
+}
+export function Spinner({ label = "Carregando dados…" }: { label?: string }) {
+  return (
+    <div className="loading" role="status">
+      <span className="spinner" />
+      {label}
+    </div>
+  );
+}
+export function ErrorBox({
+  children,
+  retry,
+}: {
+  children?: ReactNode;
+  retry?: () => void;
+}) {
+  if (!children) return null;
+  return (
+    <div role="alert" className="error-box">
+      <span>{children}</span>
+      {retry ? (
+        <button type="button" onClick={retry}>
+          Tentar novamente
+        </button>
+      ) : null}
+    </div>
+  );
+}
+export function Empty({
+  title,
+  children,
+  action,
+}: {
+  title: string;
+  children: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="empty">
+      <span className="empty-icon">
+        <Icon name="calendar" size={32} />
+      </span>
+      <h3>{title}</h3>
+      <p>{children}</p>
+      {action}
+    </div>
+  );
+}
+export function Modal({
+  title,
+  subtitle,
+  children,
+  close,
+  busy = false,
+  wide = false,
+}: {
+  title: string;
+  subtitle?: string;
+  children: ReactNode;
+  close: () => void;
+  busy?: boolean;
+  wide?: boolean;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const id = useId();
+  useEffect(() => {
+    const dialog = ref.current!;
+    dialog.showModal();
+    dialog
+      .querySelector<HTMLElement>(
+        'input:not([type="checkbox"]), select, textarea',
+      )
+      ?.focus();
+    return () => dialog.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className={wide ? "modal wide" : "modal"}
+      aria-labelledby={id}
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!busy) close();
+      }}
+    >
+      <header className="modal-header">
+        <div>
+          <h2 id={id}>{title}</h2>
+          {subtitle ? <p>{subtitle}</p> : null}
+        </div>
+        <button
+          type="button"
+          aria-label="Fechar"
+          className="icon-button"
+          onClick={close}
+          disabled={busy}
+        >
+          <Icon name="close" />
+        </button>
+      </header>
+      {children}
+    </dialog>
+  );
+}
+export function Confirm({
+  title,
+  text,
+  action,
+  close,
+  confirm,
+  busy,
+  error,
+  disabled = false,
+}: {
+  title: string;
+  text: string;
+  action: string;
+  close: () => void;
+  confirm: () => void;
+  busy: boolean;
+  error?: string;
+  disabled?: boolean;
+}) {
+  return (
+    <Modal title={title} close={close} busy={busy}>
+      <div className="modal-body">
+        <p>{text}</p>
+        <ErrorBox>{error}</ErrorBox>
+      </div>
+      <footer className="modal-footer">
+        <button
+          type="button"
+          className="button secondary"
+          onClick={close}
+          disabled={busy}
+        >
+          Voltar
+        </button>
+        <button
+          type="button"
+          className="button danger"
+          onClick={confirm}
+          disabled={busy || disabled}
+        >
+          {busy ? "Salvando…" : action}
+        </button>
+      </footer>
+    </Modal>
+  );
+}

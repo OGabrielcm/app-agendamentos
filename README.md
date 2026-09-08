@@ -4,7 +4,37 @@ Sistema interno de agendamento de serviços (ex: barbearia, clínica), operado p
 
 ## Status atual
 
-**Fase 4 — núcleo de agendamento concluído e verificado localmente.** A API possui login, cadastros, disponibilidade, consulta de horários, criação, cancelamento, reagendamento e conclusão. PostgreSQL impede overlap por prestador e no grupo sem profissional. Interface, validação com telas e publicação continuam nas fases 5–7. Ver [PROGRESS.md](PROGRESS.md).
+**Interface e backend implementados; publicação em validação.** React/Vite, login, cadastros, disponibilidade e fluxo completo de agendamento. Testes de backend e de interface com PostgreSQL real; a entrega só é considerada concluída após o smoke test no ambiente publicado e CI remoto. Estado em [PROGRESS.md](PROGRESS.md).
+
+## Interface local
+
+Requisitos adicionais: Node.js 22 e npm. Depois de iniciar a API em 127.0.0.1:5080 pelo procedimento abaixo:
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+A URL exibida pelo Vite serve a interface. O proxy local encaminha /api à API .NET. Para build com API separada, definir VITE_API_BASE_URL com a origem HTTPS da API; nunca colocar segredos em variáveis VITE_. JWT fica somente em memória: recarregar a página exige novo login.
+
+```bash
+npm run build
+npm run format:check
+```
+
+## Teste de interface reproduzível
+
+Na raiz, com Docker ativo e backend compilado em Release:
+
+```bash
+python3 scripts/start-ui-qa.py
+cd frontend
+npx playwright install chromium
+npm run test:e2e
+```
+
+O script cria banco e contas isolados, mantém manifesto privado em work/ui-qa e imprime as URLs efetivas. Reutiliza o ambiente apenas se estiver saudável; nunca limpa o banco de desenvolvimento. Evidências ficam em work/qa, ignoradas pelo Git. Ver docs/operacao.md para publicação e recuperação.
 
 ## Setup local (macOS/Linux, Bash ou Zsh)
 

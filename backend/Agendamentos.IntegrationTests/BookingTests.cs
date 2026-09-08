@@ -27,6 +27,7 @@ public sealed class BookingTests(PostgresFixture fixture) : DatabaseTest(fixture
         Assert.Equal(4, before.GetProperty("horarios").GetArrayLength());
         var created = await client.PostAsJsonAsync("/api/agendamentos", data.Input());
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        Assert.False(created.Headers.Location!.IsAbsoluteUri);
         var dto = await client.GetFromJsonAsync<JsonElement>(created.Headers.Location);
         Assert.Equal("08:30", dto.GetProperty("horaFim").GetString());
         var id = dto.GetProperty("id").GetGuid();

@@ -1,5 +1,22 @@
-# DESIGN.md — Identidade visual (pendente)
+# Design — Agenda
 
-Este arquivo ainda não existe de verdade — é um placeholder. A SDD (§12) deixa a escolha de framework de frontend em aberto (RoadMap fase 5); a identidade visual só faz sentido depois dessa decisão e da prototipação no Figma já prevista pelo usuário.
+Decisão da fase 5: React + Vite + TypeScript, interface SPA para a API separada. Token em memória, sem localStorage/sessionStorage; recarregar exige novo login. A escolha prioriza um cliente pequeno e evita SSR sem necessidade neste sistema interno.
 
-**Quando preencher:** na fase 5 do RoadMap, ao decidir o framework de frontend. Estrutura sugerida (mesmo padrão do app-philipeia): paleta de cores (tokens CSS), tipografia, princípios de UX, tom de voz das mensagens de erro/sucesso.
+## Direção visual
+
+Agenda editorial, tranquila e utilitária. Navegação verde floresta, área de trabalho creme, cartões brancos e destaques em verde claro. Tipografia Manrope para leitura e controles; DM Serif Display para títulos. Fontes locais, sem dependência de Google Fonts em runtime.
+
+Tokens: floresta #173d35; ação #285e4c; destaque #d6e8a8; fundo #f5f5ef; borda #e2e6dc; texto secundário #6c7c72; erro #a54535. Estado sempre identificado por texto, não somente por cor.
+
+## Comportamento
+
+- Navegação por agenda, clientes, prestadores, serviços e disponibilidade; prestador vê somente Minha agenda.
+- Formulários em diálogos nativos, com foco, Escape e rótulos associados.
+- Agendamento em três etapas visuais que preservam a ordem: cliente → serviço → prestador quando exigido → data → horário → confirmação.
+- Fuso vem do servidor. Data inicial e conclusão respeitam o relógio da unidade.
+- Conflito atualiza horários e pede nova seleção. Resultado de gravação desconhecido orienta conferir os dados antes de repetir.
+- Cadastros têm busca, status, edição e exclusão com mensagens de negócio.
+- Mudança de disponibilidade pede confirmação se puder cancelar reservas e mantém lista de contato/exportação até revisão ou logout.
+- Layout responsivo com navegação horizontal em telas menores; sem funcionalidades fictícias ou dados de demonstração embutidos na interface.
+
+O protótipo verificável é a própria implementação navegável. As capturas de revisão visual são produzidas a partir dela; nenhuma edição em arquivo Figma externo foi solicitada nesta rodada.

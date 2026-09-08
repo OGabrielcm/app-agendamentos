@@ -203,3 +203,24 @@ Reagendamento cancela e faz flush da reserva original ainda dentro da transaçã
 **Testes:** cenários globais precisam de dados limpos por teste para não compartilhar capacidade indevidamente. Fixtures truncam somente seu banco efêmero; o banco de desenvolvimento não é usado. Barreira de teste antes do SaveChanges garante duas pré-checagens concluídas; outras barreiras controlam ambos os ordenamentos de criação versus alteração de cadastros/disponibilidade. As barreiras estão apenas no projeto de testes, não no código da aplicação.
 
 **Referência:** [ranges e exclusões no PostgreSQL](https://www.postgresql.org/docs/18/rangetypes.html#RANGETYPES-CONSTRAINT). A constraint garante overlap mesmo fora dos Services; as regras entre configuração e reserva dependem do protocolo Serializable compartilhado entre todos os escritores.
+
+---
+
+## ADR-16 · Interface React/Vite e sessão em memória
+
+**Status:** implementação autorizada junto às fases 5–7.
+
+**Decisão:** React, Vite e TypeScript para uma SPA que consome a API .NET existente. React+Vite evita uma segunda camada de servidor sem demanda de SSR; Next.js acrescentaria runtime desnecessário, e Blazor mudaria a trilha do frontend sem benefício obrigatório para o escopo atual. Fontes e tokens em DESIGN.md.
+
+JWT permanece somente em memória, é descartado em logout/401/expiração e não é persistido no navegador. Hash routes permitem navegação e links internos sem exigir fallback de servidor para cada página. Permissões visuais acompanham as políticas da API, que permanece a autoridade.
+
+A autorização de Gabriel para finalizar todas as fases substitui as antigas pausas entre fases. Decisões técnicas rotineiras são tomadas com base nos contratos. Publicação usa Railway/Vercel conforme o plano; criação da conta inicial usa o e-mail fornecido pelo usuário, sem colocar credenciais no Git.
+
+
+---
+
+## ADR-17 · Publicação e respostas seguras atrás do proxy
+
+Docker multistage não root, PORT configurável, comando migrate separado e CORS com origens exatas. API/PostgreSQL no Railway (banco privado e volume); frontend na Vercel com CSP e cabeçalhos de segurança. Configuração atual da API usa SDK Railway em .railway/railway.ts; arquivo antigo CaC foi migrado após revisão do plano, sem remover recursos.
+
+Na prova publicada, Location foi observado com HTTP por causa da terminação TLS no proxy. As quatro rotas de criação agora retornam caminhos relativos, preservando a origem/protocolo do cliente sem confiar em cabeçalhos encaminhados arbitrariamente. As quatro regressões afetadas passaram; validar novamente em produção após a publicação.

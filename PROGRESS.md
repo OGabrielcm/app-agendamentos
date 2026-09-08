@@ -1,3 +1,15 @@
+# PROGRESS — finalização das fases 5–7
+
+Status: EM ANDAMENTO. Gabriel autorizou concluir todas as fases e enviar ao remoto.
+
+- Fase 5: interface React/Vite implementada; token em memória, cadastros, agenda, disponibilidade e fluxo de reserva.
+- Fase 6 local: 135 testes backend aprovados; seis testes de UI cobrindo UI01–UI09 passaram duas vezes consecutivas sem retries. Docker compilado; CORS validado. Estado/evidências em work/qa/ui-mvp-20260908.
+- Fase 7: Railway/PostgreSQL e Vercel publicados, conta inicial criada e login HTTPS confirmado. Foi encontrado Location HTTP atrás do proxy; corrigido para relativo, quatro testes afetados aprovados. A nova imagem ainda precisa ser publicada e o fluxo público completo/backup/restore validados.
+- Pendentes: validação pública final, relatório QA/PDF e operacional, commit final, push e CI remoto.
+- Nenhum segredo é versionado. Dados QA locais e de publicação permanecem identificados; senhas apenas em diretórios privados ignorados.
+
+## Histórico anterior
+
 # PROGRESS.md — Fase 4: núcleo de agendamento
 
 **Atualizado em:** 2026-09-08. **Status:** concluída e verificada localmente.

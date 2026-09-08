@@ -11,11 +11,26 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
+var migrate = args.FirstOrDefault() == "migrate";
 var admin = args.FirstOrDefault() is "provision-user" or "reset-password";
-var builder = WebApplication.CreateBuilder(admin ? [] : args);
+var builder = WebApplication.CreateBuilder(admin || migrate ? [] : args);
 var connectionString = builder.Configuration.GetConnectionString("Default");
 if (string.IsNullOrWhiteSpace(connectionString))
     throw new InvalidOperationException("Configure ConnectionStrings:Default antes de iniciar a API.");
+
+if (Environment.GetEnvironmentVariable("PORT") is string configuredPort)
+{
+    if (!int.TryParse(configuredPort, out var port) || port is < 1 or > 65535) throw new InvalidOperationException("PORT inválida.");
+    builder.WebHost.UseUrls($"http://*:{port}");
+}
+var origins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+if (origins.Any(origin => !Uri.TryCreate(origin, UriKind.Absolute, out var uri) ||
+    uri.GetLeftPart(UriPartial.Authority) != origin || (uri.Scheme != "https" && !(uri.Scheme == "http" && uri.IsLoopback))))
+    throw new InvalidOperationException("Cors:AllowedOrigins deve conter origens HTTPS exatas (HTTP somente em localhost).");
+builder.Services.AddCors(options => options.AddPolicy("Frontend", policy =>
+{
+    if (origins.Length > 0) policy.WithOrigins(origins).WithHeaders("Authorization", "Content-Type").WithMethods("GET", "POST", "PUT", "DELETE");
+}));
 
 builder.Services.AddDbContextFactory<AppDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddControllers().AddJsonOptions(options =>
@@ -42,6 +57,12 @@ builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database", tags: ["ready"]);
 
 var app = builder.Build();
+if (migrate)
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+    return;
+}
 if (admin)
 {
     await using var scope = app.Services.CreateAsyncScope();
@@ -55,6 +76,7 @@ app.UseStatusCodePages(async context =>
     await context.HttpContext.Response.WriteAsJsonAsync(new ApiError(code == 404 ? "RECURSO_NAO_ENCONTRADO" : "REQUISICAO_INVALIDA", "Requisição não atendida."));
 });
 app.UseRouting();
+app.UseCors("Frontend");
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();

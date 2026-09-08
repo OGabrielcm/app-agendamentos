@@ -16,7 +16,7 @@ Projeto de treinamento em equipe (3 pessoas: 2 no backend, 1 no frontend). O obj
 | Acesso a dados | Entity Framework Core (Npgsql provider) | LINQ para CRUD; SQL bruto apenas na constraint de concorrência (via migration) |
 | Banco de dados | PostgreSQL | Hospedado no Railway |
 | Autenticação | ASP.NET Core Identity + JWT | Ver seção 8 |
-| Frontend | **A decidir** (React+Vite, Next.js ou Blazor) | Prototipação em Figma já prevista; decisão técnica é uma etapa própria do Roadmap |
+| Frontend | React + Vite + TypeScript | SPA com sessão em memória; DESIGN.md e ADR-16 |
 | Hospedagem backend + DB | Railway | Suporta Docker/.NET nativamente + Postgres gerenciado |
 | Hospedagem frontend | Vercel | Independente da escolha de framework |
 | Testes backend | xUnit (unitário) + Testcontainers (integração com Postgres real) | Foco nos cenários de overlap do PRD (seção 8) |
@@ -228,7 +228,7 @@ Conclusão é manual pelo atendente; não há job automático. O destino do reag
 
 - ASP.NET Core Identity gerencia usuários e hash de senha.
 - Login (`POST /api/auth/login`) valida credenciais e emite um **JWT** assinado (HMAC-SHA256, chave via variável de ambiente), contendo claims: `sub` (UsuarioId), `papel`, `prestadorId` (se houver), e expiração de 4h — sem refresh token no MVP (fora de escopo, adiciona complexidade sem valor de aprendizado imediato).
-- Frontend guarda o token (localStorage ou memória, a decidir na etapa de frontend) e envia em `Authorization: Bearer <token>` em toda chamada.
+- Frontend guarda o token somente em memória e envia em `Authorization: Bearer <token>` em toda chamada.
 - Middleware/políticas protegem todos os endpoints de negócio exceto `/api/auth/login`. `/health/live` e `/health/ready` são exceções de infraestrutura (ADR-13), sem dados de negócio.
 - **Nota para o time**: como ninguém trabalhou com JWT antes, o Roadmap tem uma etapa dedicada só para explicar o conceito (o que é um token, o que são claims, por que ele não pode ser alterado sem invalidar a assinatura, como expira) antes de implementar essa parte.
 
@@ -285,8 +285,8 @@ Autoatendimento do cliente, notificações automáticas, multi-tenant, pagamento
 
 ## 12. Decisões em Aberto (a fechar no Roadmap)
 
-- Framework de frontend (React+Vite / Next.js / Blazor) — etapa própria no Roadmap, antes de iniciar UI.
-- Onde o JWT fica armazenado no frontend (depende da escolha acima).
+- Frontend decidido: React/Vite/TypeScript (ADR-16).
+- JWT somente em memória, descartado em logout/401/expiração e recarga.
 - Versões da base fixadas em ADR-13/global.json/csproj/lockfiles; revisá-las de forma coordenada nas atualizações. Antes da publicação: fornecer fuso IANA da unidade, domínios e segredos. São decisões técnicas/configurações das fases seguintes, não regras de negócio em aberto.
 
 ## 13. Time

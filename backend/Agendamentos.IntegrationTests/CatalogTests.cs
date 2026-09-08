@@ -40,6 +40,7 @@ public sealed class CatalogTests(PostgresFixture fixture) : DatabaseTest(fixture
         var response = await client.PostAsync($"/api/{resource}", new StringContent(body, Encoding.UTF8, "application/json"));
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var location = response.Headers.Location!;
+        Assert.False(location.IsAbsoluteUri);
         var saved = await client.GetFromJsonAsync<JsonElement>(location);
         Assert.Equal(saved.GetProperty("nome").GetString()!.Trim(), saved.GetProperty("nome").GetString());
         Assert.True(saved.GetProperty("ativo").GetBoolean());

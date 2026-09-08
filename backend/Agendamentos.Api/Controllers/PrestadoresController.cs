@@ -17,7 +17,7 @@ public sealed class PrestadoresController(ICatalogService service) : ControllerB
     public async Task<IActionResult> Criar(PrestadorInput input, CancellationToken ct)
     {
         var result = await service.SaveAsync(null, input, ct);
-        return CreatedAtAction(nameof(Obter), new { id = result.Id }, result);
+        return Created($"/api/prestadores/{result.Id}", result);
     }
     [HttpPut("{id}")]
     public Task<PrestadorDto> Atualizar(Guid id, PrestadorInput input, CancellationToken ct) => service.SaveAsync(id, input, ct);

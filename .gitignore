@@ -29,3 +29,15 @@ Thumbs.db
 *.trx
 .env.*
 !.env.example
+
+# Frontend e evidências locais
+frontend/*.tsbuildinfo
+frontend/test-results/
+frontend/playwright-report/
+.vercel/
+frontend/.vercel/
+.railway/*
+!.railway/railway.ts
+work/
+tmp/qa/
+/node_modules/

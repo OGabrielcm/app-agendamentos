@@ -82,15 +82,11 @@ Ver `skills/INDEX.md` para as skills globais relevantes já instaladas nesta má
 
 ## Onde o projeto está (2026-09-08)
 
-**Fase 4 concluída localmente.** Backend com autenticação, cadastros e fluxo de agendamento, incluindo exclusões GiST. 129 casos distintos aprovados (suíte 127 + dois complementares); SQL direto e HTTP real verificados. Relatório em docs/fase-4-validacao.md. Branch da fase 4 ainda não publicada.
+Fases 5–7 em finalização, todas autorizadas por Gabriel. Interface implementada e validada localmente; 135 testes backend e regressão UI de seis testes em duas passagens. Publicação Railway/Vercel em validação; dados operacionais públicos e estado privado em work/deploy/STATE.md. Ver PROGRESS.md.
 
-### O que fazer a seguir
+### Continuidade
 
-1. Apresentar a entrega e aguardar liberação de Gabriel para fase 5 (interface).
-2. Definir frontend/armazenamento de token e experiência das telas antes de codificar UI.
-3. Usar docs/agendamentos.md e docs/api.md para consumir o backend; não omitir tratamento de conflito/expiração.
-
-ADR-15 registra o núcleo. Etapas 0–13 são históricas; RoadMap vigente usa sete fases. Frontend/deploy não autorizados nesta rodada.
+Concluir validação publicada, backup/restauração, artefatos e envio ao remoto. Não pedir novamente autorização entre fases. Não declarar objetivo completo sem prova do ambiente publicado e do CI. Credenciais não entram em Git, logs ou relatório.
 
 ### Atenção na continuidade
 

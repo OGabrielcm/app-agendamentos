@@ -17,7 +17,7 @@ public sealed class ServicosController(ICatalogService service) : ControllerBase
     public async Task<IActionResult> Criar(ServicoInput input, CancellationToken ct)
     {
         var result = await service.SaveAsync(null, input, ct);
-        return CreatedAtAction(nameof(Obter), new { id = result.Id }, result);
+        return Created($"/api/servicos/{result.Id}", result);
     }
     [HttpPut("{id}")]
     public Task<ServicoDto> Atualizar(Guid id, ServicoInput input, CancellationToken ct) => service.SaveAsync(id, input, ct);

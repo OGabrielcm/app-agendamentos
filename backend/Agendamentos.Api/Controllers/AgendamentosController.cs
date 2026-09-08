@@ -14,7 +14,7 @@ public sealed class AgendamentosController(IBookingService service) : Controller
     public async Task<IActionResult> Criar(CriarAgendamentoInput input, CancellationToken ct)
     {
         var result = await service.CreateAsync(input, ct);
-        return CreatedAtAction(nameof(Obter), new { id = result.Id }, result);
+        return Created($"/api/agendamentos/{result.Id}", result);
     }
     [HttpPut("{id}/cancelar")]
     public Task<AgendamentoDto> Cancelar(Guid id, CancellationToken ct) => service.CancelAsync(id, ct);
