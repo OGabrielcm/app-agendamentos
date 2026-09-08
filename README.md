@@ -4,17 +4,17 @@ Sistema interno de agendamento de serviços (ex: barbearia, clínica), operado p
 
 ## Status atual
 
-**Fase de planejamento concluída — nenhuma linha de código escrita ainda.** SDD e RoadMap definidos; próximo passo é a **Etapa 0** do `RoadMap.md` (setup do ambiente e infraestrutura).
+**Contratos revisados em 2026-09-05 — aplicação ainda não implementada.** A fase 1 documental incorporou as decisões aprovadas por Gabriel. Próximo passo proposto: **fase 2** do [RoadMap](RoadMap.md), base executável, após autorização para implementação. Detalhes em [PROGRESS.md](PROGRESS.md).
 
 ## Setup local
 
-*(Ainda não aplicável.) Esta seção será preenchida na Etapa 0 do RoadMap com os passos reais: clonar, restaurar a solution .NET, subir o Postgres local via docker-compose, configurar variáveis de ambiente.*
+*(Ainda não aplicável.) Esta seção será preenchida na fase 2 do RoadMap com os passos reais: clonar, restaurar a solution .NET, subir o Postgres local via docker-compose, configurar variáveis de ambiente.*
 
 ## Estrutura de pastas (pretendida)
 
 ```
 backend/     # C# / ASP.NET Core Web API (Controller -> Service -> Repository)
-frontend/    # Framework a decidir (RoadMap Etapa 8)
+frontend/    # Framework a decidir (RoadMap fase 5)
 docs/        # Notas de auth, smoke-test
 padroes/     # Padrões de engenharia, git, verificação, agentes
 skills/      # Índice de skills do projeto
@@ -26,11 +26,13 @@ skills/      # Índice de skills do projeto
 **Comece por aqui:**
 
 - **[CLAUDE.md](./CLAUDE.md)** — 👉 **"Onde o projeto está"**: retrato do momento e próximos passos
-- **[RoadMap.md](./RoadMap.md)** — Plano em 14 etapas, com complexidade e modelo (Haiku/Sonnet/Opus) recomendado por etapa
+- **[RoadMap.md](./RoadMap.md)** — Plano vigente em sete fases por resultado; roteiro anterior preservado como histórico
 
 **Contratos:**
 
 - **[SDD.md](./SDD.md)** — Contrato técnico: schema, endpoints, regras de negócio, estratégia de concorrência
+- **[docs/api.md](./docs/api.md)** — Payloads, respostas e permissões por rota
+- **[docs/criterios-aceite.md](./docs/criterios-aceite.md)** — Matriz de testes planejados, ainda não executados
 - **[ADR.md](./ADR.md)** — Decisões arquiteturais e o porquê de cada uma (log append-only)
 - **[ARCHITECTURE.md](./ARCHITECTURE.md)** — Como o sistema É hoje (placeholder até haver código)
 
@@ -40,7 +42,7 @@ skills/      # Índice de skills do projeto
 - **[PROGRESS.md](./PROGRESS.md)** — Estado da rodada ativa
 - **[docs/auth.md](./docs/auth.md)** · **[docs/smoke-test.md](./docs/smoke-test.md)**
 
-O PRD original está em posse do dono do projeto (fora deste repositório).
+O PRD original está em posse do dono do projeto (fora deste repositório). `REQUISITOS.md` é o contrato vigente; `REQUISITOS.pdf` preserva a versão anterior à revisão de 2026-09-05 e ainda não foi reemitido.
 
 ## Stack
 
@@ -48,7 +50,7 @@ O PRD original está em posse do dono do projeto (fora deste repositório).
 - **Banco:** PostgreSQL, com a extensão `btree_gist` para a constraint de concorrência (SDD §6)
 - **Auth:** ASP.NET Core Identity + JWT
 - **Testes:** xUnit + Testcontainers
-- **Frontend:** a decidir (RoadMap Etapa 8)
+- **Frontend:** a decidir (RoadMap fase 5)
 - **Deploy:** Railway (backend + Postgres) + Vercel (frontend)
 
 ## Time

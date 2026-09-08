@@ -110,3 +110,46 @@
 **Alternativas descartadas:**
 - Manter .NET 8 — descartado por o suporte LTS expirar poucos meses depois do início do projeto, o que obrigaria uma migração de versão logo no meio do desenvolvimento.
 **Impacto:** SDD.md, CLAUDE.md, README.md, RoadMap.md e a skill `agendamentos-conventions` atualizados para `.NET 10`. Nenhum código foi escrito ainda (projeto ainda na fase de documentação — Etapa 0 do RoadMap não iniciada), então a correção não tem custo de migração real.
+
+
+---
+
+## ADR-10 · Regras operacionais aprovadas na revisão do MVP
+
+**Data:** 2026-09-05
+**Status:** aprovado por Gabriel, resposta “aceito todas” às cinco decisões apresentadas via grill-me/grilling. Complementa ADR-07; não altera a stack nem a garantia de overlap de ADR-04.
+
+**Contexto:** o planejamento original não fechava alterações de serviço com reservas, preservação de histórico, tempo, provisionamento e conclusão. A execução autorizada é documental; implementação depende de nova liberação.
+
+**Decisões de produto:**
+1. Bloquear alteração de duração/RequerPrestador enquanto houver reservas futuras; permitir editar nome/preço.
+2. Excluir cliente/serviço/prestador somente sem reservas vinculadas; preservar histórico por inativação, bloqueada enquanto houver reservas futuras a resolver.
+3. Aceitar apenas novos horários futuros, com início/fim no mesmo dia e um único fuso configurado para a unidade.
+4. Provisionar primeiro atendente e demais contas por procedimento administrativo documentado usando Identity, sem senha fixa, sem cadastro público nem tela de gestão de usuários.
+5. Atendente conclui manualmente após o horário final; concluídos não são cancelados/reagendados.
+
+**Alternativas não adotadas:** recalcular reservas por edição de serviço; apagar cadastros com histórico; admitir reservas no passado/atravessando meia-noite; criar tela de contas nesta versão; conclusão automática.
+
+**Impacto:** Ativo em Serviço e Cliente; restrições de exclusão; validações temporais; comando concluir; cenários adicionais. A cascata de disponibilidade já definida permanece. RF10 também formaliza a leitura restrita do prestador já prevista no fluxo de telas; não é um novo papel.
+
+## ADR-11 · Detalhamento técnico dos contratos e consistência das escritas
+
+**Data:** 2026-09-05
+**Status:** especificado na revisão documental autorizada; ainda não implementado/verificado em runtime. Decisões técnicas do agente para viabilizar ADR-10, distintas das cinco escolhas expressamente respondidas por Gabriel.
+
+**Decisão:** consulta de horários recebe prestador quando exigido; políticas e escopo de leitura são aplicados na API; contratos HTTP estão em docs/api.md. Status é persistido como texto para ser compatível com o SQL de exclusão. Usuário utiliza Identity e não um hash próprio paralelo.
+
+Escritas de cadastros, disponibilidade e reservas executam suas leituras decisórias e mudanças em transação Serializable. Repetir toda a operação com novo contexto em 40001/40P01, até três tentativas; esgotamento retorna conflito compreensível. Exclusion constraints permanecem como garantia de overlap. Não ampliar a exceção de SQL manual para introduzir locks explícitos neste desenho.
+
+**Alternativas consideradas:** apenas transação Read Committed deixa lacunas entre configuração e reserva; locks explícitos em todos os caminhos também poderiam coordenar as operações, mas ampliam o protocolo manual e exigiriam revisar a restrição de SQL em ADR-02. Serializable foi escolhido para o volume pequeno previsto; custo de repetição deve ser testado.
+
+**Impacto:** contexto/transação compartilhados na tentativa, sem commits por Repository; repetição inclui commit e validações; testes concorrentes e rollback obrigatórios. Este ADR complementa ADR-04: exclusão de intervalos e consistência entre tabelas são garantias distintas. A estratégia é sustentada pela documentação de isolamento do PostgreSQL referenciada no SDD, não por testes já executados no projeto.
+
+## ADR-12 · Roteiro por entregas e autorização entre fases
+
+**Data:** 2026-09-05
+**Status:** revisão documental conforme solicitação de Gabriel.
+
+**Decisão:** RoadMap vigente em sete fases por resultado, sem atribuição individual; manter etapas 0–13 e divisão antiga como histórico. Testes acompanham o comportamento; hospedagem não é dependência para setup local. A rodada atual conclui contratos e apresenta alterações antes da autorização para implementar. Publicar recursos externos é uma fase posterior, não autorizada nesta rodada.
+
+**Impacto:** roteiro anterior preservado em RoadMap-historico-2026-09-01.md; PROGRESS distingue documentação concluída de implementação pendente. ADR-08 e padroes/git.md continuam regendo branches e revisão.

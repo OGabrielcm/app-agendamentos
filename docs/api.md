@@ -1,0 +1,106 @@
+# Contrato HTTP — MVP de agendamentos
+
+Status: especificado em 2026-09-05, ainda não implementado. Complemento normativo do [SDD](../SDD.md), especialmente §§4–8. DTOs e políticas abaixo são critérios para implementação, não endpoints disponíveis agora.
+
+## Convenções
+
+- JSON camelCase. IDs são UUID; data `YYYY-MM-DD`; hora local `HH:mm`, no fuso da unidade. Preço é decimal não negativo ou nulo. Enums são strings nos valores exatos definidos no SDD.
+- Nome obrigatório após trim, até 150 caracteres; telefone obrigatório, até 30 caracteres. Não impor unicidade de nome/telefone nem inferir país. E-mail de login é normalizado pelo Identity. Não devolver senha, hash ou informações internas de autenticação.
+- `POST` de cadastro/reserva: 201 + DTO e Location para o GET por ID. `PUT`: 200 + DTO; `DELETE`: 204. Não usar DELETE para cancelar agendamentos.
+- Listagens retornam arrays ordenados (cadastros por nome e ID; agenda por início e ID), incluindo inativos para gestão; seletores usam filtro `ativo=true`. Paginação é evolução posterior caso o volume justifique.
+- Body não define ID, status de reserva, fim calculado, papel do executor nem identidade autenticada. Campos calculados/protegidos enviados indevidamente são rejeitados com 400, sem sobreposição de entidades por binding.
+- Validações de estado e conflito são reexecutadas no servidor dentro da operação transacional. Obter horários livres não reserva um slot.
+
+## Permissões por rota
+
+| Método e rota | Anônimo | Atendente | Prestador |
+|---|---|---|---|
+| POST `/api/auth/login` | Permitido | Permitido | Permitido |
+| GET/POST `/api/prestadores`, `/api/servicos`, `/api/clientes` | 401 | Permitido | 403 |
+| GET/PUT/DELETE `/api/prestadores/{id}`, `/api/servicos/{id}`, `/api/clientes/{id}` | 401 | Permitido | 403 |
+| GET `/api/servicos/{id}/disponibilidades` | 401 | Permitido | 403 |
+| PUT `/api/servicos/{id}/disponibilidades/{diaSemana}` | 401 | Permitido | 403 |
+| GET `/api/servicos/{id}/horarios-disponiveis` | 401 | Permitido | 403 |
+| GET `/api/agendamentos?data=...&prestadorId=...` | 401 | Toda agenda ou filtro | Somente o vínculo autenticado |
+| GET `/api/agendamentos/{id}` | 401 | Permitido | 403 |
+| POST `/api/agendamentos` | 401 | Permitido | 403 |
+| PUT `/api/agendamentos/{id}/cancelar`, `/reagendar`, `/concluir` | 401 | Permitido | 403 |
+
+Na consulta diária, filtro omitido por Prestador é substituído pelo seu vínculo; filtro diferente recebe 403. Não confiar em restrição visual. Prestador sem vínculo válido não recebe agenda global. A listagem diária já contém os dados necessários à leitura da própria agenda; GET por ID é usado pelo painel do atendente.
+
+## DTOs de cadastro
+
+| Recurso | POST / PUT por ID | Resposta |
+|---|---|---|
+| Prestador | `{ nome, ativo }` | `{ id, nome, ativo }` |
+| Cliente | `{ nome, telefone, ativo }` | `{ id, nome, telefone, ativo }` |
+| Serviço | `{ nome, duracaoMinutos, preco, requerPrestador, ativo }` | mesmos campos + `id` |
+| Disponibilidade | `{ horarioAbertura, horarioFechamento, ativo }` | `{ disponibilidade, agendamentosCancelados }` |
+
+No POST de cadastro, `ativo` omitido assume true; no PUT os campos são completos/obrigatórios, exceto preço que aceita null. Duração: inteiro de 1 a 1439. Exclusão retorna 409 se houver qualquer agendamento ou outro vínculo impeditivo. `ativo=false` retorna 409 se houver agendamento futuro pendente. PUT do serviço retorna 409 se duração ou `requerPrestador` mudarem com reservas futuras. Alteração somente de nome/preço não aciona esse bloqueio.
+
+O objeto `disponibilidade` da resposta contém `{ id, servicoId, diaSemana, horarioAbertura, horarioFechamento, ativo }`.
+
+Disponibilidade usa PUT por serviço + dia (enum `Domingo` a `Sabado`, sem acentos), criando ou atualizando uma única janela. GET retorna um array desses objetos de disponibilidade, ordenado por dia; dia ausente não funciona. PUT exige abertura anterior ao fechamento, mesmo se inativa. Em atualização, redução/desativação cancela reservas futuras afetadas na mesma transação. A resposta sempre inclui `agendamentosCancelados` como array (vazio quando não houver), com ID, data, início/fim, cliente (ID/nome/telefone), serviço e prestador, para contato manual. Não há DELETE de janela: desativar usa PUT para passar pela cascata.
+
+## Login
+
+`POST /api/auth/login` recebe `{ email, senha }`. Sucesso 200:
+
+```json
+{
+  "accessToken": "<JWT>",
+  "tokenType": "Bearer",
+  "expiresAt": "2026-09-05T20:00:00Z",
+  "usuario": {
+    "id": "<UUID>",
+    "nome": "<nome>",
+    "papel": "Atendente",
+    "prestadorId": null
+  }
+}
+```
+
+`expiresAt` é UTC, calculado a partir da emissão; valor acima é ilustrativo. Senha/e-mail incorretos retornam a mesma mensagem 401 `CREDENCIAIS_INVALIDAS`. Sem refresh token. O contrato de armazenamento do token na UI será escolhido na fase de frontend; o servidor já exige Authorization: Bearer em todas as rotas protegidas.
+
+## Horários disponíveis
+
+`GET /api/servicos/{id}/horarios-disponiveis?data=YYYY-MM-DD&prestadorId=UUID&reagendamentoDe=UUID`
+
+- `data` obrigatória. `prestadorId` obrigatório para serviço que exige profissional; deve estar ausente para serviço que não exige. IDs inexistentes: 404; formato/vínculo incorreto: 400; prestador inativo: 409.
+- 200 `{ servicoId, data, prestadorId, fusoHorario, horarios: [{ horaInicio, horaFim }] }`.
+- Serviço inativo, dia sem janela ativa, data passada ou ausência de horários: 200 com `horarios: []`. Horários iguais/passados em relação ao relógio da unidade não são retornados.
+- `reagendamentoDe` é opcional, usado somente na consulta para reagendamento: deve identificar uma reserva Agendado do mesmo serviço (404 se inexistente, 409 se estado incompatível, 400 se de outro serviço). Desconsiderar somente essa reserva para calcular a lista. O formulário mantém esse ID ao chamar a rota de reagendar. A consulta não autoriza o POST a ignorar conflitos: na gravação, somente o ID da rota de reagendamento determina a reserva substituída, com todas as validações e exclusões reexecutadas. Não aceitar esse campo no POST de criação.
+
+## Agenda e comandos
+
+DTO de agendamento: `{ id, clienteId, clienteNome, clienteTelefone, servicoId, servicoNome, prestadorId, prestadorNome, data, horaInicio, horaFim, status }`. PrestadorId/nome são nulos no grupo sem profissional. Não expor dados de outras reservas na agenda de um prestador. Os nomes são obtidos dos cadastros atuais; horários e vínculos são os gravados na reserva.
+
+- `GET /api/agendamentos`: `data` obrigatória, `prestadorId` opcional conforme permissão. Retorna `{ data, fusoHorario, agendamentos: [...] }`, incluindo cancelados e concluídos identificados pelo status; UI distingue os estados.
+- `GET /api/agendamentos/{id}`: 200 com DTO; 404 se inexistente, após autorização da rota.
+- `POST /api/agendamentos`: `{ clienteId, servicoId, prestadorId, data, horaInicio }`. Serviço sem profissional exige `prestadorId: null` ou omitido. Resposta 201 com DTO e Location para GET por ID.
+- `PUT /api/agendamentos/{id}/cancelar`: sem body. 200 com DTO Cancelado; repetir cancelamento retorna o mesmo estado. Concluido retorna 409.
+- `PUT /api/agendamentos/{id}/reagendar`: `{ data, horaInicio, prestadorId }`; cliente/serviço vêm da reserva original. Resposta 200 `{ agendamentoOriginalId, novoAgendamento }` após commit. Só Agendado pode ser substituído; destino passa por todas as validações. Repetir a requisição sobre original já cancelado retorna 409, sem criar outra reserva.
+- `PUT /api/agendamentos/{id}/concluir`: sem body. Só Atendente, somente após o fim. 200 com DTO Concluido; repetição sobre Concluido não gera efeito; Cancelado retorna 409.
+
+## Erros
+
+Formato `{ "codigo": "...", "mensagem": "..." }` para erros gerados pela API, inclusive validação de binding e respostas de autenticação/autorização. Mensagens são legíveis; frontend decide pelo código estável, não pelo texto. Falhas de rede/proxy podem não seguir esse envelope e precisam de tratamento genérico na UI.
+
+| HTTP | Código / condição |
+|---|---|
+| 400 | `DADOS_INVALIDOS`: formato, obrigatoriedade, duração, preço ou janela inválida |
+| 400 | `PRESTADOR_OBRIGATORIO` / `PRESTADOR_NAO_PERMITIDO`: vínculo incompatível com serviço |
+| 400 | `HORARIO_INVALIDO`: início não futuro, fora da grade/janela, ambíguo/inexistente ou término em outro dia |
+| 401 | `CREDENCIAIS_INVALIDAS` no login; `NAO_AUTENTICADO` nas rotas protegidas |
+| 403 | `ACESSO_NEGADO`: papel ou vínculo não autorizado |
+| 404 | `RECURSO_NAO_ENCONTRADO`: ID válido sem registro |
+| 409 | `CADASTRO_INATIVO`: reserva usando cliente/serviço/prestador inativo |
+| 409 | `CADASTRO_COM_VINCULOS`: exclusão impedida por histórico ou FK |
+| 409 | `RESERVAS_FUTURAS_EXISTENTES`: inativação ou mudança de duração/vínculo bloqueada |
+| 409 | `HORARIO_INDISPONIVEL`: sobreposição na pré-checagem ou constraint |
+| 409 | `TRANSICAO_INVALIDA` / `ATENDIMENTO_NAO_TERMINADO`: comando incompatível com status/tempo |
+| 409 | `CONCORRENCIA_REPETIR`: limite de tentativas transacionais atingido |
+| 500 | `ERRO_INTERNO`: mensagem genérica; detalhes apenas no log interno sem credenciais |
+
+Não converter toda falha do PostgreSQL em conflito de horário: reconhecer os nomes das constraints e os SQLSTATE esperados. Exceção direta e encapsulada devem ser tratadas pela camada de persistência, conforme [Npgsql — exceções](https://www.npgsql.org/doc/diagnostics/exceptions_notices.html). O cliente deve recarregar horários após 409 e permitir nova escolha; não repetir automaticamente um POST cujo resultado ficou desconhecido.

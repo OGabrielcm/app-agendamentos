@@ -10,6 +10,7 @@
 2. Glossário do domínio
 3. Tentativas que falharam (e por quê)
 4. Referências externas úteis
+5. Revisão contratual de 2026-09-05
 
 ---
 
@@ -51,3 +52,10 @@
 ## 4. Referências externas úteis
 
 *(Vazio — adicionar links conforme forem consultados durante a implementação, ex: documentação oficial de EXCLUDE constraints do Postgres, EF Core raw SQL migrations, ASP.NET Core JWT.)*
+
+
+## 5. Revisão contratual de 2026-09-05
+
+Gabriel autorizou revisar contratos antes de implementar e aprovou cinco decisões em sessão grill-me/grilling (ADR-10). ADR-11 distingue detalhes técnicos definidos na revisão. API e matriz de aceite foram adicionadas, RoadMap reorganizado por entregas e roteiro antigo preservado. Nenhum backend/frontend/teste executável foi criado.
+
+A expressão “overlap impedido pelo banco” não implica validação de disponibilidade ou status de cadastros entre tabelas. Estas exigem leituras e escritas coordenadas; a estratégia especificada é Serializable com repetição integral limitada, ainda a comprovar em PostgreSQL real. PDF de requisitos ficou preservado como versão anterior; Markdown é o contrato vigente.

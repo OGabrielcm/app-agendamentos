@@ -1,3 +1,36 @@
+# PROGRESS.md — Revisão de contratos e evolução do MVP
+
+**Atualizado em:** 2026-09-08.
+
+**Rodada ativa:** fase 1 documental, autorizada por Gabriel. Cinco decisões de produto aprovadas na rodada grill-me/grilling e registradas em ADR-10. Implementação não iniciada; fases 2–7 e publicação dependem das liberações combinadas.
+
+## Entregas desta rodada
+
+- [x] Incorporar decisões de produto nos requisitos e SDD, preservando histórico do ADR.
+- [x] Definir consulta de horários por prestador e contexto de reagendamento.
+- [x] Especificar permissões no servidor, provisionamento administrativo e transições de status.
+- [x] Definir protocolo transacional para proteger reservas versus configurações/cadastros.
+- [x] Escrever contratos HTTP completos em docs/api.md.
+- [x] Escrever 27 critérios de aceite em docs/criterios-aceite.md (nenhum executado).
+- [x] Reorganizar RoadMap em sete fases por entregas, preservando o roteiro anterior.
+- [x] Concluir verificação documental e preparar a revisão para apresentação a Gabriel.
+
+**Evidência em 2026-09-08:** `git diff --check` sem erros; conferência documental automatizada aprovada para 17 arquivos Markdown, 32 links locais, 14 RF, 10 RNF, 27 critérios de aceite e sete fases. Histórico original de ADR, KNOWLEDGE (fora do índice), PROGRESS e RoadMap preservado. Nenhum teste funcional executado: a aplicação ainda não existe.
+
+## Próximo passo proposto
+
+Fase 2 do RoadMap: base local executável, schema e CI. Não iniciar até Gabriel liberar a implementação após receber a revisão. Framework/armazenamento de JWT serão definidos antes da UI; fuso real, versões e credenciais serão configurados nas fases apropriadas.
+
+## Estado real
+
+Ainda não existem backend, frontend, migrations, testes executáveis ou pipeline. O PDF de requisitos é a versão anterior, explicitamente sinalizada no README e no Markdown vigente. PRD original continua externo, não revalidado nesta rodada.
+
+---
+
+## Histórico preservado — planejamento anterior à revisão de 2026-09-05
+
+A divisão individual abaixo registra o combinado anterior; não organiza o roteiro vigente. O status “não iniciada” refere-se à implementação dos fundamentos, que continua pendente. A rodada atual é a revisão documental acima.
+
 # PROGRESS.md — Rodada 1: Fundamentos (Etapas 0-2 do RoadMap)
 
 **Status geral:** 🟡 **NÃO INICIADA** — SDD e RoadMap concluídos em 2026-08-29; nenhuma task desta rodada foi começada.

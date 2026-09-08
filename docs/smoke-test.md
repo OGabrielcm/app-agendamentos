@@ -1,6 +1,6 @@
 # Smoke Test — Procedimento
 
-**Status:** placeholder — a preencher na Etapa 12/13 do RoadMap (deploy de produção / hardening).
+**Status:** placeholder — a executar e preencher na fase 7 do RoadMap (ambiente publicado).
 
 Checklist manual a rodar contra o ambiente de produção (Railway + Vercel) depois de cada deploy, antes de considerar a rodada encerrada:
 
@@ -11,3 +11,11 @@ Checklist manual a rodar contra o ambiente de produção (Railway + Vercel) depo
 5. Verificar a agenda do dia filtrada por prestador.
 
 Expandir esta lista conforme os critérios de aceite do PRD (§8) forem implementados.
+
+6. Entrar como prestador: apenas própria agenda; escrita e agenda de outro são rejeitadas.
+7. Reagendar e confirmar que apenas a reserva substituta fica ativa; falha de destino preserva original.
+8. Concluir após o término e confirmar que cancelar/reagendar não é permitido.
+9. Reduzir disponibilidade em dados de teste e conferir a lista de futuros cancelados.
+10. Conferir fuso da unidade e rejeição de início passado/virada de dia.
+
+Usar dados de teste e registrar evidências reais antes de marcar concluído. Este roteiro não substitui testes de concorrência da [matriz de aceite](criterios-aceite.md).

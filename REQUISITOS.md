@@ -2,34 +2,51 @@
 
 > Requisitos funcionais e não funcionais do Sistema de Agendamento de Serviços, extraídos do PRD e das decisões técnicas já fechadas em [SDD.md](./SDD.md) e [ADR.md](./ADR.md). Cada requisito é específico deste sistema — nenhum item genérico foi incluído.
 
+**Revisão de 2026-09-05:** RF10 consolida permissões já previstas; RF11–RF14 incorporam as decisões aprovadas por Gabriel (ADR-10). RNF10 especifica a proteção técnica dessas regras (ADR-11). O arquivo `REQUISITOS.pdf` preserva a versão anterior; este Markdown é a versão vigente e o PDF ainda não foi reemitido.
+
 ## Requisitos Funcionais
 
 **RF01 – Cadastro de prestadores**
-O sistema deve permitir que o atendente cadastre, edite e remova prestadores de serviço, informando nome e status (ativo/inativo). Um prestador inativo não pode receber novos agendamentos.
+O sistema deve permitir que o atendente cadastre, edite e remova prestadores de serviço, informando nome e status (ativo/inativo). Um prestador inativo não pode receber novos agendamentos. Exclusão e inativação seguem RF11.
 
 **RF02 – Cadastro de serviços e disponibilidade**
-O sistema deve permitir que o atendente cadastre, edite e remova serviços, definindo nome, duração em minutos, se o serviço exige vínculo com um profissional específico (`RequerPrestador`) e a disponibilidade do serviço por dia da semana (horário de abertura, horário de fechamento e se o serviço funciona naquele dia).
+O sistema deve permitir que o atendente cadastre, edite e remova serviços, definindo nome, duração em minutos, se o serviço exige vínculo com um profissional específico (`RequerPrestador`) e a disponibilidade do serviço por dia da semana (horário de abertura, horário de fechamento e se o serviço funciona naquele dia), além do status ativo/inativo do cadastro. Alterações, inativação e exclusão seguem RF11–RF12.
 
 **RF03 – Cadastro de clientes**
-O sistema deve permitir que o atendente cadastre clientes informando nome e telefone, sem exigir conta de acesso para o cliente.
+O sistema deve permitir que o atendente cadastre e edite clientes informando nome, telefone e status ativo/inativo, sem exigir conta de acesso para o cliente. Exclusão e inativação seguem RF11.
 
 **RF04 – Criação de agendamento**
-O sistema deve permitir que o atendente crie um agendamento escolhendo cliente, serviço e data, selecionando um horário dentre os calculados automaticamente a partir da disponibilidade do serviço naquele dia da semana, e vinculando um prestador quando o serviço exigir.
+O sistema deve permitir que o atendente crie um agendamento escolhendo cliente, serviço e data, selecionando um horário dentre os calculados automaticamente a partir da disponibilidade do serviço naquele dia da semana, e vinculando um prestador quando o serviço exigir. Nesse caso, o prestador é selecionado antes da consulta de horários. Sem exigência de prestador, o vínculo deve ser nulo; cliente, serviço e prestador selecionados devem estar ativos.
 
 **RF05 – Prevenção de conflito de horário**
 O sistema deve impedir a criação de dois agendamentos ativos cujos intervalos de horário se sobreponham: (a) para o mesmo prestador, quando o serviço exigir profissional vinculado; (b) entre quaisquer agendamentos sem prestador vinculado, independentemente do serviço, quando o serviço não exigir profissional.
 
 **RF06 – Cancelamento e reagendamento**
-O sistema deve permitir que o atendente cancele um agendamento existente ou o reagende para um novo horário disponível. Um agendamento cancelado deve liberar o intervalo de horário para novo uso.
+O sistema deve permitir que o atendente cancele um agendamento existente ou o reagende para um novo horário disponível. Um agendamento cancelado deve liberar o intervalo de horário para novo uso. Reagendamento mantém cliente e serviço, cancela o original e cria a substituta atomicamente; uma falha preserva a reserva original. Estados permitidos seguem SDD §6.5.
 
 **RF07 – Visualização da agenda**
-O sistema deve exibir a agenda de agendamentos de um dia específico, com opção de filtrar por prestador.
+O sistema deve exibir a agenda de agendamentos de um dia específico, com opção de filtrar por prestador para o atendente. Prestador autenticado consulta somente a própria agenda, incluindo histórico, sem permissões de escrita (RF10).
 
 **RF08 – Cálculo automático de horário de término e validação de janela**
 O sistema deve calcular automaticamente o horário de término do agendamento (`hora_fim`), somando a duração do serviço ao horário de início, e deve impedir que um agendamento seja criado fora da janela de disponibilidade do serviço naquele dia da semana.
 
 **RF09 – Autenticação de acesso**
 O sistema deve permitir o acesso apenas a usuários autenticados (atendente ou prestador), por meio de login com credenciais (e-mail/usuário e senha).
+
+**RF10 – Permissões por papel**
+Atendente administra cadastros e agendamentos; Prestador apenas lê sua própria agenda. O servidor deve impedir escrita por prestador e consulta da agenda de outro profissional, mesmo com requisição manual fora da interface.
+
+**RF11 – Preservação de histórico e inativação**
+Cliente, serviço e prestador só podem ser excluídos definitivamente sem qualquer agendamento vinculado, inclusive cancelado/concluído, e respeitando outros vínculos. Cadastros com histórico podem ser inativados, desde que não tenham reservas futuras em estado Agendado. Reservas futuras precisam ser resolvidas antes da inativação. Cadastros inativos continuam visíveis no histórico e não podem participar de novas reservas; reativação é permitida.
+
+**RF12 – Alterações de serviço e disponibilidade**
+Alterações de duração ou de exigência de prestador são bloqueadas enquanto houver reservas futuras do serviço. Nome e preço continuam editáveis. Horários/vínculos de reservas existentes não são recalculados. Reduzir ou desativar uma janela semanal mantém o comportamento já previsto: cancelar atomicamente os agendamentos futuros afetados e retornar sua lista para contato manual. Não cancelar automaticamente atendimentos já iniciados.
+
+**RF13 – Regras temporais e conclusão**
+Agendamentos novos e destinos de reagendamento devem começar no futuro e terminar no mesmo dia, no fuso único configurado para a unidade. Duração deve ser inteira e positiva, a janela deve ter abertura anterior ao fechamento e o início deve pertencer à grade do serviço. O atendente marca manualmente o estado Concluido somente após o horário final. Concluídos não podem ser cancelados ou reagendados; agenda passada permanece consultável.
+
+**RF14 – Provisionamento administrativo de contas**
+Primeiro atendente e demais usuários são criados por procedimento administrativo documentado, usando Identity, sem senha fixa no código. A conta de prestador vincula um cadastro de prestador existente. Cadastro público e tela/API de gestão de usuários ficam fora do MVP.
 
 ---
 
@@ -62,8 +79,11 @@ O sistema depende do banco de dados PostgreSQL com suporte à extensão `btree_g
 **RNF09 – Desempenho no cálculo de disponibilidade**
 O cálculo dos horários disponíveis de um serviço numa data deve responder em tempo hábil para uso interativo pelo atendente, considerando o volume de agendamentos esperado para uma única unidade de atendimento (dezenas de agendamentos por dia, não milhares).
 
+**RNF10 – Consistência entre configuração e reserva**
+A criação/reagendamento concorrente à alteração de disponibilidade, duração, exigência de prestador, inativação ou exclusão de cadastro não pode deixar uma reserva futura inválida. As validações e escritas envolvidas devem compartilhar a fronteira transacional definida em SDD §6.4, com tratamento de falhas de concorrência sem expor detalhes de banco.
+
 ---
 
 ## Rastreabilidade
 
-Todos os requisitos acima têm origem direta no PRD (seções 5 e 7) e nas decisões técnicas do [SDD.md](./SDD.md) e [ADR.md](./ADR.md) — nenhum item foi incluído sem relação com o sistema efetivamente especificado para este projeto.
+RF01–RF09 e RNF01–RNF09 preservam a base anterior, atribuída ao PRD pelos documentos originais; o PRD externo não foi revalidado nesta rodada. RF10 consolida o papel de prestador já descrito em docs/fluxo-telas.md. RF11–RF14 incorporam as cinco decisões aprovadas por Gabriel em 2026-09-05 e a cascata já definida no SDD. RNF10 é o detalhamento técnico necessário para proteger essas regras. Ver ADR-10/11 e [matriz de aceite](docs/criterios-aceite.md).

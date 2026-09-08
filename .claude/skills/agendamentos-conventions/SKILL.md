@@ -7,6 +7,8 @@ description: Project conventions, patterns, and business rules for the app-agend
 
 Living reference of the project's architectural patterns. The canonical source of truth is `SDD.md` at the project root; this skill condenses the operational patterns you reach for every day.
 
+> **Contract revision 2026-09-05:** the code templates below are historical teaching sketches, not implementation-ready recipes. Follow SDD §§4–9 and docs/api.md for current behavior: role authorization (not only authentication), output DTOs, 409 for conflicts, a shared Serializable transaction per operation, persistence-owned database error translation and whole-operation retries. Do not copy the per-Repository save / Service database catch / universal 400 mapping as a complete implementation. Phase numbers 0–13 below refer to the historical RoadMap, mapped in the current RoadMap.
+
 ## When to consult the SDD vs. this skill
 
 - **This skill**: when implementing or reviewing code — needs the template, the pattern, the rule.
