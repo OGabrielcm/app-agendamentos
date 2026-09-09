@@ -1,3 +1,6 @@
+import AccountAccessPage from "./pages/AccountAccessPage";
+import AccountsPage from "./pages/AccountsPage";
+import MyAccountPage from "./pages/MyAccountPage";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { makeApi, json, message, useQuery } from "./api";
@@ -13,13 +16,52 @@ const navigation = [
   { id: "prestadores", label: "Prestadores", icon: "work" },
   { id: "servicos", label: "Serviços", icon: "service" },
   { id: "disponibilidade", label: "Disponibilidade", icon: "clock" },
+  { id: "contas", label: "Contas da equipe", icon: "users" },
+  { id: "conta", label: "Minha conta", icon: "users" },
 ] as const;
+const publicApi = makeApi(null);
+function validSession(value: Session) {
+  return (
+    typeof value?.accessToken === "string" &&
+    value.accessToken.length > 0 &&
+    ["Atendente", "Prestador"].includes(value.usuario?.papel) &&
+    Number.isFinite(Date.parse(value.expiresAt))
+  );
+}
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [reason, setReason] = useState("");
+  const [restoring, setRestoring] = useState(true);
+  const [hash, setHash] = useState(window.location.hash);
+  useEffect(() => {
+    const changed = () => setHash(window.location.hash);
+    window.addEventListener("hashchange", changed);
+    return () => window.removeEventListener("hashchange", changed);
+  }, []);
+  useEffect(() => {
+    if (window.location.hash.startsWith("#/ativar")) {
+      setRestoring(false);
+      return;
+    }
+    const abort = new AbortController();
+    void publicApi<Session>("/api/auth/session", { signal: abort.signal })
+      .then((value) => {
+        if (!abort.signal.aborted && validSession(value)) setSession(value);
+      })
+      .catch(() => {
+        /* Sem sessão válida, o formulário de login é o próximo passo. */
+      })
+      .finally(() => {
+        if (!abort.signal.aborted) setRestoring(false);
+      });
+    return () => abort.abort();
+  }, []);
   const expire = useCallback(() => {
     setSession(null);
     setReason("Sua sessão expirou. Entre novamente para continuar.");
+    void publicApi("/api/auth/logout", json("POST")).catch(() => {
+      /* A API continua validando expiração e revogação. */
+    });
   }, []);
   useEffect(() => {
     if (!session) return;
@@ -29,6 +71,24 @@ export default function App() {
     );
     return () => clearTimeout(timer);
   }, [session, expire]);
+  if (hash.startsWith("#/ativar"))
+    return (
+      <AccountAccessPage
+        onLogin={() => {
+          setSession(null);
+          setRestoring(false);
+          setReason("Entre com seu e-mail e a senha escolhida.");
+          window.history.replaceState(null, "", "#/login");
+          setHash("#/login");
+        }}
+      />
+    );
+  if (restoring)
+    return (
+      <main className="access-page">
+        <Spinner label="Conferindo seu acesso…" />
+      </main>
+    );
   if (!session)
     return (
       <Login
@@ -44,7 +104,8 @@ export default function App() {
       key={session.accessToken}
       session={session}
       expire={expire}
-      logout={() => {
+      logout={async () => {
+        await publicApi("/api/auth/logout", json("POST"));
         setSession(null);
         setReason("Você saiu com segurança.");
       }}
@@ -71,11 +132,7 @@ function Login({
         "/api/auth/login",
         json("POST", { email: email.trim(), senha: password }),
       );
-      if (
-        !result?.accessToken ||
-        !["Atendente", "Prestador"].includes(result.usuario?.papel) ||
-        !Number.isFinite(Date.parse(result.expiresAt))
-      )
+      if (!validSession(result))
         throw new Error("Não foi possível iniciar a sessão.");
       setPassword("");
       loggedIn(result);
@@ -195,7 +252,7 @@ function Workspace({
 }: {
   session: Session;
   expire: () => void;
-  logout: () => void;
+  logout: () => Promise<void>;
 }) {
   const api = useMemo(
     () => makeApi(session.accessToken, expire),
@@ -227,12 +284,16 @@ function Workspace({
       ? preliminary
       : api(`/api/agendamentos?data=${day}`, { signal });
   });
-  const active =
-    session.usuario.papel === "Prestador"
-      ? "agenda"
-      : navigation.some((x) => x.id === route)
-        ? route
-        : "agenda";
+  const visibleNavigation = navigation.filter(
+    (item) =>
+      item.id === "conta" ||
+      (item.id === "contas"
+        ? session.usuario.gerenciaContas === true
+        : session.usuario.papel === "Atendente" || item.id === "agenda"),
+  );
+  const active = visibleNavigation.some((item) => item.id === route)
+    ? route
+    : "agenda";
   function receiveCancelled(items: Booking[]) {
     setCancelled((previous) =>
       items.length
@@ -258,28 +319,22 @@ function Workspace({
         <Brand />
         <p className="nav-label">ESPAÇO DE TRABALHO</p>
         <nav aria-label="Navegação principal">
-          {navigation
-            .filter(
-              (x) => session.usuario.papel === "Atendente" || x.id === "agenda",
-            )
-            .map((item) => (
-              <a
-                key={item.id}
-                className={
-                  active === item.id ? "nav-link selected" : "nav-link"
-                }
-                href={`#/${item.id}`}
-                aria-current={active === item.id ? "page" : undefined}
-              >
-                <Icon name={item.icon} />
-                {session.usuario.papel === "Prestador"
-                  ? "Minha agenda"
-                  : item.label}
-                {item.id === "disponibilidade" && cancelled.length ? (
-                  <span className="nav-count">{cancelled.length}</span>
-                ) : null}
-              </a>
-            ))}
+          {visibleNavigation.map((item) => (
+            <a
+              key={item.id}
+              className={active === item.id ? "nav-link selected" : "nav-link"}
+              href={`#/${item.id}`}
+              aria-current={active === item.id ? "page" : undefined}
+            >
+              <Icon name={item.icon} />
+              {session.usuario.papel === "Prestador" && item.id === "agenda"
+                ? "Minha agenda"
+                : item.label}
+              {item.id === "disponibilidade" && cancelled.length ? (
+                <span className="nav-count">{cancelled.length}</span>
+              ) : null}
+            </a>
+          ))}
         </nav>
         <div className="sidebar-caption">
           <span>
@@ -301,7 +356,9 @@ function Workspace({
             className="icon-button"
             aria-label="Sair"
             title="Sair"
-            onClick={logout}
+            onClick={() =>
+              void logout().catch((error) => setToast(message(error)))
+            }
           >
             <Icon name="exit" />
           </button>
@@ -328,7 +385,15 @@ function Workspace({
             </div>
           ) : office.data ? (
             <>
-              {active === "agenda" ? (
+              {active === "contas" ? (
+                <AccountsPage api={api} />
+              ) : active === "conta" ? (
+                <MyAccountPage
+                  api={api}
+                  user={session.usuario}
+                  logout={logout}
+                />
+              ) : active === "agenda" ? (
                 <AgendaPage
                   api={api}
                   zone={office.data.fusoHorario}
@@ -355,7 +420,7 @@ function Workspace({
         </main>
         <footer className="app-footer">
           <span>Agenda · cada atendimento no seu lugar.</span>
-          <span>Sua sessão é encerrada ao recarregar a página.</span>
+          <span>Sua sessão dura até quatro horas. Use Sair para encerrar.</span>
         </footer>
       </div>
       {toast ? (

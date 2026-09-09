@@ -21,6 +21,8 @@ public sealed class TestApi(string connectionString, Action<IServiceCollection>?
     {
         builder.UseSetting("ConnectionStrings:Default", connectionString);
         builder.UseSetting("Agenda:TimeZoneId", "Etc/UTC");
+        builder.UseSetting("Session:SecureCookie", "false");
+        builder.UseSetting("Cors:AllowedOrigins:0", "http://localhost");
         builder.UseSetting("Jwt:Key", Key);
         builder.UseSetting("Jwt:Issuer", Issuer);
         builder.UseSetting("Jwt:Audience", Audience);

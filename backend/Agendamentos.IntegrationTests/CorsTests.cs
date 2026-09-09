@@ -16,12 +16,17 @@ public sealed class CorsTests(PostgresFixture fixture) : DatabaseTest(fixture), 
         using var request = new HttpRequestMessage(HttpMethod.Options, "/api/clientes");
         request.Headers.Add("Origin", trusted ? Origin : "https://untrusted.example.test");
         request.Headers.Add("Access-Control-Request-Method", "POST");
-        request.Headers.Add("Access-Control-Request-Headers", "authorization,content-type");
+        request.Headers.Add("Access-Control-Request-Headers", "authorization,content-type,x-agenda-request");
         var response = await client.SendAsync(request);
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         Assert.Equal(trusted, response.Headers.Contains("Access-Control-Allow-Origin"));
         if (trusted) Assert.Equal(Origin, Assert.Single(response.Headers.GetValues("Access-Control-Allow-Origin")));
-        Assert.False(response.Headers.Contains("Access-Control-Allow-Credentials"));
+        Assert.Equal(trusted, response.Headers.Contains("Access-Control-Allow-Credentials"));
+        if (trusted)
+        {
+            Assert.Equal("true", Assert.Single(response.Headers.GetValues("Access-Control-Allow-Credentials")));
+            Assert.Contains("X-Agenda-Request", string.Join(",", response.Headers.GetValues("Access-Control-Allow-Headers")), StringComparison.OrdinalIgnoreCase);
+        }
     }
     [Fact]
     public async Task AuthenticationErrorIsReadableByTrustedFrontend()

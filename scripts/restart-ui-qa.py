@@ -5,6 +5,8 @@ ROOT=Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('manifest',type=Path)
 parser.add_argument('--with-local-ai',action='store_true')
+parser.add_argument('--migrate',action='store_true')
+parser.add_argument('--grant-manager',action='store_true')
 args=parser.parse_args()
 manifest=args.manifest.resolve()
 if manifest.parent.parent!=ROOT/'work' or not manifest.parent.name.startswith('ui-qa'):
@@ -18,8 +20,14 @@ if str(dll) not in command:raise SystemExit('Processo não corresponde à API de
 password=dict(line.split('=',1) for line in (manifest.parent/'postgres.env').read_text().splitlines() if '=' in line)['POSTGRES_PASSWORD']
 env=os.environ.copy();env.pop('PORT',None)
 env.update({'ConnectionStrings__Default':f'Host=127.0.0.1;Port={config["pgPort"]};Database=agendamentos;Username=agendamentos;Password={password}',
- 'Agenda__TimeZoneId':'America/Fortaleza','Jwt__Key':secrets.token_hex(32),'Jwt__Issuer':'qa-local','Jwt__Audience':'qa-local',
+ 'Session__SecureCookie':'false','Agenda__TimeZoneId':'America/Fortaleza','Jwt__Key':secrets.token_hex(32),'Jwt__Issuer':'qa-local','Jwt__Audience':'qa-local',
  'Cors__AllowedOrigins__0':config['uiUrl'],'ASPNETCORE_URLS':url,'Assistant__Enabled':str(args.with_local_ai).lower()})
+if args.migrate:
+ result=subprocess.run(['dotnet',str(dll),'migrate'],cwd=ROOT,env=env,capture_output=True,text=True)
+ if result.returncode:raise SystemExit('Migration QA falhou; API anterior preservada. Inspecione as migrations antes de repetir.')
+if args.grant_manager:
+ result=subprocess.run(['dotnet',str(dll),'grant-account-admin','--email',config['accounts']['staff']['email']],cwd=ROOT,env=env,capture_output=True,text=True)
+ if result.returncode:raise SystemExit('Permissão de gestor QA não foi concedida; API anterior preservada.')
 os.kill(pid,signal.SIGTERM)
 for _ in range(50):
  try:os.kill(pid,0)

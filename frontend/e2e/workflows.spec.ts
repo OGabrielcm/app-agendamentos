@@ -349,15 +349,26 @@ test("UI02–UI05 — fluxo completo, conflito e sessão", async ({
   ).toEqual([0, 0]);
   await page.reload();
   await expect(
-    page.getByRole("button", { name: "Entrar na agenda", exact: true }),
+    page.getByRole("heading", { name: "Disponibilidade", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Agenda do dia", exact: true }),
+    page.getByRole("button", { name: "Entrar na agenda", exact: true }),
   ).toHaveCount(0);
-  await login(page);
+  expect(await page.evaluate(() => document.cookie)).toBe("");
   await page.getByRole("button", { name: "Sair", exact: true }).click();
   await expect(
     page.getByText("Você saiu com segurança.", { exact: true }),
+  ).toBeVisible();
+  expect(
+    (
+      await request.get(env.apiUrl + "/api/clientes", {
+        headers: { Authorization: "Bearer " + token },
+      })
+    ).status(),
+  ).toBe(401);
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "Entrar na agenda", exact: true }),
   ).toBeVisible();
   expect(errors).toEqual([]);
   fs.writeFileSync(

@@ -29,3 +29,10 @@ Objetivo persistente ativo. Branch feat/gabriel-evolucao-ia, derivada da entrega
 - E2: contrato documentado; entidades aditivas preparadas, ainda sem migration/aplicação. Não reconstruir/reiniciar API com esse modelo até gerar e aplicar migration; API de QA atual continua no assembly E1 já carregado.
 
 - E1: avaliação real aprovada no critério (19/20 e 5/5 intenções restritas); fluxo UI/API/SQL passou duas vezes consecutivas sem retries. Evidências em work/qa/evolution-20260908-1958. Revisão e commit da etapa em fechamento.
+
+- E1 concluída localmente e commitada em 56854a9; ainda não enviada ao remoto nesta rodada.
+- E2: migration aditiva aplicada apenas no QA local; 176 testes backend aprovados (37 unitários +139 integração), incluindo sessões e conflitos reais no COMMIT. UI em validação.
+- Corrida de gestores corrigida; mesma falha reproduzida no UnitOfWork compartilhado por teste nativo e corrigida sem remover a proteção Serializable. Evidências antes/depois em TestResults/evolution.
+- Testes antigos reconciliados: CORS agora permite cookies somente à origem exata; teste de rollback roda em banco descartável próprio e considera todas as migrations posteriores.
+
+- E2 validada localmente: 176 testes backend, fluxo de contas duas passagens finais sem retries, regressão original de seis testes aprovada. Cookie/proxy publicado será confirmado em E5. Nenhum serviço pago contratado; convites compartilhados manualmente pelo gestor.

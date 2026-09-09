@@ -1,3 +1,4 @@
+using Agendamentos.Api.Data;
 using Agendamentos.Api.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -56,21 +57,30 @@ public sealed class ExclusionTests(PostgresFixture fixture) : DatabaseTest(fixtu
     [Fact]
     public async Task NewMigrationCanRollBackAndReapplyWithoutModelDrift()
     {
-        await using var db = Fixture.CreateContext();
-        var previous = db.Database.GetMigrations().Single(x => x.EndsWith("UniqueUserEmail", StringComparison.Ordinal));
-        await db.GetService<IMigrator>().MigrateAsync(previous);
-        Assert.Single(await db.Database.GetPendingMigrationsAsync());
+        var connectionString = await Fixture.CreateEmptyDatabaseAsync();
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connectionString).Options);
         await db.Database.MigrateAsync();
+        var previous = db.Database.GetMigrations().Single(x => x.EndsWith("UniqueUserEmail", StringComparison.Ordinal));
+        var expectedPending = db.Database.GetMigrations().SkipWhile(x => x != previous).Skip(1).ToArray();
+        try
+        {
+            await db.GetService<IMigrator>().MigrateAsync(previous);
+            Assert.Equal(expectedPending, await db.Database.GetPendingMigrationsAsync());
+        }
+        finally { await db.Database.MigrateAsync(); }
         Assert.False(db.Database.HasPendingModelChanges());
         Assert.Empty(await db.Database.GetPendingMigrationsAsync());
-        var (customer, service, _) = await Fixture.SeedAsync();
-        await Insert(customer.Id, service.Id, null, new(8, 0), new(8, 30));
-        Assert.Equal("23P01", (await Assert.ThrowsAsync<PostgresException>(() => Insert(customer.Id, service.Id, null, new(8, 0), new(8, 30)))).SqlState);
+        var customer = new Cliente { Nome = "Cliente migration", Telefone = "000000000" };
+        var service = new Servico { Nome = "Serviço migration", DuracaoMinutos = 30 };
+        db.AddRange(customer, service);
+        await db.SaveChangesAsync();
+        await Insert(customer.Id, service.Id, null, new(8, 0), new(8, 30), connectionString: connectionString);
+        Assert.Equal("23P01", (await Assert.ThrowsAsync<PostgresException>(() => Insert(customer.Id, service.Id, null, new(8, 0), new(8, 30), connectionString: connectionString))).SqlState);
     }
-    private async Task<Guid> Insert(Guid customer, Guid service, Guid? provider, TimeOnly start, TimeOnly end, string status = "Agendado")
+    private async Task<Guid> Insert(Guid customer, Guid service, Guid? provider, TimeOnly start, TimeOnly end, string status = "Agendado", string? connectionString = null)
     {
         var id = Guid.NewGuid();
-        await using var connection = new NpgsqlConnection(Fixture.ConnectionString);
+        await using var connection = new NpgsqlConnection(connectionString ?? Fixture.ConnectionString);
         await connection.OpenAsync();
         await using var command = new NpgsqlCommand("""
             INSERT INTO "Agendamentos" ("Id", "ClienteId", "ServicoId", "PrestadorId", "Data", "HoraInicio", "HoraFim", "Status")

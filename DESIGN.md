@@ -1,6 +1,6 @@
 # Design — Agenda
 
-Decisão da fase 5: React + Vite + TypeScript, interface SPA para a API separada. Token em memória, sem localStorage/sessionStorage; recarregar exige novo login. A escolha prioriza um cliente pequeno e evita SSR sem necessidade neste sistema interno.
+Decisão da fase 5: React + Vite + TypeScript, interface SPA para a API separada. JWT em memória, sem localStorage/sessionStorage. Na evolução E2, cookie HttpOnly restaura a sessão após recarga por até quatro horas; Sair encerra a sessão no servidor. A escolha prioriza um cliente pequeno e evita SSR sem necessidade neste sistema interno.
 
 ## Direção visual
 

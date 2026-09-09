@@ -1,6 +1,6 @@
 # Autenticação e contas — fase 3
 
-Implementado em 08/09/2026. API interna de treinamento com Identity e JWT próprio conforme ADR-05/14. Não há cadastro público, tela de contas ou refresh token.
+MVP implementado em 08/09/2026 com Identity/JWT. A evolução E2 acrescenta gestão de contas e sessão de navegador; detalhes atuais em [contas-e-sessoes.md](contas-e-sessoes.md). Os procedimentos CLI abaixo continuam disponíveis para bootstrap/recuperação operacional. Não há cadastro público livre ou refresh token armazenado no navegador.
 
 ## Como funciona
 
@@ -16,7 +16,7 @@ Claims: `sub` identifica a conta; `papel` é Atendente/Prestador; `prestadorId` 
 
 Carregar o `.env` local conforme README. `Jwt__Key` deve ser aleatória, com pelo menos 32 bytes de texto UTF-8; gere com `openssl rand -hex 32`. `Jwt__Issuer` e `Jwt__Audience` são obrigatórios. Placeholders são rejeitados. Nunca publicar `.env`, connection string ou chave real. Trocar a chave também invalida tokens emitidos anteriormente.
 
-Nesta fase o cliente usa o token em memória para testes; a decisão de armazenamento no frontend continua na fase 5. HTTPS e configuração dos proxies/domínios do ambiente externo entram antes da publicação.
+JWT permanece em memória. Na E2, uma sessão opaca em cookie HttpOnly permite restaurá-lo após recarga, sem estender a validade absoluta. Ver ADR-19.
 
 ## Criar o primeiro atendente
 
@@ -38,7 +38,7 @@ Primeiro, o atendente cadastra o prestador pela API e obtém seu ID. Depois, o o
 dotnet run --project backend/Agendamentos.Api -c Release --no-build -- provision-user --email prestador@example.test --nome "Prestador local" --papel Prestador --prestador-id UUID_DO_CADASTRO
 ```
 
-Substitua os exemplos e UUID. Cliente não possui conta. Não há endpoint para atribuir papéis ou provisionar usuários remotamente.
+Substitua os exemplos e UUID. Cliente não possui conta. A evolução E2 oferece convites por interface/API somente ao gestor autorizado. O procedimento CLI continua válido.
 
 ## Recuperar acesso
 
@@ -60,6 +60,6 @@ Automação controlada pode fornecer a senha por stdin, sem echo e sem gravá-la
 - Token ausente/expirado/alterado/revogado: 401 `NAO_AUTENTICADO`, sem redirecionar para HTML.
 - Conta autenticada sem permissão: 403 `ACESSO_NEGADO`.
 
-O limitador usa o endereço da conexão e não confia diretamente em X-Forwarded-For fornecido pelo cliente. Antes de publicar atrás de proxy ou com múltiplas instâncias, configurar proxies confiáveis e revisar o limite para o ambiente. Não há infraestrutura externa configurada nesta entrega.
+O limitador usa o endereço da conexão e não confia diretamente em X-Forwarded-For fornecido pelo cliente. Antes de publicar atrás de proxy ou com múltiplas instâncias, configurar proxies confiáveis e revisar o limite para o ambiente. A instalação Railway/Vercel está descrita em operacao.md; a configuração de E2 ainda deve ser validada no domínio publicado.
 
 Referências técnicas: [validação JWT no ASP.NET Core](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/configure-jwt-bearer-authentication?view=aspnetcore-10.0) e [middleware de rate limiting](https://learn.microsoft.com/en-us/aspnet/core/performance/rate-limit?view=aspnetcore-10.0). O modelo de emissão própria segue o escopo fechado de treinamento acordado no projeto; uma eventual evolução para produto público exige reavaliar o desenho de identidade.

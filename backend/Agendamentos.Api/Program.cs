@@ -1,3 +1,4 @@
+using Agendamentos.Api.Accounts;
 using Agendamentos.Api.AI;
 using System.Text.Json.Serialization;
 using Agendamentos.Api.Configuration;
@@ -13,7 +14,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 var migrate = args.FirstOrDefault() == "migrate";
-var admin = args.FirstOrDefault() is "provision-user" or "reset-password";
+var admin = args.FirstOrDefault() is "provision-user" or "reset-password" or "grant-account-admin";
 var builder = WebApplication.CreateBuilder(admin || migrate ? [] : args);
 var connectionString = builder.Configuration.GetConnectionString("Default");
 if (string.IsNullOrWhiteSpace(connectionString))
@@ -30,7 +31,7 @@ if (origins.Any(origin => !Uri.TryCreate(origin, UriKind.Absolute, out var uri) 
     throw new InvalidOperationException("Cors:AllowedOrigins deve conter origens HTTPS exatas (HTTP somente em localhost).");
 builder.Services.AddCors(options => options.AddPolicy("Frontend", policy =>
 {
-    if (origins.Length > 0) policy.WithOrigins(origins).WithHeaders("Authorization", "Content-Type").WithMethods("GET", "POST", "PUT", "DELETE");
+    if (origins.Length > 0) policy.WithOrigins(origins).WithHeaders("Authorization", "Content-Type", "X-Agenda-Request").AllowCredentials().WithMethods("GET", "POST", "PUT", "DELETE");
 }));
 
 builder.Services.AddDbContextFactory<AppDbContext>(options => options.UseNpgsql(connectionString));
@@ -73,7 +74,9 @@ if (migrate)
 if (admin)
 {
     await using var scope = app.Services.CreateAsyncScope();
-    Environment.ExitCode = await AdminCommands.RunAsync(args, scope.ServiceProvider.GetRequiredService<AccountProvisioner>());
+    Environment.ExitCode = args[0] == "grant-account-admin"
+        ? await GrantAccountAdmin.RunAsync(args, scope.ServiceProvider.GetRequiredService<AccountAdministration>())
+        : await AdminCommands.RunAsync(args, scope.ServiceProvider.GetRequiredService<AccountProvisioner>());
     return;
 }
 app.UseExceptionHandler();
@@ -84,8 +87,14 @@ app.UseStatusCodePages(async context =>
 });
 app.UseRouting();
 app.UseCors("Frontend");
+app.UseMiddleware<BrowserRequestGuard>();
 app.UseAuthentication();
 app.UseAuthorization();
+app.Use(async (context, next) =>
+{
+    if (context.User.Identity?.IsAuthenticated == true) context.Response.Headers.CacheControl = "no-store";
+    await next(context);
+});
 app.UseRateLimiter();
 app.MapControllers();
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();

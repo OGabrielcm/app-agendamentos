@@ -23,7 +23,7 @@ npm ci
 npm run dev
 ```
 
-A URL exibida pelo Vite serve a interface. O proxy local encaminha /api à API .NET. Para build com API separada, definir VITE_API_BASE_URL com a origem HTTPS da API; nunca colocar segredos em variáveis VITE_. JWT fica somente em memória: recarregar a página exige novo login.
+A URL exibida pelo Vite serve a interface. O proxy local encaminha /api à API .NET. Para build com API separada, definir VITE_API_BASE_URL com a origem HTTPS da API; nunca colocar segredos em variáveis VITE_. JWT fica em memória. Na evolução E2, cookie HttpOnly restaura o acesso após recarga por até quatro horas; Sair revoga a sessão. Ver docs/contas-e-sessoes.md.
 
 ```bash
 npm run build

@@ -239,3 +239,14 @@ Adaptador Gemini generateContent com JSON Schema, sem SDK adicional; configuraç
 
 
 **Ajuste autorizado por Gabriel:** começar com IA local para testes; integração gratuita/paga publicada fica para evolução posterior. Adaptador escolhido: Ollama via loopback HTTP, modelo qwen3:4b. Sem credenciais externas ou fallback remoto. Configuração de cloud/Gemini acima descreve alternativa considerada e não será implementada nesta rodada. E1 será comprovada com inferência local real; a publicação preserva fluxo manual e informa indisponibilidade quando não houver modelo local.
+
+
+## ADR-19 · Gestão de contas e sessão revogável do navegador
+
+E2 autorizada no plano de evolução. Manter papéis Atendente/Prestador e adicionar CanManageUsers separadamente. Somente o responsável recebe a permissão inicial por CLI; novos gestores exigem decisão explícita no convite/edição. Não conceder automaticamente a atendentes existentes. Conta habilitada não é o mesmo estado de profissional ativo.
+
+Convites e recuperação usam segredo aleatório de 256 bits, somente hash no banco, prazo de24h/30min e consumo único em transação Serializable. Links são entregues ao gestor para compartilhar; não há e-mail automático. Emitir outro link expira anteriores; definir senha invalida a versão de credencial e acessos antigos. Não marcar e-mail como confirmado sem verificação. Proteger o último gestor habilitado com convite aceito, inclusive sob corrida.
+
+JWT segue em memória. O navegador opta por sessão pelo cabeçalho X-Agenda-Request:1 no login; recebe cookie HttpOnly/Secure/SameSiteStrict, segredo opaco com hash no banco e validade absoluta de4h. Seu JWT recebe sid, verificado a cada requisição; logout revoga cookie e JWT dessa sessão. A recarga restaura acesso sem estender validade. Clientes API sem opt-in mantêm JWT anterior. Mutações com cookie exigem cabeçalho próprio e origem exata; CORS com credenciais somente para origens configuradas.
+
+Na publicação, encaminhar /api na Vercel para Railway, com cache desabilitado. Isso mantém cookie na mesma origem da interface e evita dependência de cookie entre sites. VITE_API_BASE_URL deve ficar vazio na publicação; SecureCookie=true. HTTP de QA usa false explicitamente. Referência: https://vercel.com/docs/routing/rewrites. Validar os domínios reais antes de concluir a publicação.

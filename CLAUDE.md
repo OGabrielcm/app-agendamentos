@@ -82,11 +82,11 @@ Ver `skills/INDEX.md` para as skills globais relevantes já instaladas nesta má
 
 ## Onde o projeto está (2026-09-08)
 
-Sete fases concluídas e verificadas. Estado e evidências em PROGRESS.md e docs/entrega-final.md. Aplicação publicada em Railway/Vercel, CI aprovado e backup restaurado em ambiente isolado.
+MVP original concluído e publicado. Evolução E1–E5 autorizada e em andamento na branch feat/gabriel-evolucao-ia; estado em PROGRESS.md e plano em docs/plano-evolucao.md. IA local real primeiro, sem consumo pago; inferência remota adiada por Gabriel.
 
 ### Continuidade
 
-Não reiniciar fases concluídas. Novas evoluções partem da branch feat/gabriel-interface-entrega; main não recebeu merge automático. Credenciais não entram em Git, logs ou relatório.
+Não reiniciar fases concluídas. A evolução atual partiu da entrega feat/gabriel-interface-entrega; main não recebeu merge automático. Credenciais não entram em Git, logs ou relatório.
 
 ### Atenção na continuidade
 

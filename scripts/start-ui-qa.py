@@ -39,12 +39,13 @@ pgport=ports['5432/tcp'][0]['HostPort'];apiport=port();uiport=port()
 apiurl=f'http://127.0.0.1:{apiport}';uiurl=f'http://127.0.0.1:{uiport}'
 env=os.environ.copy();env.pop('PORT',None)
 env.update({'ConnectionStrings__Default':f'Host=127.0.0.1;Port={pgport};Database=agendamentos;Username=agendamentos;Password={password}',
- 'Agenda__TimeZoneId':'America/Fortaleza','Jwt__Key':jwt,'Jwt__Issuer':'qa-local','Jwt__Audience':'qa-local','Cors__AllowedOrigins__0':uiurl,'ASPNETCORE_URLS':apiurl})
+ 'Session__SecureCookie':'false','Agenda__TimeZoneId':'America/Fortaleza','Jwt__Key':jwt,'Jwt__Issuer':'qa-local','Jwt__Audience':'qa-local','Cors__AllowedOrigins__0':uiurl,'ASPNETCORE_URLS':apiurl})
 env['Assistant__Enabled']='true' if args.with_local_ai else 'false'
 dll=ROOT/'backend/Agendamentos.Api/bin/Release/net10.0/Agendamentos.Api.dll'
 run(['dotnet',str(dll),'migrate'],env)
 accounts={'staff':{'email':'atendente-qa@example.test','password':'Qa!9'+secrets.token_hex(16),'name':'Atendente QA'},'provider':{'email':'prestador-qa@example.test','password':'Qa!9'+secrets.token_hex(16),'name':'Prestador QA'}}
 run(['dotnet',str(dll),'provision-user','--email',accounts['staff']['email'],'--nome',accounts['staff']['name'],'--papel','Atendente'],env,accounts['staff']['password']+'\n')
+run(['dotnet',str(dll),'grant-account-admin','--email',accounts['staff']['email']],env)
 backend=subprocess.Popen(['dotnet',str(dll)],cwd=ROOT,env=env,stdout=(STATE/'api.log').open('w'),stderr=subprocess.STDOUT,start_new_session=True)
 config.update({'apiUrl':apiurl,'uiUrl':uiurl,'apiPid':backend.pid,'accounts':accounts,'pgPort':pgport});save()
 for _ in range(120):

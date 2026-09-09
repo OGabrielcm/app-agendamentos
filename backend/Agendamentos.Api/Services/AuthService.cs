@@ -14,7 +14,7 @@ public sealed class AuthService(UserManager<Usuario> users, TokenIssuer issuer) 
     public async Task<LoginDto> LoginAsync(LoginInput input)
     {
         var user = await users.FindByEmailAsync(input.Email.Trim());
-        if (user is null || await users.IsLockedOutAsync(user))
+        if (user is null || !user.AccessEnabled || user.PendingInvitation || await users.IsLockedOutAsync(user))
         {
             Hasher.VerifyHashedPassword(Dummy, DummyHash, input.Senha);
             throw InvalidCredentials();

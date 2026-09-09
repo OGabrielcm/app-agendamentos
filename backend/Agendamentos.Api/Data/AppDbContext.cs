@@ -1,3 +1,4 @@
+using Agendamentos.Api.Accounts;
 using Agendamentos.Api.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -8,6 +9,9 @@ namespace Agendamentos.Api.Data;
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     : IdentityDbContext<Usuario, IdentityRole<Guid>, Guid>(options)
 {
+    public DbSet<BrowserSession> BrowserSessions => Set<BrowserSession>();
+    public DbSet<AccountLink> AccountLinks => Set<AccountLink>();
+    public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
     public DbSet<Prestador> Prestadores => Set<Prestador>();
     public DbSet<Cliente> Clientes => Set<Cliente>();
     public DbSet<Servico> Servicos => Set<Servico>();
@@ -18,6 +22,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     {
         base.OnModelCreating(model);
         model.HasPostgresExtension("btree_gist");
+        model.Entity<Usuario>().Property(x => x.AccessEnabled).HasDefaultValue(true);
         model.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
     }
 }

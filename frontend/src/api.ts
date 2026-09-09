@@ -22,8 +22,9 @@ export function makeApi(token: string | null, expired?: () => void): Api {
     try {
       response = await fetch(baseUrl + path, {
         ...options,
-        credentials: "omit",
+        credentials: "include",
         headers: {
+          "X-Agenda-Request": "1",
           ...(options.body ? { "Content-Type": "application/json" } : {}),
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
           ...options.headers,

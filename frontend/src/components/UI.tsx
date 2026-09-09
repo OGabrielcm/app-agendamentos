@@ -128,11 +128,11 @@ export function Modal({
   useEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
-    dialog
-      .querySelector<HTMLElement>(
+    const initial =
+      dialog.querySelector<HTMLElement>(
         'input:not([type="checkbox"]), select, textarea',
-      )
-      ?.focus();
+      ) ?? dialog.querySelector<HTMLElement>('input[type="checkbox"]');
+    initial?.focus();
     return () => dialog.close();
   }, []);
   return (

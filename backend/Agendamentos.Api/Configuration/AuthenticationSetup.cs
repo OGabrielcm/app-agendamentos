@@ -1,3 +1,6 @@
+using Agendamentos.Api.Accounts;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.EntityFrameworkCore;
 using System.Threading.RateLimiting;
 using System.Security.Claims;
 using System.Text;
@@ -27,7 +30,12 @@ public static class AuthenticationSetup
         }).AddEntityFrameworkStores<AppDbContext>().AddDefaultTokenProviders();
         services.AddOptions<JwtOptions>().BindConfiguration("Jwt").ValidateOnStart();
         services.AddSingleton<IValidateOptions<JwtOptions>, JwtOptionsValidator>();
-        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+        services.AddAuthentication("Application")
+            .AddPolicyScheme("Application", null, options => options.ForwardDefaultSelector = context =>
+                context.Request.Headers.Authorization.ToString().StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
+                    ? JwtBearerDefaults.AuthenticationScheme : BrowserSessions.Scheme)
+            .AddScheme<AuthenticationSchemeOptions, BrowserSessionHandler>(BrowserSessions.Scheme, _ => { })
+            .AddJwtBearer();
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
             .Configure<IOptions<JwtOptions>>((bearer, config) =>
             {
@@ -67,17 +75,26 @@ public static class AuthenticationSetup
                         var principal = context.Principal!;
                         var manager = context.HttpContext.RequestServices.GetRequiredService<UserManager<Usuario>>();
                         var user = Guid.TryParse(principal.FindFirstValue("sub"), out var id) ? await manager.FindByIdAsync(id.ToString()) : null;
-                        if (user is null || user.SecurityStamp != principal.FindFirstValue("sst") || user.Papel.ToString() != principal.FindFirstValue("papel"))
+                        if (user is null || !user.AccessEnabled || user.PendingInvitation || user.CanManageUsers != (principal.FindFirstValue("manageUsers") == "true") || user.SecurityStamp != principal.FindFirstValue("sst") || user.Papel.ToString() != principal.FindFirstValue("papel"))
                             context.Fail("Credencial inválida.");
                         else if (principal.FindFirstValue("prestadorId") is string provider && provider != user.PrestadorId?.ToString())
                             context.Fail("Vínculo inválido.");
+                        else if (principal.FindFirstValue("sid") is string rawSession)
+                        {
+                            var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+                            var time = context.HttpContext.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow().UtcDateTime;
+                            if (!Guid.TryParse(rawSession, out var sessionId) || !await db.BrowserSessions.AnyAsync(x =>
+                                x.Id == sessionId && x.UserId == user.Id && x.RevokedAt == null && x.ExpiresAt > time && x.SecurityStamp == user.SecurityStamp, context.HttpContext.RequestAborted))
+                                context.Fail("Sessão encerrada.");
+                        }
                     }
                 };
             });
         services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
             .AddPolicy("Atendente", policy => policy.RequireRole("Atendente"))
-            .AddPolicy("Agenda", policy => policy.RequireRole("Atendente", "Prestador"));
+            .AddPolicy("Agenda", policy => policy.RequireRole("Atendente", "Prestador"))
+            .AddPolicy("AccountManager", policy => policy.RequireRole("Atendente").RequireClaim("manageUsers", "true"));
         services.AddRateLimiter(options =>
         {
             options.AddPolicy("login", context => RateLimitPartition.GetFixedWindowLimiter(
@@ -93,6 +110,9 @@ public static class AuthenticationSetup
                 await context.HttpContext.Response.WriteAsJsonAsync(new ApiError("TENTATIVAS_EXCEDIDAS", "Aguarde antes de tentar novamente."), ct);
             };
         });
+        services.AddOptions<BrowserSessionOptions>().BindConfiguration("Session");
+        services.AddScoped<BrowserSessions>();
+        services.AddScoped<AccountAdministration>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<TokenIssuer>();
         return services;

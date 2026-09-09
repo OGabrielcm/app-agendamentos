@@ -64,3 +64,8 @@ Hospedagem real: Vercel em app-agendamentos-alpha.vercel.app, API em api-product
 ## Assistente local (E1 da evolução)
 
 Na instalação local, AssistantController/AssistantService usam IIntentInterpreter com adaptador Ollama via loopback, sem SDK externo. Saída estruturada é validada e nomes são resolvidos por CatalogService; horários vêm do BookingService existente. O modelo não recebe ferramentas de escrita nem catálogo. A interface preenche o formulário existente e exige confirmação. IA remota foi adiada por Gabriel; a publicação continua utilizável sem modelo local. Ver docs/assistente-ia.md.
+
+
+## Gestão de contas e sessão (E2)
+
+AccountAdministration executa cada tentativa com Identity/DbContext compartilhados e uma transação Serializable nova. Migração adiciona flags de conta, AccountLinks, BrowserSessions e AuditEvents. Links e cookies possuem só hash no banco. PolicyScheme distingue JWT de sessão opaca; JWT de navegador vincula sid. Requisições mutáveis por cookie passam por BrowserRequestGuard. Frontend adiciona Contas da equipe, primeiro acesso e Minha conta, preservando catálogo/agenda. Encaminhamento Vercel sob /api preparado para publicação, ainda sem prova remota desta versão.

@@ -4,6 +4,7 @@ export type User = {
   nome: string;
   papel: Role;
   prestadorId: string | null;
+  gerenciaContas?: boolean;
 };
 export type Session = { accessToken: string; expiresAt: string; usuario: User };
 export type CatalogKind = "clientes" | "prestadores" | "servicos";

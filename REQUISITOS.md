@@ -87,3 +87,12 @@ A criação/reagendamento concorrente à alteração de disponibilidade, duraç�
 ## Rastreabilidade
 
 RF01–RF09 e RNF01–RNF09 preservam a base anterior, atribuída ao PRD pelos documentos originais; o PRD externo não foi revalidado nesta rodada. RF10 consolida o papel de prestador já descrito em docs/fluxo-telas.md. RF11–RF14 incorporam as cinco decisões aprovadas por Gabriel em 2026-09-05 e a cascata já definida no SDD. RNF10 é o detalhamento técnico necessário para proteger essas regras. Ver ADR-10/11 e [matriz de aceite](docs/criterios-aceite.md).
+
+
+## Evolução aprovada — E1/E2 (08/09/2026)
+
+RF15 — Assistência por IA local: interpretar pedido de um novo atendimento em português, esclarecer dados ausentes/ambíguos, consultar disponibilidade real e preencher formulário. A escrita continua exigindo confirmação humana e validação do servidor. IA remota adiada pelo usuário.
+
+RF16 — Gestão de contas: gestor autorizado convida, vincula prestador, bloqueia/desbloqueia e fornece link temporário de recuperação. A pessoa define a própria senha. Não remover o último gestor habilitado, nem conceder gestão automaticamente a atendentes antigos. Essa evolução amplia explicitamente RF14, cujo texto anterior descreve o MVP original.
+
+RF17 — Sessão do navegador: recarga preserva acesso dentro da validade absoluta de quatro horas; logout, bloqueio e troca/recuperação de senha revogam os acessos correspondentes. JWT não é gravado no storage do navegador. Cookies de sessão exigem proteção contra requisições de outra origem.

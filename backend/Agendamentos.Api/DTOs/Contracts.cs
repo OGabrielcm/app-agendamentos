@@ -5,7 +5,7 @@ namespace Agendamentos.Api.DTOs;
 
 public sealed record ApiError(string Codigo, string Mensagem);
 public sealed record LoginInput([Required, EmailAddress, StringLength(256)] string Email, [Required, StringLength(1024)] string Senha);
-public sealed record UserDto(Guid Id, string Nome, string Papel, Guid? PrestadorId);
+public sealed record UserDto(Guid Id, string Nome, string Papel, Guid? PrestadorId, bool GerenciaContas = false);
 public sealed record LoginDto(string AccessToken, string TokenType, DateTime ExpiresAt, UserDto Usuario);
 public sealed record PrestadorInput([Required, StringLength(150)] string Nome, bool? Ativo);
 public sealed record ClienteInput([Required, StringLength(150)] string Nome, [Required, StringLength(30)] string Telefone, bool? Ativo);
