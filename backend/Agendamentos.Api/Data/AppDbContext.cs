@@ -1,3 +1,4 @@
+using Agendamentos.Api.Operations;
 using Agendamentos.Api.Accounts;
 using Agendamentos.Api.Entities;
 using Microsoft.AspNetCore.Identity;
@@ -9,6 +10,7 @@ namespace Agendamentos.Api.Data;
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     : IdentityDbContext<Usuario, IdentityRole<Guid>, Guid>(options)
 {
+    public DbSet<OperationState> OperationStates => Set<OperationState>();
     public DbSet<BrowserSession> BrowserSessions => Set<BrowserSession>();
     public DbSet<AccountLink> AccountLinks => Set<AccountLink>();
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
@@ -25,4 +27,5 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         model.Entity<Usuario>().Property(x => x.AccessEnabled).HasDefaultValue(true);
         model.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
     }
+
 }

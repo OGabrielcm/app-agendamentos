@@ -2243,3 +2243,68 @@ svg {
   margin-top: 0.5rem;
   color: #526259;
 }
+
+.operations-routines {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  margin: 1.25rem 0;
+}
+.operations-routine,
+.operations-summary,
+.operations-audit {
+  padding: 1.5rem;
+}
+.operations-routine h2,
+.operations-summary h2,
+.operations-audit h2 {
+  font-size: 1.4rem;
+  margin: 0 0 1rem;
+}
+.operations-summary {
+  margin-bottom: 1.25rem;
+}
+.operations-summary dl {
+  display: grid;
+  gap: 1rem;
+}
+.operations-summary dl div {
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+}
+.operations-summary dd {
+  margin: 0;
+  font-weight: 700;
+}
+.audit-item {
+  padding: 1rem 0;
+  border-bottom: 1px solid #e2e6dc;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+}
+.audit-item h3 {
+  font-size: 1rem;
+  margin: 0;
+}
+.audit-item p {
+  margin: 0.5rem 0 0;
+}
+@media (max-width: 650px) {
+  .operations-routines {
+    grid-template-columns: 1fr;
+  }
+  .operations-summary dl div,
+  .audit-item {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.audit-list {
+  max-height: 35rem;
+  overflow-y: auto;
+  scrollbar-color: #86938a #f5f5ef;
+}

@@ -1,3 +1,4 @@
+using Agendamentos.Api.Operations;
 using Agendamentos.Api.Accounts;
 using Agendamentos.Api.AI;
 using System.Text.Json.Serialization;
@@ -14,7 +15,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 var migrate = args.FirstOrDefault() == "migrate";
-var admin = args.FirstOrDefault() is "provision-user" or "reset-password" or "grant-account-admin";
+var admin = args.FirstOrDefault() is "provision-user" or "reset-password" or "grant-account-admin" or "record-operation";
 var builder = WebApplication.CreateBuilder(admin || migrate ? [] : args);
 var connectionString = builder.Configuration.GetConnectionString("Default");
 if (string.IsNullOrWhiteSpace(connectionString))
@@ -34,7 +35,10 @@ builder.Services.AddCors(options => options.AddPolicy("Frontend", policy =>
     if (origins.Length > 0) policy.WithOrigins(origins).WithHeaders("Authorization", "Content-Type", "X-Agenda-Request").AllowCredentials().WithMethods("GET", "POST", "PUT", "DELETE");
 }));
 
-builder.Services.AddDbContextFactory<AppDbContext>(options => options.UseNpgsql(connectionString));
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<DomainAuditInterceptor>();
+builder.Services.AddDbContextFactory<AppDbContext>((services, options) => options.UseNpgsql(connectionString)
+    .AddInterceptors(services.GetRequiredService<DomainAuditInterceptor>()));
 builder.Services.AddControllers().AddJsonOptions(options =>
 {
     options.JsonSerializerOptions.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow;
@@ -53,6 +57,9 @@ builder.Services.AddScoped<IAgendaService, AgendaService>();
 builder.Services.AddScoped<IBookingService, BookingService>();
 builder.Services.AddScoped<AccountProvisioner>();
 builder.Services.AddDataProtection();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<ApiCounters>();
+builder.Services.AddScoped<OperationsService>();
 builder.Services.AddApplicationAuthentication();
 builder.Services.AddOptions<AssistantOptions>().BindConfiguration("Assistant").ValidateOnStart();
 builder.Services.AddSingleton<IValidateOptions<AssistantOptions>, AssistantOptionsValidator>();
@@ -74,7 +81,9 @@ if (migrate)
 if (admin)
 {
     await using var scope = app.Services.CreateAsyncScope();
-    Environment.ExitCode = args[0] == "grant-account-admin"
+    Environment.ExitCode = args[0] == "record-operation"
+        ? await OperationCommand.RunAsync(scope.ServiceProvider.GetRequiredService<OperationsService>())
+        : args[0] == "grant-account-admin"
         ? await GrantAccountAdmin.RunAsync(args, scope.ServiceProvider.GetRequiredService<AccountAdministration>())
         : await AdminCommands.RunAsync(args, scope.ServiceProvider.GetRequiredService<AccountProvisioner>());
     return;
@@ -84,6 +93,17 @@ app.UseStatusCodePages(async context =>
 {
     var code = context.HttpContext.Response.StatusCode;
     await context.HttpContext.Response.WriteAsJsonAsync(new ApiError(code == 404 ? "RECURSO_NAO_ENCONTRADO" : "REQUISICAO_INVALIDA", "Requisição não atendida."));
+});
+app.Use(async (context, next) =>
+{
+    var counters = context.RequestServices.GetRequiredService<ApiCounters>();
+    counters.Request();
+    try { await next(context); if (context.Response.StatusCode >= 500) counters.Failure(); }
+    catch (Exception error)
+    {
+        if (error is not OperationCanceledException && (error is not BusinessException business || business.Status >= 500)) counters.Failure();
+        throw;
+    }
 });
 app.UseRouting();
 app.UseCors("Frontend");

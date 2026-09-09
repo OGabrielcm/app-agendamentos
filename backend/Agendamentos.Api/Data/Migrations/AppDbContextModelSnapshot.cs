@@ -414,6 +414,37 @@ namespace Agendamentos.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Agendamentos.Api.Operations.OperationState", b =>
+                {
+                    b.Property<string>("Tipo")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<long?>("Bytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Detalhe")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<bool>("Sucesso")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("Tabelas")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UltimaTentativa")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("UltimoSucesso")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Tipo");
+
+                    b.ToTable("OperationStates");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", b =>
                 {
                     b.Property<Guid>("Id")

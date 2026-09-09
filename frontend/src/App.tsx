@@ -1,3 +1,4 @@
+import OperationsPage from "./pages/OperationsPage";
 import AccountAccessPage from "./pages/AccountAccessPage";
 import AccountsPage from "./pages/AccountsPage";
 import MyAccountPage from "./pages/MyAccountPage";
@@ -18,6 +19,7 @@ const navigation = [
   { id: "disponibilidade", label: "Disponibilidade", icon: "clock" },
   { id: "contas", label: "Contas da equipe", icon: "users" },
   { id: "conta", label: "Minha conta", icon: "users" },
+  { id: "operacao", label: "Operação", icon: "clock" },
 ] as const;
 const publicApi = makeApi(null);
 function validSession(value: Session) {
@@ -287,7 +289,7 @@ function Workspace({
   const visibleNavigation = navigation.filter(
     (item) =>
       item.id === "conta" ||
-      (item.id === "contas"
+      (item.id === "contas" || item.id === "operacao"
         ? session.usuario.gerenciaContas === true
         : session.usuario.papel === "Atendente" || item.id === "agenda"),
   );
@@ -385,7 +387,9 @@ function Workspace({
             </div>
           ) : office.data ? (
             <>
-              {active === "contas" ? (
+              {active === "operacao" ? (
+                <OperationsPage api={api} />
+              ) : active === "contas" ? (
                 <AccountsPage api={api} />
               ) : active === "conta" ? (
                 <MyAccountPage

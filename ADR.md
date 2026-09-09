@@ -250,3 +250,10 @@ Convites e recuperação usam segredo aleatório de 256 bits, somente hash no ba
 JWT segue em memória. O navegador opta por sessão pelo cabeçalho X-Agenda-Request:1 no login; recebe cookie HttpOnly/Secure/SameSiteStrict, segredo opaco com hash no banco e validade absoluta de4h. Seu JWT recebe sid, verificado a cada requisição; logout revoga cookie e JWT dessa sessão. A recarga restaura acesso sem estender validade. Clientes API sem opt-in mantêm JWT anterior. Mutações com cookie exigem cabeçalho próprio e origem exata; CORS com credenciais somente para origens configuradas.
 
 Na publicação, encaminhar /api na Vercel para Railway, com cache desabilitado. Isso mantém cookie na mesma origem da interface e evita dependência de cookie entre sites. VITE_API_BASE_URL deve ficar vazio na publicação; SecureCookie=true. HTTP de QA usa false explicitamente. Referência: https://vercel.com/docs/routing/rewrites. Validar os domínios reais antes de concluir a publicação.
+
+
+## ADR-20 · Operação local e auditoria transacional
+
+Gabriel escolheu rotinas no Mac, sem novos serviços: verificação a cada15minutos, backup diário e retenção7dias. Scripts Python semIA, LaunchAgent do usuário eSSH existente; depender de computador ligado/conectado é limite explícito. Backup usa snapshot PostgreSQL compartilhado entre inventário epg_dump, restauração temporária echecksums. Nunca restaura automaticamente na base ativa.
+
+Auditoria de domínio é um SaveChangesInterceptor comIHttpContextAccessor, mantendo o construtor de DbContext compatível com pooling. Eventos participam da mesma transação e incluem FlushAsync intermediário. Contas mantêm auditoria explícita. Não registrar dados pessoais, senhas ou tokens no texto das ações. Operação é lida só por gestores; atualização de estado ocorre porCLI autenticada viaSSH, semendpoint público.

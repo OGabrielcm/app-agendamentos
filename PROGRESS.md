@@ -42,3 +42,7 @@ Objetivo persistente ativo. Branch feat/gabriel-evolucao-ia, derivada da entrega
 - E4: Gabriel confirmou execução no Mac, sem novos serviços; backup diário, retenção7dias, checagem15min, condicionado a computador conectado. Biblioteca de backup com snapshot consistente foi restaurada em QA:16tabelas e2constraints conferidas.
 
 - E3 validada localmente: 182 testes backend e duas passagens UI finais (e3-ui-final3/4), com histórico, escopo, filtros, calendário acessível e rolagem.
+
+- E3 commit22dd484. E4 em validação: LaunchAgent instalado, primeiro ciclo automático concluiu backup verificado de produção. Auditoria e painel preparados; recebimento da notificação de teste ainda não confirmado pelo usuário.
+
+- E4: 187 testes backend aprovados (37+150); painel e auditoria passaram em UI. Monitor nativo do Mac ativo, backup de produção restaurado, sem chamadas pagas de IA. Migração operacional somente aditiva. Validação final E5 em andamento.

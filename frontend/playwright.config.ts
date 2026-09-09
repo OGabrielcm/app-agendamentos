@@ -26,7 +26,10 @@ export default defineConfig({
   ],
   use: {
     baseURL: env.uiUrl,
-    browserName: "chromium",
+    browserName: (process.env.QA_BROWSER || "chromium") as
+      | "chromium"
+      | "firefox"
+      | "webkit",
     viewport: { width: 1440, height: 1000 },
     locale: "pt-BR",
     trace: "off",

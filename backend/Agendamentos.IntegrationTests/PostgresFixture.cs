@@ -29,7 +29,7 @@ public sealed class PostgresFixture : IAsyncLifetime
     {
         // Somente o banco efêmero pertencente a este fixture; nunca o banco de desenvolvimento.
         await using var db = CreateContext();
-        await db.Database.ExecuteSqlRawAsync("""TRUNCATE "AuditEvents", "Agendamentos", "ServicoDisponibilidades", "AspNetUsers", "AspNetRoles", "Clientes", "Prestadores", "Servicos" CASCADE""");
+        await db.Database.ExecuteSqlRawAsync("""TRUNCATE "OperationStates", "AuditEvents", "Agendamentos", "ServicoDisponibilidades", "AspNetUsers", "AspNetRoles", "Clientes", "Prestadores", "Servicos" CASCADE""");
     }
 
     public async Task DisposeAsync() => await _container.DisposeAsync();
