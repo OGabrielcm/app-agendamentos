@@ -6,6 +6,10 @@ Sistema interno de agendamento de serviços (ex: barbearia, clínica), operado p
 
 **MVP concluído: sete fases entregues, publicação validada e CI aprovado.** React/Vite, login, cadastros, disponibilidade e fluxo completo de agendamento. Testes de backend e de interface com PostgreSQL real; o smoke test publicado e a restauração de backup passaram; o [CI remoto](https://github.com/emmanuelulb/app-agendamentos/actions/runs/34271598080) foi concluído com sucesso. Evidências em [entrega final](docs/entrega-final.md). Estado em [PROGRESS.md](PROGRESS.md).
 
+## Evolução disponível
+
+Contas e sessões, agenda semanal, histórico de clientes e painel de operação publicados. IA real disponível no ambiente local, conforme decisão do responsável. [Entrega técnica e validação pendente](docs/entrega-evolucao.md).
+
 ## Acesso publicado
 
 - [Abrir Agenda](https://app-agendamentos-alpha.vercel.app)

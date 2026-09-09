@@ -46,3 +46,7 @@ Objetivo persistente ativo. Branch feat/gabriel-evolucao-ia, derivada da entrega
 - E3 commit22dd484. E4 em validação: LaunchAgent instalado, primeiro ciclo automático concluiu backup verificado de produção. Auditoria e painel preparados; recebimento da notificação de teste ainda não confirmado pelo usuário.
 
 - E4: 187 testes backend aprovados (37+150); painel e auditoria passaram em UI. Monitor nativo do Mac ativo, backup de produção restaurado, sem chamadas pagas de IA. Migração operacional somente aditiva. Validação final E5 em andamento.
+
+## Entrega técnica publicada — 09/09/2026
+
+E1–E4 implementadas; E5 técnica verificada e publicada. Aplicação 2424497, verificação 86bbaf2, CI 34305490266 aprovado. Detalhes em docs/entrega-evolucao.md. Permanecem pendentes confirmação/adiamento do uso humano/celular e confirmação do alerta no Mac. Objetivo não foi marcado concluído sem essas respostas.
