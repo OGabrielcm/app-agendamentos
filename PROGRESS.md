@@ -36,3 +36,9 @@ Objetivo persistente ativo. Branch feat/gabriel-evolucao-ia, derivada da entrega
 - Testes antigos reconciliados: CORS agora permite cookies somente à origem exata; teste de rollback roda em banco descartável próprio e considera todas as migrations posteriores.
 
 - E2 validada localmente: 176 testes backend, fluxo de contas duas passagens finais sem retries, regressão original de seis testes aprovada. Cookie/proxy publicado será confirmado em E5. Nenhum serviço pago contratado; convites compartilhados manualmente pelo gestor.
+
+- E2 commit c434375; testes locais e regressão básica aprovados.
+- E3 implementada: semana e histórico paginado, 182 testes backend aprovados; UI em fechamento das passagens finais.
+- E4: Gabriel confirmou execução no Mac, sem novos serviços; backup diário, retenção7dias, checagem15min, condicionado a computador conectado. Biblioteca de backup com snapshot consistente foi restaurada em QA:16tabelas e2constraints conferidas.
+
+- E3 validada localmente: 182 testes backend e duas passagens UI finais (e3-ui-final3/4), com histórico, escopo, filtros, calendário acessível e rolagem.

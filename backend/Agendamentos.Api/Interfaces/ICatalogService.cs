@@ -9,6 +9,7 @@ public interface ICatalogService
     Task<IReadOnlyList<ClienteDto>> ClientesAsync(bool? ativo, CancellationToken ct);
     Task<IReadOnlyList<ServicoDto>> ServicosAsync(bool? ativo, CancellationToken ct);
     Task<PrestadorDto> PrestadorAsync(Guid id, CancellationToken ct);
+    Task<ClienteHistoricoDto> CustomerHistoryAsync(Guid id, bool upcoming, int page, CancellationToken ct);
     Task<ClienteDto> ClienteAsync(Guid id, CancellationToken ct);
     Task<ServicoDto> ServicoAsync(Guid id, CancellationToken ct);
     Task<PrestadorDto> SaveAsync(Guid? id, PrestadorInput input, CancellationToken ct);

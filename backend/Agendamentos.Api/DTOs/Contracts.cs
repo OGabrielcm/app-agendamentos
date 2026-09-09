@@ -33,3 +33,6 @@ public sealed record HorariosDto(Guid ServicoId, DateOnly Data, Guid? PrestadorI
 public sealed record CriarAgendamentoInput([Required] Guid? ClienteId, [Required] Guid? ServicoId, Guid? PrestadorId, [Required] DateOnly? Data, [Required] TimeOnly? HoraInicio);
 public sealed record ReagendarInput([Required] DateOnly? Data, [Required] TimeOnly? HoraInicio, Guid? PrestadorId);
 public sealed record ReagendamentoDto(Guid AgendamentoOriginalId, AgendamentoDto NovoAgendamento);
+
+public sealed record AgendaPeriodoDto(DateOnly Inicio, DateOnly Fim, string FusoHorario, IReadOnlyList<AgendamentoDto> Agendamentos);
+public sealed record ClienteHistoricoDto(Guid ClienteId, string ClienteNome, bool Proximos, int Pagina, int Total, string FusoHorario, IReadOnlyList<AgendamentoDto> Agendamentos);

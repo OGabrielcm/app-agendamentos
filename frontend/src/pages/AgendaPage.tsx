@@ -1,3 +1,4 @@
+import WeekAgenda from "../components/WeekAgenda";
 import { useEffect, useState } from "react";
 import { ApiError, json, message, uncertainMessage, useQuery } from "../api";
 import type { Api } from "../api";
@@ -16,17 +17,37 @@ export default function AgendaPage({
   user: User;
   notify: (text: string) => void;
 }) {
+  const [view, setView] = useState<"dia" | "semana">("dia");
   const [date, setDate] = useState(today(zone));
   const [provider, setProvider] = useState("");
   const [status, setStatus] = useState("todos");
   const [detail, setDetail] = useState<Booking | null>(null);
   const [form, setForm] = useState<Booking | "new" | null>(null);
-  const query = useQuery<Agenda>(`agenda:${date}:${provider}`, (signal) =>
-    api(
-      `/api/agendamentos?data=${date}${provider ? `&prestadorId=${provider}` : ""}`,
-      { signal },
-    ),
+  const weekStart = moveDay(
+    date,
+    -((new Date(date + "T12:00:00Z").getUTCDay() + 6) % 7),
   );
+  const query = useQuery<Pick<Agenda, "fusoHorario" | "agendamentos">>(
+    `agenda:${view}:${date}:${provider}`,
+    (signal) =>
+      api(
+        view === "semana"
+          ? `/api/agendamentos/periodo?inicio=${weekStart}&fim=${moveDay(weekStart, 6)}${provider ? `&prestadorId=${provider}` : ""}`
+          : `/api/agendamentos?data=${date}${provider ? `&prestadorId=${provider}` : ""}`,
+        { signal },
+      ),
+  );
+  useEffect(() => {
+    const refresh = () => {
+      if (!document.hidden) query.reload();
+    };
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [query.reload]);
   const providers = useQuery<Catalog[]>("agenda-providers", (signal) =>
     user.papel === "Atendente"
       ? api("/api/prestadores", { signal })
@@ -62,7 +83,11 @@ export default function AgendaPage({
               : "SEUS ATENDIMENTOS"}
           </p>
           <h1>
-            {user.papel === "Atendente" ? "Agenda do dia" : "Minha agenda"}
+            {user.papel === "Atendente"
+              ? view === "semana"
+                ? "Agenda da semana"
+                : "Agenda do dia"
+              : "Minha agenda"}
           </h1>
           <p>Um olhar tranquilo sobre cada compromisso.</p>
         </div>
@@ -75,6 +100,26 @@ export default function AgendaPage({
           <span className="badge neutral">Somente leitura</span>
         )}
       </header>
+      <div
+        className="view-switch"
+        role="group"
+        aria-label="Visualização da agenda"
+      >
+        <button
+          className="button secondary"
+          aria-pressed={view === "dia"}
+          onClick={() => setView("dia")}
+        >
+          Dia
+        </button>
+        <button
+          className="button secondary"
+          aria-pressed={view === "semana"}
+          onClick={() => setView("semana")}
+        >
+          Semana
+        </button>
+      </div>
       <div className="stats">
         <article>
           <span>Agendados</span>
@@ -98,21 +143,27 @@ export default function AgendaPage({
           <Icon name="clock" />
         </article>
         <article className="total">
-          <span>Total do dia</span>
+          <span>{view === "semana" ? "Total da semana" : "Total do dia"}</span>
           <strong>
             {query.loading ? "—" : bookings.length.toString().padStart(2, "0")}
           </strong>
           <Icon name="service" />
         </article>
       </div>
-      <div className="agenda-grid">
+      <div
+        className={view === "semana" ? "agenda-grid week-view" : "agenda-grid"}
+      >
         <div className="panel agenda-panel">
           <div className="agenda-toolbar">
             <div className="date-navigation">
               <button
                 className="icon-button previous"
-                aria-label="Dia anterior"
-                onClick={() => setDate(moveDay(date, -1))}
+                aria-label={
+                  view === "semana" ? "Semana anterior" : "Dia anterior"
+                }
+                onClick={() =>
+                  setDate(moveDay(date, view === "semana" ? -7 : -1))
+                }
               >
                 <Icon name="arrow" size={17} />
               </button>
@@ -129,8 +180,12 @@ export default function AgendaPage({
               </label>
               <button
                 className="icon-button"
-                aria-label="Próximo dia"
-                onClick={() => setDate(moveDay(date, 1))}
+                aria-label={
+                  view === "semana" ? "Próxima semana" : "Próximo dia"
+                }
+                onClick={() =>
+                  setDate(moveDay(date, view === "semana" ? 7 : 1))
+                }
               >
                 <Icon name="arrow" size={17} />
               </button>
@@ -151,11 +206,13 @@ export default function AgendaPage({
           </div>
           <div className="agenda-filters">
             <h2>
-              {dateLabel(date, {
-                weekday: "long",
-                day: "numeric",
-                month: "long",
-              })}
+              {view === "semana"
+                ? `${dateLabel(weekStart)} a ${dateLabel(moveDay(weekStart, 6))}`
+                : dateLabel(date, {
+                    weekday: "long",
+                    day: "numeric",
+                    month: "long",
+                  })}
             </h2>
             <div>
               {user.papel === "Atendente" ? (
@@ -189,6 +246,18 @@ export default function AgendaPage({
             <Spinner />
           ) : query.error ? (
             <ErrorBox retry={query.reload}>{query.error}</ErrorBox>
+          ) : view === "semana" ? (
+            <WeekAgenda
+              start={weekStart}
+              bookings={shown}
+              user={user}
+              zone={zone}
+              detail={setDetail}
+              create={(day) => {
+                setDate(day);
+                setForm("new");
+              }}
+            />
           ) : shown.length ? (
             <div className="appointments" aria-label="Lista de agendamentos">
               {shown.map((item) => (
@@ -242,31 +311,60 @@ export default function AgendaPage({
               Sua agenda está livre para os próximos encontros.
             </Empty>
           )}
+          {!query.loading &&
+          bookings.length === 0 &&
+          user.papel === "Atendente" ? (
+            <details className="setup-guide">
+              <summary>Como preparar a agenda</summary>
+              <ol>
+                <li>
+                  <a href="#/prestadores">Cadastre os profissionais</a>, quando
+                  o serviço precisar de prestador.
+                </li>
+                <li>
+                  <a href="#/servicos">Cadastre os serviços</a> e a duração de
+                  cada atendimento.
+                </li>
+                <li>
+                  <a href="#/disponibilidade">
+                    Defina os dias e horários de atendimento
+                  </a>
+                  .
+                </li>
+                <li>
+                  <a href="#/clientes">Cadastre o cliente</a> e crie o
+                  agendamento.
+                </li>
+              </ol>
+            </details>
+          ) : null}
           <footer className="list-footer">Horário da unidade · {zone}</footer>
         </div>
-        <aside className="day-aside">
-          <div className="next-card">
-            <span className="eyebrow">PRÓXIMO NA AGENDA</span>
-            <span className="next-time">{next?.horaInicio || "— : —"}</span>
-            <h3>{next?.clienteNome || "Tempo disponível"}</h3>
-            <p>
-              {next
-                ? next.servicoNome
-                : "Nenhum próximo atendimento na data selecionada."}
-            </p>
-            {next?.prestadorNome ? (
-              <span className="next-provider">{next.prestadorNome}</span>
-            ) : null}
-          </div>
-          <div className="aside-note">
-            <Icon name="check" />
-            <h3>Cada horário tem seu espaço.</h3>
-            <p>
-              A disponibilidade é conferida novamente ao confirmar um
-              atendimento.
-            </p>
-          </div>
-        </aside>
+        {view === "dia" ? (
+          <aside className="day-aside">
+            <div className="next-card">
+              <span className="eyebrow">PRÓXIMO NA AGENDA</span>
+              <span className="next-time">{next?.horaInicio || "— : —"}</span>
+              <h3>{next?.clienteNome || "Tempo disponível"}</h3>
+              <p>
+                {next
+                  ? next.servicoNome
+                  : "Nenhum próximo atendimento na data selecionada."}
+              </p>
+              {next?.prestadorNome ? (
+                <span className="next-provider">{next.prestadorNome}</span>
+              ) : null}
+            </div>
+            <div className="aside-note">
+              <Icon name="check" />
+              <h3>Cada horário tem seu espaço.</h3>
+              <p>
+                A disponibilidade é conferida novamente ao confirmar um
+                atendimento.
+              </p>
+            </div>
+          </aside>
+        ) : null}
       </div>
       {detail ? (
         <Details

@@ -2109,3 +2109,137 @@ svg {
 .accounts-page .catalog-info p {
   overflow-wrap: anywhere;
 }
+
+.view-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+.view-switch .button[aria-pressed="true"],
+.view-switch .button[aria-pressed="true"]:hover {
+  background: #285e4c;
+  color: white;
+  border-color: #285e4c;
+}
+.agenda-grid.week-view {
+  display: block;
+}
+.week-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: start;
+  gap: 0.75rem;
+  padding: 1.25rem;
+}
+.week-day {
+  min-width: 0;
+  background: #f5f5ef;
+  padding: 0.75rem;
+  border-radius: 12px;
+}
+.week-day header {
+  border-bottom: 1px solid #d6ddd5;
+  padding-bottom: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+.week-day h3 {
+  font: inherit;
+  font-weight: 700;
+  margin: 0 0 0.3rem;
+}
+.week-day header span,
+.week-empty {
+  color: #526259;
+  font-size: 0.8rem;
+}
+.week-day.current-day {
+  outline: 2px solid #285e4c;
+  outline-offset: -2px;
+}
+.week-booking {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid #d6ddd5;
+  overflow-wrap: anywhere;
+}
+.week-booking strong {
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.week-booking h4 {
+  margin: 0.5rem 0;
+  font: inherit;
+  font-weight: 700;
+}
+.week-booking p {
+  font-size: 0.8rem;
+  margin: 0.35rem 0;
+}
+.week-booking .text-button {
+  display: block;
+  margin-top: 0.6rem;
+}
+.week-create {
+  margin-top: 0.75rem;
+  text-align: left;
+}
+.history-body {
+  padding: 1.5rem;
+}
+.history-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid #e2e6dc;
+}
+.history-item h3 {
+  font-size: 1rem;
+  margin: 0 0 0.5rem;
+}
+.history-item p {
+  margin: 0;
+}
+@media (max-width: 1050px) {
+  .week-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .week-grid {
+    grid-template-columns: 1fr;
+  }
+  .history-item {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+.setup-guide {
+  padding: 1.25rem;
+  border-top: 1px solid #e2e6dc;
+}
+.setup-guide summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.setup-guide li {
+  margin: 0.75rem 0;
+  line-height: 1.5;
+}
+.setup-guide a {
+  color: #285e4c;
+  text-underline-offset: 0.2em;
+}
+
+.week-items {
+  max-height: 26rem;
+  overflow-y: auto;
+  scrollbar-color: #86938a #f5f5ef;
+}
+.week-scroll-hint {
+  display: block;
+  margin-top: 0.5rem;
+  color: #526259;
+}

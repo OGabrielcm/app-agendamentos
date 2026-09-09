@@ -11,6 +11,9 @@ public sealed class ClientesController(ICatalogService service) : ControllerBase
 {
     [HttpGet]
     public Task<IReadOnlyList<ClienteDto>> Listar([FromQuery] bool? ativo, CancellationToken ct) => service.ClientesAsync(ativo, ct);
+    [HttpGet("{id}/agendamentos")]
+    public Task<ClienteHistoricoDto> Historico(Guid id, [FromQuery] bool proximos = true, [FromQuery] int pagina = 1, CancellationToken ct = default) =>
+        service.CustomerHistoryAsync(id, proximos, pagina, ct);
     [HttpGet("{id}")]
     public Task<ClienteDto> Obter(Guid id, CancellationToken ct) => service.ClienteAsync(id, ct);
     [HttpPost]

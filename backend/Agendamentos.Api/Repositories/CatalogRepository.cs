@@ -47,13 +47,29 @@ public sealed class CatalogRepository(AppDbContext db) : IRepository
         if (date.HasValue) query = query.Where(x => x.Data == date.Value);
         if (providerId.HasValue) query = query.Where(x => x.PrestadorId == providerId.Value);
         if (ids is not null) query = query.Where(x => ids.Contains(x.Id));
-        return (from a in query
-                join c in db.Clientes on a.ClienteId equals c.Id
-                join s in db.Servicos on a.ServicoId equals s.Id
-                join p in db.Prestadores on a.PrestadorId equals p.Id into providers
-                from p in providers.DefaultIfEmpty()
-                orderby a.HoraInicio, a.Id
-                select new AgendamentoDto(a.Id, c.Id, c.Nome, c.Telefone, s.Id, s.Nome, a.PrestadorId,
-                    p == null ? null : p.Nome, a.Data, a.HoraInicio, a.HoraFim, a.Status)).ToListAsync(ct);
+        return Project(query.OrderBy(x => x.HoraInicio).ThenBy(x => x.Id)).ToListAsync(ct);
     }
+    public Task<List<AgendamentoDto>> AgendaPeriodAsync(DateOnly start, DateOnly end, Guid? providerId, CancellationToken ct) =>
+        Project(db.Agendamentos.Where(x => x.Data >= start && x.Data <= end && (!providerId.HasValue || x.PrestadorId == providerId))
+            .OrderBy(x => x.Data).ThenBy(x => x.HoraInicio).ThenBy(x => x.Id)).ToListAsync(ct);
+
+    public async Task<(int Total, List<AgendamentoDto> Records)> CustomerHistoryAsync(Guid customer, DateTime now, bool upcoming, int page, CancellationToken ct)
+    {
+        var date = DateOnly.FromDateTime(now); var time = TimeOnly.FromDateTime(now);
+        var query = db.Agendamentos.Where(x => x.ClienteId == customer &&
+            (x.Status == StatusAgendamento.Agendado && (x.Data > date || x.Data == date && x.HoraFim > time)) == upcoming);
+        var total = await query.CountAsync(ct);
+        query = upcoming ? query.OrderBy(x => x.Data).ThenBy(x => x.HoraInicio).ThenBy(x => x.Id)
+            : query.OrderByDescending(x => x.Data).ThenByDescending(x => x.HoraInicio).ThenBy(x => x.Id);
+        return (total, await Project(query.Skip((page - 1) * 25).Take(25)).ToListAsync(ct));
+    }
+
+    private IQueryable<AgendamentoDto> Project(IQueryable<Agendamento> query) =>
+        from a in query
+        join c in db.Clientes on a.ClienteId equals c.Id
+        join s in db.Servicos on a.ServicoId equals s.Id
+        join p in db.Prestadores on a.PrestadorId equals p.Id into providers
+        from p in providers.DefaultIfEmpty()
+        select new AgendamentoDto(a.Id, c.Id, c.Nome, c.Telefone, s.Id, s.Nome, a.PrestadorId,
+            p == null ? null : p.Nome, a.Data, a.HoraInicio, a.HoraFim, a.Status);
 }

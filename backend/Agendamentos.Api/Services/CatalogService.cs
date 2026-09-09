@@ -13,6 +13,16 @@ public sealed class CatalogService(IUnitOfWork unit, AgendaClock clock) : ICatal
     public Task<IReadOnlyList<ServicoDto>> ServicosAsync(bool? ativo, CancellationToken ct) =>
         unit.ReadAsync<IReadOnlyList<ServicoDto>>(async (r, c) => (await r.ListAsync<Servico>(ativo, c)).Select(Dto.From).ToList(), ct);
     public Task<PrestadorDto> PrestadorAsync(Guid id, CancellationToken ct) => unit.ReadAsync(async (r, c) => Dto.From(await Required<Prestador>(r, id, c)), ct);
+    public Task<ClienteHistoricoDto> CustomerHistoryAsync(Guid id, bool upcoming, int page, CancellationToken ct)
+    {
+        if (page is < 1 or > 10000) throw BusinessException.Invalid();
+        return unit.ReadAsync(async (r, c) =>
+        {
+            var customer = await Required<Cliente>(r, id, c);
+            var history = await r.CustomerHistoryAsync(id, clock.LocalNow, upcoming, page, c);
+            return new ClienteHistoricoDto(id, customer.Nome, upcoming, page, history.Total, clock.ZoneId, history.Records);
+        }, ct);
+    }
     public Task<ClienteDto> ClienteAsync(Guid id, CancellationToken ct) => unit.ReadAsync(async (r, c) => Dto.From(await Required<Cliente>(r, id, c)), ct);
     public Task<ServicoDto> ServicoAsync(Guid id, CancellationToken ct) => unit.ReadAsync(async (r, c) => Dto.From(await Required<Servico>(r, id, c)), ct);
 

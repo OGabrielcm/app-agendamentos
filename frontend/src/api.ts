@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -76,6 +76,7 @@ export function useQuery<T>(
   const latest = useRef(fetcher);
   latest.current = fetcher;
   const [revision, setRevision] = useState(0);
+  const reload = useCallback(() => setRevision((value) => value + 1), []);
   const identity = `${key}:${revision}`;
   const [state, setState] = useState<{ key: string; data?: T; error?: string }>(
     { key: "" },
@@ -97,6 +98,6 @@ export function useQuery<T>(
     data: state.key === identity ? state.data : undefined,
     error: state.key === identity ? state.error : undefined,
     loading: state.key !== identity || (!state.data && !state.error),
-    reload: () => setRevision((value) => value + 1),
+    reload,
   };
 }

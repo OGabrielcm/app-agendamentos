@@ -1,3 +1,4 @@
+import CustomerHistory from "../components/CustomerHistory";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { ApiError, json, message, uncertainMessage, useQuery } from "../api";
@@ -42,6 +43,7 @@ export default function CatalogPage({
   );
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("todos");
+  const [history, setHistory] = useState<Catalog | null>(null);
   const [editing, setEditing] = useState<Catalog | "new" | null>(null);
   const [deleting, setDeleting] = useState<Catalog | null>(null);
   const [busy, setBusy] = useState(false);
@@ -144,6 +146,15 @@ export default function CatalogPage({
                   {item.ativo ? "Ativo" : "Inativo"}
                 </span>
                 <div className="row-actions">
+                  {kind === "clientes" ? (
+                    <button
+                      className="text-button"
+                      aria-label={`Atendimentos de ${item.nome}`}
+                      onClick={() => setHistory(item)}
+                    >
+                      Atendimentos
+                    </button>
+                  ) : null}
                   <button
                     className="text-button"
                     aria-label={`Editar ${item.nome}`}
@@ -172,6 +183,14 @@ export default function CatalogPage({
           histórico dos atendimentos é preservado.
         </footer>
       </div>
+      {history ? (
+        <CustomerHistory
+          api={api}
+          id={history.id}
+          name={history.nome}
+          close={() => setHistory(null)}
+        />
+      ) : null}
       {editing ? (
         <CatalogForm
           kind={kind}
