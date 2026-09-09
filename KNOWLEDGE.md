@@ -87,3 +87,8 @@ A aplicação local da migration sofreu interrupção de conexão durante recupe
 Selects com opções foram localizados nos testes por papel combobox e nome; cabeçalhos repetidos foram escopados à lista, sem usar first para esconder ambiguidade. Diálogo nativo precisou de foco explícito após showModal. Contraste de textos secundários foi corrigido após axe. Resposta 2xx com JSON incompleto é tratada como resultado desconhecido, e não como sucesso.
 
 Railway CLI não encontrou chave fora do diretório padrão; a chave pública dedicada foi registrada pela API documentada, sem mover ou publicar a privada. SSH sem TTY evita echo de senha. O Python local não tinha CA configurada; foi usado o repositório de certificados do sistema, mantendo validação TLS. Location absoluto refletiu HTTP do proxy; corrigido para relativo e comprovado no ambiente publicado.
+
+
+## 08/09/2026 — conflito Serializable no COMMIT real
+
+Um teste com duas leituras e dois FlushAsync concluídos antes de qualquer COMMIT reproduziu erro no UnitOfWork existente: NpgsqlTransaction já encerrada, seguida de RollbackAsync inválido. O mesmo padrão apareceu na nova gestão de contas. Não chamar rollback incondicional após COMMIT rejeitado. DisposeAsync libera a tentativa e desfaz apenas transação pendente; repetir sempre com contexto/transação novos e somente para 40001/40P01. Teste real preservado em CommitRetryTests; evidência anterior em TestResults/evolution/commit-before-fix.

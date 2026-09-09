@@ -30,7 +30,9 @@ public sealed class UnitOfWork(IDbContextFactory<AppDbContext> factory) : IUnitO
             }
             catch (Exception error) when (Retryable(error))
             {
-                await transaction.RollbackAsync(ct);
+                // Um COMMIT rejeitado pode já ter encerrado a transação no provider.
+                // Dispose desfaz somente o que ainda estiver aberto e libera antes do backoff.
+                await transaction.DisposeAsync();
                 if (attempt == 2) throw new BusinessException(409, "CONCORRENCIA_REPETIR", "A operação encontrou concorrência. Atualize os dados e tente novamente.");
                 await Task.Delay(TimeSpan.FromMilliseconds(25 * (attempt + 1)), ct);
             }
