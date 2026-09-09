@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 
-namespace Agendamentos.Api.Entities;
+namespace Agendamentos.Api.Models;
 
 public sealed class Usuario : IdentityUser<Guid>
 {

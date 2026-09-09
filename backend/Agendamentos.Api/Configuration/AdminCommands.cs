@@ -1,5 +1,5 @@
 using System.Text;
-using Agendamentos.Api.Entities;
+using Agendamentos.Api.Models;
 using Agendamentos.Api.Services;
 
 namespace Agendamentos.Api.Configuration;

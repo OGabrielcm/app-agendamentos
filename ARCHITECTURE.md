@@ -69,3 +69,7 @@ Na instalação local, AssistantController/AssistantService usam IIntentInterpre
 ## Gestão de contas e sessão (E2)
 
 AccountAdministration executa cada tentativa com Identity/DbContext compartilhados e uma transação Serializable nova. Migração adiciona flags de conta, AccountLinks, BrowserSessions e AuditEvents. Links e cookies possuem só hash no banco. PolicyScheme distingue JWT de sessão opaca; JWT de navegador vincula sid. Requisições mutáveis por cookie passam por BrowserRequestGuard. Frontend adiciona Contas da equipe, primeiro acesso e Minha conta, preservando catálogo/agenda. Encaminhamento Vercel sob /api preparado para publicação, ainda sem prova remota desta versão.
+
+## Organização dos modelos — 09/09/2026
+
+As classes de domínio e enums anteriormente em `Entities` ficam em `backend/Agendamentos.Api/Models`, namespace `Agendamentos.Api.Models`. Contratos de entrada/saída continuam em `DTOs`. A renomeação não altera o schema nem as regras de negócio.

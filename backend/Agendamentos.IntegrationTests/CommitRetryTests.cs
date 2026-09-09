@@ -1,5 +1,5 @@
 using Agendamentos.Api.Data;
-using Agendamentos.Api.Entities;
+using Agendamentos.Api.Models;
 using Agendamentos.Api.Repositories;
 using Microsoft.EntityFrameworkCore;
 

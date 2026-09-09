@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Agendamentos.Api.DTOs;
-using Agendamentos.Api.Entities;
+using Agendamentos.Api.Models;
 using Agendamentos.Api.Interfaces;
 using Microsoft.AspNetCore.Identity;
 

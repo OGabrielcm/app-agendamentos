@@ -1,4 +1,4 @@
-using Agendamentos.Api.Entities;
+using Agendamentos.Api.Models;
 
 namespace Agendamentos.IntegrationTests;
 

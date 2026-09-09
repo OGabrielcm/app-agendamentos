@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Agendamentos.Api.Entities;
+using Agendamentos.Api.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace Agendamentos.IntegrationTests;

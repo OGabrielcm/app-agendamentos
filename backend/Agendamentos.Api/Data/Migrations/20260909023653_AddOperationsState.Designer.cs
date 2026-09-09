@@ -135,7 +135,7 @@ namespace Agendamentos.Api.Data.Migrations
                     b.ToTable("BrowserSessions");
                 });
 
-            modelBuilder.Entity("Agendamentos.Api.Entities.Agendamento", b =>
+            modelBuilder.Entity("Agendamentos.Api.Models.Agendamento", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -189,7 +189,7 @@ namespace Agendamentos.Api.Data.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Agendamentos.Api.Entities.Cliente", b =>
+            modelBuilder.Entity("Agendamentos.Api.Models.Cliente", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -220,7 +220,7 @@ namespace Agendamentos.Api.Data.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Agendamentos.Api.Entities.Prestador", b =>
+            modelBuilder.Entity("Agendamentos.Api.Models.Prestador", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -244,7 +244,7 @@ namespace Agendamentos.Api.Data.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Agendamentos.Api.Entities.Servico", b =>
+            modelBuilder.Entity("Agendamentos.Api.Models.Servico", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -282,7 +282,7 @@ namespace Agendamentos.Api.Data.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Agendamentos.Api.Entities.ServicoDisponibilidade", b =>
+            modelBuilder.Entity("Agendamentos.Api.Models.ServicoDisponibilidade", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -320,7 +320,7 @@ namespace Agendamentos.Api.Data.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Agendamentos.Api.Entities.Usuario", b =>
+            modelBuilder.Entity("Agendamentos.Api.Models.Usuario", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -580,7 +580,7 @@ namespace Agendamentos.Api.Data.Migrations
 
             modelBuilder.Entity("Agendamentos.Api.Accounts.AccountLink", b =>
                 {
-                    b.HasOne("Agendamentos.Api.Entities.Usuario", "User")
+                    b.HasOne("Agendamentos.Api.Models.Usuario", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -591,7 +591,7 @@ namespace Agendamentos.Api.Data.Migrations
 
             modelBuilder.Entity("Agendamentos.Api.Accounts.BrowserSession", b =>
                 {
-                    b.HasOne("Agendamentos.Api.Entities.Usuario", "User")
+                    b.HasOne("Agendamentos.Api.Models.Usuario", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
@@ -600,38 +600,38 @@ namespace Agendamentos.Api.Data.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Agendamentos.Api.Entities.Agendamento", b =>
+            modelBuilder.Entity("Agendamentos.Api.Models.Agendamento", b =>
                 {
-                    b.HasOne("Agendamentos.Api.Entities.Cliente", null)
+                    b.HasOne("Agendamentos.Api.Models.Cliente", null)
                         .WithMany()
                         .HasForeignKey("ClienteId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Agendamentos.Api.Entities.Prestador", null)
+                    b.HasOne("Agendamentos.Api.Models.Prestador", null)
                         .WithMany()
                         .HasForeignKey("PrestadorId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Agendamentos.Api.Entities.Servico", null)
+                    b.HasOne("Agendamentos.Api.Models.Servico", null)
                         .WithMany()
                         .HasForeignKey("ServicoId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Agendamentos.Api.Entities.ServicoDisponibilidade", b =>
+            modelBuilder.Entity("Agendamentos.Api.Models.ServicoDisponibilidade", b =>
                 {
-                    b.HasOne("Agendamentos.Api.Entities.Servico", null)
+                    b.HasOne("Agendamentos.Api.Models.Servico", null)
                         .WithMany()
                         .HasForeignKey("ServicoId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("Agendamentos.Api.Entities.Usuario", b =>
+            modelBuilder.Entity("Agendamentos.Api.Models.Usuario", b =>
                 {
-                    b.HasOne("Agendamentos.Api.Entities.Prestador", null)
+                    b.HasOne("Agendamentos.Api.Models.Prestador", null)
                         .WithMany()
                         .HasForeignKey("PrestadorId")
                         .OnDelete(DeleteBehavior.Restrict);
@@ -648,7 +648,7 @@ namespace Agendamentos.Api.Data.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
                 {
-                    b.HasOne("Agendamentos.Api.Entities.Usuario", null)
+                    b.HasOne("Agendamentos.Api.Models.Usuario", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -657,7 +657,7 @@ namespace Agendamentos.Api.Data.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserLogin<System.Guid>", b =>
                 {
-                    b.HasOne("Agendamentos.Api.Entities.Usuario", null)
+                    b.HasOne("Agendamentos.Api.Models.Usuario", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -672,7 +672,7 @@ namespace Agendamentos.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Agendamentos.Api.Entities.Usuario", null)
+                    b.HasOne("Agendamentos.Api.Models.Usuario", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -681,7 +681,7 @@ namespace Agendamentos.Api.Data.Migrations
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserToken<System.Guid>", b =>
                 {
-                    b.HasOne("Agendamentos.Api.Entities.Usuario", null)
+                    b.HasOne("Agendamentos.Api.Models.Usuario", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)

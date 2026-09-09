@@ -30,8 +30,8 @@ Projeto de treinamento em equipe (3 pessoas: 2 no backend, 1 no frontend). O obj
   /Services         → regras de negócio (RN da seção 7 do PRD), orquestra Repositories
   /Repositories     → acesso a dados via EF Core (DbContext)
   /Interfaces       → contratos de Service e Repository (IServicoService, IAgendamentoRepository, etc.)
-  /Entities         → classes mapeadas pelo EF Core
-  /DTOs             → objetos de entrada/saída da API (nunca expor Entities diretamente)
+  /Models           → classes mapeadas pelo EF Core
+  /DTOs             → objetos de entrada/saída da API (nunca expor entidades diretamente)
   /Data             → AppDbContext, Migrations/
   /Validators       → validação de entrada (ex: FluentValidation ou DataAnnotations)
   Program.cs        → composição de DI, pipeline HTTP, autenticação

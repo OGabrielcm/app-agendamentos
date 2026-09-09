@@ -6,7 +6,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Agendamentos.Api.Configuration;
 using Agendamentos.Api.DTOs;
-using Agendamentos.Api.Entities;
+using Agendamentos.Api.Models;
 using Agendamentos.Api.Repositories;
 using Agendamentos.Api.Services;
 using Microsoft.EntityFrameworkCore;

@@ -257,3 +257,7 @@ Na publicação, encaminhar /api na Vercel para Railway, com cache desabilitado.
 Gabriel escolheu rotinas no Mac, sem novos serviços: verificação a cada15minutos, backup diário e retenção7dias. Scripts Python semIA, LaunchAgent do usuário eSSH existente; depender de computador ligado/conectado é limite explícito. Backup usa snapshot PostgreSQL compartilhado entre inventário epg_dump, restauração temporária echecksums. Nunca restaura automaticamente na base ativa.
 
 Auditoria de domínio é um SaveChangesInterceptor comIHttpContextAccessor, mantendo o construtor de DbContext compatível com pooling. Eventos participam da mesma transação e incluem FlushAsync intermediário. Contas mantêm auditoria explícita. Não registrar dados pessoais, senhas ou tokens no texto das ações. Operação é lida só por gestores; atualização de estado ocorre porCLI autenticada viaSSH, semendpoint público.
+
+## ADR-21 · Nome Models para classes de domínio
+
+Em 09/09/2026, Gabriel solicitou e confirmou a troca de `Entities` por `Models`, após avaliação da nomenclatura. Adotar a pasta e namespace `Agendamentos.Api.Models`, preservando DTOs separados, tabelas, contratos HTTP e regras existentes. Atualizar referências de tipos nos metadados das migrations e no snapshot; manter intactas suas operações SQL, identificadores e histórico aplicado. Nenhuma nova migration é necessária para essa mudança de organização.

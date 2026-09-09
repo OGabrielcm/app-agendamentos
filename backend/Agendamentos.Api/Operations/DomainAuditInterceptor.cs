@@ -1,6 +1,6 @@
 using System.Security.Claims;
 using Agendamentos.Api.Accounts;
-using Agendamentos.Api.Entities;
+using Agendamentos.Api.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 

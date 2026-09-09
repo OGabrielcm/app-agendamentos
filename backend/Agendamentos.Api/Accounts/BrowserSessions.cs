@@ -4,7 +4,7 @@ using System.Text;
 using System.Text.Encodings.Web;
 using Agendamentos.Api.Data;
 using Agendamentos.Api.DTOs;
-using Agendamentos.Api.Entities;
+using Agendamentos.Api.Models;
 using Agendamentos.Api.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;

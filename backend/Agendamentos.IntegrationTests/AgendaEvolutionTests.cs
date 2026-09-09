@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 using System.Net;
 using System.Net.Http.Json;
 using Agendamentos.Api.DTOs;
-using Agendamentos.Api.Entities;
+using Agendamentos.Api.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace Agendamentos.IntegrationTests;

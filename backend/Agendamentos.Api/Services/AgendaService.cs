@@ -1,6 +1,6 @@
 using System.Security.Claims;
 using Agendamentos.Api.DTOs;
-using Agendamentos.Api.Entities;
+using Agendamentos.Api.Models;
 using Agendamentos.Api.Interfaces;
 
 namespace Agendamentos.Api.Services;

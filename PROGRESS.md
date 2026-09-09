@@ -50,3 +50,7 @@ Objetivo persistente ativo. Branch feat/gabriel-evolucao-ia, derivada da entrega
 ## Entrega técnica publicada — 09/09/2026
 
 E1–E4 implementadas; E5 técnica verificada e publicada. Aplicação 2424497, verificação 86bbaf2, CI 34305490266 aprovado. Detalhes em docs/entrega-evolucao.md. Permanecem pendentes confirmação/adiamento do uso humano/celular e confirmação do alerta no Mac. Objetivo não foi marcado concluído sem essas respostas.
+
+## Renomeação Entities → Models — 09/09/2026
+
+Solicitação de Gabriel: pasta e namespace renomeados para `Models`, com referências no backend, testes, snapshot e metadados de migrations atualizadas. Diff C# verificado como substituição exclusiva de namespace; operações de migrations, schema e regras preservados. Baseline da branch 4a19d29: 15 testes SchemaTests aprovados; após a troca: 37 unitários + 150 integração aprovados, incluindo os mesmos 15 testes e HasPendingModelChanges=false. `dotnet format --verify-no-changes --no-restore` e `git diff --check` aprovados. Evidências locais: TestResults/rename-models (TRX final de integração; resultado unitário no log da execução).

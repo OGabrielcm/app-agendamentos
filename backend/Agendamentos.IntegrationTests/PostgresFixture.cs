@@ -1,5 +1,5 @@
 using Agendamentos.Api.Data;
-using Agendamentos.Api.Entities;
+using Agendamentos.Api.Models;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Testcontainers.PostgreSql;

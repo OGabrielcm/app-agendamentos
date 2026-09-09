@@ -4,7 +4,7 @@ using System.Security.Claims;
 using System.Text;
 using Agendamentos.Api.Configuration;
 using Agendamentos.Api.DTOs;
-using Agendamentos.Api.Entities;
+using Agendamentos.Api.Models;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 

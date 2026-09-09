@@ -1,6 +1,6 @@
 using Agendamentos.Api.Operations;
 using Agendamentos.Api.Accounts;
-using Agendamentos.Api.Entities;
+using Agendamentos.Api.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;

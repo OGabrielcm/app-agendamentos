@@ -1,5 +1,5 @@
 using Agendamentos.Api.DTOs;
-using Agendamentos.Api.Entities;
+using Agendamentos.Api.Models;
 using Agendamentos.Api.Interfaces;
 using Agendamentos.Api.Services;
 using Microsoft.AspNetCore.Authorization;

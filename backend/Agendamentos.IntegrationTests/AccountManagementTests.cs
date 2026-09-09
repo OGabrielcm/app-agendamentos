@@ -6,7 +6,7 @@ using System.Net.Http.Json;
 using Agendamentos.Api.Accounts;
 using Agendamentos.Api.Data;
 using Agendamentos.Api.DTOs;
-using Agendamentos.Api.Entities;
+using Agendamentos.Api.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;

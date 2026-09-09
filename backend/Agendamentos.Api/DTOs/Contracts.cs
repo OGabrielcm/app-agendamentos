@@ -1,5 +1,5 @@
 using System.ComponentModel.DataAnnotations;
-using Agendamentos.Api.Entities;
+using Agendamentos.Api.Models;
 
 namespace Agendamentos.Api.DTOs;
 

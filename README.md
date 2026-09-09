@@ -114,7 +114,7 @@ backend/
     Services/         # Autenticação, cadastros e agenda de leitura
     Repositories/     # Consultas e unidade de trabalho transacional
     Data/             # DbContext, mapeamentos e migrations
-    Entities/         # Entidades e enums; Usuario usa Identity
+    Models/           # Entidades e enums; Usuario usa Identity
     Health/           # Disponibilidade do banco/schema
     Program.cs
   Agendamentos.UnitTests/

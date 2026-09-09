@@ -1,4 +1,4 @@
-namespace Agendamentos.Api.Entities;
+namespace Agendamentos.Api.Models;
 
 public interface ICadastro
 {
