@@ -54,3 +54,7 @@ E1–E4 implementadas; E5 técnica verificada e publicada. Aplicação 2424497, 
 ## Renomeação Entities → Models — 09/09/2026
 
 Solicitação de Gabriel: pasta e namespace renomeados para `Models`, com referências no backend, testes, snapshot e metadados de migrations atualizadas. Diff C# verificado como substituição exclusiva de namespace; operações de migrations, schema e regras preservados. Baseline da branch 4a19d29: 15 testes SchemaTests aprovados; após a troca: 37 unitários + 150 integração aprovados, incluindo os mesmos 15 testes e HasPendingModelChanges=false. `dotnet format --verify-no-changes --no-restore` e `git diff --check` aprovados. Evidências locais: TestResults/rename-models (TRX final de integração; resultado unitário no log da execução).
+
+## Pendência documental para a próxima alteração de código — 18/09/2026
+
+Gabriel pediu que a próxima implementação/refatoração, neste chat ou em outro, inclua a organização documental discutida. Orientação persistida em `AGENTS.md`: consolidar entrada para agentes, criar `CHANGELOG.md`, incorporar checklist pré-commit e tornar setup, troubleshooting e variáveis de ambiente localizáveis. Reutilizar os documentos existentes, sem inventar histórico nem expor segredos. Pendência ainda não executada integralmente; concluir junto da próxima mudança de código autorizada e registrar aqui. Neste registro: apenas documentação, links locais conferidos e `git diff --check` aprovado.
