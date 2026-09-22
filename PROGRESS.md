@@ -42,4 +42,10 @@ Etapa 12 (deploy) e Etapa 13 (hardening/revisão final), no fim da rodada corres
 
 ---
 
+## Descoberta paralela — regras de negócio v2
+
+🟡 **Em andamento.** Decisões de produto consolidadas em `docs/regras-negocio-v2.md`, com retomada entre máquinas em `docs/handoff-regras-negocio.md`. Nenhum código ou contrato técnico foi alterado; a reconciliação com PRD, requisitos, ADR, SDD e arquitetura ocorrerá somente após concluir a descoberta e apresentar os impactos.
+
+---
+
 **Ao concluir cada task:** marcar 🟢, anotar 1 linha de evidência (comando rodado + resultado) e commitar. Ao concluir a Etapa 2, arquivar esta rodada e abrir "Rodada 2" com as Etapas 3-7 (ver `padroes/documentos.md` — PROGRESS.md > ~300 linhas arquiva em `PROGRESS-archive.md`).
