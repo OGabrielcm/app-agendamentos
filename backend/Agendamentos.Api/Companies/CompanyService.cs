@@ -12,7 +12,7 @@ public sealed record EmpresaDto(Guid Id, string Nome, Guid ProprietarioId, int L
 public sealed record EspacoDto(Guid Id, string Nome, bool Ativo);
 public sealed record CriarEspacoInput(string Nome);
 public sealed record VinculoDto(Guid Id, Guid UsuarioId, string Papel, string Estado, IReadOnlyList<string> Funcoes);
-public sealed record AlterarPermissaoInput(bool Conceder);
+public sealed record AlterarPermissaoInput(bool? Conceder);
 
 public static class FuncoesEmpresa
 {
@@ -117,25 +117,32 @@ public sealed class CompanyService(AppDbContext db, TimeProvider clock)
     {
         if (!FuncoesEmpresa.Delegaveis.Contains(function)) throw BusinessException.Invalid();
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-        await Owner(companyId, actor, ct);
-        var member = await db.VinculosEmpresa.SingleOrDefaultAsync(x => x.Id == membershipId && x.EmpresaId == companyId && x.Estado == EstadoVinculo.Ativo, ct)
-            ?? throw BusinessException.NotFound();
-        var existing = await db.PermissoesVinculo.SingleOrDefaultAsync(x => x.VinculoId == membershipId && x.Funcao == function, ct);
-        if (grant && existing is null)
+        try
         {
-            db.PermissoesVinculo.Add(new() { VinculoId = membershipId, Funcao = function, ConcedidaPorId = actor, ConcedidaEm = clock.GetUtcNow().UtcDateTime });
-            Audit(actor, companyId, "Permissao.Concedida." + function, membershipId);
+            await Owner(companyId, actor, ct);
+            var member = await db.VinculosEmpresa.SingleOrDefaultAsync(x => x.Id == membershipId && x.EmpresaId == companyId && x.Estado == EstadoVinculo.Ativo, ct)
+                ?? throw BusinessException.NotFound();
+            var existing = await db.PermissoesVinculo.SingleOrDefaultAsync(x => x.VinculoId == membershipId && x.Funcao == function, ct);
+            if (grant && existing is null)
+            {
+                db.PermissoesVinculo.Add(new() { VinculoId = membershipId, Funcao = function, ConcedidaPorId = actor, ConcedidaEm = clock.GetUtcNow().UtcDateTime });
+                Audit(actor, companyId, "Permissao.Concedida." + function, membershipId);
+            }
+            else if (!grant && existing is not null)
+            {
+                db.PermissoesVinculo.Remove(existing);
+                Audit(actor, companyId, "Permissao.Revogada." + function, membershipId);
+            }
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            var functions = await db.PermissoesVinculo.AsNoTracking().Where(x => x.VinculoId == membershipId)
+                .Select(x => x.Funcao).OrderBy(x => x).ToArrayAsync(ct);
+            return new(member.Id, member.UsuarioId, member.Papel.ToString(), member.Estado.ToString(), functions);
         }
-        else if (!grant && existing is not null)
+        catch (Exception error) when (Postgres(error)?.SqlState is PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.UniqueViolation)
         {
-            db.PermissoesVinculo.Remove(existing);
-            Audit(actor, companyId, "Permissao.Revogada." + function, membershipId);
+            throw new BusinessException(409, "CONCORRENCIA_REPETIR", "A permissão mudou ao mesmo tempo. Atualize e tente novamente.");
         }
-        await db.SaveChangesAsync(ct);
-        await tx.CommitAsync(ct);
-        var functions = await db.PermissoesVinculo.AsNoTracking().Where(x => x.VinculoId == membershipId)
-            .Select(x => x.Funcao).OrderBy(x => x).ToArrayAsync(ct);
-        return new(member.Id, member.UsuarioId, member.Papel.ToString(), member.Estado.ToString(), functions);
     }
 
     public async Task<bool> HasPermissionAsync(Guid actor, Guid companyId, string function, CancellationToken ct)

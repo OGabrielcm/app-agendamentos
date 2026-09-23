@@ -73,6 +73,7 @@ public sealed class CompanyFoundationTests(PostgresFixture fixture) : DatabaseTe
             }
             var url = $"/api/v2/empresas/{a.Id}/vinculos/{membership.Id}/funcoes/{FuncoesEmpresa.FinanceiroDashboardLer}";
             Assert.Equal(HttpStatusCode.NotFound, (await attendant.PutAsJsonAsync(url, new { conceder = true })).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, (await owner.PutAsJsonAsync(url, new { })).StatusCode);
             Assert.Equal(HttpStatusCode.BadRequest, (await owner.PutAsJsonAsync($"/api/v2/empresas/{a.Id}/vinculos/{membership.Id}/funcoes/AssinaturaGerir", new { conceder = true })).StatusCode);
             Assert.Equal(HttpStatusCode.OK, (await owner.PutAsJsonAsync(url, new { conceder = true })).StatusCode);
             await using (var scope = api.Services.CreateAsyncScope())

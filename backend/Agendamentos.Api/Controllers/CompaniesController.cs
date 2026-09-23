@@ -41,5 +41,6 @@ public sealed class CompaniesController(CompanyService companies) : ControllerBa
     [HttpPut("{companyId:guid}/vinculos/{membershipId:guid}/funcoes/{function}")]
     public Task<VinculoDto> SetPermission(Guid companyId, Guid membershipId, string function,
         AlterarPermissaoInput input, CancellationToken ct) =>
-        companies.SetPermissionAsync(Actor, companyId, membershipId, function, input.Conceder, ct);
+        companies.SetPermissionAsync(Actor, companyId, membershipId, function,
+            input.Conceder ?? throw BusinessException.Invalid(), ct);
 }
