@@ -2,7 +2,7 @@
 
 > Estado: descoberta em andamento. Este documento consolida decisões aprovadas em conversa e ainda não substitui o PRD, o SDD ou a arquitetura atuais. Quando a descoberta terminar, reconciliar o impacto nesses contratos antes de implementar.
 
-Última atualização: 22/09/2026.
+Última atualização das decisões aprovadas: 22/09/2026. Propostas para revisão única em [revisao-final-regras-v2.md](revisao-final-regras-v2.md).
 
 ## 1. Visão do produto
 
@@ -317,4 +317,4 @@ Os itens abaixo são **propostas**, não decisões aprovadas:
 4. Manter o aluguel fixo do espaço durante ausência voluntária do profissional porque a reserva permanece, salvo suspensão ou desconto aceito pelas duas partes.
 5. Definir uma antecedência padrão configurável para classificar cancelamento do cliente como regular ou tardio; 12 horas é uma sugestão inicial, não um prazo aprovado.
 
-Depois dessas decisões, revisar as questões restantes, reconciliar PRD, requisitos, ADR, SDD, arquitetura, roadmap e progresso, e propor a ordem de implementação. Não alterar código até autorização explícita.
+As recomendações, o impacto na implementação atual e a ordem para retomar o código estão reunidos em [revisao-final-regras-v2.md](revisao-final-regras-v2.md). Este documento preserva a distinção entre o que já foi aprovado e o que aguarda revisão. Não alterar código nesta etapa.

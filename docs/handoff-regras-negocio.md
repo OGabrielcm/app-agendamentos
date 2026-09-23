@@ -20,25 +20,17 @@ Depois consulte, apenas para avaliar impactos e conflitos:
 
 ## Ponto de retomada
 
-O tratamento da transferência com cobrança vencida ou assinatura encerrada foi aprovado. A próxima rodada de cinco propostas está no final de `docs/regras-negocio-v2.md`; nenhuma delas foi aprovada ainda.
+O tratamento da transferência com cobrança vencida ou assinatura encerrada foi aprovado. As cinco propostas restantes e a análise da aplicação existente estão reunidas em `docs/revisao-final-regras-v2.md`. Elas ainda **não** foram aprovadas. A aplicação funcional mais avançada está em `feat/gabriel-evolucao-ia`, enquanto esta branch é documental e `main` conserva progresso antigo.
 
 ## Forma de condução
 
 - Trate as decisões consolidadas como aprovadas pelo usuário.
-- Apresente os próximos pontos em grupos de cinco, cada um com recomendação curta. Depois discuta e registre as escolhas do usuário.
-- Depois de cada resposta, registre a decisão no documento e avance para o próximo ponto sem esperar o usuário pedir.
+- Apresente o pacote de revisão como um todo, com decisões D1–D5, premissas e impacto. O usuário pediu para concluir a descoberta em uma revisão única, sem prompt de transferência ou longa entrevista ponto a ponto.
+- Quando o usuário aprovar ou corrigir o pacote, registre as decisões finais e reconcilie os contratos da primeira etapa antes de alterar o código.
 - Não implemente nem remova código nesta fase.
 - Não reaproveite a experiência atual de IA como solução final; alternativas serão discutidas depois dos fluxos essenciais.
 - Ao terminar a descoberta, apresente os impactos nos documentos existentes antes de alterar PRD, SDD, ADR ou arquitetura.
 
-## Prompt para iniciar no MacBook
+## Próximo passo após a revisão
 
-```text
-Quero continuar a descoberta das regras de negócio do app-agendamentos.
-
-Abra o repositório emmanuelulb/app-agendamentos e use a branch feat/gabriel-contexto-regras-negocio. Leia CLAUDE.md e os padrões do projeto. Depois leia docs/regras-negocio-v2.md e docs/handoff-regras-negocio.md.
-
-As decisões consolidadas nesses documentos já foram aprovadas e não devem ser rediscutidas sem que eu peça. Ainda estamos estruturando o produto: não altere o código e não atualize PRD, SDD, ADR ou arquitetura sem antes me mostrar os impactos.
-
-Retome pelo grupo de cinco propostas no final de docs/regras-negocio-v2.md. Apresente cada ponto com uma sugestão curta, sem tratá-la como aprovada. Depois que eu responder, registre as decisões e avance para o próximo grupo de cinco.
-```
+Começar da branch funcional em uma branch de trabalho isolada, incorporar as decisões aprovadas, reconciliar requisitos, ADR e SDD da primeira etapa e implementar por fatias pequenas com critérios de aceite. Não usar a `main` documental como se contivesse a aplicação. A integração em `main` continua sujeita a PR e revisão.

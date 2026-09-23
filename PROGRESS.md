@@ -44,7 +44,7 @@ Etapa 12 (deploy) e Etapa 13 (hardening/revisão final), no fim da rodada corres
 
 ## Descoberta paralela — regras de negócio v2
 
-🟡 **Em andamento.** Decisões de produto consolidadas em `docs/regras-negocio-v2.md`, com retomada entre máquinas em `docs/handoff-regras-negocio.md`. Nenhum código ou contrato técnico foi alterado; a reconciliação com PRD, requisitos, ADR, SDD e arquitetura ocorrerá somente após concluir a descoberta e apresentar os impactos.
+🟡 **Pacote de revisão preparado em 23/09/2026.** Decisões já aprovadas em `docs/regras-negocio-v2.md`; cinco propostas pendentes, impacto no código existente e sequência para voltar à implementação em `docs/revisao-final-regras-v2.md`. Retomada entre máquinas em `docs/handoff-regras-negocio.md`. Nenhum código ou contrato técnico foi alterado nesta branch; a reconciliação com PRD, requisitos, ADR, SDD e arquitetura depende da revisão do pacote. A aplicação funcional mais avançada está em `feat/gabriel-evolucao-ia`, não em `main`.
 
 ---
 
