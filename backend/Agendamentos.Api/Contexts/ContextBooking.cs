@@ -57,6 +57,7 @@ public sealed class ContextBooking
     public DateTime CreatedAtUtc { get; set; }
     public DateTime? CancelledAtUtc { get; set; }
     public bool? LateCancellation { get; set; }
+    public bool AllowCustomerOverlap { get; set; }
 }
 
 public sealed class ContextBookingConfiguration : IEntityTypeConfiguration<ContextBooking>
@@ -76,12 +77,14 @@ public sealed class ContextBookingConfiguration : IEntityTypeConfiguration<Conte
         entity.Property(x => x.ServiceName).HasMaxLength(150).IsRequired();
         entity.Property(x => x.Price).HasPrecision(12, 2);
         entity.Property(x => x.Status).HasConversion<string>().HasMaxLength(20).IsConcurrencyToken();
+        entity.Property(x => x.AllowCustomerOverlap).HasDefaultValue(false);
         entity.Property(x => x.StartsAtUtc).HasColumnType("timestamp with time zone");
         entity.Property(x => x.EndsAtUtc).HasColumnType("timestamp with time zone");
         entity.Property(x => x.TimeRange).HasColumnType("tstzrange")
             .HasComputedColumnSql("tstzrange(\"StartsAtUtc\", \"EndsAtUtc\", '[)')", stored: true);
         entity.HasIndex(x => new { x.PersonalOwnerId, x.Date, x.Status });
         entity.HasIndex(x => new { x.CompanyId, x.Date });
+        entity.HasIndex(x => new { x.CompanyId, x.CustomerId, x.Date });
         entity.HasOne(x => x.PersonalOwner).WithMany().HasForeignKey(x => x.PersonalOwnerId).OnDelete(DeleteBehavior.Restrict);
         entity.HasOne(x => x.Company).WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
         entity.HasOne(x => x.Professional).WithMany().HasForeignKey(x => x.ProfessionalId).OnDelete(DeleteBehavior.Restrict);

@@ -11,12 +11,12 @@ Sistema de agendamento de serviços. O MVP funcional ainda usa uma operação in
 | Tema | Documento |
 | --- | --- |
 | Produto v2 e regras aprovadas | [PRD v2](PRD-v2.md), [regras](docs/regras-negocio-v2.md), [critérios de aceite](docs/criterios-aceite-v2-fundacao.md) |
-| Ordem de implementação e recortes atuais | [plano v2](docs/plano-implementacao-v2.md), [SDD da fundação](docs/sdd-v2-fundacao.md), [SDD dos clientes por contexto](docs/sdd-v2-clientes-contextuais.md), [SDD dos serviços por contexto](docs/sdd-v2-servicos-contextuais.md), [progresso](PROGRESS.md) |
+| Ordem de implementação e recortes atuais | [plano v2](docs/plano-implementacao-v2.md), [SDD da fundação](docs/sdd-v2-fundacao.md), [SDD dos clientes por contexto](docs/sdd-v2-clientes-contextuais.md), [SDD dos serviços por contexto](docs/sdd-v2-servicos-contextuais.md), [SDD da agenda particular](docs/sdd-v2-agenda-particular.md), [SDD dos convites](docs/sdd-v2-convites-horarios.md), [SDD da agenda empresarial](docs/sdd-v2-agenda-empresa.md), [progresso](PROGRESS.md) |
 | Estado do código e decisões | [arquitetura](ARCHITECTURE.md), [ADR](ADR.md), [histórico de mudanças](CHANGELOG.md) |
 | API e acesso | [contratos HTTP](docs/api.md), [autenticação](docs/auth.md), [contas e sessões](docs/contas-e-sessoes.md) |
 | Instalação, variáveis e problemas | [setup abaixo](#setup-local-macoslinux-bash-ou-zsh), [exemplo de ambiente](.env.example), [operação e recuperação](docs/operacao.md), [falhas de acesso](docs/auth.md#falhas-e-limites) |
 
-As instruções para agentes estão em [AGENTS.md](AGENTS.md); o checklist de documentação anterior aos commits está lá. O [SDD anterior](SDD.md), [requisitos do MVP](REQUISITOS.md) e [RoadMap anterior](RoadMap.md) permanecem como contratos históricos dos fluxos ainda não migrados. A nova área **Atuação v2** cadastra clientes e serviços por contexto; a agenda atual ainda usa o catálogo do MVP.
+As instruções para agentes estão em [AGENTS.md](AGENTS.md); o checklist de documentação anterior aos commits está lá. O [SDD anterior](SDD.md), [requisitos do MVP](REQUISITOS.md) e [RoadMap anterior](RoadMap.md) permanecem como contratos históricos dos fluxos ainda não migrados. A nova área **Atuação v2** cadastra clientes e serviços por contexto; a agenda visível na interface ainda usa o catálogo do MVP. As APIs de agendamento v2 estão em revisão e não fazem parte desse fluxo visual.
 
 ## Evolução disponível
 

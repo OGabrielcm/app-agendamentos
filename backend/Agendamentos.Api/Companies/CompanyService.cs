@@ -14,6 +14,8 @@ public sealed record CriarEspacoInput(string Nome);
 public sealed record VinculoDto(Guid Id, Guid UsuarioId, string Papel, string Estado, IReadOnlyList<string> Funcoes);
 public sealed record AlterarPermissaoInput(bool? Conceder);
 public sealed record AlterarModoCatalogoInput(string ModoCatalogo);
+public sealed record CompanyBookingSettingsDto(bool AllowCustomerOverlap, int CancellationNoticeHours);
+public sealed record UpdateCompanyBookingSettingsInput(bool? AllowCustomerOverlap, int? CancellationNoticeHours);
 
 public static class FuncoesEmpresa
 {
@@ -187,6 +189,31 @@ public sealed class CompanyService(AppDbContext db, TimeProvider clock)
         {
             throw new BusinessException(409, "CONCORRENCIA_REPETIR", "O catálogo mudou ao mesmo tempo. Atualize e tente novamente.");
         }
+    }
+
+    public async Task<CompanyBookingSettingsDto> BookingSettingsAsync(Guid actor, Guid companyId, CancellationToken ct)
+    {
+        await GetAsync(actor, companyId, ct);
+        return await db.Empresas.Where(x => x.Id == companyId)
+            .Select(x => new CompanyBookingSettingsDto(x.AllowCustomerOverlap, x.CancellationNoticeHours))
+            .SingleAsync(ct);
+    }
+
+    public async Task<CompanyBookingSettingsDto> SetBookingSettingsAsync(Guid actor, Guid companyId,
+        UpdateCompanyBookingSettingsInput input, CancellationToken ct)
+    {
+        var allow = input.AllowCustomerOverlap ?? throw BusinessException.Invalid();
+        var hours = input.CancellationNoticeHours ?? throw BusinessException.Invalid();
+        if (hours is < 0 or > 168) throw BusinessException.Invalid();
+        var company = await Owner(companyId, actor, ct);
+        if (company.AllowCustomerOverlap != allow || company.CancellationNoticeHours != hours)
+        {
+            company.AllowCustomerOverlap = allow;
+            company.CancellationNoticeHours = hours;
+            Audit(actor, companyId, "AgendaEmpresa.ConfiguracaoAlterada", companyId);
+            await db.SaveChangesAsync(ct);
+        }
+        return new(allow, hours);
     }
 
     private async Task<Empresa> Owner(Guid companyId, Guid actor, CancellationToken ct) =>

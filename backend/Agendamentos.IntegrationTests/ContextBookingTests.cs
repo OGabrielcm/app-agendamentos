@@ -215,21 +215,37 @@ public sealed class ContextBookingTests(PostgresFixture fixture) : DatabaseTest(
             Email = "cliente@example.test",
             Mobile = "11999999999"
         };
+        var secondCustomer = new ContextCustomer
+        {
+            CompanyId = company.Id,
+            RegisteredById = ownerId,
+            Name = "Outro cliente",
+            Email = "outro@example.test",
+            Mobile = "11988888888"
+        };
+        var thirdCustomer = new ContextCustomer
+        {
+            CompanyId = company.Id,
+            RegisteredById = ownerId,
+            Name = "Terceiro cliente",
+            Email = "terceiro@example.test",
+            Mobile = "11977777777"
+        };
         var service = new ContextService { CompanyId = company.Id, Name = "Sessão", DurationMinutes = 30, Price = 50m };
         await using (var db = Fixture.CreateContext())
         {
-            db.AddRange(company, customer, service);
+            db.AddRange(company, customer, secondCustomer, thirdCustomer, service);
             db.AddRange(spaces);
             await db.SaveChangesAsync();
         }
 
         var date = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(3));
-        ContextBooking Booking(Guid professional, Guid space) => new()
+        ContextBooking Booking(Guid professional, Guid space, Guid selectedCustomer) => new()
         {
             CompanyId = company.Id,
             ProfessionalId = professional,
             SpaceId = space,
-            CustomerId = customer.Id,
+            CustomerId = selectedCustomer,
             ServiceId = service.Id,
             ServiceName = service.Name,
             DurationMinutes = 30,
@@ -243,23 +259,29 @@ public sealed class ContextBookingTests(PostgresFixture fixture) : DatabaseTest(
         };
         await using (var db = Fixture.CreateContext())
         {
-            db.ContextBookings.Add(Booking(firstId, spaces[0].Id));
+            db.ContextBookings.Add(Booking(firstId, spaces[0].Id, customer.Id));
             await db.SaveChangesAsync();
         }
         await using (var db = Fixture.CreateContext())
         {
-            db.ContextBookings.Add(Booking(secondId, spaces[0].Id));
+            db.ContextBookings.Add(Booking(secondId, spaces[0].Id, secondCustomer.Id));
             var error = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
             Assert.Equal("excl_v2_espaco", Assert.IsType<PostgresException>(error.InnerException).ConstraintName);
         }
         await using (var db = Fixture.CreateContext())
         {
-            db.ContextBookings.Add(Booking(secondId, spaces[1].Id));
+            db.ContextBookings.Add(Booking(secondId, spaces[1].Id, secondCustomer.Id));
             await db.SaveChangesAsync();
         }
         await using (var db = Fixture.CreateContext())
         {
-            db.ContextBookings.Add(Booking(firstId, spaces[2].Id));
+            db.ContextBookings.Add(Booking(ownerId, spaces[2].Id, customer.Id));
+            var error = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+            Assert.Equal("excl_v2_cliente_empresa", Assert.IsType<PostgresException>(error.InnerException).ConstraintName);
+        }
+        await using (var db = Fixture.CreateContext())
+        {
+            db.ContextBookings.Add(Booking(firstId, spaces[2].Id, thirdCustomer.Id));
             var error = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
             Assert.Equal("excl_v2_profissional", Assert.IsType<PostgresException>(error.InnerException).ConstraintName);
         }

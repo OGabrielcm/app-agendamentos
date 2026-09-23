@@ -305,3 +305,11 @@ Exclusões GiST na nova tabela impedem colisão de profissional e espaço entre 
 O convite guarda a proposta semanal e o aceite explícito. Enquanto pendente e vigente, seus períodos reservam somente o espaço; após o aceite, o vínculo ativo referencia o convite aceito e os períodos também bloqueiam a agenda particular do profissional. A referência no vínculo impede que períodos de um vínculo encerrado voltem a bloquear após eventual novo convite. Criação e aceite revalidam conflitos em transações serializáveis; os atendimentos já marcados não são alterados automaticamente.
 
 Este recorte aceita apenas conta existente e mostra o convite na área autenticada. E-mail, ingresso de pessoa ainda sem conta, termos financeiros, mudanças de acordo, encerramento e agenda empresarial aguardam recortes específicos. Não interpretar a API inicial como conclusão do fluxo de comunicação aprovado. Ver [SDD de convites](docs/sdd-v2-convites-horarios.md).
+
+## ADR-27 · Agendamento empresarial restrito ao acordo aceito
+
+**Data:** 2026-09-23. **Estado:** recorte inicial implementado em branch empilhada para revisão.
+
+O primeiro caminho de escrita empresarial exige vínculo profissional ativo, espaço ativo e intervalo integralmente coberto por período semanal de convite aceito. Atendimento avulso fora do acordo exigirá fluxo próprio de aprovação bilateral; não é aceito silenciosamente pela mesma rota. A tabela contextual é compartilhada com a agenda particular para aplicar as exclusões de profissional e espaço entre os dois contextos.
+
+Na mesma empresa, o cliente não pode ocupar intervalos sobrepostos por padrão. A exceção aprovada em D1 requer configuração do proprietário e confirmação do operador, auditada por atendimento. Uma exclusão GiST protege a regra padrão mesmo sob concorrência, e transações serializáveis protegem a confirmação da exceção. O prazo empresarial de cancelamento é configurável sem impedir a ação; a reserva mantém preço e duração originais. A API de base não envia comunicação ao cliente nem substitui a agenda legada antes da reconciliação. Ver [SDD da agenda empresarial](docs/sdd-v2-agenda-empresa.md).

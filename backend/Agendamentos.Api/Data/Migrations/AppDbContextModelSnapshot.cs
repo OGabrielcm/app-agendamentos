@@ -222,10 +222,20 @@ namespace Agendamentos.Api.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("AllowCustomerOverlap")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
                     b.Property<bool>("AssinaturaAtiva")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
                         .HasDefaultValue(false);
+
+                    b.Property<int>("CancellationNoticeHours")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(12);
 
                     b.Property<int>("LimiteEspacos")
                         .ValueGeneratedOnAdd()
@@ -258,6 +268,8 @@ namespace Agendamentos.Api.Data.Migrations
                             t.HasCheckConstraint("CK_Empresa_ModoCatalogo", "\"ModoCatalogo\" IN ('Centralizado', 'PorProfissional')");
 
                             t.HasCheckConstraint("CK_Empresa_Nome", "length(btrim(\"Nome\")) > 0");
+
+                            t.HasCheckConstraint("CK_Empresa_PrazoCancelamento", "\"CancellationNoticeHours\" BETWEEN 0 AND 168");
                         });
                 });
 
@@ -355,6 +367,11 @@ namespace Agendamentos.Api.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("AllowCustomerOverlap")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
                     b.Property<DateTime?>("CancelledAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -431,6 +448,8 @@ namespace Agendamentos.Api.Data.Migrations
                     b.HasIndex("SpaceId");
 
                     b.HasIndex("CompanyId", "Date");
+
+                    b.HasIndex("CompanyId", "CustomerId", "Date");
 
                     b.HasIndex("PersonalOwnerId", "Date", "Status");
 

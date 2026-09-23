@@ -42,6 +42,15 @@ public sealed class CompaniesController(CompanyService companies) : ControllerBa
     public Task<EmpresaDto> SetCatalogMode(Guid companyId, AlterarModoCatalogoInput input, CancellationToken ct) =>
         companies.SetCatalogModeAsync(Actor, companyId, input, ct);
 
+    [HttpGet("{companyId:guid}/agenda/configuracao")]
+    public Task<CompanyBookingSettingsDto> BookingSettings(Guid companyId, CancellationToken ct) =>
+        companies.BookingSettingsAsync(Actor, companyId, ct);
+
+    [HttpPut("{companyId:guid}/agenda/configuracao")]
+    public Task<CompanyBookingSettingsDto> SetBookingSettings(Guid companyId,
+        UpdateCompanyBookingSettingsInput input, CancellationToken ct) =>
+        companies.SetBookingSettingsAsync(Actor, companyId, input, ct);
+
     [HttpPut("{companyId:guid}/vinculos/{membershipId:guid}/funcoes/{function}")]
     public Task<VinculoDto> SetPermission(Guid companyId, Guid membershipId, string function,
         AlterarPermissaoInput input, CancellationToken ct) =>

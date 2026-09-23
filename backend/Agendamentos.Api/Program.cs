@@ -63,6 +63,7 @@ builder.Services.AddScoped<CompanyInvitationService>();
 builder.Services.AddScoped<ContextCustomerService>();
 builder.Services.AddScoped<ContextServiceService>();
 builder.Services.AddScoped<ContextBookingService>();
+builder.Services.AddScoped<CompanyBookingService>();
 builder.Services.AddDataProtection();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<ApiCounters>();

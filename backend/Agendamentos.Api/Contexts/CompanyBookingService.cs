@@ -1,0 +1,310 @@
+using System.ComponentModel.DataAnnotations;
+using System.Data;
+using Agendamentos.Api.Accounts;
+using Agendamentos.Api.Companies;
+using Agendamentos.Api.Data;
+using Agendamentos.Api.Services;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace Agendamentos.Api.Contexts;
+
+public sealed record CreateCompanyBookingInput([Required] Guid? CustomerId, [Required] Guid? ServiceId,
+    [Required] Guid? ProfessionalId, [Required] Guid? SpaceId, [Required] DateOnly? Date,
+    [Required] TimeOnly? StartTime, bool ConfirmSimultaneous = false);
+public sealed record RescheduleCompanyBookingInput([Required] DateOnly? Date, [Required] TimeOnly? StartTime,
+    bool ConfirmSimultaneous = false);
+public sealed record CompanyBookingDto(Guid Id, Guid CompanyId, Guid ProfessionalId, Guid SpaceId,
+    Guid CustomerId, string CustomerName, Guid ServiceId, string ServiceName, int DurationMinutes,
+    decimal Price, DateOnly Date, TimeOnly StartTime, TimeOnly EndTime, string Status,
+    bool? LateCancellation, bool CustomerOverlapApproved);
+
+public sealed class CompanyBookingService(AppDbContext db, CompanyService companies,
+    AgendaClock agendaClock, TimeProvider clock)
+{
+    public async Task<IReadOnlyList<CompanyBookingDto>> ListAsync(Guid actor, Guid companyId,
+        DateOnly from, DateOnly to, Guid? professionalId, Guid? spaceId, CancellationToken ct)
+    {
+        if (to < from || to.DayNumber - from.DayNumber > 31) throw BusinessException.Invalid();
+        await companies.GetAsync(actor, companyId, ct);
+        var seeAll = await CanSeeAll(actor, companyId, ct);
+        if (!seeAll && professionalId.HasValue && professionalId.Value != actor)
+            throw BusinessException.NotFound();
+        var query = db.ContextBookings.AsNoTracking().Where(x => x.CompanyId == companyId &&
+            x.Date >= from && x.Date <= to && (seeAll || x.ProfessionalId == actor));
+        if (professionalId.HasValue) query = query.Where(x => x.ProfessionalId == professionalId.Value);
+        if (spaceId.HasValue) query = query.Where(x => x.SpaceId == spaceId.Value);
+        return await Select(query.OrderBy(x => x.Date).ThenBy(x => x.StartTime).ThenBy(x => x.Id))
+            .ToListAsync(ct);
+    }
+
+    public async Task<CompanyBookingDto> GetAsync(Guid actor, Guid companyId, Guid id, CancellationToken ct)
+    {
+        await companies.GetAsync(actor, companyId, ct);
+        var seeAll = await CanSeeAll(actor, companyId, ct);
+        return await Select(db.ContextBookings.AsNoTracking().Where(x => x.Id == id &&
+            x.CompanyId == companyId && (seeAll || x.ProfessionalId == actor)))
+            .SingleOrDefaultAsync(ct) ?? throw BusinessException.NotFound();
+    }
+
+    public async Task<CompanyBookingDto> CreateAsync(Guid actor, Guid companyId,
+        CreateCompanyBookingInput input, CancellationToken ct)
+    {
+        if (input.CustomerId is not Guid customerId || input.ServiceId is not Guid serviceId ||
+            input.ProfessionalId is not Guid professionalId || input.SpaceId is not Guid spaceId ||
+            input.Date is not DateOnly date || input.StartTime is not TimeOnly start)
+            throw BusinessException.Invalid();
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        try
+        {
+            var company = await Company(actor, companyId, true, ct);
+            await EnsureCanManage(actor, companyId, professionalId, ct);
+            var membership = await ProfessionalMembership(companyId, professionalId, ct);
+            var customer = await Customer(actor, companyId, customerId, ct);
+            var service = await Service(company, serviceId, professionalId, ct);
+            var slot = BookingSlotValidator.Validate(date, start, service.DurationMinutes, agendaClock);
+            await EnsureContractedPeriod(membership, companyId, spaceId, date, start, slot.End, ct);
+            var exception = await CustomerOverlap(company, customerId, null, slot.StartsAtUtc,
+                slot.EndsAtUtc, input.ConfirmSimultaneous, ct);
+            var booking = new ContextBooking
+            {
+                CompanyId = companyId,
+                ProfessionalId = professionalId,
+                SpaceId = spaceId,
+                CustomerId = customerId,
+                ServiceId = serviceId,
+                ServiceName = service.Name,
+                DurationMinutes = service.DurationMinutes,
+                Price = service.Price,
+                Date = date,
+                StartTime = start,
+                EndTime = slot.End,
+                StartsAtUtc = slot.StartsAtUtc,
+                EndsAtUtc = slot.EndsAtUtc,
+                CreatedAtUtc = clock.GetUtcNow().UtcDateTime,
+                AllowCustomerOverlap = exception
+            };
+            db.ContextBookings.Add(booking);
+            Audit(actor, companyId, exception ? "AgendamentoEmpresa.SimultaneidadeConfirmada" :
+                "AgendamentoEmpresa.Criado", booking.Id);
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            return Map(booking, customer.Name);
+        }
+        catch (Exception error) when (DatabaseConflict(error) is { } conflict)
+        {
+            throw conflict;
+        }
+    }
+
+    public async Task<CompanyBookingDto> RescheduleAsync(Guid actor, Guid companyId, Guid id,
+        RescheduleCompanyBookingInput input, CancellationToken ct)
+    {
+        if (input.Date is not DateOnly date || input.StartTime is not TimeOnly start)
+            throw BusinessException.Invalid();
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        try
+        {
+            var company = await Company(actor, companyId, true, ct);
+            var booking = await Scheduled(companyId, id, ct);
+            await EnsureCanManage(actor, companyId, booking.ProfessionalId, ct);
+            var membership = await ProfessionalMembership(companyId, booking.ProfessionalId, ct);
+            var slot = BookingSlotValidator.Validate(date, start, booking.DurationMinutes, agendaClock);
+            await EnsureContractedPeriod(membership, companyId, booking.SpaceId!.Value,
+                date, start, slot.End, ct);
+            var exception = await CustomerOverlap(company, booking.CustomerId, id, slot.StartsAtUtc,
+                slot.EndsAtUtc, input.ConfirmSimultaneous, ct);
+            booking.Date = date;
+            booking.StartTime = start;
+            booking.EndTime = slot.End;
+            booking.StartsAtUtc = slot.StartsAtUtc;
+            booking.EndsAtUtc = slot.EndsAtUtc;
+            booking.AllowCustomerOverlap = exception;
+            Audit(actor, companyId, exception ? "AgendamentoEmpresa.SimultaneidadeConfirmada" :
+                "AgendamentoEmpresa.Remarcado", id);
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            return Map(booking, await CustomerName(booking.CustomerId, ct));
+        }
+        catch (Exception error) when (DatabaseConflict(error) is { } conflict)
+        {
+            throw conflict;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw Concurrent();
+        }
+    }
+
+    public async Task<CompanyBookingDto> CancelAsync(Guid actor, Guid companyId, Guid id, CancellationToken ct)
+    {
+        var company = await Company(actor, companyId, false, ct);
+        var booking = await Scheduled(companyId, id, ct);
+        await EnsureCanManage(actor, companyId, booking.ProfessionalId, ct);
+        booking.Status = ContextBookingStatus.Cancelado;
+        booking.CancelledAtUtc = clock.GetUtcNow().UtcDateTime;
+        booking.LateCancellation = booking.StartsAtUtc - booking.CancelledAtUtc.Value <
+            TimeSpan.FromHours(company.CancellationNoticeHours);
+        Audit(actor, companyId, "AgendamentoEmpresa.Cancelado", id);
+        await SaveTransition(ct);
+        return Map(booking, await CustomerName(booking.CustomerId, ct));
+    }
+
+    public async Task<CompanyBookingDto> FinishAsync(Guid actor, Guid companyId, Guid id,
+        ContextBookingStatus status, CancellationToken ct)
+    {
+        if (status is not (ContextBookingStatus.Concluido or ContextBookingStatus.NaoCompareceu))
+            throw BusinessException.Invalid();
+        await Company(actor, companyId, false, ct);
+        var booking = await Scheduled(companyId, id, ct);
+        await EnsureCanManage(actor, companyId, booking.ProfessionalId, ct);
+        if (booking.StartsAtUtc > clock.GetUtcNow().UtcDateTime)
+            throw new BusinessException(409, "ATENDIMENTO_FUTURO", "O resultado só pode ser registrado após o início do atendimento.");
+        booking.Status = status;
+        Audit(actor, companyId, status == ContextBookingStatus.Concluido ?
+            "AgendamentoEmpresa.Concluido" : "AgendamentoEmpresa.NaoCompareceu", id);
+        await SaveTransition(ct);
+        return Map(booking, await CustomerName(booking.CustomerId, ct));
+    }
+
+    private async Task<Empresa> Company(Guid actor, Guid companyId, bool requireSubscription, CancellationToken ct)
+    {
+        await companies.GetAsync(actor, companyId, ct);
+        var company = await db.Empresas.SingleAsync(x => x.Id == companyId, ct);
+        if (requireSubscription && !company.AssinaturaAtiva)
+            throw new BusinessException(409, "ASSINATURA_INATIVA", "Ative a assinatura da empresa antes de agendar.");
+        return company;
+    }
+
+    private async Task EnsureCanManage(Guid actor, Guid companyId, Guid professionalId, CancellationToken ct)
+    {
+        if (await companies.HasPermissionAsync(actor, companyId, FuncoesEmpresa.AgendaGerir, ct)) return;
+        if (actor == professionalId && await db.VinculosEmpresa.AnyAsync(x => x.EmpresaId == companyId &&
+            x.UsuarioId == actor && x.Papel == PapelVinculo.Profissional && x.Estado == EstadoVinculo.Ativo, ct))
+            return;
+        throw BusinessException.NotFound();
+    }
+
+    private async Task<bool> CanSeeAll(Guid actor, Guid companyId, CancellationToken ct) =>
+        await companies.HasPermissionAsync(actor, companyId, FuncoesEmpresa.AgendaCompletaLer, ct) ||
+        await companies.HasPermissionAsync(actor, companyId, FuncoesEmpresa.AgendaGerir, ct);
+
+    private async Task<VinculoEmpresa> ProfessionalMembership(Guid companyId, Guid professionalId,
+        CancellationToken ct) =>
+        await db.VinculosEmpresa.SingleOrDefaultAsync(x => x.EmpresaId == companyId &&
+            x.UsuarioId == professionalId && x.Papel == PapelVinculo.Profissional &&
+            x.Estado == EstadoVinculo.Ativo && x.Usuario.AccessEnabled && !x.Usuario.PendingInvitation &&
+            x.Usuario.PrestadorId == null, ct)
+            ?? throw new BusinessException(409, "PROFISSIONAL_INDISPONIVEL", "O profissional não possui vínculo ativo disponível.");
+
+    private async Task<ContextCustomer> Customer(Guid actor, Guid companyId, Guid customerId, CancellationToken ct)
+    {
+        var customer = await db.ContextCustomers.SingleOrDefaultAsync(x => x.Id == customerId &&
+            x.CompanyId == companyId, ct) ?? throw BusinessException.NotFound();
+        if (!customer.Active)
+            throw new BusinessException(409, "CADASTRO_INATIVO", "O cliente precisa estar ativo.");
+        if (!await companies.HasPermissionAsync(actor, companyId, FuncoesEmpresa.ClientesGerir, ct) &&
+            customer.RegisteredById != actor &&
+            !await db.ContextBookings.AnyAsync(x => x.CompanyId == companyId && x.CustomerId == customerId &&
+                x.ProfessionalId == actor, ct))
+            throw BusinessException.NotFound();
+        return customer;
+    }
+
+    private async Task<ContextService> Service(Empresa company, Guid serviceId, Guid professionalId,
+        CancellationToken ct)
+    {
+        var service = await db.ContextServices.SingleOrDefaultAsync(x => x.Id == serviceId &&
+            x.CompanyId == company.Id, ct) ?? throw BusinessException.NotFound();
+        if (!service.Active || company.ModoCatalogo == ModoCatalogo.Centralizado &&
+            service.ProfessionalOwnerId != null || company.ModoCatalogo == ModoCatalogo.PorProfissional &&
+            service.ProfessionalOwnerId != professionalId)
+            throw new BusinessException(409, "SERVICO_INDISPONIVEL", "Este serviço não está disponível para o profissional.");
+        return service;
+    }
+
+    private async Task EnsureContractedPeriod(VinculoEmpresa membership, Guid companyId, Guid spaceId,
+        DateOnly date, TimeOnly start, TimeOnly end, CancellationToken ct)
+    {
+        if (!await db.EspacosEmpresa.AnyAsync(x => x.Id == spaceId && x.EmpresaId == companyId && x.Ativo, ct))
+            throw BusinessException.NotFound();
+        var day = (int)date.DayOfWeek;
+        if (membership.AcceptedInvitationId is not Guid invitationId ||
+            !await db.ContractedPeriods.AnyAsync(x => x.InvitationId == invitationId &&
+                x.Invitation.Status == InvitationStatus.Accepted && x.SpaceId == spaceId &&
+                x.DayOfWeek == day && x.StartsAt <= start && x.EndsAt >= end, ct))
+            throw new BusinessException(409, "FORA_DO_ACORDO", "O atendimento precisa estar dentro do horário e espaço contratados.");
+    }
+
+    private async Task<bool> CustomerOverlap(Empresa company, Guid customerId, Guid? ignore,
+        DateTime start, DateTime end, bool confirmed, CancellationToken ct)
+    {
+        var overlap = await db.ContextBookings.AnyAsync(x => x.CompanyId == company.Id &&
+            x.CustomerId == customerId && x.Id != ignore && x.Status != ContextBookingStatus.Cancelado &&
+            x.StartsAtUtc < end && x.EndsAtUtc > start, ct);
+        if (overlap && (!company.AllowCustomerOverlap || !confirmed))
+            throw new BusinessException(409, "CLIENTE_OCUPADO", "Este cliente já tem atendimento no horário. Confirme a exceção se a empresa permitir.");
+        return overlap;
+    }
+
+    private async Task<ContextBooking> Scheduled(Guid companyId, Guid id, CancellationToken ct)
+    {
+        var booking = await db.ContextBookings.SingleOrDefaultAsync(x => x.CompanyId == companyId &&
+            x.Id == id, ct) ?? throw BusinessException.NotFound();
+        if (booking.Status != ContextBookingStatus.Agendado)
+            throw new BusinessException(409, "TRANSICAO_INVALIDA", "Este atendimento não está mais agendado.");
+        return booking;
+    }
+
+    private async Task SaveTransition(CancellationToken ct)
+    {
+        try { await db.SaveChangesAsync(ct); }
+        catch (DbUpdateConcurrencyException) { throw Concurrent(); }
+    }
+
+    private Task<string> CustomerName(Guid customerId, CancellationToken ct) =>
+        db.ContextCustomers.Where(x => x.Id == customerId).Select(x => x.Name).SingleAsync(ct);
+
+    private void Audit(Guid actor, Guid companyId, string action, Guid resourceId) =>
+        db.AuditEvents.Add(new AuditEvent
+        {
+            ActorId = actor,
+            EmpresaId = companyId,
+            Action = action,
+            ResourceId = resourceId,
+            OccurredAt = clock.GetUtcNow().UtcDateTime
+        });
+
+    private static IQueryable<CompanyBookingDto> Select(IQueryable<ContextBooking> bookings) =>
+        bookings.Select(x => new CompanyBookingDto(x.Id, x.CompanyId!.Value, x.ProfessionalId,
+            x.SpaceId!.Value, x.CustomerId, x.Customer.Name, x.ServiceId, x.ServiceName,
+            x.DurationMinutes, x.Price, x.Date, x.StartTime, x.EndTime, x.Status.ToString(),
+            x.LateCancellation, x.AllowCustomerOverlap));
+
+    private static CompanyBookingDto Map(ContextBooking booking, string customerName) =>
+        new(booking.Id, booking.CompanyId!.Value, booking.ProfessionalId, booking.SpaceId!.Value,
+            booking.CustomerId, customerName, booking.ServiceId, booking.ServiceName,
+            booking.DurationMinutes, booking.Price, booking.Date, booking.StartTime, booking.EndTime,
+            booking.Status.ToString(), booking.LateCancellation, booking.AllowCustomerOverlap);
+
+    private static BusinessException? DatabaseConflict(Exception error)
+    {
+        for (Exception? current = error; current is not null; current = current.InnerException)
+        {
+            if (current is PostgresException postgres)
+            {
+                if (postgres.SqlState == PostgresErrorCodes.ExclusionViolation &&
+                    postgres.ConstraintName == "excl_v2_cliente_empresa")
+                    return new BusinessException(409, "CLIENTE_OCUPADO", "Este cliente já tem atendimento no horário.");
+                if (postgres.SqlState == PostgresErrorCodes.ExclusionViolation)
+                    return new BusinessException(409, "HORARIO_INDISPONIVEL", "O profissional ou espaço já está ocupado neste horário.");
+                if (postgres.SqlState == PostgresErrorCodes.SerializationFailure)
+                    return Concurrent();
+            }
+        }
+        return null;
+    }
+
+    private static BusinessException Concurrent() =>
+        new(409, "CONCORRENCIA_REPETIR", "A agenda mudou ao mesmo tempo. Atualize e tente novamente.");
+}

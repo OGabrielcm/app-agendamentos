@@ -14,6 +14,8 @@ public sealed class Empresa
     // A empresa pode ser configurada antes da integração de cobrança, mas não operar sem assinatura.
     public bool AssinaturaAtiva { get; set; }
     public ModoCatalogo ModoCatalogo { get; set; } = ModoCatalogo.Centralizado;
+    public bool AllowCustomerOverlap { get; set; }
+    public int CancellationNoticeHours { get; set; } = 12;
 }
 
 public enum ModoCatalogo { Centralizado, PorProfissional }
@@ -60,12 +62,15 @@ public sealed class EmpresaConfiguration : IEntityTypeConfiguration<Empresa>
             table.HasCheckConstraint("CK_Empresa_Nome", "length(btrim(\"Nome\")) > 0");
             table.HasCheckConstraint("CK_Empresa_LimiteEspacos", "\"LimiteEspacos\" IN (5, 10, 20)");
             table.HasCheckConstraint("CK_Empresa_ModoCatalogo", "\"ModoCatalogo\" IN ('Centralizado', 'PorProfissional')");
+            table.HasCheckConstraint("CK_Empresa_PrazoCancelamento", "\"CancellationNoticeHours\" BETWEEN 0 AND 168");
         });
         entity.HasKey(x => x.Id);
         entity.Property(x => x.Nome).HasMaxLength(150).IsRequired();
         entity.Property(x => x.LimiteEspacos).HasDefaultValue(5);
         entity.Property(x => x.AssinaturaAtiva).HasDefaultValue(false);
         entity.Property(x => x.ModoCatalogo).HasConversion<string>().HasMaxLength(30).HasDefaultValue(ModoCatalogo.Centralizado);
+        entity.Property(x => x.AllowCustomerOverlap).HasDefaultValue(false);
+        entity.Property(x => x.CancellationNoticeHours).HasDefaultValue(12);
         entity.HasOne(x => x.Proprietario).WithMany().HasForeignKey(x => x.ProprietarioId).OnDelete(DeleteBehavior.Restrict);
     }
 }
