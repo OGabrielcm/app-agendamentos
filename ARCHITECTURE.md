@@ -80,4 +80,6 @@ As classes de domínio e enums anteriormente em `Entities` ficam em `backend/Age
 
 `Companies/CompanyEntities.cs` acrescenta `Empresa`, `EspacoEmpresa`, `VinculoEmpresa` e `PermissaoVinculo`. A empresa nasce com assinatura inativa e limite nominal de cinco espaços para configuração, sem liberar operação paga. `CompanyService` e `CompaniesController` atendem `/api/v2/empresas`; todo acesso passa por proprietário ou vínculo ativo do contexto solicitado. Concessões financeiras só existem por vínculo, são desligadas por padrão e ficam auditadas em `AuditEvents` com `EmpresaId`. A migração `AddCompanyFoundation` adiciona tabelas e coluna opcional, sem atualizar registros anteriores.
 
+O frontend da branch tem uma página **Empresas** para listar contextos visíveis, criar rascunho e cadastrar espaço. Ela não troca o contexto da agenda; isso só ocorrerá quando clientes e reservas carregarem o contexto no banco e na API.
+
 O código legado de clientes, reservas, papéis globais e duas exclusões GiST permanece intacto. Ele ainda não usa empresas, espaços ou permissões v2; logo, a aplicação publicada e os endpoints anteriores não são uma implementação da agenda multicontexto. A ponte e a migração de dados legados são etapas posteriores do [plano](docs/plano-implementacao-v2.md).

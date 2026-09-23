@@ -70,6 +70,7 @@ Gabriel pediu que a próxima implementação/refatoração, neste chat ou em out
 - `main` definida como base funcional com regras aprovadas: PR #2 integrado; CI da `main` passou. Branches antigas de trabalho incorporadas foram removidas do remoto; `staging` foi mantida como área compartilhada.
 - Auditoria e blueprint de transição: [plano](docs/plano-implementacao-v2.md), [PRD v2](PRD-v2.md), [SDD 1A](docs/sdd-v2-fundacao.md) e ADR-22. Divergências com o MVP estão em [revisão final](docs/revisao-final-regras-v2.md).
 - Em implementação na branch: modelo e migração aditiva de empresas, espaços, vínculos, permissões e `EmpresaId` opcional na auditoria; API de configuração de empresa em rascunho; testes de isolamento, limite, delegação e revogação. Isso não entrega ainda a agenda por contexto nem convites.
+- Interface mínima de configuração de empresas e espaços adicionada, com teste de navegação/criação no conjunto de UI. Ela não afirma que a agenda v2 está ativa.
 - Organização documental pedida em `AGENTS.md` incluída junto desta alteração: entrada consolidada, [CHANGELOG.md](CHANGELOG.md), checklist pré-commit e índice de documentação/instalação/problemas/ambiente no [README.md](README.md). Conferir os links e os testes antes de marcar o recorte como concluído.
 - Evidência local até aqui: solução compilou em Release sem avisos com SDK 10.0.101; o SDK fixado pelo projeto é 10.0.400 e será validado na CI. Migration foi gerada e inspecionada; aplicação em PostgreSQL e testes de integração ainda dependem da CI/ambiente de banco.
 

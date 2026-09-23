@@ -14,6 +14,7 @@ Adicionar empresa, espaço, vínculo e permissão sem alterar as tabelas nem as 
 - `Companies/CompanyService.cs`: leitura por proprietário ou membro ativo, escrita de empresa/espaço pelo proprietário, limite transacional de espaços e concessão/revogação auditadas. Funções exclusivas do proprietário não constam da lista de delegáveis.
 - `Controllers/CompaniesController.cs`: endpoints `/api/v2/empresas` autenticados. O ator vem do token validado, não do corpo da requisição.
 - `Data/Migrations/*AddCompanyFoundation*`: somente novas tabelas, índices e coluna opcional. Não altera conta, cliente, serviço ou reserva antiga.
+- `frontend/src/pages/CompaniesPage.tsx`: área mínima para listar empresas, criar rascunho e cadastrar espaços. Mostra assinatura inativa e informa que a agenda legada ainda não pertence à empresa; não é o seletor de contexto final.
 
 ## Contratos HTTP deste recorte
 
@@ -33,8 +34,8 @@ As funções padrão de atendente são leitura/gestão da agenda empresarial e g
 
 O limite de espaços usa transação PostgreSQL `Serializable` e devolve conflito quando outra escrita disputa a capacidade. A migration é aditiva: em banco antigo, as novas tabelas começam vazias e `AuditEvent.EmpresaId` fica nulo nos eventos anteriores. Não inferir proprietário ou contexto de registros legados. A reversão desta migration apaga apenas os objetos novos e deve ser ensaiada somente em base de teste; depois que houver dados v2, usar backup/restauração planejada em vez de `Down()` cego.
 
-Testes HTTP/PostgreSQL verificam empresa alheia invisível, empresa inicialmente inativa, quinto/sexto espaço, permissão financeira desligada, concessão/revogação limitada à empresa e auditoria. CI executa também testes legados, formatação e verificação de modelo/migration. Não aplicar em produção antes de inventário, ensaio com cópia e aprovação de publicação.
+Testes HTTP/PostgreSQL verificam empresa alheia invisível, empresa inicialmente inativa, quinto/sexto espaço inclusive sob disputa, permissão financeira desligada, concessão/revogação limitada à empresa, auditoria e preservação de registros legados na migração. Teste de interface percorre criação do rascunho e de um espaço. CI executa também testes legados, formatação e verificação de modelo/migration. Não aplicar em produção antes de inventário, ensaio com cópia e aprovação de publicação.
 
 ## Fora deste recorte
 
-Cadastro pessoal público, convites, aceite de vínculo, edição de papel, ativação de assinatura, agenda/calendário v2, isolamento de clientes/reservas por contexto, disponibilidade, e-mails, financeiro e UI de troca de contexto. Esses itens não ficam implicitamente liberados por aparecerem neste modelo.
+Cadastro pessoal público, convites, aceite de vínculo, edição de papel, ativação de assinatura, agenda/calendário v2, isolamento de clientes/reservas por contexto, disponibilidade, e-mails, financeiro e UI de troca de contexto operacional. Esses itens não ficam implicitamente liberados por aparecerem neste modelo.

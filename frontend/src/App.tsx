@@ -2,6 +2,7 @@ import OperationsPage from "./pages/OperationsPage";
 import AccountAccessPage from "./pages/AccountAccessPage";
 import AccountsPage from "./pages/AccountsPage";
 import MyAccountPage from "./pages/MyAccountPage";
+import CompaniesPage from "./pages/CompaniesPage";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { makeApi, json, message, useQuery } from "./api";
@@ -19,6 +20,7 @@ const navigation = [
   { id: "disponibilidade", label: "Disponibilidade", icon: "clock" },
   { id: "contas", label: "Contas da equipe", icon: "users" },
   { id: "conta", label: "Minha conta", icon: "users" },
+  { id: "empresas", label: "Empresas", icon: "work" },
   { id: "operacao", label: "Operação", icon: "clock" },
 ] as const;
 const publicApi = makeApi(null);
@@ -289,6 +291,7 @@ function Workspace({
   const visibleNavigation = navigation.filter(
     (item) =>
       item.id === "conta" ||
+      item.id === "empresas" ||
       (item.id === "contas" || item.id === "operacao"
         ? session.usuario.gerenciaContas === true
         : session.usuario.papel === "Atendente" || item.id === "agenda"),
@@ -397,6 +400,8 @@ function Workspace({
                   user={session.usuario}
                   logout={logout}
                 />
+              ) : active === "empresas" ? (
+                <CompaniesPage api={api} />
               ) : active === "agenda" ? (
                 <AgendaPage
                   api={api}
