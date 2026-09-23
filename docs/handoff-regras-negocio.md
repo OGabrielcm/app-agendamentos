@@ -20,12 +20,12 @@ Depois consulte, apenas para avaliar impactos e conflitos:
 
 ## Ponto de retomada
 
-A próxima decisão é o tratamento da transferência de propriedade quando existe cobrança vencida ou assinatura encerrada. A proposta pendente está no final de `docs/regras-negocio-v2.md`.
+O tratamento da transferência com cobrança vencida ou assinatura encerrada foi aprovado. A próxima rodada de cinco propostas está no final de `docs/regras-negocio-v2.md`; nenhuma delas foi aprovada ainda.
 
 ## Forma de condução
 
 - Trate as decisões consolidadas como aprovadas pelo usuário.
-- Faça uma pergunta de negócio por vez, com recomendação e exemplo quando necessário.
+- Apresente os próximos pontos em grupos de cinco, cada um com recomendação curta. Depois discuta e registre as escolhas do usuário.
 - Depois de cada resposta, registre a decisão no documento e avance para o próximo ponto sem esperar o usuário pedir.
 - Não implemente nem remova código nesta fase.
 - Não reaproveite a experiência atual de IA como solução final; alternativas serão discutidas depois dos fluxos essenciais.
@@ -40,5 +40,5 @@ Abra o repositório emmanuelulb/app-agendamentos e use a branch feat/gabriel-con
 
 As decisões consolidadas nesses documentos já foram aprovadas e não devem ser rediscutidas sem que eu peça. Ainda estamos estruturando o produto: não altere o código e não atualize PRD, SDD, ADR ou arquitetura sem antes me mostrar os impactos.
 
-Retome exatamente pela regra pendente sobre transferência de propriedade quando existe cobrança vencida ou quando a assinatura está apenas encerrada. Apresente sua recomendação de forma simples, faça uma pergunta por vez e, depois que eu responder, registre a decisão e avance automaticamente para o próximo ponto.
+Retome pelo grupo de cinco propostas no final de docs/regras-negocio-v2.md. Apresente cada ponto com uma sugestão curta, sem tratá-la como aprovada. Depois que eu responder, registre as decisões e avance para o próximo grupo de cinco.
 ```

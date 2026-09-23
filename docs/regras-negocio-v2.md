@@ -268,6 +268,8 @@ O horário passar não conclui automaticamente; profissional ou atendente autori
 - Proposta válida por 7 dias, revogável e sem efeito antes do aceite.
 - Antigo dono escolhe se permanece com outra função ou encerra o vínculo.
 - Dados particulares nunca são transferidos.
+- Se houver cobrança vencida na empresa, o proprietário atual deve regularizá-la antes da transferência. Uma assinatura apenas encerrada, sem débito, não impede a transferência; o novo proprietário escolhe um plano para reativar a operação.
+- Uma pessoa pode abrir outra empresa com nova assinatura, inclusive usando a mesma conta. Essa nova empresa começa sem clientes, vínculos, agenda ou histórico da anterior. Abrir outra empresa não elimina cobranças pendentes da operação anterior.
 
 ## 14. Privacidade, exclusão, exportação e auditoria
 
@@ -305,10 +307,14 @@ O horário passar não conclui automaticamente; profissional ou atendente autori
 - definição final dos preços dos planos;
 - implementação de código antes da reconciliação documental.
 
-## 17. Próximo ponto exato
+## 17. Próximos pontos para decisão
 
-A conversa parou antes de aprovar a seguinte regra:
+Os itens abaixo são **propostas**, não decisões aprovadas:
 
-> Se houver cobrança vencida, o proprietário atual precisa quitá-la antes de transferir a empresa, evitando que o novo dono herde uma dívida. Se a assinatura estiver apenas encerrada, sem débito, a transferência pode ocorrer e o novo proprietário escolhe um plano para reativar a empresa.
+1. Avisar e impedir sobreposição de dois atendimentos do mesmo cliente dentro do mesmo contexto, sem consultar cadastros de outras empresas ou da agenda particular.
+2. Permitir atendimento empresarial fora do horário habitual apenas como exceção pontual aceita pelo profissional e pelo empreendedor, com espaço livre; não alterar o acordo recorrente.
+3. Ao reduzir ou mover horários de um vínculo, resolver os atendimentos futuros afetados antes da nova regra entrar em vigor; preservar o acordo atual até o aceite do profissional.
+4. Manter o aluguel fixo do espaço durante ausência voluntária do profissional porque a reserva permanece, salvo suspensão ou desconto aceito pelas duas partes.
+5. Definir uma antecedência padrão configurável para classificar cancelamento do cliente como regular ou tardio; 12 horas é uma sugestão inicial, não um prazo aprovado.
 
-Depois dessa decisão, revisar as questões restantes, reconciliar PRD, requisitos, ADR, SDD, arquitetura, roadmap e progresso, e propor a ordem de implementação. Não alterar código até autorização explícita.
+Depois dessas decisões, revisar as questões restantes, reconciliar PRD, requisitos, ADR, SDD, arquitetura, roadmap e progresso, e propor a ordem de implementação. Não alterar código até autorização explícita.
