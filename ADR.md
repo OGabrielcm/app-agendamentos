@@ -297,3 +297,11 @@ Consequência: o catálogo v2 ainda não é utilizável pela agenda antiga. A no
 A agenda do MVP não identifica inequivocamente uma atuação particular nem cobre a futura reserva de espaço. Adicionar `AgendamentosContextuais` com dono explícito, referência ao profissional e ao espaço, snapshot de serviço e intervalo UTC calculado permite construir a agenda v2 sem reatribuir registros antigos. A primeira API escreve somente atendimentos particulares de contas não ligadas a um `PrestadorId` legado. O atendimento empresarial espera vínculo, horários contratados e convites; a interface de agendamento v2 espera comunicação ao cliente. Esta separação evita afirmar que o fluxo completo já está pronto.
 
 Exclusões GiST na nova tabela impedem colisão de profissional e espaço entre reservas contextuais; transação serializável protege a cota de 30 por mês. As exclusões da tabela antiga permanecem. O risco remanescente é a coexistência entre agenda legada e contextual, além dos futuros bloqueios contratuais: antes da migração/publicação é obrigatório ensaiar a ponte de dados e comprovar conflito entre todos os contextos. Ver [SDD da agenda particular](docs/sdd-v2-agenda-particular.md).
+
+## ADR-26 · Convite como proposta e origem dos períodos contratados
+
+**Data:** 2026-09-23. **Estado:** recorte inicial implementado em branch empilhada.
+
+O convite guarda a proposta semanal e o aceite explícito. Enquanto pendente e vigente, seus períodos reservam somente o espaço; após o aceite, o vínculo ativo referencia o convite aceito e os períodos também bloqueiam a agenda particular do profissional. A referência no vínculo impede que períodos de um vínculo encerrado voltem a bloquear após eventual novo convite. Criação e aceite revalidam conflitos em transações serializáveis; os atendimentos já marcados não são alterados automaticamente.
+
+Este recorte aceita apenas conta existente e mostra o convite na área autenticada. E-mail, ingresso de pessoa ainda sem conta, termos financeiros, mudanças de acordo, encerramento e agenda empresarial aguardam recortes específicos. Não interpretar a API inicial como conclusão do fluxo de comunicação aprovado. Ver [SDD de convites](docs/sdd-v2-convites-horarios.md).

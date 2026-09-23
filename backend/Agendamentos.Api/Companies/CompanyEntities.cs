@@ -39,6 +39,7 @@ public sealed class VinculoEmpresa
     public Usuario Usuario { get; set; } = null!;
     public PapelVinculo Papel { get; set; }
     public EstadoVinculo Estado { get; set; } = EstadoVinculo.Pendente;
+    public Guid? AcceptedInvitationId { get; set; }
 }
 
 public sealed class PermissaoVinculo
@@ -91,6 +92,7 @@ public sealed class VinculoEmpresaConfiguration : IEntityTypeConfiguration<Vincu
         entity.Property(x => x.Papel).HasConversion<string>().HasMaxLength(20).IsRequired();
         entity.Property(x => x.Estado).HasConversion<string>().HasMaxLength(20).IsRequired();
         entity.HasIndex(x => new { x.EmpresaId, x.UsuarioId }).IsUnique();
+        entity.HasOne<CompanyInvitation>().WithMany().HasForeignKey(x => x.AcceptedInvitationId).OnDelete(DeleteBehavior.Restrict);
         entity.HasOne(x => x.Empresa).WithMany().HasForeignKey(x => x.EmpresaId).OnDelete(DeleteBehavior.Restrict);
         entity.HasOne(x => x.Usuario).WithMany().HasForeignKey(x => x.UsuarioId).OnDelete(DeleteBehavior.Restrict);
     }

@@ -137,6 +137,85 @@ namespace Agendamentos.Api.Data.Migrations
                     b.ToTable("BrowserSessions");
                 });
 
+            modelBuilder.Entity("Agendamentos.Api.Companies.CompanyInvitation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("InviteeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ResolvedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Status")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InviteeId");
+
+                    b.HasIndex("CompanyId", "InviteeId", "Status");
+
+                    b.ToTable("ConvitesEmpresa", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ConviteEmpresa_Validade", "\"CreatedAtUtc\" < \"ExpiresAtUtc\"");
+                        });
+                });
+
+            modelBuilder.Entity("Agendamentos.Api.Companies.ContractedPeriod", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("DayOfWeek")
+                        .HasColumnType("integer");
+
+                    b.Property<TimeOnly>("EndsAt")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<Guid>("InvitationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SpaceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<TimeOnly>("StartsAt")
+                        .HasColumnType("time without time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InvitationId");
+
+                    b.HasIndex("SpaceId", "DayOfWeek", "StartsAt");
+
+                    b.ToTable("PeriodosContratados", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PeriodoContratado_Dia", "\"DayOfWeek\" BETWEEN 0 AND 6");
+
+                            t.HasCheckConstraint("CK_PeriodoContratado_Horas", "\"StartsAt\" < \"EndsAt\"");
+                        });
+                });
+
             modelBuilder.Entity("Agendamentos.Api.Companies.Empresa", b =>
                 {
                     b.Property<Guid>("Id")
@@ -239,6 +318,9 @@ namespace Agendamentos.Api.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("AcceptedInvitationId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("EmpresaId")
                         .HasColumnType("uuid");
 
@@ -256,6 +338,8 @@ namespace Agendamentos.Api.Data.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AcceptedInvitationId");
 
                     b.HasIndex("UsuarioId");
 
@@ -958,6 +1042,44 @@ namespace Agendamentos.Api.Data.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Agendamentos.Api.Companies.CompanyInvitation", b =>
+                {
+                    b.HasOne("Agendamentos.Api.Companies.Empresa", "Company")
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Agendamentos.Api.Models.Usuario", "Invitee")
+                        .WithMany()
+                        .HasForeignKey("InviteeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Company");
+
+                    b.Navigation("Invitee");
+                });
+
+            modelBuilder.Entity("Agendamentos.Api.Companies.ContractedPeriod", b =>
+                {
+                    b.HasOne("Agendamentos.Api.Companies.CompanyInvitation", "Invitation")
+                        .WithMany("Periods")
+                        .HasForeignKey("InvitationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Agendamentos.Api.Companies.EspacoEmpresa", "Space")
+                        .WithMany()
+                        .HasForeignKey("SpaceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Invitation");
+
+                    b.Navigation("Space");
+                });
+
             modelBuilder.Entity("Agendamentos.Api.Companies.Empresa", b =>
                 {
                     b.HasOne("Agendamentos.Api.Models.Usuario", "Proprietario")
@@ -999,6 +1121,11 @@ namespace Agendamentos.Api.Data.Migrations
 
             modelBuilder.Entity("Agendamentos.Api.Companies.VinculoEmpresa", b =>
                 {
+                    b.HasOne("Agendamentos.Api.Companies.CompanyInvitation", null)
+                        .WithMany()
+                        .HasForeignKey("AcceptedInvitationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Agendamentos.Api.Companies.Empresa", "Empresa")
                         .WithMany()
                         .HasForeignKey("EmpresaId")
@@ -1210,6 +1337,11 @@ namespace Agendamentos.Api.Data.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Agendamentos.Api.Companies.CompanyInvitation", b =>
+                {
+                    b.Navigation("Periods");
                 });
 #pragma warning restore 612, 618
         }

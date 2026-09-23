@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Data;
 using Agendamentos.Api.Accounts;
+using Agendamentos.Api.Companies;
 using Agendamentos.Api.Data;
 using Agendamentos.Api.Services;
 using Microsoft.EntityFrameworkCore;
@@ -77,6 +78,7 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
             if (!customer.Active || !service.Active)
                 throw new BusinessException(409, "CADASTRO_INATIVO", "O cliente e o serviço precisam estar ativos.");
             var slot = ValidateSlot(date, start, service.DurationMinutes);
+            await EnsureOutsideCompanyPeriods(actor, date, start, slot.End, ct);
             await EnsureQuota(actor, date, null, ct);
             var booking = new ContextBooking
             {
@@ -114,6 +116,7 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
         {
             var booking = await PersonalScheduled(actor, id, ct);
             var slot = ValidateSlot(date, start, booking.DurationMinutes);
+            await EnsureOutsideCompanyPeriods(actor, date, start, slot.End, ct);
             if (booking.Date.Year != date.Year || booking.Date.Month != date.Month)
                 await EnsureQuota(actor, date, id, ct);
             booking.Date = date;
@@ -177,6 +180,21 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
             x.Date < next && x.Status != ContextBookingStatus.Cancelado && x.Id != ignore, ct);
         if (used >= FreeMonthlyLimit)
             throw new BusinessException(409, "LIMITE_AGENDAMENTOS", "O plano gratuito permite 30 atendimentos particulares por mês.");
+    }
+
+    private async Task EnsureOutsideCompanyPeriods(Guid actor, DateOnly date, TimeOnly start,
+        TimeOnly end, CancellationToken ct)
+    {
+        var day = (int)date.DayOfWeek;
+        var periods = await db.ContractedPeriods.AsNoTracking()
+            .Where(x => x.Invitation.InviteeId == actor &&
+                x.Invitation.Status == InvitationStatus.Accepted && x.DayOfWeek == day &&
+                db.VinculosEmpresa.Any(v => v.AcceptedInvitationId == x.InvitationId &&
+                    v.Estado == EstadoVinculo.Ativo) &&
+                x.StartsAt < end && x.EndsAt > start)
+            .AnyAsync(ct);
+        if (periods)
+            throw new BusinessException(409, "HORARIO_CONTRATADO", "Este horário está reservado para uma empresa vinculada.");
     }
 
     private (TimeOnly End, DateTime StartsAtUtc, DateTime EndsAtUtc) ValidateSlot(DateOnly date, TimeOnly start, int minutes)

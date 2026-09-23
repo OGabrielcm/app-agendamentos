@@ -20,6 +20,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<EspacoEmpresa> EspacosEmpresa => Set<EspacoEmpresa>();
     public DbSet<VinculoEmpresa> VinculosEmpresa => Set<VinculoEmpresa>();
     public DbSet<PermissaoVinculo> PermissoesVinculo => Set<PermissaoVinculo>();
+    public DbSet<CompanyInvitation> CompanyInvitations => Set<CompanyInvitation>();
+    public DbSet<ContractedPeriod> ContractedPeriods => Set<ContractedPeriod>();
     public DbSet<ContextCustomer> ContextCustomers => Set<ContextCustomer>();
     public DbSet<ContextService> ContextServices => Set<ContextService>();
     public DbSet<ContextBooking> ContextBookings => Set<ContextBooking>();

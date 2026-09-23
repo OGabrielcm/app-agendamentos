@@ -59,6 +59,7 @@ builder.Services.AddScoped<IAgendaService, AgendaService>();
 builder.Services.AddScoped<IBookingService, BookingService>();
 builder.Services.AddScoped<AccountProvisioner>();
 builder.Services.AddScoped<CompanyService>();
+builder.Services.AddScoped<CompanyInvitationService>();
 builder.Services.AddScoped<ContextCustomerService>();
 builder.Services.AddScoped<ContextServiceService>();
 builder.Services.AddScoped<ContextBookingService>();
