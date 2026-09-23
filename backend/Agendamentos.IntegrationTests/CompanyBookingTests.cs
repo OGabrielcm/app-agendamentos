@@ -48,15 +48,15 @@ public sealed class CompanyBookingTests(PostgresFixture fixture) : DatabaseTest(
 
     private static object Booking(Guid customerId, Guid serviceId, Guid professionalId, Guid spaceId,
         DateOnly date, string startTime, bool confirmSimultaneous = false) => new
-    {
-        customerId,
-        serviceId,
-        professionalId,
-        spaceId,
-        date,
-        startTime,
-        confirmSimultaneous
-    };
+        {
+            customerId,
+            serviceId,
+            professionalId,
+            spaceId,
+            date,
+            startTime,
+            confirmSimultaneous
+        };
 
     [Fact]
     public async Task CompanyCalendarRespectsAgreementPrivacyAndExplicitCustomerException()
