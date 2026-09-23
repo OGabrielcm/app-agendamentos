@@ -114,3 +114,9 @@ GET `/health/live`: 200 `Healthy` quando o processo responde. GET `/health/ready
 ## Fundação v2 em revisão
 
 Os endpoints `/api/v2/empresas` estão especificados em [sdd-v2-fundacao.md](sdd-v2-fundacao.md). Eles exigem autenticação e checam proprietário ou vínculo ativo no banco. Escritas de espaço e permissão exigem proprietário; empresa alheia responde 404. `POST /api/v2/empresas` cria somente rascunho sem assinatura ativa. `POST /api/v2/empresas/{id}/espacos` respeita limite de cinco espaços nesta etapa e retorna 409 `LIMITE_ESPACOS` quando atingido. Conceder/revogar função usa `PUT /api/v2/empresas/{id}/vinculos/{vinculoId}/funcoes/{funcao}` com `{"conceder":true|false}`; função fora da lista fechada retorna 400. Convites, ativação de assinatura e reservas por contexto ainda não têm rota v2.
+
+## Clientes por contexto v2 em revisão
+
+`GET/POST /api/v2/particular/clientes` e `GET/PUT /api/v2/particular/clientes/{id}` operam somente sobre os clientes da pessoa autenticada. As mesmas operações existem em `/api/v2/empresas/{empresaId}/clientes`; proprietário e atendente autorizado veem o cadastro empresarial, enquanto o profissional sem delegação vê apenas os clientes que cadastrou neste primeiro recorte. Ele pode criar, mas só altera dados centrais com `ClientesGerir`. A empresa precisa de assinatura ativa para criar ou alterar, embora possa ler o histórico existente quando inativa. Empresa ou ID alheio responde 404.
+
+POST exige `name`, `email` e `mobile`; PUT exige esses três e `active` explícito. Resposta contém `id` e os mesmos campos. POST retorna 201 e Location relativa. O e-mail é normalizado em minúsculas. O cadastro antigo em `/api/clientes` continua separado e não recebe nem expõe clientes v2. Ver [SDD de clientes contextuais](sdd-v2-clientes-contextuais.md) para modelo, autorização e limitações. Reservas ainda não possuem rota v2.

@@ -1,0 +1,153 @@
+using System.ComponentModel.DataAnnotations;
+using Agendamentos.Api.Accounts;
+using Agendamentos.Api.Companies;
+using Agendamentos.Api.Data;
+using Agendamentos.Api.Services;
+using Microsoft.EntityFrameworkCore;
+
+namespace Agendamentos.Api.Contexts;
+
+public sealed record CreateContextCustomerInput(
+    [Required, StringLength(150)] string Name,
+    [Required, EmailAddress, StringLength(256)] string Email,
+    [Required, StringLength(30)] string Mobile);
+
+public sealed record UpdateContextCustomerInput(
+    [Required, StringLength(150)] string Name,
+    [Required, EmailAddress, StringLength(256)] string Email,
+    [Required, StringLength(30)] string Mobile,
+    [Required] bool? Active);
+
+public sealed record ContextCustomerDto(Guid Id, string Name, string Email, string Mobile, bool Active);
+
+public sealed class ContextCustomerService(AppDbContext db, CompanyService companies, TimeProvider clock)
+{
+    public Task<IReadOnlyList<ContextCustomerDto>> PersonalListAsync(Guid actor, CancellationToken ct) =>
+        ListAsync(db.ContextCustomers.Where(x => x.PersonalOwnerId == actor), ct);
+
+    public Task<ContextCustomerDto> PersonalGetAsync(Guid actor, Guid id, CancellationToken ct) =>
+        GetAsync(db.ContextCustomers.Where(x => x.PersonalOwnerId == actor), id, ct);
+
+    public async Task<ContextCustomerDto> PersonalCreateAsync(Guid actor, CreateContextCustomerInput input, CancellationToken ct)
+    {
+        var data = Validate(input.Name, input.Email, input.Mobile);
+        var customer = new ContextCustomer
+        {
+            PersonalOwnerId = actor,
+            RegisteredById = actor,
+            Name = data.Name,
+            Email = data.Email,
+            Mobile = data.Mobile
+        };
+        db.ContextCustomers.Add(customer);
+        Audit(actor, null, "ClienteContextual.Criado", customer.Id);
+        await db.SaveChangesAsync(ct);
+        return Map(customer);
+    }
+
+    public async Task<ContextCustomerDto> PersonalUpdateAsync(Guid actor, Guid id, UpdateContextCustomerInput input, CancellationToken ct)
+    {
+        var data = Validate(input.Name, input.Email, input.Mobile);
+        var customer = await db.ContextCustomers.SingleOrDefaultAsync(x => x.Id == id && x.PersonalOwnerId == actor, ct)
+            ?? throw BusinessException.NotFound();
+        Apply(customer, data, input.Active ?? throw BusinessException.Invalid());
+        Audit(actor, null, "ClienteContextual.Atualizado", id);
+        await db.SaveChangesAsync(ct);
+        return Map(customer);
+    }
+
+    public async Task<IReadOnlyList<ContextCustomerDto>> CompanyListAsync(Guid actor, Guid companyId, CancellationToken ct)
+    {
+        var canManage = await CanManageAsync(actor, companyId, ct);
+        return await ListAsync(CompanyCustomers(actor, companyId, canManage), ct);
+    }
+
+    public async Task<ContextCustomerDto> CompanyGetAsync(Guid actor, Guid companyId, Guid id, CancellationToken ct)
+    {
+        var canManage = await CanManageAsync(actor, companyId, ct);
+        return await GetAsync(CompanyCustomers(actor, companyId, canManage), id, ct);
+    }
+
+    public async Task<ContextCustomerDto> CompanyCreateAsync(Guid actor, Guid companyId, CreateContextCustomerInput input, CancellationToken ct)
+    {
+        var company = await companies.GetAsync(actor, companyId, ct);
+        if (!company.AssinaturaAtiva)
+            throw new BusinessException(409, "ASSINATURA_INATIVA", "Ative a assinatura da empresa antes de cadastrar clientes.");
+        var data = Validate(input.Name, input.Email, input.Mobile);
+        var customer = new ContextCustomer
+        {
+            CompanyId = companyId,
+            RegisteredById = actor,
+            Name = data.Name,
+            Email = data.Email,
+            Mobile = data.Mobile
+        };
+        db.ContextCustomers.Add(customer);
+        Audit(actor, companyId, "ClienteContextual.Criado", customer.Id);
+        await db.SaveChangesAsync(ct);
+        return Map(customer);
+    }
+
+    public async Task<ContextCustomerDto> CompanyUpdateAsync(Guid actor, Guid companyId, Guid id, UpdateContextCustomerInput input, CancellationToken ct)
+    {
+        var company = await companies.GetAsync(actor, companyId, ct);
+        if (!await companies.HasPermissionAsync(actor, companyId, FuncoesEmpresa.ClientesGerir, ct))
+            throw BusinessException.NotFound();
+        if (!company.AssinaturaAtiva)
+            throw new BusinessException(409, "ASSINATURA_INATIVA", "Ative a assinatura da empresa antes de alterar clientes.");
+        var data = Validate(input.Name, input.Email, input.Mobile);
+        var customer = await db.ContextCustomers.SingleOrDefaultAsync(x => x.Id == id && x.CompanyId == companyId, ct)
+            ?? throw BusinessException.NotFound();
+        Apply(customer, data, input.Active ?? throw BusinessException.Invalid());
+        Audit(actor, companyId, "ClienteContextual.Atualizado", id);
+        await db.SaveChangesAsync(ct);
+        return Map(customer);
+    }
+
+    private async Task<bool> CanManageAsync(Guid actor, Guid companyId, CancellationToken ct)
+    {
+        await companies.GetAsync(actor, companyId, ct);
+        return await companies.HasPermissionAsync(actor, companyId, FuncoesEmpresa.ClientesGerir, ct);
+    }
+
+    private IQueryable<ContextCustomer> CompanyCustomers(Guid actor, Guid companyId, bool canManage) =>
+        db.ContextCustomers.Where(x => x.CompanyId == companyId && (canManage || x.RegisteredById == actor));
+
+    private static async Task<IReadOnlyList<ContextCustomerDto>> ListAsync(IQueryable<ContextCustomer> query, CancellationToken ct) =>
+        await query.AsNoTracking().OrderBy(x => x.Name).ThenBy(x => x.Id)
+            .Select(x => new ContextCustomerDto(x.Id, x.Name, x.Email, x.Mobile, x.Active)).ToListAsync(ct);
+
+    private static async Task<ContextCustomerDto> GetAsync(IQueryable<ContextCustomer> query, Guid id, CancellationToken ct) =>
+        await query.AsNoTracking().Where(x => x.Id == id)
+            .Select(x => new ContextCustomerDto(x.Id, x.Name, x.Email, x.Mobile, x.Active)).SingleOrDefaultAsync(ct)
+            ?? throw BusinessException.NotFound();
+
+    private static (string Name, string Email, string Mobile) Validate(string name, string email, string mobile)
+    {
+        var cleanName = CatalogService.Text(name, 150);
+        var cleanEmail = CatalogService.Text(email, 256).ToLowerInvariant();
+        if (!new EmailAddressAttribute().IsValid(cleanEmail)) throw BusinessException.Invalid();
+        return (cleanName, cleanEmail, CatalogService.Text(mobile, 30));
+    }
+
+    private static void Apply(ContextCustomer customer, (string Name, string Email, string Mobile) data, bool active)
+    {
+        customer.Name = data.Name;
+        customer.Email = data.Email;
+        customer.Mobile = data.Mobile;
+        customer.Active = active;
+    }
+
+    private static ContextCustomerDto Map(ContextCustomer customer) =>
+        new(customer.Id, customer.Name, customer.Email, customer.Mobile, customer.Active);
+
+    private void Audit(Guid actor, Guid? companyId, string action, Guid resourceId) =>
+        db.AuditEvents.Add(new AuditEvent
+        {
+            ActorId = actor,
+            EmpresaId = companyId,
+            Action = action,
+            ResourceId = resourceId,
+            OccurredAt = clock.GetUtcNow().UtcDateTime
+        });
+}

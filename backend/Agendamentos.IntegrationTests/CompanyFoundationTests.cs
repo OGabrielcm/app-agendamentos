@@ -151,6 +151,7 @@ public sealed class CompanyFoundationTests(PostgresFixture fixture) : DatabaseTe
         Assert.True(await db.Agendamentos.AnyAsync(x => x.Id == booking.Id));
         Assert.Empty(await db.Empresas.ToListAsync());
         Assert.Empty(await db.VinculosEmpresa.ToListAsync());
+        Assert.Empty(await db.ContextCustomers.ToListAsync());
         Assert.Empty(await db.Database.GetPendingMigrationsAsync());
     }
 }

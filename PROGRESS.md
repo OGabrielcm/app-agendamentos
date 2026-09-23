@@ -77,3 +77,9 @@ Gabriel pediu que a próxima implementação/refatoração, neste chat ou em out
 ---
 
 **Ao concluir cada task:** marcar o estado, registrar evidência verificável e commitar. O histórico das fases 0–2 está em `PROGRESS-historico-2026-09-08.md`.
+
+## Primeiro recorte 1B — clientes por contexto, 23/09/2026
+
+- Branch `feat/gabriel-v2-contextos` parte do commit final da PR #3 e mantém a fundação 1A intacta para revisão. Este recorte não foi integrado à `main` nem publicado.
+- `ClientesContextuais` separa atuação particular e empresa com restrição de banco; não há atribuição automática dos cadastros do MVP. API e tela **Atuação v2** usam contexto explícito, e clientes v2 não entram na agenda antiga. Regras e limites em [SDD 1B](docs/sdd-v2-clientes-contextuais.md) e ADR-23.
+- Evidência local inicial: solução compilou em Release sem erros nem avisos; interface compilou. Os testes HTTP/PostgreSQL e a navegação de interface devem passar na CI antes de concluir este recorte. Nenhuma migração foi aplicada à base publicada.

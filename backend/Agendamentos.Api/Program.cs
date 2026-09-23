@@ -1,6 +1,7 @@
 using Agendamentos.Api.Operations;
 using Agendamentos.Api.Accounts;
 using Agendamentos.Api.Companies;
+using Agendamentos.Api.Contexts;
 using Agendamentos.Api.AI;
 using System.Text.Json.Serialization;
 using Agendamentos.Api.Configuration;
@@ -58,6 +59,7 @@ builder.Services.AddScoped<IAgendaService, AgendaService>();
 builder.Services.AddScoped<IBookingService, BookingService>();
 builder.Services.AddScoped<AccountProvisioner>();
 builder.Services.AddScoped<CompanyService>();
+builder.Services.AddScoped<ContextCustomerService>();
 builder.Services.AddDataProtection();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<ApiCounters>();

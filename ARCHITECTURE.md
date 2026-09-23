@@ -83,3 +83,9 @@ As classes de domínio e enums anteriormente em `Entities` ficam em `backend/Age
 O frontend da branch tem uma página **Empresas** para listar contextos visíveis, criar rascunho e cadastrar espaço. Ela não troca o contexto da agenda; isso só ocorrerá quando clientes e reservas carregarem o contexto no banco e na API.
 
 O código legado de clientes, reservas, papéis globais e duas exclusões GiST permanece intacto. Ele ainda não usa empresas, espaços ou permissões v2; logo, a aplicação publicada e os endpoints anteriores não são uma implementação da agenda multicontexto. A ponte e a migração de dados legados são etapas posteriores do [plano](docs/plano-implementacao-v2.md).
+
+## Clientes por contexto nesta branch empilhada — 23/09/2026
+
+`Contexts/ContextCustomer.cs` acrescenta a tabela `ClientesContextuais`, com uma única propriedade obrigatória: usuário da atuação particular ou empresa. `RegisteredById` identifica quem cadastrou. A migração `AddContextCustomers` é aditiva e não atribui clientes antigos a contextos presumidos. A API `/api/v2/particular/clientes` e `/api/v2/empresas/{id}/clientes` lê e escreve apenas o contexto autorizado; o caminho legado `/api/clientes` continua na tabela anterior. `ContextCustomerService` usa o vínculo empresarial e a função `ClientesGerir` atual no banco, e audita as alterações.
+
+A página **Atuação v2** deixa escolher o contexto e cadastrar/listar contatos com nome, e-mail e celular. Empresa sem assinatura ativa não aceita cadastro novo. Nenhuma reserva ou disponibilidade usa ainda essa tabela; a tela explicita essa fronteira. Contratos e limitações em [SDD dos clientes por contexto](docs/sdd-v2-clientes-contextuais.md).

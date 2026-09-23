@@ -256,6 +256,61 @@ namespace Agendamentos.Api.Data.Migrations
                     b.ToTable("VinculosEmpresa", (string)null);
                 });
 
+            modelBuilder.Entity("Agendamentos.Api.Contexts.ContextCustomer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Active")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<Guid?>("CompanyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("Mobile")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<Guid?>("PersonalOwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RegisteredById")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RegisteredById");
+
+                    b.HasIndex("CompanyId", "Name");
+
+                    b.HasIndex("PersonalOwnerId", "Name");
+
+                    b.ToTable("ClientesContextuais", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ClienteContextual_Celular", "length(btrim(\"Mobile\")) > 0");
+
+                            t.HasCheckConstraint("CK_ClienteContextual_Dono", "num_nonnulls(\"PersonalOwnerId\", \"CompanyId\") = 1");
+
+                            t.HasCheckConstraint("CK_ClienteContextual_Email", "length(btrim(\"Email\")) > 0");
+
+                            t.HasCheckConstraint("CK_ClienteContextual_Nome", "length(btrim(\"Name\")) > 0");
+                        });
+                });
+
             modelBuilder.Entity("Agendamentos.Api.Models.Agendamento", b =>
                 {
                     b.Property<Guid>("Id")
@@ -777,6 +832,31 @@ namespace Agendamentos.Api.Data.Migrations
                     b.Navigation("Empresa");
 
                     b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("Agendamentos.Api.Contexts.ContextCustomer", b =>
+                {
+                    b.HasOne("Agendamentos.Api.Companies.Empresa", "Company")
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Agendamentos.Api.Models.Usuario", "PersonalOwner")
+                        .WithMany()
+                        .HasForeignKey("PersonalOwnerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Agendamentos.Api.Models.Usuario", "RegisteredBy")
+                        .WithMany()
+                        .HasForeignKey("RegisteredById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Company");
+
+                    b.Navigation("PersonalOwner");
+
+                    b.Navigation("RegisteredBy");
                 });
 
             modelBuilder.Entity("Agendamentos.Api.Models.Agendamento", b =>

@@ -34,4 +34,4 @@ O usuário aprovou as regras v2 e a retomada do código em 23/09/2026. O estado 
 
 ## Ponto de entrada atual
 
-Leia `README.md` para instalação e índice, `PRD-v2.md` e `docs/regras-negocio-v2.md` para produto, `docs/sdd-v2-fundacao.md` para o recorte em desenvolvimento, `ARCHITECTURE.md` para o estado implementado, `ADR.md` para decisões e `PROGRESS.md` para evidências. Os arquivos em `padroes/` continuam sendo a referência por tipo de trabalho; `CLAUDE.md` é um cache curto e não substitui esses contratos. Antes de cada commit de código, aplique o checklist acima e confira links e comportamento afetado.
+Leia `README.md` para instalação e índice, `PRD-v2.md` e `docs/regras-negocio-v2.md` para produto, `docs/sdd-v2-fundacao.md` e `docs/sdd-v2-clientes-contextuais.md` para os recortes em desenvolvimento, `ARCHITECTURE.md` para o estado implementado, `ADR.md` para decisões e `PROGRESS.md` para evidências. Os arquivos em `padroes/` continuam sendo a referência por tipo de trabalho; `CLAUDE.md` é um cache curto e não substitui esses contratos. Antes de cada commit de código, aplique o checklist acima e confira links e comportamento afetado.

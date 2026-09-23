@@ -273,3 +273,11 @@ Em 09/09/2026, Gabriel solicitou e confirmou a troca de `Entities` por `Models`,
 **Decisão:** seguir a opção C da revisão final: adicionar empresa, espaços, vínculos e permissões por empresa, preservando os endpoints e dados legados até migração ensaiada. Toda autorização nova usa contexto e recurso no servidor. Funções financeiras estão desligadas para atendentes por padrão; transferência, encerramento definitivo e assinatura nunca são delegáveis. Empresa recém-criada fica em rascunho com assinatura inativa até existir fluxo de plano pago. Este recorte não atribui automaticamente dados antigos a uma empresa.
 
 **Consequências:** permissões novas não substituem ainda as políticas globais de endpoints antigos; os dois caminhos devem permanecer separados até a migração de clientes e reservas. A coluna empresarial de auditoria é opcional nos eventos históricos. Novas restrições de profissional/espaço só entram quando a reserva tiver contexto e espaço, com teste concorrente no PostgreSQL antes de retirar a proteção anterior. O [SDD da fundação](docs/sdd-v2-fundacao.md) especifica o recorte; [plano](docs/plano-implementacao-v2.md) e [aceite](docs/criterios-aceite-v2-fundacao.md) governam as etapas seguintes.
+
+## ADR-23 · Clientes v2 com propriedade explícita, sem atribuição automática dos legados
+
+**Data:** 2026-09-23. **Estado:** implementado em branch de revisão empilhada sobre 1A.
+
+O cadastro antigo não possui e-mail nem vínculo confiável com empresa ou usuário. Atribuí-lo ao primeiro proprietário seria uma inferência de propriedade e poderia expor dados. O primeiro recorte 1B cria `ClientesContextuais` com exatamente um dono, pessoal ou empresarial, mantendo `Clientes` e as reservas antigas no caminho do MVP. A API v2 sempre filtra por contexto e recurso; IDs alheios retornam 404. A aplicação não copia automaticamente registros antigos.
+
+Essa separação evita vazamento durante a transição, mas exige uma reconciliação explícita antes de desativar o catálogo anterior. O acesso inicial do profissional a clientes empresariais usa os cadastros que ele criou; quando houver reservas v2, deve ser ampliado para os clientes de seus próprios atendimentos. O [SDD deste recorte](docs/sdd-v2-clientes-contextuais.md) define contratos e limites.
