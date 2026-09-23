@@ -20,7 +20,7 @@ Depois consulte, apenas para avaliar impactos e conflitos:
 
 ## Ponto de retomada
 
-O tratamento da transferência com cobrança vencida ou assinatura encerrada foi aprovado. As cinco propostas restantes e a análise da aplicação existente estão reunidas em `docs/revisao-final-regras-v2.md`. Elas ainda **não** foram aprovadas. A aplicação funcional mais avançada está em `feat/gabriel-evolucao-ia`, enquanto esta branch é documental e `main` conserva progresso antigo.
+O tratamento da transferência com cobrança vencida ou assinatura encerrada foi aprovado. As cinco propostas restantes e a análise da aplicação existente estão reunidas em `docs/revisao-final-regras-v2.md`, com cenários para a primeira etapa em `docs/criterios-aceite-v2-fundacao.md`. Elas ainda **não** foram aprovadas. A aplicação funcional mais avançada está em `feat/gabriel-evolucao-ia`, enquanto esta branch é documental e `main` conserva progresso antigo.
 
 ## Forma de condução
 
