@@ -1,0 +1,11 @@
+{
+  "name":"app-agendamentos-infrastructure",
+  "private":true,
+  "version":"1.0.0",
+  "engines":{"node":">=22"},
+  "scripts":{
+    "infra:plan":"npx --yes @railway/cli@5.49.6 config plan",
+    "infra:apply":"npx --yes @railway/cli@5.49.6 config apply"
+  },
+  "devDependencies":{"railway":"3.11.0"}
+}

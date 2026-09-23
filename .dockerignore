@@ -1,0 +1,12 @@
+.git
+**/bin
+**/obj
+**/node_modules
+**/TestResults
+TestResults
+.env
+.env.*
+frontend
+work
+tmp
+outputs

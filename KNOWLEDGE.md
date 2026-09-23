@@ -10,6 +10,7 @@
 2. Glossário do domínio
 3. Tentativas que falharam (e por quê)
 4. Referências externas úteis
+5. Revisão contratual de 2026-09-05
 
 ---
 
@@ -51,3 +52,43 @@
 ## 4. Referências externas úteis
 
 *(Vazio — adicionar links conforme forem consultados durante a implementação, ex: documentação oficial de EXCLUDE constraints do Postgres, EF Core raw SQL migrations, ASP.NET Core JWT.)*
+
+
+## 5. Revisão contratual de 2026-09-05
+
+Gabriel autorizou revisar contratos antes de implementar e aprovou cinco decisões em sessão grill-me/grilling (ADR-10). ADR-11 distingue detalhes técnicos definidos na revisão. API e matriz de aceite foram adicionadas, RoadMap reorganizado por entregas e roteiro antigo preservado. Nenhum backend/frontend/teste executável foi criado.
+
+A expressão “overlap impedido pelo banco” não implica validação de disponibilidade ou status de cadastros entre tabelas. Estas exigem leituras e escritas coordenadas; a estratégia especificada é Serializable com repetição integral limitada, ainda a comprovar em PostgreSQL real. PDF de requisitos ficou preservado como versão anterior; Markdown é o contrato vigente.
+
+
+## 6. Fase 2 — teste de exclusão restrita (2026-09-08)
+
+Duas correções no teste de exclusão foram necessárias. Com o dependente rastreado, o EF pode bloquear Remove antes do SQL: usar contexto limpo para provar a garantia do PostgreSQL. No PostgreSQL 18.6, DELETE bloqueado por ON DELETE RESTRICT retornou SQLSTATE 23001 (restrict_violation), não 23503 (foreign_key_violation). O teste confere o código específico, o nome da FK e a permanência da reserva; não enfraquecer a constraint para adaptar o teste. Referência: https://www.postgresql.org/docs/18/errcodes-appendix.html.
+
+Verificação final da fase 2: 24 testes aprovados; migration aplicada, health checks confirmados e modelo sem drift. Resultado em docs/fase-2-validacao.md.
+
+
+## 7. Fase 3 — exceções transitórias do provider (2026-09-08)
+
+O teste com duas transações Serializable reais mostrou que Npgsql pode encapsular o SQLSTATE 40001 em InvalidOperationException → DbUpdateException → PostgresException. Reconhecer apenas a exceção direta/um nível não executava retry. UnitOfWork agora percorre a cadeia; os testes cobrem concorrência real, falha antes do commit e esgotamento sem gravação parcial.
+
+Ao fabricar token inválido de teste, remover claims registradas herdadas antes de alterar aud/iss/exp/nbf: manter a audiência válida junto da incorreta testa um token com duas audiências, não uma audiência exclusivamente inválida.
+
+
+## 8. Fase 4 — agenda global e testes isolados (2026-09-08)
+
+As exclusões agora impedem que testes distintos deixem reservas no mesmo intervalo global. Cada cenário limpa somente seu banco efêmero; não afrouxar a constraint nem filtrar por serviço para contornar contaminação. A barreira dos testes fica antes da gravação, após as leituras, e as duas ordens de configuração versus criação são exercitadas. Reagendamento exige flush do cancelamento dentro da transação, sem commit; a falha após flush foi testada e restaura o original.
+
+A aplicação local da migration sofreu interrupção de conexão durante recuperação do PostgreSQL. Após conferir histórico e retorno da disponibilidade, a reaplicação terminou e as duas constraints foram confirmadas. A causa da recuperação não foi atribuída sem diagnóstico. Evidências consolidadas em docs/fase-4-validacao.md.
+
+
+## 9. Interface e publicação (08/09/2026)
+
+Selects com opções foram localizados nos testes por papel combobox e nome; cabeçalhos repetidos foram escopados à lista, sem usar first para esconder ambiguidade. Diálogo nativo precisou de foco explícito após showModal. Contraste de textos secundários foi corrigido após axe. Resposta 2xx com JSON incompleto é tratada como resultado desconhecido, e não como sucesso.
+
+Railway CLI não encontrou chave fora do diretório padrão; a chave pública dedicada foi registrada pela API documentada, sem mover ou publicar a privada. SSH sem TTY evita echo de senha. O Python local não tinha CA configurada; foi usado o repositório de certificados do sistema, mantendo validação TLS. Location absoluto refletiu HTTP do proxy; corrigido para relativo e comprovado no ambiente publicado.
+
+
+## 08/09/2026 — conflito Serializable no COMMIT real
+
+Um teste com duas leituras e dois FlushAsync concluídos antes de qualquer COMMIT reproduziu erro no UnitOfWork existente: NpgsqlTransaction já encerrada, seguida de RollbackAsync inválido. O mesmo padrão apareceu na nova gestão de contas. Não chamar rollback incondicional após COMMIT rejeitado. DisposeAsync libera a tentativa e desfaz apenas transação pendente; repetir sempre com contexto/transação novos e somente para 40001/40P01. Teste real preservado em CommitRetryTests; evidência anterior em TestResults/evolution/commit-before-fix.

@@ -1,0 +1,182 @@
+using System.ComponentModel.DataAnnotations;
+using System.Data;
+using Agendamentos.Api.Data;
+using Agendamentos.Api.Models;
+using Agendamentos.Api.Services;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace Agendamentos.Api.Accounts;
+
+// Cada tentativa de uma alteração de conta usa contexto/Identity novos e uma única transação.
+public sealed class AccountAdministration(IServiceScopeFactory scopes, TimeProvider clock)
+{
+    public Task<AccountPage> ListAsync(Guid actor, int page, CancellationToken ct) => Execute(async (db, users) =>
+    {
+        await Manager(db, actor, ct);
+        if (page is < 1 or > 10000) throw BusinessException.Invalid();
+        var query = db.Users.AsNoTracking().OrderBy(x => x.Nome).ThenBy(x => x.Id);
+        var total = await query.CountAsync(ct);
+        var records = await query.Skip((page - 1) * 25).Take(25).Select(x =>
+            new AccountDto(x.Id, x.Nome, x.Email!, x.Papel.ToString(), x.PrestadorId, x.AccessEnabled, x.CanManageUsers, x.PendingInvitation)).ToListAsync(ct);
+        return new AccountPage(records, total, page);
+    }, ct);
+
+    public Task<AccountLinkDto> InviteAsync(Guid actor, InviteAccountInput input, CancellationToken ct) => Execute(async (db, users) =>
+    {
+        await Manager(db, actor, ct);
+        var email = CatalogService.Text(input.Email, 256);
+        var name = CatalogService.Text(input.Nome, 150);
+        if (!new EmailAddressAttribute().IsValid(email) || input.Papel is null || !Enum.IsDefined(input.Papel.Value) ||
+            (input.Papel == PapelUsuario.Prestador) != input.PrestadorId.HasValue || input.Papel == PapelUsuario.Prestador && input.GerenciaContas)
+            throw BusinessException.Invalid();
+        if (await users.FindByEmailAsync(email) is not null)
+            throw new BusinessException(409, "CONTA_EXISTENTE", "Já existe uma conta com esse e-mail. Gere um novo link na conta existente.");
+        if (input.PrestadorId.HasValue && !await db.Prestadores.AnyAsync(x => x.Id == input.PrestadorId, ct)) throw BusinessException.NotFound();
+        var user = new Usuario
+        {
+            Id = Guid.NewGuid(),
+            UserName = email,
+            Email = email,
+            Nome = name,
+            Papel = input.Papel.Value,
+            PrestadorId = input.PrestadorId,
+            CanManageUsers = input.GerenciaContas,
+            AccessEnabled = true,
+            PendingInvitation = true,
+            LockoutEnabled = true
+        };
+        Ensure(await users.CreateAsync(user, "I!a9" + AccountSecrets.Create()));
+        Audit(db, actor, "ContaConvidada", user.Id);
+        return NewLink(db, user);
+    }, ct);
+
+    public Task<AccountDto> UpdateAsync(Guid actor, Guid id, UpdateAccountInput input, CancellationToken ct) => Execute(async (db, users) =>
+    {
+        await Manager(db, actor, ct);
+        var user = await db.Users.SingleOrDefaultAsync(x => x.Id == id, ct) ?? throw BusinessException.NotFound();
+        if (input.Habilitada is null || input.GerenciaContas is null) throw BusinessException.Invalid();
+        if (user.Papel == PapelUsuario.Prestador && input.GerenciaContas.Value) throw BusinessException.Invalid();
+        if (user.CanManageUsers && user.AccessEnabled && !user.PendingInvitation && (!input.Habilitada.Value || !input.GerenciaContas.Value) &&
+            await db.Users.CountAsync(x => x.CanManageUsers && x.AccessEnabled && !x.PendingInvitation, ct) <= 1)
+            throw new BusinessException(409, "ULTIMO_GESTOR", "Mantenha pelo menos um gestor habilitado com acesso confirmado.");
+        if (user.AccessEnabled == input.Habilitada && user.CanManageUsers == input.GerenciaContas) return Dto(user);
+        user.AccessEnabled = input.Habilitada.Value;
+        user.CanManageUsers = input.GerenciaContas.Value;
+        Ensure(await users.UpdateSecurityStampAsync(user));
+        Audit(db, actor, input.Habilitada.Value ? "ContaAtualizada" : "ContaBloqueada", user.Id);
+        return Dto(user);
+    }, ct);
+
+    public Task<AccountLinkDto> LinkAsync(Guid actor, Guid id, CancellationToken ct) => Execute(async (db, users) =>
+    {
+        await Manager(db, actor, ct);
+        var user = await db.Users.SingleOrDefaultAsync(x => x.Id == id, ct) ?? throw BusinessException.NotFound();
+        if (!user.AccessEnabled) throw new BusinessException(409, "CONTA_BLOQUEADA", "Desbloqueie a conta antes de gerar um link de acesso.");
+        // Reemitir expira links anteriores; sessões só são revogadas quando a senha muda.
+        var now = clock.GetUtcNow().UtcDateTime;
+        var previousLinks = await db.AccountLinks.Where(x => x.UserId == user.Id && x.UsedAt == null && x.ExpiresAt > now).ToListAsync(ct);
+        foreach (var previous in previousLinks) previous.ExpiresAt = now;
+        Audit(db, actor, "LinkAcessoGerado", user.Id);
+        return NewLink(db, user);
+    }, ct);
+
+    public Task<bool> AcceptAsync(AcceptAccountLinkInput input, CancellationToken ct) => Execute(async (db, users) =>
+    {
+        var hash = AccountSecrets.Hash(input.Token) ?? throw InvalidLink();
+        var now = clock.GetUtcNow().UtcDateTime;
+        var link = await db.AccountLinks.Include(x => x.User).SingleOrDefaultAsync(x => x.TokenHash == hash, ct);
+        if (link is null || link.UsedAt.HasValue || link.ExpiresAt <= now || !link.User.AccessEnabled || link.SecurityStamp != link.User.SecurityStamp)
+            throw InvalidLink();
+        var user = link.User;
+        Ensure(await users.ResetPasswordAsync(user, await users.GeneratePasswordResetTokenAsync(user), input.Senha));
+        user.PendingInvitation = false;
+        user.AccessFailedCount = 0;
+        user.LockoutEnd = null;
+        Ensure(await users.UpdateAsync(user));
+        link.UsedAt = now;
+        Audit(db, user.Id, "AcessoDefinido", user.Id);
+        return true;
+    }, ct);
+
+    public Task<bool> ChangePasswordAsync(Guid actor, ChangePasswordInput input, CancellationToken ct) => Execute(async (db, users) =>
+    {
+        var user = await db.Users.SingleOrDefaultAsync(x => x.Id == actor && x.AccessEnabled && !x.PendingInvitation, ct) ?? throw BusinessException.Forbidden();
+        Ensure(await users.ChangePasswordAsync(user, input.SenhaAtual, input.NovaSenha));
+        Audit(db, actor, "SenhaAlterada", actor);
+        return true;
+    }, ct);
+
+    public Task<bool> GrantManagerAsync(string email, CancellationToken ct) => Execute(async (db, users) =>
+    {
+        var user = await users.FindByEmailAsync(CatalogService.Text(email, 256)) ?? throw BusinessException.NotFound();
+        if (user.Papel != PapelUsuario.Atendente || !user.AccessEnabled || user.PendingInvitation) throw BusinessException.Invalid();
+        if (user.CanManageUsers) return true;
+        user.CanManageUsers = true;
+        Ensure(await users.UpdateSecurityStampAsync(user));
+        Audit(db, null, "GestorProvisionadoCLI", user.Id);
+        return true;
+    }, ct);
+
+    private AccountLinkDto NewLink(AppDbContext db, Usuario user)
+    {
+        var token = AccountSecrets.Create();
+        var purpose = user.PendingInvitation ? "convite" : "recuperacao";
+        var expires = clock.GetUtcNow().UtcDateTime.AddMinutes(user.PendingInvitation ? 1440 : 30);
+        db.AccountLinks.Add(new() { UserId = user.Id, TokenHash = AccountSecrets.Hash(token)!, SecurityStamp = user.SecurityStamp!, Purpose = purpose, ExpiresAt = expires });
+        return new(token, expires, purpose);
+    }
+    private void Audit(AppDbContext db, Guid? actor, string action, Guid? resource) =>
+        db.AuditEvents.Add(new() { ActorId = actor, Action = action, ResourceId = resource, OccurredAt = clock.GetUtcNow().UtcDateTime });
+    private static async Task Manager(AppDbContext db, Guid actor, CancellationToken ct)
+    {
+        if (!await db.Users.AnyAsync(x => x.Id == actor && x.CanManageUsers && x.AccessEnabled && !x.PendingInvitation, ct)) throw BusinessException.Forbidden();
+    }
+    private static AccountDto Dto(Usuario x) => new(x.Id, x.Nome, x.Email!, x.Papel.ToString(), x.PrestadorId, x.AccessEnabled, x.CanManageUsers, x.PendingInvitation);
+    private static BusinessException InvalidLink() => new(400, "LINK_INVALIDO", "Link inválido, usado ou expirado. Solicite outro ao responsável.");
+    private static void Ensure(IdentityResult result)
+    {
+        if (result.Errors.Any(x => x.Code == "ConcurrencyFailure"))
+            throw new BusinessException(409, "CONCORRENCIA_REPETIR", "A conta mudou durante a operação. Atualize e tente novamente.");
+        if (result.Errors.Any(x => x.Code is "DuplicateEmail" or "DuplicateUserName"))
+            throw new BusinessException(409, "CONTA_EXISTENTE", "Já existe uma conta com esse e-mail.");
+        if (!result.Succeeded) throw new BusinessException(400, "CONTA_INVALIDA", "Confira os dados e a senha: use ao menos 12 caracteres, maiúscula, minúscula, número e símbolo.");
+    }
+    private async Task<T> Execute<T>(Func<AppDbContext, UserManager<Usuario>, Task<T>> action, CancellationToken ct)
+    {
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<Usuario>>();
+            await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+            try
+            {
+                var result = await action(db, users);
+                await db.SaveChangesAsync(ct);
+                await transaction.CommitAsync(ct);
+                return result;
+            }
+            catch (Exception e) when (Retryable(e))
+            {
+                // Um COMMIT rejeitado pode já ter encerrado a transação no provider.
+                // Dispose desfaz somente o que ainda estiver aberto antes da próxima tentativa.
+                await transaction.DisposeAsync();
+                if (attempt == 2) throw new BusinessException(409, "CONCORRENCIA_REPETIR", "Outra alteração ocorreu ao mesmo tempo. Confira o estado atualizado e tente novamente.");
+            }
+            catch (Exception e) when (Postgres(e)?.SqlState == PostgresErrorCodes.UniqueViolation)
+            { throw new BusinessException(409, "CONTA_EXISTENTE", "Já existe uma conta com esse e-mail."); }
+            catch (Exception e) when (Postgres(e)?.SqlState == PostgresErrorCodes.ForeignKeyViolation)
+            { throw new BusinessException(409, "VINCULO_ALTERADO", "O cadastro vinculado mudou. Atualize os dados e tente novamente."); }
+        }
+        throw new InvalidOperationException();
+    }
+    private static bool Retryable(Exception e) => Postgres(e)?.SqlState is PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.DeadlockDetected;
+    private static PostgresException? Postgres(Exception e)
+    {
+        for (Exception? current = e; current is not null; current = current.InnerException)
+            if (current is PostgresException pg) return pg;
+        return null;
+    }
+}

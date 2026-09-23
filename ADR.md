@@ -110,3 +110,154 @@
 **Alternativas descartadas:**
 - Manter .NET 8 — descartado por o suporte LTS expirar poucos meses depois do início do projeto, o que obrigaria uma migração de versão logo no meio do desenvolvimento.
 **Impacto:** SDD.md, CLAUDE.md, README.md, RoadMap.md e a skill `agendamentos-conventions` atualizados para `.NET 10`. Nenhum código foi escrito ainda (projeto ainda na fase de documentação — Etapa 0 do RoadMap não iniciada), então a correção não tem custo de migração real.
+
+
+---
+
+## ADR-10 · Regras operacionais aprovadas na revisão do MVP
+
+**Data:** 2026-09-05
+**Status:** aprovado por Gabriel, resposta “aceito todas” às cinco decisões apresentadas via grill-me/grilling. Complementa ADR-07; não altera a stack nem a garantia de overlap de ADR-04.
+
+**Contexto:** o planejamento original não fechava alterações de serviço com reservas, preservação de histórico, tempo, provisionamento e conclusão. A execução autorizada é documental; implementação depende de nova liberação.
+
+**Decisões de produto:**
+1. Bloquear alteração de duração/RequerPrestador enquanto houver reservas futuras; permitir editar nome/preço.
+2. Excluir cliente/serviço/prestador somente sem reservas vinculadas; preservar histórico por inativação, bloqueada enquanto houver reservas futuras a resolver.
+3. Aceitar apenas novos horários futuros, com início/fim no mesmo dia e um único fuso configurado para a unidade.
+4. Provisionar primeiro atendente e demais contas por procedimento administrativo documentado usando Identity, sem senha fixa, sem cadastro público nem tela de gestão de usuários.
+5. Atendente conclui manualmente após o horário final; concluídos não são cancelados/reagendados.
+
+**Alternativas não adotadas:** recalcular reservas por edição de serviço; apagar cadastros com histórico; admitir reservas no passado/atravessando meia-noite; criar tela de contas nesta versão; conclusão automática.
+
+**Impacto:** Ativo em Serviço e Cliente; restrições de exclusão; validações temporais; comando concluir; cenários adicionais. A cascata de disponibilidade já definida permanece. RF10 também formaliza a leitura restrita do prestador já prevista no fluxo de telas; não é um novo papel.
+
+## ADR-11 · Detalhamento técnico dos contratos e consistência das escritas
+
+**Data:** 2026-09-05
+**Status:** especificado na revisão documental autorizada; ainda não implementado/verificado em runtime. Decisões técnicas do agente para viabilizar ADR-10, distintas das cinco escolhas expressamente respondidas por Gabriel.
+
+**Decisão:** consulta de horários recebe prestador quando exigido; políticas e escopo de leitura são aplicados na API; contratos HTTP estão em docs/api.md. Status é persistido como texto para ser compatível com o SQL de exclusão. Usuário utiliza Identity e não um hash próprio paralelo.
+
+Escritas de cadastros, disponibilidade e reservas executam suas leituras decisórias e mudanças em transação Serializable. Repetir toda a operação com novo contexto em 40001/40P01, até três tentativas; esgotamento retorna conflito compreensível. Exclusion constraints permanecem como garantia de overlap. Não ampliar a exceção de SQL manual para introduzir locks explícitos neste desenho.
+
+**Alternativas consideradas:** apenas transação Read Committed deixa lacunas entre configuração e reserva; locks explícitos em todos os caminhos também poderiam coordenar as operações, mas ampliam o protocolo manual e exigiriam revisar a restrição de SQL em ADR-02. Serializable foi escolhido para o volume pequeno previsto; custo de repetição deve ser testado.
+
+**Impacto:** contexto/transação compartilhados na tentativa, sem commits por Repository; repetição inclui commit e validações; testes concorrentes e rollback obrigatórios. Este ADR complementa ADR-04: exclusão de intervalos e consistência entre tabelas são garantias distintas. A estratégia é sustentada pela documentação de isolamento do PostgreSQL referenciada no SDD, não por testes já executados no projeto.
+
+## ADR-12 · Roteiro por entregas e autorização entre fases
+
+**Data:** 2026-09-05
+**Status:** revisão documental conforme solicitação de Gabriel.
+
+**Decisão:** RoadMap vigente em sete fases por resultado, sem atribuição individual; manter etapas 0–13 e divisão antiga como histórico. Testes acompanham o comportamento; hospedagem não é dependência para setup local. A rodada atual conclui contratos e apresenta alterações antes da autorização para implementar. Publicar recursos externos é uma fase posterior, não autorizada nesta rodada.
+
+**Impacto:** roteiro anterior preservado em RoadMap-historico-2026-09-01.md; PROGRESS distingue documentação concluída de implementação pendente. ADR-08 e padroes/git.md continuam regendo branches e revisão.
+
+
+---
+
+## ADR-13 · Base executável da fase 2
+
+**Data:** 2026-09-08
+**Status:** implementado no escopo autorizado da fase 2; sem publicação externa.
+
+**Decisões técnicas:** SDK 10.0.400 (latestPatch), EF Core/Identity/dotnet-ef 10.0.11, Npgsql EF 10.0.3, PostgreSQL 18.6, xUnit 2.9.3, Testcontainers 4.15.0. Versões diretas fixadas e transitivas travadas em lockfiles; ferramenta EF em manifesto local. Compatibilidade verificada por restore/build e banco real, não inferida apenas da numeração. Acesso a dados segue a configuração por DI do [provider Npgsql](https://www.npgsql.org/efcore/); banco de teste usa o [módulo PostgreSQL do Testcontainers](https://dotnet.testcontainers.org/modules/postgres/).
+
+**Schema:** IdentityDbContext com Usuario; campos Ativo em catálogos; status/papel como texto, checks e FKs restritivas; preço numeric(12,2). A extensão btree_gist é declarada no modelo e instalada pelo provider/migration, além do init idempotente do Compose. As exclusões de overlap continuam adiadas à fase 4, sem endpoint de reservas nesta base.
+
+**Operação:** somente health checks anônimos /health/live e /health/ready, sem payload de negócio; readiness verifica banco/schema sem migrar. Essa exceção explicita a observação de infraestrutura, sem liberar endpoints de negócio. API requer conexão e fuso IANA; JWT e provisionamento entram na fase 3. Não há usuário com senha padrão.
+
+**CI:** build, format, restore travado, testes reais e checagem de drift; sem deploy por escopo da fase autorizada. Manter ADR-08 para branches (a recomendação genérica de GitHub Flow/deploy automático da skill de infraestrutura não substitui o acordo do projeto).
+
+
+---
+
+## ADR-14 · Autenticação, cadastros e fronteira transacional da fase 3
+
+**Data:** 2026-09-08
+**Status:** implementado no escopo autorizado da fase 3; sem publicação externa nesta rodada.
+
+**Autenticação:** Identity com e-mail normalizado único (migration UniqueUserEmail), senha mínima de 12 caracteres conforme política documentada, JWT HS256 de quatro horas com validação integral. SecurityStamp é conferido por requisição para revogar tokens ao redefinir senha; esta escolha acrescenta uma consulta de conta por chamada, aceitável no volume do MVP. Login usa mensagem genérica, lockout de cinco falhas/15 minutos e limite local de 20 requisições/minuto/IP. O provisionamento/reset é comando administrativo com senha em entrada oculta/stdin, nunca em argumentos ou endpoint público.
+
+**Arquitetura:** Controllers traduzem HTTP; CatalogService e AgendaService decidem regras; IRepository reúne acesso aos cadastros relacionados; IUnitOfWork isola cada tentativa em novo DbContext/transação Serializable. Repositories não fazem commits. Repetição cobre SaveChanges/commit e reconhece PostgresException em toda a cadeia de exceções do provider, inclusive InvalidOperationException → DbUpdateException → PostgresException. Nenhuma falha de rede com commit desconhecido recebe retry cego.
+
+**Escopo:** leitura da agenda foi incluída para comprovar isolamento de prestador. Atualização de disponibilidade executa cascata atômica porque a rota não pode ignorar agendamentos existentes; a fase 4 integrará essa operação à criação de reservas concorrentes. Não implementar criação/cancelamento/reagendamento, horários livres, conclusão ou exclusões de overlap nesta rodada. Contratos principais permanecem os aprovados; preço é validado na precisão do numeric(12,2), sem arredondamento silencioso na API.
+
+**Validação:** testes HTTP/PostgreSQL e procedimento administrativo descritos no relatório de fase 3. Antes de publicar, revisar proxies confiáveis/rate limit e HTTPS; frontend e hospedagem continuam fases posteriores.
+
+
+---
+
+## ADR-15 · Núcleo de agendamento e garantia de overlap
+
+**Data:** 2026-09-08
+**Status:** implementado e verificado localmente no escopo autorizado da fase 4.
+
+**Decisão:** materializar as duas exclusões GiST de ADR-04 numa nova migration PreventBookingOverlap, sem alterar migrations aplicadas. FaixaHorario é coluna tsrange calculada e shadow property do EF; não é campo editável. SQL direto comprova o bloqueio por prestador/global antes de o fluxo C# de criação ser ligado ao banco.
+
+AvailabilityCalculator centraliza geração/validação da grade, início futuro, fim no mesmo dia e recusa de início/fim local ambíguo/inexistente. BookingService utiliza esse mesmo cálculo na escrita dentro de IUnitOfWork. Disponibilidade consultada não é reserva de horário.
+
+Reagendamento cancela e faz flush da reserva original ainda dentro da transação para satisfazer a exclusão imediata, depois insere a substituta. Falha desfaz ambos; duas disputas sobre o mesmo original não podem criar duas substitutas. Cancelamento/conclusão seguem as transições já aprovadas em ADR-10.
+
+**Testes:** cenários globais precisam de dados limpos por teste para não compartilhar capacidade indevidamente. Fixtures truncam somente seu banco efêmero; o banco de desenvolvimento não é usado. Barreira de teste antes do SaveChanges garante duas pré-checagens concluídas; outras barreiras controlam ambos os ordenamentos de criação versus alteração de cadastros/disponibilidade. As barreiras estão apenas no projeto de testes, não no código da aplicação.
+
+**Referência:** [ranges e exclusões no PostgreSQL](https://www.postgresql.org/docs/18/rangetypes.html#RANGETYPES-CONSTRAINT). A constraint garante overlap mesmo fora dos Services; as regras entre configuração e reserva dependem do protocolo Serializable compartilhado entre todos os escritores.
+
+---
+
+## ADR-16 · Interface React/Vite e sessão em memória
+
+**Status:** implementação autorizada junto às fases 5–7.
+
+**Decisão:** React, Vite e TypeScript para uma SPA que consome a API .NET existente. React+Vite evita uma segunda camada de servidor sem demanda de SSR; Next.js acrescentaria runtime desnecessário, e Blazor mudaria a trilha do frontend sem benefício obrigatório para o escopo atual. Fontes e tokens em DESIGN.md.
+
+JWT permanece somente em memória, é descartado em logout/401/expiração e não é persistido no navegador. Hash routes permitem navegação e links internos sem exigir fallback de servidor para cada página. Permissões visuais acompanham as políticas da API, que permanece a autoridade.
+
+A autorização de Gabriel para finalizar todas as fases substitui as antigas pausas entre fases. Decisões técnicas rotineiras são tomadas com base nos contratos. Publicação usa Railway/Vercel conforme o plano; criação da conta inicial usa o e-mail fornecido pelo usuário, sem colocar credenciais no Git.
+
+
+---
+
+## ADR-17 · Publicação e respostas seguras atrás do proxy
+
+Docker multistage não root, PORT configurável, comando migrate separado e CORS com origens exatas. API/PostgreSQL no Railway (banco privado e volume); frontend na Vercel com CSP e cabeçalhos de segurança. Configuração atual da API usa SDK Railway em .railway/railway.ts; arquivo antigo CaC foi migrado após revisão do plano, sem remover recursos.
+
+Na prova publicada, Location foi observado com HTTP por causa da terminação TLS no proxy. As quatro rotas de criação agora retornam caminhos relativos, preservando a origem/protocolo do cliente sem confiar em cabeçalhos encaminhados arbitrariamente. As quatro regressões afetadas passaram; validar novamente em produção após a publicação.
+
+
+**Verificação de ADR-17 em 08/09/2026:** republicação concluída, quatro Location relativos confirmados no ambiente HTTPS. Smoke público, restauração de backup e CI aprovados; arquitetura física reconciliada em ARCHITECTURE.md. Evidências em docs/entrega-final.md.
+
+
+## ADR-18 · Evolução autorizada e assistente de IA sem escrita
+
+Gabriel autorizou E1–E5, preservando o MVP e sem merge automático em main. A evolução substitui explicitamente a exclusão de gestão de contas do MVP para E2, sem alterar a base histórica de RF14. Limite de consumo pago de IA: zero.
+
+E1 interpreta português no backend, valida saída estruturada e resolve nomes nos cadastros locais autorizados. Não entrega ferramentas de escrita ao modelo, não envia o catálogo/banco ao provedor e não aceita IDs/horários inventados como autoridade. A interface transfere sugestões ao formulário existente; consulta e confirmação continuam nas regras atuais. Prestadores não acessam o endpoint de IA.
+
+Adaptador Gemini generateContent com JSON Schema, sem SDK adicional; configuração desabilitada por padrão e ativação condicionada a confirmação operacional de projeto Free Tier sem faturamento. A flag local não prova a situação da conta Google: a configuração externa deve ser conferida antes de chamadas reais. Modelo proposto gemini-2.5-flash-lite, sujeito a prova real. Sem fallback pago. Referências consultadas em 08/09/2026: https://ai.google.dev/api/generate-content e https://ai.google.dev/gemini-api/docs/pricing.
+
+
+**Ajuste autorizado por Gabriel:** começar com IA local para testes; integração gratuita/paga publicada fica para evolução posterior. Adaptador escolhido: Ollama via loopback HTTP, modelo qwen3:4b. Sem credenciais externas ou fallback remoto. Configuração de cloud/Gemini acima descreve alternativa considerada e não será implementada nesta rodada. E1 será comprovada com inferência local real; a publicação preserva fluxo manual e informa indisponibilidade quando não houver modelo local.
+
+
+## ADR-19 · Gestão de contas e sessão revogável do navegador
+
+E2 autorizada no plano de evolução. Manter papéis Atendente/Prestador e adicionar CanManageUsers separadamente. Somente o responsável recebe a permissão inicial por CLI; novos gestores exigem decisão explícita no convite/edição. Não conceder automaticamente a atendentes existentes. Conta habilitada não é o mesmo estado de profissional ativo.
+
+Convites e recuperação usam segredo aleatório de 256 bits, somente hash no banco, prazo de24h/30min e consumo único em transação Serializable. Links são entregues ao gestor para compartilhar; não há e-mail automático. Emitir outro link expira anteriores; definir senha invalida a versão de credencial e acessos antigos. Não marcar e-mail como confirmado sem verificação. Proteger o último gestor habilitado com convite aceito, inclusive sob corrida.
+
+JWT segue em memória. O navegador opta por sessão pelo cabeçalho X-Agenda-Request:1 no login; recebe cookie HttpOnly/Secure/SameSiteStrict, segredo opaco com hash no banco e validade absoluta de4h. Seu JWT recebe sid, verificado a cada requisição; logout revoga cookie e JWT dessa sessão. A recarga restaura acesso sem estender validade. Clientes API sem opt-in mantêm JWT anterior. Mutações com cookie exigem cabeçalho próprio e origem exata; CORS com credenciais somente para origens configuradas.
+
+Na publicação, encaminhar /api na Vercel para Railway, com cache desabilitado. Isso mantém cookie na mesma origem da interface e evita dependência de cookie entre sites. VITE_API_BASE_URL deve ficar vazio na publicação; SecureCookie=true. HTTP de QA usa false explicitamente. Referência: https://vercel.com/docs/routing/rewrites. Validar os domínios reais antes de concluir a publicação.
+
+
+## ADR-20 · Operação local e auditoria transacional
+
+Gabriel escolheu rotinas no Mac, sem novos serviços: verificação a cada15minutos, backup diário e retenção7dias. Scripts Python semIA, LaunchAgent do usuário eSSH existente; depender de computador ligado/conectado é limite explícito. Backup usa snapshot PostgreSQL compartilhado entre inventário epg_dump, restauração temporária echecksums. Nunca restaura automaticamente na base ativa.
+
+Auditoria de domínio é um SaveChangesInterceptor comIHttpContextAccessor, mantendo o construtor de DbContext compatível com pooling. Eventos participam da mesma transação e incluem FlushAsync intermediário. Contas mantêm auditoria explícita. Não registrar dados pessoais, senhas ou tokens no texto das ações. Operação é lida só por gestores; atualização de estado ocorre porCLI autenticada viaSSH, semendpoint público.
+
+## ADR-21 · Nome Models para classes de domínio
+
+Em 09/09/2026, Gabriel solicitou e confirmou a troca de `Entities` por `Models`, após avaliação da nomenclatura. Adotar a pasta e namespace `Agendamentos.Api.Models`, preservando DTOs separados, tabelas, contratos HTTP e regras existentes. Atualizar referências de tipos nos metadados das migrations e no snapshot; manter intactas suas operações SQL, identificadores e histórico aplicado. Nenhuma nova migration é necessária para essa mudança de organização.

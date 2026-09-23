@@ -1,51 +1,68 @@
-# PROGRESS.md — Rodada 1: Fundamentos (Etapas 0-2 do RoadMap)
+# Progresso do MVP
 
-**Status geral:** 🟡 **NÃO INICIADA** — SDD e RoadMap concluídos em 2026-08-29; nenhuma task desta rodada foi começada.
+Estado em 08/09/2026: **sete fases concluídas**. Gabriel autorizou a continuidade até a entrega e o envio à branch remota. O [registro anterior ao fechamento](PROGRESS-historico-2026-09-08.md) foi preservado como histórico, não como estado atual.
 
-> **Se você está chegando agora:** ver "Onde o projeto está" no `CLAUDE.md`. O plano macro está no `RoadMap.md`; este arquivo só existe para rastrear o progresso da rodada ativa.
+| Fase | Resultado | Evidência |
+|---|---|---|
+| 1 - Contratos | Concluída | ADR, SDD e matriz de aceite; commit 8169672 |
+| 2 - Base | Concluída | docs/fase-2-validacao.md; commit 6da25d9 |
+| 3 - Acesso e cadastros | Concluída | docs/fase-3-validacao.md; commit 93b6e07 |
+| 4 - Agendamento | Concluída | docs/fase-4-validacao.md; commit 23c24d4 |
+| 5 - Interface | Concluída | React/Vite, seis testes UI em duas passagens e ciclo adicional UI10 |
+| 6 - Validação | Concluída | 135 testes backend, 14 cenários finais aprovados e CI verde |
+| 7 - Publicação | Concluída | Vercel/Railway, smoke HTTPS e backup restaurado com inventário idêntico |
+
+Aplicação publicada: f245898. CI aprovado em efe2d73, sem diferença de código de aplicação em relação ao publicado. A atualização final seguinte altera somente documentação. [Entrega e limites](docs/entrega-final.md).
+
+Nenhuma fase obrigatória permanece aberta. Evoluções fora do MVP e eventual merge em main dependem de novo trabalho/revisão. Credenciais, backup e evidências privadas não foram versionados.
+
+## Evolução E1–E5 — iniciada em 08/09/2026
+
+Objetivo persistente ativo. Branch feat/gabriel-evolucao-ia, derivada da entrega 7457fa1. Plano autorizado em docs/plano-evolucao.md. Limite de consumo pago de IA: zero, confirmado por Gabriel.
+
+- E1: implementação em andamento; modelo real ainda não configurado. Nenhuma chamada paga autorizada.
+- E2–E5: pendentes.
+- Próxima prova: contrato do assistente, integração com formulário e testes de interpretação/consulta sem gravação.
+
+- E1: contrato/transporte passou em 25 testes focados; avaliação real 11/20 na primeira passagem e 18/20 na segunda, ambas ainda insuficientes nos casos críticos. Terceira passagem em andamento.
+- Ambiente local evolution: API 127.0.0.1:57236, UI 127.0.0.1:57237, PostgreSQL isolado; Ollama 0.33.0, qwen3:4b em loopback com cloud desabilitada.
+- E2: contrato documentado; entidades aditivas preparadas, ainda sem migration/aplicação. Não reconstruir/reiniciar API com esse modelo até gerar e aplicar migration; API de QA atual continua no assembly E1 já carregado.
+
+- E1: avaliação real aprovada no critério (19/20 e 5/5 intenções restritas); fluxo UI/API/SQL passou duas vezes consecutivas sem retries. Evidências em work/qa/evolution-20260908-1958. Revisão e commit da etapa em fechamento.
+
+- E1 concluída localmente e commitada em 56854a9; ainda não enviada ao remoto nesta rodada.
+- E2: migration aditiva aplicada apenas no QA local; 176 testes backend aprovados (37 unitários +139 integração), incluindo sessões e conflitos reais no COMMIT. UI em validação.
+- Corrida de gestores corrigida; mesma falha reproduzida no UnitOfWork compartilhado por teste nativo e corrigida sem remover a proteção Serializable. Evidências antes/depois em TestResults/evolution.
+- Testes antigos reconciliados: CORS agora permite cookies somente à origem exata; teste de rollback roda em banco descartável próprio e considera todas as migrations posteriores.
+
+- E2 validada localmente: 176 testes backend, fluxo de contas duas passagens finais sem retries, regressão original de seis testes aprovada. Cookie/proxy publicado será confirmado em E5. Nenhum serviço pago contratado; convites compartilhados manualmente pelo gestor.
+
+- E2 commit c434375; testes locais e regressão básica aprovados.
+- E3 implementada: semana e histórico paginado, 182 testes backend aprovados; UI em fechamento das passagens finais.
+- E4: Gabriel confirmou execução no Mac, sem novos serviços; backup diário, retenção7dias, checagem15min, condicionado a computador conectado. Biblioteca de backup com snapshot consistente foi restaurada em QA:16tabelas e2constraints conferidas.
+
+- E3 validada localmente: 182 testes backend e duas passagens UI finais (e3-ui-final3/4), com histórico, escopo, filtros, calendário acessível e rolagem.
+
+- E3 commit22dd484. E4 em validação: LaunchAgent instalado, primeiro ciclo automático concluiu backup verificado de produção. Auditoria e painel preparados; recebimento da notificação de teste ainda não confirmado pelo usuário.
+
+- E4: 187 testes backend aprovados (37+150); painel e auditoria passaram em UI. Monitor nativo do Mac ativo, backup de produção restaurado, sem chamadas pagas de IA. Migração operacional somente aditiva. Validação final E5 em andamento.
+
+## Entrega técnica publicada — 09/09/2026
+
+E1–E4 implementadas; E5 técnica verificada e publicada. Aplicação 2424497, verificação 86bbaf2, CI 34305490266 aprovado. Detalhes em docs/entrega-evolucao.md. Permanecem pendentes confirmação/adiamento do uso humano/celular e confirmação do alerta no Mac. Objetivo não foi marcado concluído sem essas respostas.
+
+## Renomeação Entities → Models — 09/09/2026
+
+Solicitação de Gabriel: pasta e namespace renomeados para `Models`, com referências no backend, testes, snapshot e metadados de migrations atualizadas. Diff C# verificado como substituição exclusiva de namespace; operações de migrations, schema e regras preservados. Baseline da branch 4a19d29: 15 testes SchemaTests aprovados; após a troca: 37 unitários + 150 integração aprovados, incluindo os mesmos 15 testes e HasPendingModelChanges=false. `dotnet format --verify-no-changes --no-restore` e `git diff --check` aprovados. Evidências locais: TestResults/rename-models (TRX final de integração; resultado unitário no log da execução).
+
+## Pendência documental para a próxima alteração de código — 18/09/2026
+
+Gabriel pediu que a próxima implementação/refatoração, neste chat ou em outro, inclua a organização documental discutida. Orientação persistida em `AGENTS.md`: consolidar entrada para agentes, criar `CHANGELOG.md`, incorporar checklist pré-commit e tornar setup, troubleshooting e variáveis de ambiente localizáveis. Reutilizar os documentos existentes, sem inventar histórico nem expor segredos. Pendência ainda não executada integralmente; concluir junto da próxima mudança de código autorizada e registrar aqui. Neste registro: apenas documentação, links locais conferidos e `git diff --check` aprovado.
+
+## Descoberta de produto — regras de negócio v2
+
+🟢 **Descoberta v2 aprovada em 23/09/2026.** Decisões consolidadas em `docs/regras-negocio-v2.md`; impacto no código e sequência de implementação em `docs/revisao-final-regras-v2.md`; critérios iniciais em `docs/criterios-aceite-v2-fundacao.md`. A documentação foi integrada à `main` no PR #1. Esta branch combina a implementação avançada com aquelas decisões; o próximo passo é verificar essa integração, definir a `main` com código por PR e então reconciliar os contratos da primeira etapa.
 
 ---
 
-## Time e divisão de trabalho (combinado em 2026-09-01)
-
-Baseado na trilha de paralelização do `RoadMap.md`. Ajustável a qualquer momento — se alguém quiser trocar de etapa (ex: por afinidade com SQL na Etapa 5), é só atualizar esta seção.
-
-**Trilha A — Emmanuel (backend):**
-Etapa 0 (setup) → Etapa 1 (entidades) → Etapa 3a (define o padrão Controller/Service/Repository) → Etapa 3b (CRUD repetido) → Etapa 5 (constraint de concorrência) → Etapa 6 (criação/cancelamento de agendamento)
-
-**Trilha B — Gabriel (backend):**
-Etapa 2 (autenticação JWT, assim que as entidades da Etapa 1 existirem) → Etapa 4 (cálculo de horários disponíveis, em paralelo com a Etapa 3b)
-
-**Junção — Emmanuel + Gabriel:**
-Etapa 7 (testes de integração) — dividem os cenários entre os dois.
-
-**Marcela (frontend):**
-Etapa 8 (decisão de framework, pode começar assim que a Etapa 2 definir o formato do JWT) → Etapa 9 (setup + auth) → Etapa 10 (CRUD) → Etapa 11 (tela de agendamento).
-
-**Todos:**
-Etapa 12 (deploy) e Etapa 13 (hardening/revisão final), no fim da rodada correspondente.
-
-## Fluxo de Git combinado (2026-09-01)
-
-`main` (produção) + `staging` (bancada de testes descartável, avisar no grupo antes de subir algo) + `feat/<nome>-<tarefa>` (uma branch por tarefa, curta duração). Sem branch protection paga — depende de disciplina + CI + review. Fluxo completo e o porquê de cada escolha: `padroes/git.md` e `ADR-08`.
-
----
-
-## Etapa 0 — Setup do ambiente e infraestrutura
-⚪ Pendente. Ver `RoadMap.md` para os entregáveis.
-
-## Etapa 1 — Modelagem de entidades e primeira migration
-⚪ Pendente.
-
-## Etapa 2 — Autenticação (Identity + JWT)
-⚪ Pendente.
-
----
-
-## Descoberta paralela — regras de negócio v2
-
-🟢 **Descoberta v2 aprovada em 23/09/2026.** Decisões consolidadas em `docs/regras-negocio-v2.md`; impacto no código e sequência de implementação em `docs/revisao-final-regras-v2.md`; critérios iniciais em `docs/criterios-aceite-v2-fundacao.md`. Próximo passo: consolidar branches, reconciliar contratos da primeira etapa e começar a implementação na base funcional. Nenhum código ou contrato técnico foi alterado nesta branch documental. A aplicação funcional mais avançada está em `feat/gabriel-evolucao-ia`, não em `main`.
-
----
-
-**Ao concluir cada task:** marcar 🟢, anotar 1 linha de evidência (comando rodado + resultado) e commitar. Ao concluir a Etapa 2, arquivar esta rodada e abrir "Rodada 2" com as Etapas 3-7 (ver `padroes/documentos.md` — PROGRESS.md > ~300 linhas arquiva em `PROGRESS-archive.md`).
+**Ao concluir cada task:** marcar o estado, registrar evidência verificável e commitar. O histórico das fases 0–2 está em `PROGRESS-historico-2026-09-08.md`.

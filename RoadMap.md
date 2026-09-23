@@ -1,223 +1,88 @@
-# RoadMap — Sistema de Agendamento de Serviços (app-agendamentos)
+# RoadMap — entregas para concluir o MVP
 
-> Baseado no [SDD.md](./SDD.md), que por sua vez traduz o PRD. Este roadmap divide o projeto em etapas sequenciais (algumas paralelizáveis). Para cada etapa: o que entregar, nível de complexidade de implementação, e qual modelo Claude usar ao pedir ajuda de código nessa etapa — a lógica é gastar menos (Haiku) onde é repetitivo/mecânico e mais (Opus) exatamente onde um erro custa caro (a parte de concorrência/conflito de horário, que é o próprio objetivo de aprendizado do projeto).
+Planejado em 2026-09-05; encerrado em 2026-09-08. Planejamento por resultado, independente de responsáveis. Objetivo: atendente administra cadastros/agenda; prestador lê sua própria agenda; reservas permanecem consistentes sob concorrência real. Fonte técnica: [SDD](SDD.md); aceite: [matriz](docs/criterios-aceite.md).
 
-**Time:** 2 pessoas no backend (C#), 1 pessoa no frontend. Etapas de backend e frontend em fases distintas rodam em paralelo quando indicado.
+O [roteiro anterior](RoadMap-historico-2026-09-01.md) foi preservado. Seus números de Etapa 0–13 continuam úteis para localizar referências antigas, mas a sequência vigente é esta. A fase 2 foi autorizada por Gabriel em 2026-09-08; sua base executável foi concluída e verificada localmente. A fase 3 também foi autorizada, concluída e verificada localmente; a fase 4 foi autorizada e concluída, e Gabriel autorizou concluir todas as fases 5–7 e enviar a entrega ao remoto, substituindo as pausas entre etapas. Estado e evidências em PROGRESS.md.
 
-**Critério de modelo:**
-- **Haiku** — tarefas mecânicas/repetitivas, padrão já estabelecido, baixo risco se sair levemente diferente do esperado (CRUD repetido, scaffolding, configuração).
-- **Sonnet** — implementação padrão do dia a dia: segue uma especificação clara do SDD, exige atenção mas não é uma decisão de design nova nem código de alto risco.
-- **Opus** — pontos onde a correção é crítica e/ou o raciocínio é sutil: a parte de concorrência (o núcleo técnico do projeto), segurança de autenticação, e o teste que prova que a concorrência realmente funciona.
+**Entrega final:** as sete fases abaixo foram concluídas. Resultados e limites em [docs/entrega-final.md](docs/entrega-final.md). As descrições de saída preservam o plano aprovado, não indicam pendências atuais.
 
----
+## Fase 1 — Contratos fechados
 
-## Etapa 0 — Setup do ambiente e infraestrutura
-**Complexidade:** Baixa
-**Modelo recomendado:** Haiku
-**Quem:** Qualquer um dos 2 do backend (não paraleliza — é um único setup compartilhado)
+**Entregar:** requisitos reconciliados, decisões aprovadas em ADR, modelo/validações, consulta por prestador, matriz de permissões, transações, status, contratos HTTP e critérios de aceite. Corrigir referências que confundem planejamento e implementação.
 
-**Entregáveis:**
-- Monorepo criado (`/backend`, `/frontend` vazio por enquanto) e primeiro commit.
-- Solution .NET 10 com projeto `Agendamentos.Api` (Web API) dentro de `/backend`.
-- `docker-compose.yml` com Postgres local (para desenvolvimento, espelhando a versão do Railway) + extensão `btree_gist` habilitada no script de init.
-- Projeto criado no Railway, Postgres provisionado lá, variáveis de ambiente (`ConnectionStrings__Default`) documentadas num `.env.example`.
-- Pipeline básico de CI (GitHub Actions): `dotnet build` + `dotnet test` a cada push/PR (sem deploy ainda).
+**Saída:** cinco decisões de produto registradas; nenhuma regra essencial depende de atribuir uma tarefa a uma pessoa. Escolha de frontend e configurações de instalação continuam nas fases apropriadas. Apresentar revisão documental a Gabriel antes da implementação.
 
-**Por que Haiku:** é configuração mecânica, sem decisão de design — o SDD já define a stack inteira (seção 2).
+## Fase 2 — Base executável (antigas Etapas 0–1)
 
----
+**Depende:** fase 1 e autorização para implementação.
 
-## Etapa 1 — Modelagem de entidades e primeira migration
-**Complexidade:** Média
-**Modelo recomendado:** Sonnet
-**Quem:** 1 pessoa do backend
+**Entregar:**
+- Monorepo com `/backend`; frontend será criado na fase 5. Solution .NET 10 com API e projetos de testes unitários/integração.
+- Fixar versões compatíveis do SDK/EF/Npgsql/PostgreSQL. Docker Compose local; ambiente de teste com PostgreSQL real e suporte a btree_gist.
+- `.env.example` sem segredos: conexão, JWT (chave/emissor/audiência), fuso da unidade. Documentar quais são obrigatórios e como fornecê-los.
+- Entidades e DbContext conforme SDD §4, inclusive Ativo em clientes/serviços, usuário Identity, enums, CHECKs, FKs restritivas e chave serviço/dia.
+- Primeira migration de schema básico; exclusões de overlap entram na fase 4 antes de aceitar reservas.
+- CI com build/testes e README reproduzível. Não considerar comando sem testes descobertos como cobertura da aplicação.
 
-**Entregáveis:**
-- Classes de `/Entities` conforme SDD seção 4.1 (`Prestador`, `Servico`, `ServicoDisponibilidade`, `Cliente`, `Agendamento`, `Usuario`), com os enums `DiaSemana`, `StatusAgendamento`, `PapelUsuario`.
-- `AppDbContext` com `DbSet` de cada entidade, `Fluent API` configurando a chave única composta `(ServicoId, DiaSemana)` em `ServicoDisponibilidade` (SDD 4.2).
-- Primeira migration (`dotnet ef migrations add InitialCreate`) e `database update` rodando local contra o Postgres do docker-compose.
-- **Ainda sem a constraint de exclusão** (isso é a Etapa 5, de propósito — separar "schema básico" de "garantia de concorrência" facilita revisão e ensino).
+**Saída:** ambiente novo inicia seguindo README; schema é aplicado e os testes de infraestrutura efetivamente executam. Provisionamento de hospedagem foi movido para a fase 7; não é pré-requisito para desenvolver localmente.
 
-**Por que Sonnet:** exige atenção correta a nullability (`PrestadorId` opcional, `Preco` opcional) e aos relacionamentos, mas segue diretamente o que já está especificado no SDD — não é uma decisão nova.
+## Fase 3 — Acesso e cadastros (antigas Etapas 2–3)
 
----
+**Depende:** fase 2.
 
-## Etapa 2 — Autenticação (Identity + JWT)
-**Complexidade:** Alta (não pela dificuldade técnica em si, mas porque é conceito novo para todo o time)
-**Modelo recomendado:** Opus
-**Quem:** 1 pessoa do backend (idealmente a que vai depois explicar pro resto do time)
+**Entregar:**
+- Identity, login/JWT e autorização por papel/vínculo conforme docs/api.md.
+- Procedimento administrativo de contas, sem cadastro público/senha padrão; preencher docs/auth.md com comandos e resultados reais.
+- CRUD de prestador, cliente, serviço e disponibilidade. Definir um padrão de Controller/Service/Repository e reutilizá-lo.
+- Validações de campos, histórico, inativação e alteração de serviços; estrutura transacional conforme SDD §6.4. Cancelamento em cascata integrado com o núcleo na fase 4.
+- Testes AC01–AC08 proporcionais às funcionalidades disponíveis; testes com reservas são concluídos junto ao núcleo, sem declarar a regra comprovada antes disso.
 
-**Entregáveis:**
-- Documento curto (pode ser uma seção deste próprio repo, `/backend/docs/jwt-explicado.md`) explicando: o que é um JWT, o que são claims, por que a assinatura impede alteração, como e quando ele expira — escrito para quem nunca usou JWT.
-- ASP.NET Core Identity configurado para `Usuario` (senha com hash).
-- Endpoint `POST /api/auth/login` (SDD seção 8/9): valida credenciais, emite JWT com claims `sub`, `papel`, `prestadorId`.
-- Middleware `[Authorize]` protegendo todos os endpoints exceto login.
-- Teste de integração: login com credenciais corretas retorna 200 + token; credenciais erradas retorna 401; endpoint protegido sem token retorna 401.
+**Saída:** API autenticada permite operações válidas, rejeita permissões indevidas e não apaga históricos. Regras que dependem de reservas são verificadas na fase 4.
 
-**Por que Opus:** segurança tolera pouco erro (chave de assinatura, expiração, validação), e como ninguém do time já viu isso, o material explicativo gerado precisa estar correto e didático na primeira tentativa — não é o lugar para economizar revisão.
+## Fase 4 — Núcleo de agendamento (antigas Etapas 4–6)
 
----
+**Depende:** fase 3.
 
-## Etapa 3 — CRUD de Prestador, Cliente, Serviço + Disponibilidade
-**Complexidade:** Média (3a) / Baixa (3b)
-**Modelo recomendado:** Sonnet para 3a, Haiku para 3b
-**Quem:** pode paralelizar entre os 2 do backend depois que 3a define o padrão
+**Entregar, nesta ordem:**
+1. Cálculo `CalcularHorariosDisponiveis(servicoId, data, prestadorId?, reagendamentoDe?)`, relógio/fuso da unidade e validações temporais.
+2. Migration das duas exclusões de intervalo e teste SQL direto contra PostgreSQL real (antes do caminho de criação).
+3. Criação e consulta de agenda; tratamento de conflito 409 e protocolo Serializable com repetição completa.
+4. Cancelamento, reagendamento atômico e conclusão manual após o término.
+5. Cascata da disponibilidade e validação de disputas com cadastros/configurações.
 
-### 3a — Prestador (define o padrão para o resto)
-- `IPrestadorRepository` + `PrestadorRepository` (EF Core), `IPrestadorService` + `PrestadorService`, `PrestadorController` com os 4 endpoints (SDD seção 3 e 9).
-- Regra: prestador inativo não pode ser desativado se tiver agendamentos futuros ativos — decisão de UX simples, mas é a primeira vez que a regra "ativo/inativo" aparece, então serve de modelo.
-- Testes unitários do Service.
-- **Modelo: Sonnet** — é a primeira vez que o padrão Controller→Service→Repository é escrito de verdade; vale a pena um modelo mais cuidadoso para o time copiar depois.
+**Saída:** login → cadastros mínimos → horários → criar → rejeitar conflito → cancelar → liberar horário funciona pela API. AC09–AC25 passam, juntamente com as regras de cadastros agora exercitadas com reservas. Nenhuma UI/deploy substitui essa prova.
 
-### 3b — Cliente, Serviço e ServicoDisponibilidade (repete o padrão de 3a)
-- Mesma estrutura de 3a, aplicada a `Cliente` (CRUD simples) e a `Servico`+`ServicoDisponibilidade` (CRUD + validação de no máximo 1 janela por dia da semana, SDD 4.2).
-- **Modelo: Haiku** — é literalmente repetir o padrão já validado em 3a com campos diferentes; baixo risco, alta repetição.
+## Fase 5 — Interface funcional (antigas Etapas 8–11)
 
----
+**Depende:** contratos da fase 1 para design; fases 3–4 para integração real.
 
-## Etapa 4 — Algoritmo de cálculo de horários disponíveis
-**Complexidade:** Alta
-**Modelo recomendado:** Sonnet
-**Quem:** 1 pessoa do backend
+**Entregar:** escolher framework e armazenamento de JWT antes de codificar UI; registrar justificativa técnica no SDD/ADR. Protótipo e identidade visual em DESIGN.md. A escolha visual pode avançar enquanto o backend é construído.
 
-**Entregáveis:**
-- `AgendaService.CalcularHorariosDisponiveis(servicoId, data)` implementando exatamente os 5 passos da SDD seção 5.
-- Endpoint `GET /api/servicos/{id}/horarios-disponiveis`.
-- Testes unitários cobrindo os critérios de aceite do PRD (seção 8) que dependem só do cálculo (não da persistência concorrente): geração de slots de 30 min até o fechamento, serviço inativo no dia retorna vazio, remoção de slots conflitantes.
+Login, cadastros ativos/inativos, agenda diária, minha agenda somente leitura, criação, cancelamento, reagendamento, conclusão e lista de cancelamentos por disponibilidade. Ordem de criação: cliente → serviço → prestador quando exigido → data → horário → confirmação. Tratar carregamento, vazio, validação, expiração e recarregamento após conflito.
 
-**Por que Sonnet:** é lógica com vários casos de borda (arredondamento de slots, filtro por prestador vs. global), mas o algoritmo já está inteiramente descrito passo a passo no SDD — é tradução de especificação para código, não pesquisa de solução nova.
+**Saída:** AC26 funciona pela interface conectada à API real; controles respeitam permissões e estado, sem depender deles para proteger o servidor.
 
----
+## Fase 6 — Validação integrada (antiga Etapa 7 + revisão antes do deploy)
 
-## Etapa 5 — Constraint de concorrência no Postgres (o núcleo do projeto)
-**Complexidade:** Muito Alta
-**Modelo recomendado:** Opus
-**Quem:** 1 pessoa do backend (a mais confortável com SQL, para depois explicar pro time)
+**Depende:** fase 5. Testes de cada comportamento já acompanham as fases anteriores.
 
-**Entregáveis:**
-- Migration manual com o SQL exato da SDD seção 6.1 (`CREATE EXTENSION btree_gist`, coluna gerada `FaixaHorario`, as duas `EXCLUDE USING gist`).
-- Tratamento da exceção `PostgresException` (`SqlState == "23P01"`) no Repository, traduzindo para uma mensagem de negócio (SDD 6.2).
-- Teste de integração manual (via `psql` ou script) inserindo dois agendamentos conflitantes diretamente no banco para provar que a constraint rejeita — **antes** de qualquer código C# de aplicação usar isso, para validar a constraint isoladamente.
+**Entregar:** executar a matriz AC01–AC26 no conjunto final, com evidências; revisar segurança, concorrência, rollback, erros e funcionamento em diferentes tamanhos de tela. Resolver bloqueadores. Conferir CORS, segredos e logs antes de publicar.
 
-**Por que Opus:** é SQL avançado (GIST + range types + exclusion constraints) que o EF Core não gera sozinho, com pouquíssima margem de erro — um `WHERE` errado nessas constraints derrota o propósito inteiro do projeto (permitir silenciosamente um double-booking). É também a parte que mais vale a pena entender fundo para a apresentação.
+**Saída:** matriz com resultados reais, nenhum bloqueador conhecido e CI passando. Marcar lacunas, nunca transformar teste não executado em aprovado.
 
----
+## Fase 7 — Publicação e entrega (antigas Etapas 12–13)
 
-## Etapa 6 — Criação, cancelamento e reagendamento de Agendamento
-**Complexidade:** Alta
-**Modelo recomendado:** Opus
-**Quem:** 1 pessoa do backend (idealmente quem fez a Etapa 5)
+**Depende:** fase 6 e autorização para publicar/criar recursos externos.
 
-**Entregáveis:**
-- `AgendamentoService.Criar`: integra o cálculo da Etapa 4, as validações da SDD seção 7 (serviço exige prestador → prestador obrigatório; prestador ativo; dentro da disponibilidade), a pré-checagem de overlap, e captura o erro da constraint (Etapa 5) como fallback.
-- `AgendamentoService.Cancelar` e `Reagendar` (cancela + cria novo atomicamente, numa transação).
-- `ServicoDisponibilidadeService`: cancelamento em cascata quando a disponibilidade muda (SDD 6.3), na mesma transação da atualização.
-- Endpoints correspondentes (SDD seção 9).
+**Entregar:** Railway para API/PostgreSQL e Vercel para frontend conforme decisões existentes; confirmar compatibilidade da implantação escolhida. Configurar fuso, HTTPS, domínios, CORS e segredos. Aplicar migrations, confirmar btree_gist/exclusões, provisionar contas e executar smoke test. Documentar logs, backup/recuperação e procedimento de atualização/retorno de versão compatível com o banco.
 
-**Por que Opus:** é onde todas as regras de negócio do PRD convergem num único fluxo; um bug aqui compromete exatamente a garantia que o projeto existe para provar.
+**Saída:** AC27 comprovado e smoke test publicado aprovado; README e docs/smoke-test.md explicam setup, testes, operação e recuperação. O projeto está pronto para a demonstração do objetivo técnico.
 
----
+## Critério global de conclusão
 
-## Etapa 7 — Testes de integração completos (Testcontainers)
-**Complexidade:** Alta
-**Modelo recomendado:** Opus
-**Quem:** os 2 do backend (dividem os cenários)
+Fluxo completo pela UI; prestador restrito à própria agenda; duas reservas conflitantes nunca persistem simultaneamente; cancelamento, reagendamento e mudanças de configuração mantêm integridade; testes passam; ambiente publicado é reproduzível e tem instruções de operação. Não incluir pagamentos, autoatendimento, notificações automáticas ou outras expansões do MVP nesta entrega.
 
-**Entregáveis:**
-- Suite de testes de integração com Postgres real (Testcontainers) implementando literalmente os critérios de aceite do PRD (seção 8), listados na SDD seção 10.
-- **Teste de concorrência real**: duas chamadas HTTP/Service em paralelo (`Task.WhenAll`) para o mesmo horário — exatamente uma deve suceder e a outra deve receber o erro de negócio, não uma exceção não tratada.
 
-**Por que Opus:** escrever um teste de concorrência que realmente prova a garantia (e não só parece provar) é sutil — é fácil escrever um teste que "passa" sem de fato exercitar a corrida entre as duas transações.
+## Rodada de evolução E1–E5
 
----
-
-## Etapa 8 — Decisão do framework de frontend
-**Complexidade:** Baixa (é decisão, não implementação)
-**Modelo recomendado:** Sonnet
-**Quem:** a pessoa do frontend, com input do time
-
-**Entregáveis:**
-- Comparação curta entre React+Vite, Next.js e Blazor à luz do que já foi decidido (backend em C# separado, hospedagem Vercel, time com pouca experiência prévia declarada) — decisão registrada como atualização da SDD seção 12.
-- Protótipo de tela no Figma (já previsto pelo usuário) usado como referência visual antes de codar.
-
----
-
-## Etapa 9 — Setup do frontend e integração com autenticação
-**Complexidade:** Média
-**Modelo recomendado:** Sonnet
-**Quem:** a pessoa do frontend (pode começar em paralelo com as Etapas 4–7 do backend, usando endpoints mockados até o backend estar pronto)
-
-**Entregáveis:**
-- Projeto de frontend criado conforme decisão da Etapa 8, com cliente HTTP configurado para a API.
-- Tela de login consumindo `POST /api/auth/login`, armazenando o JWT (local storage ou memória, decisão a fechar aqui) e anexando `Authorization: Bearer` nas chamadas seguintes.
-- Rota protegida básica (redireciona para login se não autenticado).
-
----
-
-## Etapa 10 — Telas de CRUD (Prestadores, Serviços, Clientes)
-**Complexidade:** Baixa/Média, repetitivo
-**Modelo recomendado:** Haiku
-**Quem:** a pessoa do frontend
-
-**Entregáveis:**
-- Listagem + formulário de criação/edição para cada uma das 3 entidades, consumindo os endpoints da Etapa 3.
-
-**Por que Haiku:** três telas com a mesma estrutura (lista + formulário), baixo risco, alta repetição.
-
----
-
-## Etapa 11 — Tela de agendamento
-**Complexidade:** Alta
-**Modelo recomendado:** Sonnet
-**Quem:** a pessoa do frontend
-
-**Entregáveis:**
-- Fluxo completo do PRD seção 9: escolher cliente → serviço → data → ver horários calculados (Etapa 4) → escolher prestador se exigido → confirmar.
-- Tratamento visual do erro de conflito vindo do backend (mensagem de negócio da Etapa 6/9, não um erro genérico).
-- Visualização da agenda do dia filtrável por prestador (RF07).
-
-**Por que Sonnet:** é a tela com mais estados e mais dependência de dados assíncronos calculados no backend; merece mais cuidado que o CRUD repetitivo da Etapa 10, mas ainda é implementação direta de um fluxo já bem especificado no PRD/SDD.
-
----
-
-## Etapa 12 — Deploy de produção
-**Complexidade:** Baixa
-**Modelo recomendado:** Haiku
-**Quem:** 1 pessoa (qualquer)
-
-**Entregáveis:**
-- Backend + Postgres publicados no Railway (produção), com a migration da Etapa 5 aplicada e a extensão `btree_gist` confirmada no ambiente.
-- Frontend publicado na Vercel, apontando para a URL de produção do backend.
-- Variáveis de ambiente (JWT secret, connection string) configuradas nos dois ambientes, nunca commitadas.
-
----
-
-## Etapa 13 — Hardening e revisão final
-**Complexidade:** Média
-**Modelo recomendado:** Sonnet
-**Quem:** os 3, revisão cruzada
-
-**Entregáveis:**
-- Revisão de segurança básica: JWT secret fora do código, CORS configurado só para o domínio do frontend, mensagens de erro não vazando detalhes internos.
-- Checklist dos critérios de aceite do PRD (seção 8) validado manualmente na aplicação publicada, não só nos testes automatizados.
-- README do repositório com instruções de setup local (docker-compose, migrations, como rodar os testes) — essencial para a apresentação do projeto.
-
----
-
-## Visão Geral de Paralelização
-
-```
-Etapa 0 (setup) → Etapa 1 (entidades) → Etapa 2 (auth) → Etapa 3a (padrão CRUD)
-                                                              |
-                                          Etapa 3b ───────────┤
-                                          Etapa 4 (cálculo)   ├── podem rodar em paralelo
-                                          Etapa 8 (frontend)  ┘   entre os 2 do backend
-                                                              |
-                                          Etapa 5 (concorrência) → Etapa 6 (agendamento) → Etapa 7 (testes)
-                                                              |
-                                          Etapa 9 → Etapa 10 → Etapa 11 (frontend, em paralelo com 4-7)
-                                                              |
-                                          Etapa 12 (deploy) → Etapa 13 (hardening)
-```
-
-A pessoa do frontend pode iniciar a Etapa 8 assim que a Etapa 2 (auth) estiver definida (precisa saber o formato do JWT), sem esperar o backend inteiro terminar.
+Autorizada após a entrega do MVP. Plano em [docs/plano-evolucao.md](docs/plano-evolucao.md). IA local real primeiro, sem consumo pago, conforme ajuste de Gabriel. A inferência remota fica para evolução posterior. Estado executado em PROGRESS.md.

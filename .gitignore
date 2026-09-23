@@ -21,3 +21,25 @@ frontend/.next/
 # OS
 .DS_Store
 Thumbs.db
+
+# Builds e testes em todos os projetos
+**/bin/
+**/obj/
+**/TestResults/
+*.trx
+.env.*
+!.env.example
+
+# Frontend e evidências locais
+frontend/*.tsbuildinfo
+frontend/test-results/
+frontend/playwright-report/
+.vercel/
+frontend/.vercel/
+.railway/*
+!.railway/railway.ts
+work/
+tmp/qa/
+/node_modules/
+
+**/__pycache__/

@@ -1,6 +1,6 @@
 # Fluxo de Telas — app-agendamentos
 
-> Referência para prototipação (Figma, Marcela). Não é o produto final — os nomes de tela abaixo são os pontos que o fluxo precisa cobrir, não um layout. Derivado de `SDD.md` §4–9; qualquer divergência entre este documento e o SDD, o SDD vence (atualizar este arquivo).
+> Referência para prototipação (Figma). Revisão contratual de 2026-09-05 (ADR-10/11), ainda não implementada. Não é o produto final — os nomes de tela abaixo são os pontos que o fluxo precisa cobrir, não um layout. Derivado de `SDD.md` §4–9; qualquer divergência entre este documento e o SDD, o SDD vence (atualizar este arquivo).
 
 **Papéis:**
 - **Atendente** — acesso completo, opera o sistema em nome do cliente.
@@ -10,7 +10,7 @@
 
 ## 1. Mapa de navegação
 
-Estrutura geral do app após login. O papel do usuário (`Usuario.Papel`) decide o que aparece no painel — só o Atendente cria, edita e cancela; o Prestador só visualiza a própria agenda.
+Estrutura geral do app após login. O papel do usuário (`Usuario.Papel`) decide o que aparece no painel — só o Atendente cria, edita, cancela e conclui; o Prestador só visualiza a própria agenda.
 
 ```mermaid
 flowchart LR
@@ -26,6 +26,7 @@ flowchart LR
     AG --> DET["Detalhe do Agendamento"]
     DET --> CANC["Cancelar"]
     DET --> REAG["Reagendar"]
+    DET --> CONC["Concluir após o horário final"]
     REAG -.-> NA
 
     SV --> DISP["Disponibilidade do Serviço"]
@@ -33,7 +34,7 @@ flowchart LR
 
 ## 2. Criar um agendamento (`POST /api/agendamentos`)
 
-Wizard que o Atendente percorre para marcar um horário. O passo de escolher prestador só aparece se o serviço exigir (`Servico.RequerPrestador`); a checagem de conflito acontece duas vezes — na exibição dos horários (SDD §5) e de novo no banco, contra concorrência real (SDD §6).
+Wizard que o Atendente percorre para marcar um horário. O passo de escolher prestador só aparece se o serviço exigir (`Servico.RequerPrestador`); o prestador é escolhido antes da consulta, que envia serviço, data e prestador quando exigido. A API revalida a escolha ao gravar (SDD §§5–6), mesmo se o horário estava disponível na consulta anterior.
 
 ```mermaid
 flowchart TD
@@ -48,9 +49,9 @@ flowchart TD
     H -.-> E
     G -->|"sim"| I["Selecionar horário"]
     I --> J["Confirmar agendamento"]
-    J --> K{"Postgres aceita o INSERT?"}
-    K -->|"conflito 23P01 (concorrência)"| L["Erro: horário indisponível para este prestador"]
-    L -.-> I
+    J --> K{"Agendamento confirmado?"}
+    K -->|"conflito"| L["Horário indisponível; atualizar a lista"]
+    L -.-> F
     K -->|"ok"| M["Agendamento criado"]
     M --> N["Volta para Agenda do Dia"]
 ```
@@ -78,13 +79,22 @@ flowchart TD
 | Painel | Atendente | Atalhos para Agenda do Dia, Prestadores, Serviços, Clientes e "+ Novo Agendamento" em destaque. |
 | Agenda do Dia | Atendente | Lista de agendamentos por data, filtro por prestador (RF07). Estado vazio: "nenhum agendamento neste dia". Cada item abre o Detalhe. |
 | Minha Agenda | Prestador | Mesma visual da Agenda do Dia, mas somente leitura e já filtrada pelo `PrestadorId` do usuário logado — sem ação de criar/cancelar. |
-| Detalhe do Agendamento | Atendente | Cliente, serviço, prestador (se houver), horário, status. Ações: Cancelar (com confirmação) e Reagendar (abre o wizard de Novo Agendamento pré-preenchido). |
+| Detalhe do Agendamento | Atendente | Cliente, serviço, prestador (se houver), horário, status. Ações conforme status: Cancelar (com confirmação), Reagendar (mantém cliente/serviço) e Concluir após o horário final. Concluídos não permitem cancelar/reagendar. Repetições seguem SDD §6.5. |
 | Novo Agendamento | Atendente | Wizard de 4–5 passos (ver diagrama 2). Precisa de estado de carregamento nos horários e de erro de conflito de horário. |
-| Gestão de Prestadores | Atendente | Lista + criar/editar nome. Toggle ativo/inativo — prestador inativo não pode receber novo agendamento. |
-| Gestão de Serviços | Atendente | Lista + criar/editar nome, duração (min), preço opcional, e o toggle "exige prestador". |
+| Gestão de Prestadores | Atendente | Lista + criar/editar nome. Toggle ativo/inativo; bloquear inativação com reservas futuras. Excluir somente sem histórico e sem vínculo impeditivo a usuário. |
+| Gestão de Serviços | Atendente | Lista + criar/editar nome, duração (min), preço opcional, e os toggles "exige prestador" e ativo/inativo. Duração/exigência não mudam com reservas futuras; nome/preço continuam editáveis. Excluir/inativar conforme RF11. |
 | Disponibilidade do Serviço | Atendente | Grade de 7 dias da semana × horário de abertura/fechamento + ativo/inativo por dia. Editar aqui pode disparar o fluxo 3 (cancelamento em cascata) — vale um aviso antes de salvar. |
-| Gestão de Clientes | Atendente | Lista com busca + criar/editar nome e telefone. |
+| Gestão de Clientes | Atendente | Lista com busca + criar/editar nome, telefone e ativo/inativo. Excluir/inativar conforme RF11. |
 
 ---
 
-**Próximo passo:** Marcela prototipa as telas no Figma a partir deste fluxo.
+## 5. Estados e limites operacionais
+
+- Exibir o fuso da unidade na agenda; seletores oferecem somente início futuro com término no mesmo dia. Não usar o fuso do navegador para decidir validade.
+- Prestador tem somente Minha Agenda; a API impõe o mesmo escopo. Não construir tela de gestão de contas nesta versão.
+- Reagendamento preserva cliente/serviço, permite escolher data/horário e prestador quando exigido; dados originais ficam visíveis. Consultar horários com `reagendamentoDe` da reserva original, conforme docs/api.md, para permitir aproveitar o próprio intervalo. Em falha, informar que a reserva original foi preservada quando a API confirmou rollback. Resultado de rede desconhecido exige consultar a agenda antes de repetir.
+- Inativação de cadastro com reserva futura exibe o impedimento e orienta resolver as reservas. Desativação/redução de disponibilidade mantém o cancelamento em cascata, com aviso antes de salvar e lista de afetados após sucesso.
+- Não oferecer Concluir antes do fim; ocultar ações inválidas pelo status e tratar igualmente a rejeição do servidor.
+- Em 401, pedir novo login; em 403, informar falta de permissão; em 409 de horário, recarregar a lista. Nunca exibir SQLSTATE ou nomes de constraints ao usuário.
+
+**Próximo passo de UI:** na fase 5 do RoadMap, escolher framework/armazenamento de token e prototipar as telas a partir deste fluxo. Não há frontend implementado nesta revisão.

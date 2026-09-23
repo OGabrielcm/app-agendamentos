@@ -1,13 +1,65 @@
-# Notas de Autenticação (JWT)
+# Autenticação e contas — fase 3
 
-**Status:** placeholder — a preencher na Etapa 2 do RoadMap.
+MVP implementado em 08/09/2026 com Identity/JWT. A evolução E2 acrescenta gestão de contas e sessão de navegador; detalhes atuais em [contas-e-sessoes.md](contas-e-sessoes.md). Os procedimentos CLI abaixo continuam disponíveis para bootstrap/recuperação operacional. Não há cadastro público livre ou refresh token armazenado no navegador.
 
-Este arquivo vai documentar, para o time (que nunca trabalhou com JWT):
-- O que é um JWT e o que são claims
-- Quais claims este projeto usa (`sub`, `papel`, `prestadorId`) e por quê
-- Tempo de expiração escolhido e a razão de não haver refresh token no MVP (SDD §8)
-- Onde a chave de assinatura fica armazenada (variável de ambiente, nunca no código)
-- Como o frontend guarda e envia o token
-- Erros comuns (token expirado, claim ausente, assinatura inválida) e como diagnosticá-los
+## Como funciona
 
-Ver SDD.md §8 para as decisões já fechadas; este arquivo é a versão didática/expandida para quem está aprendendo o conceito pela primeira vez.
+O operador cria uma conta pelo procedimento administrativo. A senha é processada pelo ASP.NET Core Identity e armazenada como hash com salt, nunca em texto simples. `POST /api/auth/login` recebe e-mail/senha e devolve um token assinado HS256 válido por quatro horas.
+
+JWT assinado não é um documento criptografado: seu conteúdo pode ser lido. A assinatura impede alterar claims sem invalidar o token. Quem obtiver o token pode utilizá-lo até expirar ou ser revogado; não colocar senha/hash no payload nem registrar o token em logs.
+
+Claims: `sub` identifica a conta; `papel` é Atendente/Prestador; `prestadorId` vincula o profissional quando houver; `iss`/`aud` identificam emissor/destino; `nbf`/`exp` delimitam validade; `iat` registra emissão; `jti` diferencia tokens; `sst` permite comparar a versão da credencial com o SecurityStamp atual do Identity. A API verifica assinatura, HS256, emissor, audiência, validade, existência da conta, papel e versão de credencial. Reset de senha revoga tokens anteriores.
+
+`Authorization: Bearer <token>` acompanha chamadas protegidas. Atendente administra cadastros; Prestador lê somente sua agenda. As permissões são aplicadas no servidor; esconder botões não substitui autorização. A matriz está em [api.md](api.md).
+
+## Configuração
+
+Carregar o `.env` local conforme README. `Jwt__Key` deve ser aleatória, com pelo menos 32 bytes de texto UTF-8; gere com `openssl rand -hex 32`. `Jwt__Issuer` e `Jwt__Audience` são obrigatórios. Placeholders são rejeitados. Nunca publicar `.env`, connection string ou chave real. Trocar a chave também invalida tokens emitidos anteriormente.
+
+JWT permanece em memória. Na E2, uma sessão opaca em cookie HttpOnly permite restaurá-lo após recarga, sem estender a validade absoluta. Ver ADR-19.
+
+## Criar o primeiro atendente
+
+Depois de aplicar as migrations, com as variáveis carregadas e build Release atualizado:
+
+```bash
+dotnet run --project backend/Agendamentos.Api -c Release --no-build -- provision-user --email atendente@example.test --nome "Atendente local" --papel Atendente
+```
+
+Endereço/nome acima são exemplos: substitua pelos dados da conta pretendida. O terminal solicita senha com entrada oculta; não passe a senha por argumento de comando. A política do Identity exige pelo menos 12 caracteres, com maiúscula, minúscula, número e caractere especial. O comando retorna o ID, sem senha ou hash, e não inicia o servidor HTTP.
+
+Repetir com o mesmo e-mail, nome, papel e vínculo preserva a conta e não solicita nova senha. Se os dados divergirem, o comando falha sem alterar a conta. O e-mail normalizado é único no banco. Nenhuma conta é criada automaticamente ao iniciar a API.
+
+## Criar conta de prestador
+
+Primeiro, o atendente cadastra o prestador pela API e obtém seu ID. Depois, o operador do ambiente executa:
+
+```bash
+dotnet run --project backend/Agendamentos.Api -c Release --no-build -- provision-user --email prestador@example.test --nome "Prestador local" --papel Prestador --prestador-id UUID_DO_CADASTRO
+```
+
+Substitua os exemplos e UUID. Cliente não possui conta. A evolução E2 oferece convites por interface/API somente ao gestor autorizado. O procedimento CLI continua válido.
+
+## Recuperar acesso
+
+O operador do ambiente pode redefinir explicitamente a senha:
+
+```bash
+dotnet run --project backend/Agendamentos.Api -c Release --no-build -- reset-password --email atendente@example.test
+```
+
+A nova senha usa a mesma entrada oculta. Identity altera o hash/SecurityStamp, desbloqueia a conta e os tokens anteriores passam a ser recusados. Repetir o provisionamento não é recuperação de senha.
+
+Automação controlada pode fornecer a senha por stdin, sem echo e sem gravá-la em scripts, arquivos versionados ou logs. Os testes usam somente credenciais efêmeras. Qualquer acesso ao procedimento pressupõe permissão do operador ao ambiente/banco; ele não é disponibilizado via HTTP.
+
+## Falhas e limites
+
+- E-mail desconhecido, senha incorreta ou conta temporariamente bloqueada: mesma resposta 401 `CREDENCIAIS_INVALIDAS`.
+- Cinco falhas de senha bloqueiam a conta por 15 minutos; recuperação administrativa é explícita.
+- Login tem limite de 20 requisições por minuto por IP, por processo, sem fila; excesso retorna 429 `TENTATIVAS_EXCEDIDAS` com Retry-After.
+- Token ausente/expirado/alterado/revogado: 401 `NAO_AUTENTICADO`, sem redirecionar para HTML.
+- Conta autenticada sem permissão: 403 `ACESSO_NEGADO`.
+
+O limitador usa o endereço da conexão e não confia diretamente em X-Forwarded-For fornecido pelo cliente. Antes de publicar atrás de proxy ou com múltiplas instâncias, configurar proxies confiáveis e revisar o limite para o ambiente. A instalação Railway/Vercel está descrita em operacao.md; a configuração de E2 ainda deve ser validada no domínio publicado.
+
+Referências técnicas: [validação JWT no ASP.NET Core](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/configure-jwt-bearer-authentication?view=aspnetcore-10.0) e [middleware de rate limiting](https://learn.microsoft.com/en-us/aspnet/core/performance/rate-limit?view=aspnetcore-10.0). O modelo de emissão própria segue o escopo fechado de treinamento acordado no projeto; uma eventual evolução para produto público exige reavaliar o desenho de identidade.
