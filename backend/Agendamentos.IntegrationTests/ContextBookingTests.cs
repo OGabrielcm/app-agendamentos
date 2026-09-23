@@ -209,8 +209,11 @@ public sealed class ContextBookingTests(PostgresFixture fixture) : DatabaseTest(
         };
         var customer = new ContextCustomer
         {
-            CompanyId = company.Id, RegisteredById = ownerId, Name = "Cliente",
-            Email = "cliente@example.test", Mobile = "11999999999"
+            CompanyId = company.Id,
+            RegisteredById = ownerId,
+            Name = "Cliente",
+            Email = "cliente@example.test",
+            Mobile = "11999999999"
         };
         var service = new ContextService { CompanyId = company.Id, Name = "Sessão", DurationMinutes = 30, Price = 50m };
         await using (var db = Fixture.CreateContext())
@@ -223,10 +226,17 @@ public sealed class ContextBookingTests(PostgresFixture fixture) : DatabaseTest(
         var date = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(3));
         ContextBooking Booking(Guid professional, Guid space) => new()
         {
-            CompanyId = company.Id, ProfessionalId = professional, SpaceId = space,
-            CustomerId = customer.Id, ServiceId = service.Id, ServiceName = service.Name,
-            DurationMinutes = 30, Price = 50m, Date = date,
-            StartTime = new TimeOnly(10, 0), EndTime = new TimeOnly(10, 30),
+            CompanyId = company.Id,
+            ProfessionalId = professional,
+            SpaceId = space,
+            CustomerId = customer.Id,
+            ServiceId = service.Id,
+            ServiceName = service.Name,
+            DurationMinutes = 30,
+            Price = 50m,
+            Date = date,
+            StartTime = new TimeOnly(10, 0),
+            EndTime = new TimeOnly(10, 30),
             StartsAtUtc = date.ToDateTime(new TimeOnly(10, 0), DateTimeKind.Utc),
             EndsAtUtc = date.ToDateTime(new TimeOnly(10, 30), DateTimeKind.Utc),
             CreatedAtUtc = DateTime.UtcNow
