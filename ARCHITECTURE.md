@@ -95,3 +95,9 @@ A página **Atuação v2** deixa escolher o contexto e cadastrar/listar contatos
 `Contexts/ContextService.cs` acrescenta `ServicosContextuais`, com dono particular ou empresarial, e dono profissional quando o catálogo da empresa é individual. `Empresas.ModoCatalogo` escolhe `Centralizado` ou `PorProfissional`. A migração `AddContextServices` adiciona somente a tabela e essa coluna, sem copiar `Servicos` antigos. `ContextServiceService` e as rotas `/api/v2/.../servicos` verificam propriedade, vínculo e `CatalogoGerir` em cada operação; o endpoint `/servicos/acesso` oferece as permissões da tela. Mudar o modo após qualquer serviço exige um futuro fluxo de migração e por ora é bloqueado.
 
 Na **Atuação v2**, o contexto selecionado filtra também os serviços, com criação e edição conforme a permissão. A agenda do MVP continua separada; nenhum serviço contextual é usado em reserva antiga. Contratos e limites em [SDD dos serviços por contexto](docs/sdd-v2-servicos-contextuais.md).
+
+## Agenda particular contextual nesta branch empilhada — 23/09/2026
+
+`Contexts/ContextBooking.cs` e a migração `AddContextBookings` acrescentam reservas v2 com dono explícito, profissional, espaço opcional, cliente/serviço contextuais, preço/duração congelados e intervalo UTC calculado. Exclusões GiST protegem profissional e espaço entre reservas v2 ativas. `ContextBookingService` atende as rotas `/api/v2/particular/agendamentos` com cota gratuita de 30 por mês em transação serializável e transições explícitas. A coluna de prazo de cancelamento particular do usuário inicia em 12 horas e pode ser alterada pela nova rota de configuração.
+
+Esta entrega ainda não abre a agenda v2 na interface, não envia e-mails e não integra horários contratados da empresa. A agenda anterior permanece separada e suas exclusões continuam. Contas vinculadas a `PrestadorId` do MVP não criam reserva particular v2 até reconciliação. Ver [SDD da agenda particular](docs/sdd-v2-agenda-particular.md).

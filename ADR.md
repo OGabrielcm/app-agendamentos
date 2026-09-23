@@ -289,3 +289,11 @@ Essa separação evita vazamento durante a transição, mas exige uma reconcilia
 O serviço antigo não identifica proprietário pessoal ou empresa. Criar `ServicosContextuais` evita que um serviço do MVP apareça indevidamente em outro contexto. A empresa escolhe `Centralizado` ou `PorProfissional` antes de cadastrar serviços; a troca posterior fica bloqueada até existir um fluxo de migração guiada. No catálogo individual, cada serviço aponta o profissional dono. `CatalogoGerir` é função delegável pelo proprietário; os demais membros só editam os próprios serviços quando o modelo for por profissional. Todos os acessos são verificados no servidor, e as mudanças ficam auditadas.
 
 Consequência: o catálogo v2 ainda não é utilizável pela agenda antiga. A nova migração apenas adiciona tabela e coluna, sem copiar dados legados. Preço e duração serão registrados como histórico imutável quando a reserva v2 existir. Ver [SDD dos serviços](docs/sdd-v2-servicos-contextuais.md).
+
+## ADR-25 · Agenda particular v2 aditiva antes do vínculo empresarial
+
+**Data:** 2026-09-23. **Estado:** implementado em branch de revisão empilhada sobre o catálogo contextual.
+
+A agenda do MVP não identifica inequivocamente uma atuação particular nem cobre a futura reserva de espaço. Adicionar `AgendamentosContextuais` com dono explícito, referência ao profissional e ao espaço, snapshot de serviço e intervalo UTC calculado permite construir a agenda v2 sem reatribuir registros antigos. A primeira API escreve somente atendimentos particulares de contas não ligadas a um `PrestadorId` legado. O atendimento empresarial espera vínculo, horários contratados e convites; a interface de agendamento v2 espera comunicação ao cliente. Esta separação evita afirmar que o fluxo completo já está pronto.
+
+Exclusões GiST na nova tabela impedem colisão de profissional e espaço entre reservas contextuais; transação serializável protege a cota de 30 por mês. As exclusões da tabela antiga permanecem. O risco remanescente é a coexistência entre agenda legada e contextual, além dos futuros bloqueios contratuais: antes da migração/publicação é obrigatório ensaiar a ponte de dados e comprovar conflito entre todos os contextos. Ver [SDD da agenda particular](docs/sdd-v2-agenda-particular.md).

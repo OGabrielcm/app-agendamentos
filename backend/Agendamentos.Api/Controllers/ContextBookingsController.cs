@@ -1,0 +1,49 @@
+using System.Security.Claims;
+using Agendamentos.Api.Contexts;
+using Agendamentos.Api.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Agendamentos.Api.Controllers;
+
+[ApiController, Route("api/v2/particular/agendamentos"), Authorize, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+public sealed class PersonalBookingsController(ContextBookingService bookings) : ControllerBase
+{
+    private Guid Actor => Guid.TryParse(User.FindFirstValue("sub"), out var id) ? id : throw BusinessException.Forbidden();
+
+    [HttpGet("configuracao")]
+    public Task<PersonalBookingSettingsDto> Settings(CancellationToken ct) => bookings.PersonalSettingsAsync(Actor, ct);
+
+    [HttpPut("configuracao")]
+    public Task<PersonalBookingSettingsDto> SetSettings(UpdatePersonalBookingSettingsInput input, CancellationToken ct) =>
+        bookings.SetPersonalSettingsAsync(Actor, input, ct);
+
+    [HttpGet]
+    public Task<IReadOnlyList<ContextBookingDto>> List([FromQuery] DateOnly from, [FromQuery] DateOnly to, CancellationToken ct) =>
+        bookings.PersonalListAsync(Actor, from, to, ct);
+
+    [HttpGet("{id:guid}")]
+    public Task<ContextBookingDto> Get(Guid id, CancellationToken ct) => bookings.PersonalGetAsync(Actor, id, ct);
+
+    [HttpPost]
+    public async Task<IActionResult> Create(CreateContextBookingInput input, CancellationToken ct)
+    {
+        var result = await bookings.PersonalCreateAsync(Actor, input, ct);
+        return Created($"/api/v2/particular/agendamentos/{result.Id}", result);
+    }
+
+    [HttpPut("{id:guid}/reagendar")]
+    public Task<ContextBookingDto> Reschedule(Guid id, RescheduleContextBookingInput input, CancellationToken ct) =>
+        bookings.PersonalRescheduleAsync(Actor, id, input, ct);
+
+    [HttpPut("{id:guid}/cancelar")]
+    public Task<ContextBookingDto> Cancel(Guid id, CancellationToken ct) => bookings.PersonalCancelAsync(Actor, id, ct);
+
+    [HttpPut("{id:guid}/concluir")]
+    public Task<ContextBookingDto> Complete(Guid id, CancellationToken ct) =>
+        bookings.PersonalFinishAsync(Actor, id, ContextBookingStatus.Concluido, ct);
+
+    [HttpPut("{id:guid}/nao-compareceu")]
+    public Task<ContextBookingDto> NoShow(Guid id, CancellationToken ct) =>
+        bookings.PersonalFinishAsync(Actor, id, ContextBookingStatus.NaoCompareceu, ct);
+}

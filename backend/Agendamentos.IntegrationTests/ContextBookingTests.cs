@@ -1,0 +1,190 @@
+using System.Net;
+using System.Net.Http.Json;
+using Agendamentos.Api.Contexts;
+using Agendamentos.Api.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace Agendamentos.IntegrationTests;
+
+public sealed class ContextBookingTests(PostgresFixture fixture) : DatabaseTest(fixture), IClassFixture<PostgresFixture>
+{
+    private static async Task<(HttpClient Client, Guid Id)> User(TestApi api)
+    {
+        var (user, email, password) = await api.AccountAsync();
+        var client = api.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new("Bearer", await api.LoginAsync(client, email, password));
+        return (client, user.Id);
+    }
+
+    private static async Task<(ContextCustomerDto Customer, ContextServiceDto Service)> Catalog(HttpClient client)
+    {
+        var customer = (await (await client.PostAsJsonAsync("/api/v2/particular/clientes",
+            new { name = "Cliente", email = "cliente@example.test", mobile = "11999999999" }))
+            .Content.ReadFromJsonAsync<ContextCustomerDto>())!;
+        var service = (await (await client.PostAsJsonAsync("/api/v2/particular/servicos",
+            new { name = "Consulta", durationMinutes = 30, price = 70m }))
+            .Content.ReadFromJsonAsync<ContextServiceDto>())!;
+        return (customer, service);
+    }
+
+    private static object Booking(Guid customer, Guid service, DateOnly date, string startTime) =>
+        new { customerId = customer, serviceId = service, date, startTime };
+
+    [Fact]
+    public async Task PersonalBookingUsesOnlyOwnCatalogAndKeepsServiceSnapshot()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString);
+        var (first, firstId) = await User(api);
+        var (second, _) = await User(api);
+        using (first)
+        using (second)
+        {
+            var (customer, service) = await Catalog(first);
+            var (otherCustomer, otherService) = await Catalog(second);
+            var date = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(3));
+            var url = "/api/v2/particular/agendamentos";
+            Assert.Equal(HttpStatusCode.NotFound,
+                (await second.PostAsJsonAsync(url, Booking(customer.Id, service.Id, date, "10:00"))).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound,
+                (await first.PostAsJsonAsync(url, Booking(otherCustomer.Id, service.Id, date, "10:00"))).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound,
+                (await first.PostAsJsonAsync(url, Booking(customer.Id, otherService.Id, date, "10:00"))).StatusCode);
+
+            var response = await first.PostAsJsonAsync(url, Booking(customer.Id, service.Id, date, "10:00"));
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+            var created = (await response.Content.ReadFromJsonAsync<ContextBookingDto>())!;
+            Assert.Equal(70m, created.Price);
+            Assert.Equal("10:30:00", created.EndTime.ToString("HH:mm:ss"));
+            Assert.Equal("Agendado", created.Status);
+            Assert.Equal(HttpStatusCode.NotFound, (await second.GetAsync($"{url}/{created.Id}")).StatusCode);
+            Assert.Single((await first.GetFromJsonAsync<ContextBookingDto[]>($"{url}?from={date:yyyy-MM-dd}&to={date:yyyy-MM-dd}"))!);
+            Assert.Empty((await second.GetFromJsonAsync<ContextBookingDto[]>($"{url}?from={date:yyyy-MM-dd}&to={date:yyyy-MM-dd}"))!);
+
+            (await first.PutAsJsonAsync($"/api/v2/particular/servicos/{service.Id}",
+                new { name = "Consulta nova", durationMinutes = 45, price = 90m, active = true })).EnsureSuccessStatusCode();
+            var unchanged = (await first.GetFromJsonAsync<ContextBookingDto>($"{url}/{created.Id}"))!;
+            Assert.Equal(70m, unchanged.Price);
+            Assert.Equal(30, unchanged.DurationMinutes);
+            Assert.Equal("Consulta", unchanged.ServiceName);
+            await using var db = Fixture.CreateContext();
+            Assert.True(await db.ContextBookings.AnyAsync(x => x.Id == created.Id && x.PersonalOwnerId == firstId && x.CompanyId == null));
+        }
+    }
+
+    [Fact]
+    public async Task OverlapIsRejectedEvenWhenTwoRequestsRaceAndCancellationReleasesSlot()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString);
+        var (client, _) = await User(api);
+        using (client)
+        {
+            var (customer, service) = await Catalog(client);
+            var date = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(4));
+            var url = "/api/v2/particular/agendamentos";
+            var responses = await Task.WhenAll(
+                client.PostAsJsonAsync(url, Booking(customer.Id, service.Id, date, "10:00")),
+                client.PostAsJsonAsync(url, Booking(customer.Id, service.Id, date, "10:00")));
+            Assert.Single(responses, x => x.StatusCode == HttpStatusCode.Created);
+            Assert.Single(responses, x => x.StatusCode == HttpStatusCode.Conflict);
+            var created = (await Assert.Single(responses, x => x.StatusCode == HttpStatusCode.Created)
+                .Content.ReadFromJsonAsync<ContextBookingDto>())!;
+            Assert.Equal(HttpStatusCode.Conflict,
+                (await client.PostAsJsonAsync(url, Booking(customer.Id, service.Id, date, "10:15"))).StatusCode);
+            Assert.Equal(HttpStatusCode.Created,
+                (await client.PostAsJsonAsync(url, Booking(customer.Id, service.Id, date, "10:30"))).StatusCode);
+            var cancelled = (await (await client.PutAsync($"{url}/{created.Id}/cancelar", null))
+                .Content.ReadFromJsonAsync<ContextBookingDto>())!;
+            Assert.Equal("Cancelado", cancelled.Status);
+            Assert.Equal(HttpStatusCode.Created,
+                (await client.PostAsJsonAsync(url, Booking(customer.Id, service.Id, date, "10:00"))).StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task FreeLimitCountsServiceMonthAndRescheduleMovesQuota()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString);
+        var (client, _) = await User(api);
+        using (client)
+        {
+            var (customer, service) = await Catalog(client);
+            var month = new DateOnly(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1).AddMonths(2);
+            var nextMonth = month.AddMonths(1);
+            var url = "/api/v2/particular/agendamentos";
+            var bookings = new List<ContextBookingDto>();
+            for (var day = 1; day <= 15; day++)
+            {
+                foreach (var hour in new[] { "10:00", "11:00" })
+                {
+                    var response = await client.PostAsJsonAsync(url, Booking(customer.Id, service.Id, month.AddDays(day - 1), hour));
+                    Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+                    bookings.Add((await response.Content.ReadFromJsonAsync<ContextBookingDto>())!);
+                }
+            }
+            Assert.Equal(HttpStatusCode.Conflict,
+                (await client.PostAsJsonAsync(url, Booking(customer.Id, service.Id, month.AddDays(16), "10:00"))).StatusCode);
+            var first = bookings[0];
+            var moved = (await (await client.PutAsJsonAsync($"{url}/{first.Id}/reagendar",
+                new { date = nextMonth, startTime = "10:00" })).Content.ReadFromJsonAsync<ContextBookingDto>())!;
+            Assert.Equal(nextMonth, moved.Date);
+            Assert.Equal(HttpStatusCode.Created,
+                (await client.PostAsJsonAsync(url, Booking(customer.Id, service.Id, month.AddDays(16), "10:00"))).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await client.PutAsync($"{url}/{bookings[1].Id}/cancelar", null)).StatusCode);
+            Assert.Equal(HttpStatusCode.Created,
+                (await client.PostAsJsonAsync(url, Booking(customer.Id, service.Id, month.AddDays(16), "11:00"))).StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task FutureBookingCannotBeMarkedCompletedOrNoShow()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString);
+        var (client, _) = await User(api);
+        using (client)
+        {
+            var (customer, service) = await Catalog(client);
+            var date = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(3));
+            var url = "/api/v2/particular/agendamentos";
+            var booking = (await (await client.PostAsJsonAsync(url, Booking(customer.Id, service.Id, date, "10:00")))
+                .Content.ReadFromJsonAsync<ContextBookingDto>())!;
+            Assert.Equal(HttpStatusCode.Conflict, (await client.PutAsync($"{url}/{booking.Id}/concluir", null)).StatusCode);
+            Assert.Equal(HttpStatusCode.Conflict, (await client.PutAsync($"{url}/{booking.Id}/nao-compareceu", null)).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await client.PutAsync($"{url}/{booking.Id}/cancelar", null)).StatusCode);
+            Assert.Equal(HttpStatusCode.Conflict, (await client.PutAsync($"{url}/{booking.Id}/cancelar", null)).StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task PersonalCancellationWindowIsConfigurableAndLegacyProviderMustBeReconciled()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString);
+        var (client, _) = await User(api);
+        using (client)
+        {
+            var (customer, service) = await Catalog(client);
+            var date = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(3));
+            var url = "/api/v2/particular/agendamentos";
+            Assert.Equal(12, (await client.GetFromJsonAsync<PersonalBookingSettingsDto>($"{url}/configuracao"))!.CancellationNoticeHours);
+            Assert.Equal(HttpStatusCode.BadRequest,
+                (await client.PutAsJsonAsync($"{url}/configuracao", new { cancellationNoticeHours = 169 })).StatusCode);
+            (await client.PutAsJsonAsync($"{url}/configuracao", new { cancellationNoticeHours = 168 })).EnsureSuccessStatusCode();
+            var booking = (await (await client.PostAsJsonAsync(url, Booking(customer.Id, service.Id, date, "10:00")))
+                .Content.ReadFromJsonAsync<ContextBookingDto>())!;
+            var cancelled = (await (await client.PutAsync($"{url}/{booking.Id}/cancelar", null))
+                .Content.ReadFromJsonAsync<ContextBookingDto>())!;
+            Assert.True(cancelled.LateCancellation);
+        }
+
+        var (_, _, provider) = await Fixture.SeedAsync();
+        var (legacyUser, email, password) = await api.AccountAsync(PapelUsuario.Prestador, provider.Id);
+        using var legacy = api.CreateClient();
+        legacy.DefaultRequestHeaders.Authorization = new("Bearer", await api.LoginAsync(legacy, email, password));
+        var (legacyCustomer, legacyService) = await Catalog(legacy);
+        var legacyDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(4));
+        Assert.Equal(HttpStatusCode.Conflict,
+            (await legacy.PostAsJsonAsync("/api/v2/particular/agendamentos",
+                Booking(legacyCustomer.Id, legacyService.Id, legacyDate, "10:00"))).StatusCode);
+        await using var db = Fixture.CreateContext();
+        Assert.False(await db.ContextBookings.AnyAsync(x => x.PersonalOwnerId == legacyUser.Id));
+    }
+}
