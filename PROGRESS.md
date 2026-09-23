@@ -58,3 +58,11 @@ Solicitação de Gabriel: pasta e namespace renomeados para `Models`, com refer�
 ## Pendência documental para a próxima alteração de código — 18/09/2026
 
 Gabriel pediu que a próxima implementação/refatoração, neste chat ou em outro, inclua a organização documental discutida. Orientação persistida em `AGENTS.md`: consolidar entrada para agentes, criar `CHANGELOG.md`, incorporar checklist pré-commit e tornar setup, troubleshooting e variáveis de ambiente localizáveis. Reutilizar os documentos existentes, sem inventar histórico nem expor segredos. Pendência ainda não executada integralmente; concluir junto da próxima mudança de código autorizada e registrar aqui. Neste registro: apenas documentação, links locais conferidos e `git diff --check` aprovado.
+
+## Descoberta de produto — regras de negócio v2
+
+🟢 **Descoberta v2 aprovada em 23/09/2026.** Decisões consolidadas em `docs/regras-negocio-v2.md`; impacto no código e sequência de implementação em `docs/revisao-final-regras-v2.md`; critérios iniciais em `docs/criterios-aceite-v2-fundacao.md`. A documentação foi integrada à `main` no PR #1. Esta branch combina a implementação avançada com aquelas decisões; o próximo passo é verificar essa integração, definir a `main` com código por PR e então reconciliar os contratos da primeira etapa.
+
+---
+
+**Ao concluir cada task:** marcar o estado, registrar evidência verificável e commitar. O histórico das fases 0–2 está em `PROGRESS-historico-2026-09-08.md`.
