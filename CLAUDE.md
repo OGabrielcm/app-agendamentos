@@ -6,7 +6,7 @@
 
 ## Sobre este projeto
 
-**app-agendamentos.** Sistema interno de agendamento de serviços (ex: barbearia, clínica), operado por um atendente que cadastra prestadores, serviços e agenda em nome do cliente. Projeto técnico/de treinamento em equipe de 3 pessoas (2 backend, 1 frontend) — o objetivo é aprender a modelar corretamente disponibilidade de agenda e conflito de horário sob concorrência real, não validar um modelo de negócio.
+**app-agendamentos.** O MVP original é uma operação interna de agendamento. O produto v2 aprovado acrescenta atuação particular, empresas e permissões por contexto, por etapas. Fonte de produto: `PRD-v2.md` e `docs/regras-negocio-v2.md`; estado: `PROGRESS.md`. Não tratar fluxos v2 planejados como já publicados.
 
 **Stack curta:** C# / .NET 10 (LTS) + ASP.NET Core Web API (camadas Controller→Service→Repository) + Entity Framework Core (Npgsql) + PostgreSQL + JWT (ASP.NET Core Identity) + xUnit/Testcontainers. Backend + Postgres no Railway. Frontend React + Vite + TypeScript, hospedado na Vercel. Monorepo (`/backend`, `/frontend`).
 
@@ -80,13 +80,13 @@ Ver `skills/INDEX.md` para as skills globais relevantes já instaladas nesta má
 
 ---
 
-## Onde o projeto está (2026-09-08)
+## Onde o projeto está (2026-09-23)
 
-MVP original concluído e publicado. Evolução E1–E5 autorizada e em andamento na branch feat/gabriel-evolucao-ia; estado em PROGRESS.md e plano em docs/plano-evolucao.md. IA local real primeiro, sem consumo pago; inferência remota adiada por Gabriel.
+MVP original e evolução E1–E5 integrados à `main` com as regras v2 aprovadas. Fundação v2 em branch de desenvolvimento; ver `docs/plano-implementacao-v2.md`, `docs/sdd-v2-fundacao.md` e `PROGRESS.md`. A IA atual não serve de referência para o fluxo futuro e será redesenhada depois dos fluxos principais.
 
 ### Continuidade
 
-Não reiniciar fases concluídas. A evolução atual partiu da entrega feat/gabriel-interface-entrega; main não recebeu merge automático. Credenciais não entram em Git, logs ou relatório.
+Não reiniciar fases concluídas. A `main` já contém o aplicativo e a descoberta v2; novas alterações entram por PR. Credenciais não entram em Git, logs ou relatório.
 
 ### Atenção na continuidade
 

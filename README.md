@@ -1,10 +1,22 @@
 # app-agendamentos
 
-Sistema interno de agendamento de serviços (ex: barbearia, clínica), operado por um atendente que cadastra prestadores, serviços e agenda em nome do cliente. Projeto técnico/de treinamento em equipe de 3 pessoas — o objetivo é aprender a modelar corretamente disponibilidade de agenda e conflito de horário sob concorrência real, não validar um modelo de negócio.
+Sistema de agendamento de serviços. O MVP funcional ainda usa uma operação interna com atendente e prestador; a evolução v2 aprovada amplia o produto para atuação particular e empresas com espaços, vínculos e permissões separados. A transição acontece em etapas, preservando os dados e a proteção de conflitos existentes.
 
 ## Status atual
 
-**MVP concluído: sete fases entregues, publicação validada e CI aprovado.** React/Vite, login, cadastros, disponibilidade e fluxo completo de agendamento. Testes de backend e de interface com PostgreSQL real; o smoke test publicado e a restauração de backup passaram; o [CI remoto](https://github.com/emmanuelulb/app-agendamentos/actions/runs/34271598080) foi concluído com sucesso. Evidências em [entrega final](docs/entrega-final.md). Estado em [PROGRESS.md](PROGRESS.md).
+**MVP original concluído; evolução v2 em desenvolvimento.** React/Vite, login, cadastros, disponibilidade e fluxo de agendamento existentes foram integrados à `main` com as regras aprovadas. O [CI da integração](https://github.com/emmanuelulb/app-agendamentos/actions/runs/35917379052) passou. A fundação v2 ainda não é uma experiência completa e não foi publicada. Evidências anteriores em [entrega final](docs/entrega-final.md); estado atual em [PROGRESS.md](PROGRESS.md).
+
+## Documentação para continuar o projeto
+
+| Tema | Documento |
+| --- | --- |
+| Produto v2 e regras aprovadas | [PRD v2](PRD-v2.md), [regras](docs/regras-negocio-v2.md), [critérios de aceite](docs/criterios-aceite-v2-fundacao.md) |
+| Ordem de implementação e recorte atual | [plano v2](docs/plano-implementacao-v2.md), [SDD da fundação](docs/sdd-v2-fundacao.md), [progresso](PROGRESS.md) |
+| Estado do código e decisões | [arquitetura](ARCHITECTURE.md), [ADR](ADR.md), [histórico de mudanças](CHANGELOG.md) |
+| API e acesso | [contratos HTTP](docs/api.md), [autenticação](docs/auth.md), [contas e sessões](docs/contas-e-sessoes.md) |
+| Instalação, variáveis e problemas | [setup abaixo](#setup-local-macoslinux-bash-ou-zsh), [exemplo de ambiente](.env.example), [operação e recuperação](docs/operacao.md), [falhas de acesso](docs/auth.md#falhas-e-limites) |
+
+As instruções para agentes estão em [AGENTS.md](AGENTS.md); o checklist de documentação anterior aos commits está lá. O [SDD anterior](SDD.md), [requisitos do MVP](REQUISITOS.md) e [RoadMap anterior](RoadMap.md) permanecem como contratos históricos dos fluxos ainda não migrados.
 
 ## Evolução disponível
 

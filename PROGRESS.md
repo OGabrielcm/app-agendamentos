@@ -1,5 +1,7 @@
 # Progresso do MVP
 
+> Estado corrente em 23/09/2026: o MVP funcional e a descoberta v2 aprovada estão juntos na `main` pelos PRs #1 e #2. A CI dessa integração [passou](https://github.com/emmanuelulb/app-agendamentos/actions/runs/35917379052). A fundação v2 está em desenvolvimento na branch `feat/gabriel-v2-fundacao`; nenhum recurso v2 foi publicado. O plano vigente é [plano-implementacao-v2.md](docs/plano-implementacao-v2.md). O histórico abaixo não deve ser lido como estado atual da branch.
+
 Estado em 08/09/2026: **sete fases concluídas**. Gabriel autorizou a continuidade até a entrega e o envio à branch remota. O [registro anterior ao fechamento](PROGRESS-historico-2026-09-08.md) foi preservado como histórico, não como estado atual.
 
 | Fase | Resultado | Evidência |
@@ -62,6 +64,14 @@ Gabriel pediu que a próxima implementação/refatoração, neste chat ou em out
 ## Descoberta de produto — regras de negócio v2
 
 🟢 **Descoberta v2 aprovada em 23/09/2026.** Decisões consolidadas em `docs/regras-negocio-v2.md`; impacto no código e sequência de implementação em `docs/revisao-final-regras-v2.md`; critérios iniciais em `docs/criterios-aceite-v2-fundacao.md`. A documentação foi integrada à `main` no PR #1. Esta branch combina a implementação avançada com aquelas decisões; o próximo passo é verificar essa integração, definir a `main` com código por PR e então reconciliar os contratos da primeira etapa.
+
+## Fundação v2 — recorte 1A em desenvolvimento, 23/09/2026
+
+- `main` definida como base funcional com regras aprovadas: PR #2 integrado; CI da `main` passou. Branches antigas de trabalho incorporadas foram removidas do remoto; `staging` foi mantida como área compartilhada.
+- Auditoria e blueprint de transição: [plano](docs/plano-implementacao-v2.md), [PRD v2](PRD-v2.md), [SDD 1A](docs/sdd-v2-fundacao.md) e ADR-22. Divergências com o MVP estão em [revisão final](docs/revisao-final-regras-v2.md).
+- Em implementação na branch: modelo e migração aditiva de empresas, espaços, vínculos, permissões e `EmpresaId` opcional na auditoria; API de configuração de empresa em rascunho; testes de isolamento, limite, delegação e revogação. Isso não entrega ainda a agenda por contexto nem convites.
+- Organização documental pedida em `AGENTS.md` incluída junto desta alteração: entrada consolidada, [CHANGELOG.md](CHANGELOG.md), checklist pré-commit e índice de documentação/instalação/problemas/ambiente no [README.md](README.md). Conferir os links e os testes antes de marcar o recorte como concluído.
+- Evidência local até aqui: solução compilou em Release sem avisos com SDK 10.0.101; o SDK fixado pelo projeto é 10.0.400 e será validado na CI. Migration foi gerada e inspecionada; aplicação em PostgreSQL e testes de integração ainda dependem da CI/ambiente de banco.
 
 ---
 

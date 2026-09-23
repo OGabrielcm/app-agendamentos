@@ -1,5 +1,7 @@
 # SDD — Sistema de Agendamento de Serviços (app-agendamentos)
 
+> Este SDD é o contrato técnico histórico dos endpoints do MVP ainda não migrados. O produto v2 aprovado tem [PRD próprio](PRD-v2.md) e [SDD da fundação](docs/sdd-v2-fundacao.md); conflitos e transição estão em [ADR-22](ADR.md) e na [revisão final](docs/revisao-final-regras-v2.md). Não aplicar decisões antigas de papel global ou cancelamento automático aos novos fluxos v2.
+
 > Spec-Driven Development. Este documento traduz o PRD (`prd-servico-agendamento.md`) em decisões técnicas concretas: arquitetura, modelo de dados, contratos de API, estratégia de concorrência e não-funcionais. É a fonte de verdade técnica do projeto — qualquer implementação deve seguir o que está aqui; qualquer mudança de decisão técnica deve atualizar este arquivo primeiro.
 
 **Revisão contratual:** 2026-09-05. Decisões de produto aprovadas por Gabriel (ADR-10); detalhamento técnico em ADR-11. Schema implementado na fase 2; fase 3 adiciona login, cadastros, disponibilidade e consulta da agenda em 2026-09-08. Núcleo de reservas, horários e exclusão de overlap implementado na fase 4, verificado localmente. Contratos HTTP completos em [docs/api.md](docs/api.md) e critérios verificáveis em [docs/criterios-aceite.md](docs/criterios-aceite.md). O PRD externo não foi inspecionado nesta revisão; as novas decisões têm origem na aprovação registrada, sem atribuí-las ao PRD original.

@@ -1,0 +1,175 @@
+using System.Data;
+using Agendamentos.Api.Accounts;
+using Agendamentos.Api.Data;
+using Agendamentos.Api.Services;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace Agendamentos.Api.Companies;
+
+public sealed record CriarEmpresaInput(string Nome);
+public sealed record EmpresaDto(Guid Id, string Nome, Guid ProprietarioId, int LimiteEspacos, bool AssinaturaAtiva, string Acesso);
+public sealed record EspacoDto(Guid Id, string Nome, bool Ativo);
+public sealed record CriarEspacoInput(string Nome);
+public sealed record VinculoDto(Guid Id, Guid UsuarioId, string Papel, string Estado, IReadOnlyList<string> Funcoes);
+public sealed record AlterarPermissaoInput(bool Conceder);
+
+public static class FuncoesEmpresa
+{
+    public const string AgendaCompletaLer = "AgendaCompletaLer";
+    public const string AgendaGerir = "AgendaGerir";
+    public const string ClientesGerir = "ClientesGerir";
+    public const string EspacosGerir = "EspacosGerir";
+    public const string FinanceiroDashboardLer = "FinanceiroDashboardLer";
+    public const string FinanceiroPagamentosConfirmar = "FinanceiroPagamentosConfirmar";
+    public const string FinanceiroDespesasGerir = "FinanceiroDespesasGerir";
+    public const string FinanceiroRelatoriosExportar = "FinanceiroRelatoriosExportar";
+    public static readonly IReadOnlySet<string> Delegaveis = new HashSet<string>(StringComparer.Ordinal)
+    {
+        AgendaCompletaLer, AgendaGerir, ClientesGerir, EspacosGerir,
+        FinanceiroDashboardLer, FinanceiroPagamentosConfirmar,
+        FinanceiroDespesasGerir, FinanceiroRelatoriosExportar
+    };
+}
+
+// Escopo novo e independente das políticas globais do MVP. Endpoints legados não leem estas tabelas.
+public sealed class CompanyService(AppDbContext db, TimeProvider clock)
+{
+    public async Task<IReadOnlyList<EmpresaDto>> ListAsync(Guid actor, CancellationToken ct)
+    {
+        var owned = await db.Empresas.AsNoTracking().Where(x => x.ProprietarioId == actor)
+            .Select(x => new EmpresaDto(x.Id, x.Nome, x.ProprietarioId, x.LimiteEspacos, x.AssinaturaAtiva, "Proprietario"))
+            .ToListAsync(ct);
+        var linked = await db.VinculosEmpresa.AsNoTracking().Where(x => x.UsuarioId == actor && x.Estado == EstadoVinculo.Ativo && x.Empresa.ProprietarioId != actor)
+            .Select(x => new EmpresaDto(x.EmpresaId, x.Empresa.Nome, x.Empresa.ProprietarioId, x.Empresa.LimiteEspacos,
+                x.Empresa.AssinaturaAtiva, x.Papel.ToString()))
+            .ToListAsync(ct);
+        return [.. owned, .. linked];
+    }
+
+    public async Task<EmpresaDto> CreateAsync(Guid actor, CriarEmpresaInput input, CancellationToken ct)
+    {
+        var name = CatalogService.Text(input.Nome, 150);
+        if (!await db.Users.AnyAsync(x => x.Id == actor && x.AccessEnabled && !x.PendingInvitation, ct))
+            throw BusinessException.Forbidden();
+        var company = new Empresa { Nome = name, ProprietarioId = actor };
+        db.Empresas.Add(company);
+        Audit(actor, company.Id, "Empresa.Criada", company.Id);
+        await db.SaveChangesAsync(ct);
+        return new(company.Id, company.Nome, actor, company.LimiteEspacos, company.AssinaturaAtiva, "Proprietario");
+    }
+
+    public async Task<EmpresaDto> GetAsync(Guid actor, Guid companyId, CancellationToken ct)
+    {
+        var company = await db.Empresas.AsNoTracking().SingleOrDefaultAsync(x => x.Id == companyId, ct) ?? throw BusinessException.NotFound();
+        if (company.ProprietarioId != actor && !await ActiveMember(companyId, actor, ct)) throw BusinessException.NotFound();
+        var access = company.ProprietarioId == actor ? "Proprietario" :
+            (await db.VinculosEmpresa.AsNoTracking().Where(x => x.EmpresaId == companyId && x.UsuarioId == actor)
+                .Select(x => x.Papel).SingleAsync(ct)).ToString();
+        return new(company.Id, company.Nome, company.ProprietarioId, company.LimiteEspacos, company.AssinaturaAtiva, access);
+    }
+
+    public async Task<IReadOnlyList<EspacoDto>> SpacesAsync(Guid actor, Guid companyId, CancellationToken ct)
+    {
+        await GetAsync(actor, companyId, ct);
+        return await db.EspacosEmpresa.AsNoTracking().Where(x => x.EmpresaId == companyId)
+            .OrderBy(x => x.Nome).Select(x => new EspacoDto(x.Id, x.Nome, x.Ativo)).ToListAsync(ct);
+    }
+
+    public async Task<EspacoDto> AddSpaceAsync(Guid actor, Guid companyId, CriarEspacoInput input, CancellationToken ct)
+    {
+        var name = CatalogService.Text(input.Nome, 150);
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        try
+        {
+            var company = await Owner(companyId, actor, ct);
+            if (await db.EspacosEmpresa.CountAsync(x => x.EmpresaId == companyId && x.Ativo, ct) >= company.LimiteEspacos)
+                throw new BusinessException(409, "LIMITE_ESPACOS", "O plano atual não permite mais espaços ativos.");
+            var space = new EspacoEmpresa { EmpresaId = companyId, Nome = name };
+            db.EspacosEmpresa.Add(space);
+            Audit(actor, companyId, "Espaco.Criado", space.Id);
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            return new(space.Id, space.Nome, space.Ativo);
+        }
+        catch (DbUpdateException e) when (Postgres(e)?.SqlState == PostgresErrorCodes.SerializationFailure)
+        {
+            throw new BusinessException(409, "CONCORRENCIA_REPETIR", "A capacidade mudou ao mesmo tempo. Atualize e tente novamente.");
+        }
+        catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.SerializationFailure)
+        {
+            throw new BusinessException(409, "CONCORRENCIA_REPETIR", "A capacidade mudou ao mesmo tempo. Atualize e tente novamente.");
+        }
+    }
+
+    public async Task<IReadOnlyList<VinculoDto>> MembersAsync(Guid actor, Guid companyId, CancellationToken ct)
+    {
+        await Owner(companyId, actor, ct);
+        var members = await db.VinculosEmpresa.AsNoTracking().Where(x => x.EmpresaId == companyId)
+            .OrderBy(x => x.Usuario.Nome).ToListAsync(ct);
+        var ids = members.Select(x => x.Id).ToArray();
+        var grants = await db.PermissoesVinculo.AsNoTracking().Where(x => ids.Contains(x.VinculoId)).ToListAsync(ct);
+        return members.Select(x => new VinculoDto(x.Id, x.UsuarioId, x.Papel.ToString(), x.Estado.ToString(),
+            grants.Where(g => g.VinculoId == x.Id).Select(g => g.Funcao).OrderBy(f => f).ToArray())).ToArray();
+    }
+
+    public async Task<VinculoDto> SetPermissionAsync(Guid actor, Guid companyId, Guid membershipId, string function, bool grant, CancellationToken ct)
+    {
+        if (!FuncoesEmpresa.Delegaveis.Contains(function)) throw BusinessException.Invalid();
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        await Owner(companyId, actor, ct);
+        var member = await db.VinculosEmpresa.SingleOrDefaultAsync(x => x.Id == membershipId && x.EmpresaId == companyId && x.Estado == EstadoVinculo.Ativo, ct)
+            ?? throw BusinessException.NotFound();
+        var existing = await db.PermissoesVinculo.SingleOrDefaultAsync(x => x.VinculoId == membershipId && x.Funcao == function, ct);
+        if (grant && existing is null)
+        {
+            db.PermissoesVinculo.Add(new() { VinculoId = membershipId, Funcao = function, ConcedidaPorId = actor, ConcedidaEm = clock.GetUtcNow().UtcDateTime });
+            Audit(actor, companyId, "Permissao.Concedida." + function, membershipId);
+        }
+        else if (!grant && existing is not null)
+        {
+            db.PermissoesVinculo.Remove(existing);
+            Audit(actor, companyId, "Permissao.Revogada." + function, membershipId);
+        }
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        var functions = await db.PermissoesVinculo.AsNoTracking().Where(x => x.VinculoId == membershipId)
+            .Select(x => x.Funcao).OrderBy(x => x).ToArrayAsync(ct);
+        return new(member.Id, member.UsuarioId, member.Papel.ToString(), member.Estado.ToString(), functions);
+    }
+
+    public async Task<bool> HasPermissionAsync(Guid actor, Guid companyId, string function, CancellationToken ct)
+    {
+        if (!FuncoesEmpresa.Delegaveis.Contains(function)) return false;
+        if (await db.Empresas.AnyAsync(x => x.Id == companyId && x.ProprietarioId == actor, ct)) return true;
+        return await db.VinculosEmpresa.AnyAsync(x => x.EmpresaId == companyId && x.UsuarioId == actor &&
+            x.Estado == EstadoVinculo.Ativo &&
+            (x.Papel == PapelVinculo.Atendente &&
+                (function == FuncoesEmpresa.AgendaCompletaLer || function == FuncoesEmpresa.AgendaGerir || function == FuncoesEmpresa.ClientesGerir)
+             || db.PermissoesVinculo.Any(g => g.VinculoId == x.Id && g.Funcao == function)), ct);
+    }
+
+    private async Task<Empresa> Owner(Guid companyId, Guid actor, CancellationToken ct) =>
+        await db.Empresas.SingleOrDefaultAsync(x => x.Id == companyId && x.ProprietarioId == actor, ct)
+            ?? throw BusinessException.NotFound();
+
+    private Task<bool> ActiveMember(Guid companyId, Guid actor, CancellationToken ct) =>
+        db.VinculosEmpresa.AnyAsync(x => x.EmpresaId == companyId && x.UsuarioId == actor && x.Estado == EstadoVinculo.Ativo, ct);
+
+    private void Audit(Guid actor, Guid company, string action, Guid resource) =>
+        db.AuditEvents.Add(new AuditEvent
+        {
+            ActorId = actor,
+            EmpresaId = company,
+            Action = action,
+            ResourceId = resource,
+            OccurredAt = clock.GetUtcNow().UtcDateTime
+        });
+
+    private static PostgresException? Postgres(Exception e)
+    {
+        for (Exception? current = e; current is not null; current = current.InnerException)
+            if (current is PostgresException postgres) return postgres;
+        return null;
+    }
+}

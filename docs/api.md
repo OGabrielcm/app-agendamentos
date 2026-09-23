@@ -110,3 +110,7 @@ Não converter toda falha do PostgreSQL em conflito de horário: reconhecer os n
 ## Infraestrutura disponível a partir da fase 2
 
 GET `/health/live`: 200 `Healthy` quando o processo responde. GET `/health/ready`: 200 `Healthy` com banco acessível e migrations aplicadas; 503 `Unhealthy` caso contrário. Rotas anônimas somente de infraestrutura, com texto simples e sem informações de negócio, fora do envelope JSON dos endpoints acima. Não aplicam migrations automaticamente. Na fase 2 apenas health checks existiam. A fase 3 acrescentou acesso/cadastros/leitura; a fase 4 acrescenta horários e operações de reserva.
+
+## Fundação v2 em revisão
+
+Os endpoints `/api/v2/empresas` estão especificados em [sdd-v2-fundacao.md](sdd-v2-fundacao.md). Eles exigem autenticação e checam proprietário ou vínculo ativo no banco. Escritas de espaço e permissão exigem proprietário; empresa alheia responde 404. `POST /api/v2/empresas` cria somente rascunho sem assinatura ativa. `POST /api/v2/empresas/{id}/espacos` respeita limite de cinco espaços nesta etapa e retorna 409 `LIMITE_ESPACOS` quando atingido. Conceder/revogar função usa `PUT /api/v2/empresas/{id}/vinculos/{vinculoId}/funcoes/{funcao}` com `{"conceder":true|false}`; função fora da lista fechada retorna 400. Convites, ativação de assinatura e reservas por contexto ainda não têm rota v2.

@@ -1,5 +1,6 @@
 using Agendamentos.Api.Operations;
 using Agendamentos.Api.Accounts;
+using Agendamentos.Api.Companies;
 using Agendamentos.Api.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
@@ -14,6 +15,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<BrowserSession> BrowserSessions => Set<BrowserSession>();
     public DbSet<AccountLink> AccountLinks => Set<AccountLink>();
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
+    public DbSet<Empresa> Empresas => Set<Empresa>();
+    public DbSet<EspacoEmpresa> EspacosEmpresa => Set<EspacoEmpresa>();
+    public DbSet<VinculoEmpresa> VinculosEmpresa => Set<VinculoEmpresa>();
+    public DbSet<PermissaoVinculo> PermissoesVinculo => Set<PermissaoVinculo>();
     public DbSet<Prestador> Prestadores => Set<Prestador>();
     public DbSet<Cliente> Clientes => Set<Cliente>();
     public DbSet<Servico> Servicos => Set<Servico>();

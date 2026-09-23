@@ -1,8 +1,10 @@
 # ARCHITECTURE.md — Como o sistema É hoje
 
-**Snapshot em:** 2026-09-08 — MVP publicado e validado. API ASP.NET Core com autenticação, cadastros, disponibilidade e operações de agendamento, além da base de schema/health checks. A hospedagem abaixo está ativa; ver docs/operacao.md.
+**Snapshot em:** 2026-09-23 — a `main` reúne o MVP funcional, a evolução E1–E5 e as regras de produto v2. Nesta branch de desenvolvimento, a fundação aditiva de empresas está em revisão; ela ainda não foi publicada. A hospedagem descrita abaixo corresponde ao aplicativo anterior; ver docs/operacao.md.
 
 **Convenção:** divergências entre este arquivo e SDD.md são reconciliadas no próprio SDD (que reflete intenção); toda mudança estrutural real atualiza este arquivo junto com o ADR.md.
+
+**Contrato técnico novo:** [SDD da fundação v2](docs/sdd-v2-fundacao.md). O SDD antigo continua descrevendo a operação legada até cada área ser migrada.
 
 ---
 
@@ -73,3 +75,9 @@ AccountAdministration executa cada tentativa com Identity/DbContext compartilhad
 ## Organização dos modelos — 09/09/2026
 
 As classes de domínio e enums anteriormente em `Entities` ficam em `backend/Agendamentos.Api/Models`, namespace `Agendamentos.Api.Models`. Contratos de entrada/saída continuam em `DTOs`. A renomeação não altera o schema nem as regras de negócio.
+
+## Fundação de empresas nesta branch — 23/09/2026
+
+`Companies/CompanyEntities.cs` acrescenta `Empresa`, `EspacoEmpresa`, `VinculoEmpresa` e `PermissaoVinculo`. A empresa nasce com assinatura inativa e limite nominal de cinco espaços para configuração, sem liberar operação paga. `CompanyService` e `CompaniesController` atendem `/api/v2/empresas`; todo acesso passa por proprietário ou vínculo ativo do contexto solicitado. Concessões financeiras só existem por vínculo, são desligadas por padrão e ficam auditadas em `AuditEvents` com `EmpresaId`. A migração `AddCompanyFoundation` adiciona tabelas e coluna opcional, sem atualizar registros anteriores.
+
+O código legado de clientes, reservas, papéis globais e duas exclusões GiST permanece intacto. Ele ainda não usa empresas, espaços ou permissões v2; logo, a aplicação publicada e os endpoints anteriores não são uma implementação da agenda multicontexto. A ponte e a migração de dados legados são etapas posteriores do [plano](docs/plano-implementacao-v2.md).

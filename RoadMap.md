@@ -1,5 +1,7 @@
 # RoadMap — entregas para concluir o MVP
 
+> Este roteiro de sete fases está concluído e fica como histórico do MVP. A evolução aprovada segue o [plano de implementação v2](docs/plano-implementacao-v2.md).
+
 Planejado em 2026-09-05; encerrado em 2026-09-08. Planejamento por resultado, independente de responsáveis. Objetivo: atendente administra cadastros/agenda; prestador lê sua própria agenda; reservas permanecem consistentes sob concorrência real. Fonte técnica: [SDD](SDD.md); aceite: [matriz](docs/criterios-aceite.md).
 
 O [roteiro anterior](RoadMap-historico-2026-09-01.md) foi preservado. Seus números de Etapa 0–13 continuam úteis para localizar referências antigas, mas a sequência vigente é esta. A fase 2 foi autorizada por Gabriel em 2026-09-08; sua base executável foi concluída e verificada localmente. A fase 3 também foi autorizada, concluída e verificada localmente; a fase 4 foi autorizada e concluída, e Gabriel autorizou concluir todas as fases 5–7 e enviar a entrega ao remoto, substituindo as pausas entre etapas. Estado e evidências em PROGRESS.md.

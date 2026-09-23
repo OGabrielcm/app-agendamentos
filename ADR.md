@@ -261,3 +261,15 @@ Auditoria de domínio é um SaveChangesInterceptor comIHttpContextAccessor, mant
 ## ADR-21 · Nome Models para classes de domínio
 
 Em 09/09/2026, Gabriel solicitou e confirmou a troca de `Entities` por `Models`, após avaliação da nomenclatura. Adotar a pasta e namespace `Agendamentos.Api.Models`, preservando DTOs separados, tabelas, contratos HTTP e regras existentes. Atualizar referências de tipos nos metadados das migrations e no snapshot; manter intactas suas operações SQL, identificadores e histórico aplicado. Nenhuma nova migration é necessária para essa mudança de organização.
+
+---
+
+## ADR-22 · Evolução para múltiplos contextos por etapas
+
+**Data:** 2026-09-23. **Estado:** aprovado para o produto v2; recorte 1A em implementação.
+
+**Contexto:** ADR-07/19 e o SDD do MVP usam papel global e, para prestador, um único cadastro. As regras v2 aprovadas exigem identidade única com atuação particular e vínculos em múltiplas empresas. Uma substituição integral imediata de contas, reservas e exclusões de concorrência arriscaria perda de dados e regressão da aplicação funcional.
+
+**Decisão:** seguir a opção C da revisão final: adicionar empresa, espaços, vínculos e permissões por empresa, preservando os endpoints e dados legados até migração ensaiada. Toda autorização nova usa contexto e recurso no servidor. Funções financeiras estão desligadas para atendentes por padrão; transferência, encerramento definitivo e assinatura nunca são delegáveis. Empresa recém-criada fica em rascunho com assinatura inativa até existir fluxo de plano pago. Este recorte não atribui automaticamente dados antigos a uma empresa.
+
+**Consequências:** permissões novas não substituem ainda as políticas globais de endpoints antigos; os dois caminhos devem permanecer separados até a migração de clientes e reservas. A coluna empresarial de auditoria é opcional nos eventos históricos. Novas restrições de profissional/espaço só entram quando a reserva tiver contexto e espaço, com teste concorrente no PostgreSQL antes de retirar a proteção anterior. O [SDD da fundação](docs/sdd-v2-fundacao.md) especifica o recorte; [plano](docs/plano-implementacao-v2.md) e [aceite](docs/criterios-aceite-v2-fundacao.md) governam as etapas seguintes.
