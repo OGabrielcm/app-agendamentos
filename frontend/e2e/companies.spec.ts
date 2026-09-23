@@ -25,7 +25,9 @@ test("empresa em rascunho e espaço aparecem apenas na configuração", async ({
   ).toBeVisible();
 
   await page.getByRole("link", { name: "Empresas", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Empresas" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Empresas", exact: true }),
+  ).toBeVisible();
   const name = `Empresa QA ${Date.now()}`;
   await page.getByLabel("Nova empresa").fill(name);
   await page.getByRole("button", { name: "Criar rascunho" }).click();
