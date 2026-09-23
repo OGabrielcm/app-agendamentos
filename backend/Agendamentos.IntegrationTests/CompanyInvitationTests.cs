@@ -115,6 +115,7 @@ public sealed class CompanyInvitationTests(PostgresFixture fixture) : DatabaseTe
         await using (var db = Fixture.CreateContext())
         {
             var row = await db.CompanyInvitations.SingleAsync(x => x.Id == secondInvitation.Id);
+            row.CreatedAtUtc = DateTime.UtcNow.AddDays(-8);
             row.ExpiresAtUtc = DateTime.UtcNow.AddMinutes(-1);
             await db.SaveChangesAsync();
         }
