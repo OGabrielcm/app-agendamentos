@@ -40,7 +40,7 @@ test("cliente particular fica separado do rascunho empresarial", async ({
 
   await page.getByRole("link", { name: "Atuação v2" }).click();
   await page
-    .getByLabel("Atuação", { exact: true })
+    .getByRole("combobox", { name: "Atuação", exact: true })
     .selectOption({ label: companyName });
   await expect(
     page.getByText("Nenhum cliente cadastrado neste contexto."),
@@ -49,7 +49,9 @@ test("cliente particular fica separado do rascunho empresarial", async ({
   await expect(
     page.getByRole("button", { name: "Cadastrar cliente" }),
   ).toHaveCount(0);
-  await page.getByLabel("Atuação", { exact: true }).selectOption("personal");
+  await page
+    .getByRole("combobox", { name: "Atuação", exact: true })
+    .selectOption("personal");
   await expect(
     page.getByRole("listitem").filter({ hasText: customerName }),
   ).toBeVisible();
