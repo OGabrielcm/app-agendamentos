@@ -31,6 +31,14 @@ test("cliente particular fica separado do rascunho empresarial", async ({
   await expect(
     page.getByRole("listitem").filter({ hasText: customerName }),
   ).toBeVisible();
+  const serviceName = `Serviço particular ${Date.now()}`;
+  await page.getByLabel("Nome do serviço").fill(serviceName);
+  await page.getByLabel("Duração em minutos").fill("40");
+  await page.getByLabel("Preço em reais").fill("55");
+  await page.getByRole("button", { name: "Cadastrar serviço" }).click();
+  await expect(
+    page.getByRole("listitem").filter({ hasText: serviceName }),
+  ).toBeVisible();
 
   await page.getByRole("link", { name: "Empresas", exact: true }).click();
   const companyName = `Empresa contexto ${Date.now()}`;
@@ -45,14 +53,23 @@ test("cliente particular fica separado do rascunho empresarial", async ({
   await expect(
     page.getByText("Nenhum cliente cadastrado neste contexto."),
   ).toBeVisible();
+  await expect(
+    page.getByText("Nenhum serviço cadastrado neste contexto."),
+  ).toBeVisible();
   await expect(page.getByText("Esta empresa está em rascunho.")).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Cadastrar cliente" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Cadastrar serviço" }),
   ).toHaveCount(0);
   await page
     .getByRole("combobox", { name: "Atuação", exact: true })
     .selectOption("personal");
   await expect(
     page.getByRole("listitem").filter({ hasText: customerName }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("listitem").filter({ hasText: serviceName }),
   ).toBeVisible();
 });

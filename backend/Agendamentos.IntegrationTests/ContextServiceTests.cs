@@ -1,0 +1,199 @@
+using System.Net;
+using System.Net.Http.Json;
+using Agendamentos.Api.Companies;
+using Agendamentos.Api.Contexts;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace Agendamentos.IntegrationTests;
+
+public sealed class ContextServiceTests(PostgresFixture fixture) : DatabaseTest(fixture), IClassFixture<PostgresFixture>
+{
+    private static async Task<(HttpClient Client, Guid Id)> User(TestApi api)
+    {
+        var (user, email, password) = await api.AccountAsync();
+        var client = api.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new("Bearer", await api.LoginAsync(client, email, password));
+        return (client, user.Id);
+    }
+
+    private static object Service(string name, decimal price = 40m) =>
+        new { name, durationMinutes = 45, price };
+
+    [Fact]
+    public async Task PersonalAndCentralCompanyCatalogsStaySeparateFromEachOtherAndLegacy()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString);
+        var (owner, ownerId) = await User(api);
+        var (outsider, _) = await User(api);
+        var (attendant, attendantId) = await User(api);
+        using (owner)
+        using (outsider)
+        using (attendant)
+        {
+            var personalResponse = await owner.PostAsJsonAsync("/api/v2/particular/servicos", Service("Particular"));
+            Assert.Equal(HttpStatusCode.Created, personalResponse.StatusCode);
+            var personal = (await personalResponse.Content.ReadFromJsonAsync<ContextServiceDto>())!;
+            var company = (await (await owner.PostAsJsonAsync("/api/v2/empresas", new { nome = "Salão" }))
+                .Content.ReadFromJsonAsync<EmpresaDto>())!;
+            var companyUrl = $"/api/v2/empresas/{company.Id}/servicos";
+            Assert.Equal(HttpStatusCode.Conflict, (await owner.PostAsJsonAsync(companyUrl, Service("Bloqueado"))).StatusCode);
+            var membership = new VinculoEmpresa
+            {
+                EmpresaId = company.Id,
+                UsuarioId = attendantId,
+                Papel = PapelVinculo.Atendente,
+                Estado = EstadoVinculo.Ativo
+            };
+            await using (var db = Fixture.CreateContext())
+            {
+                await db.Empresas.Where(x => x.Id == company.Id).ExecuteUpdateAsync(set => set.SetProperty(x => x.AssinaturaAtiva, true));
+                db.VinculosEmpresa.Add(membership);
+                await db.SaveChangesAsync();
+            }
+
+            var businessResponse = await owner.PostAsJsonAsync(companyUrl, Service("Empresa"));
+            Assert.Equal(HttpStatusCode.Created, businessResponse.StatusCode);
+            var business = (await businessResponse.Content.ReadFromJsonAsync<ContextServiceDto>())!;
+            Assert.Null(business.ProfessionalOwnerId);
+            Assert.Equal(business.Id, Assert.Single((await attendant.GetFromJsonAsync<ContextServiceDto[]>(companyUrl))!).Id);
+            Assert.Equal(HttpStatusCode.NotFound, (await attendant.PostAsJsonAsync(companyUrl, Service("Sem delegação"))).StatusCode);
+            var permissionUrl = $"/api/v2/empresas/{company.Id}/vinculos/{membership.Id}/funcoes/{FuncoesEmpresa.CatalogoGerir}";
+            (await owner.PutAsJsonAsync(permissionUrl, new { conceder = true })).EnsureSuccessStatusCode();
+            Assert.Equal(HttpStatusCode.Created, (await attendant.PostAsJsonAsync(companyUrl, Service("Delegado"))).StatusCode);
+            (await owner.PutAsJsonAsync(permissionUrl, new { conceder = false })).EnsureSuccessStatusCode();
+            Assert.Equal(HttpStatusCode.NotFound, (await attendant.PostAsJsonAsync(companyUrl, Service("Revogado"))).StatusCode);
+            Assert.Equal(personal.Id, Assert.Single((await owner.GetFromJsonAsync<ContextServiceDto[]>("/api/v2/particular/servicos"))!).Id);
+            Assert.Equal(2, (await owner.GetFromJsonAsync<ContextServiceDto[]>(companyUrl))!.Length);
+            Assert.Empty((await owner.GetFromJsonAsync<ContextServiceDto[]>("/api/servicos"))!);
+            Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync($"/api/v2/particular/servicos/{business.Id}")).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync($"{companyUrl}/{personal.Id}")).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await outsider.GetAsync($"{companyUrl}/{business.Id}")).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await outsider.GetAsync($"/api/v2/particular/servicos/{personal.Id}")).StatusCode);
+            Assert.Equal(HttpStatusCode.Conflict,
+                (await owner.PutAsJsonAsync($"/api/v2/empresas/{company.Id}/catalogo/configuracao",
+                    new { modoCatalogo = "PorProfissional" })).StatusCode);
+
+            await using var evidence = Fixture.CreateContext();
+            Assert.True(await evidence.ContextServices.AnyAsync(x => x.Id == personal.Id && x.PersonalOwnerId == ownerId && x.CompanyId == null));
+            Assert.True(await evidence.ContextServices.AnyAsync(x => x.Id == business.Id && x.CompanyId == company.Id && x.PersonalOwnerId == null));
+        }
+    }
+
+    [Fact]
+    public async Task IndividualCompanyCatalogGivesProfessionalsTheirOwnServicesAndAttendantReadAccess()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString);
+        var (owner, _) = await User(api);
+        var (first, firstId) = await User(api);
+        var (second, secondId) = await User(api);
+        var (attendant, attendantId) = await User(api);
+        using (owner)
+        using (first)
+        using (second)
+        using (attendant)
+        {
+            var company = (await (await owner.PostAsJsonAsync("/api/v2/empresas", new { nome = "Barbearia" }))
+                .Content.ReadFromJsonAsync<EmpresaDto>())!;
+            var modeUrl = $"/api/v2/empresas/{company.Id}/catalogo/configuracao";
+            Assert.Equal(HttpStatusCode.OK,
+                (await owner.PutAsJsonAsync(modeUrl, new { modoCatalogo = "PorProfissional" })).StatusCode);
+            var firstMember = new VinculoEmpresa { EmpresaId = company.Id, UsuarioId = firstId, Papel = PapelVinculo.Profissional, Estado = EstadoVinculo.Ativo };
+            var secondMember = new VinculoEmpresa { EmpresaId = company.Id, UsuarioId = secondId, Papel = PapelVinculo.Profissional, Estado = EstadoVinculo.Ativo };
+            var attendantMember = new VinculoEmpresa { EmpresaId = company.Id, UsuarioId = attendantId, Papel = PapelVinculo.Atendente, Estado = EstadoVinculo.Ativo };
+            await using (var db = Fixture.CreateContext())
+            {
+                await db.Empresas.Where(x => x.Id == company.Id).ExecuteUpdateAsync(set => set.SetProperty(x => x.AssinaturaAtiva, true));
+                db.VinculosEmpresa.AddRange(firstMember, secondMember, attendantMember);
+                await db.SaveChangesAsync();
+            }
+            var url = $"/api/v2/empresas/{company.Id}/servicos";
+            Assert.Equal(HttpStatusCode.NotFound, (await attendant.PostAsJsonAsync(url, Service("Sem permissão"))).StatusCode);
+            var firstResponse = await first.PostAsJsonAsync(url, Service("Corte"));
+            var firstService = (await firstResponse.Content.ReadFromJsonAsync<ContextServiceDto>())!;
+            var secondResponse = await second.PostAsJsonAsync(url, Service("Barba"));
+            var secondService = (await secondResponse.Content.ReadFromJsonAsync<ContextServiceDto>())!;
+            Assert.Equal(firstId, firstService.ProfessionalOwnerId);
+            Assert.Equal(secondId, secondService.ProfessionalOwnerId);
+            Assert.Single((await first.GetFromJsonAsync<ContextServiceDto[]>(url))!);
+            Assert.Equal(HttpStatusCode.NotFound, (await first.GetAsync($"{url}/{secondService.Id}")).StatusCode);
+            Assert.Equal(2, (await owner.GetFromJsonAsync<ContextServiceDto[]>(url))!.Length);
+            Assert.Equal(2, (await attendant.GetFromJsonAsync<ContextServiceDto[]>(url))!.Length);
+            Assert.Equal(HttpStatusCode.NotFound,
+                (await first.PutAsJsonAsync($"{url}/{secondService.Id}",
+                    new { name = "Invasão", durationMinutes = 45, price = 40, active = true })).StatusCode);
+            Assert.Equal(HttpStatusCode.OK,
+                (await first.PutAsJsonAsync($"{url}/{firstService.Id}",
+                    new { name = "Novo corte", durationMinutes = 50, price = 45, active = true })).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound,
+                (await attendant.PutAsJsonAsync($"{url}/{firstService.Id}",
+                    new { name = "Alterado", durationMinutes = 45, price = 40, active = true })).StatusCode);
+            var permissionUrl = $"/api/v2/empresas/{company.Id}/vinculos/{attendantMember.Id}/funcoes/{FuncoesEmpresa.CatalogoGerir}";
+            (await owner.PutAsJsonAsync(permissionUrl, new { conceder = true })).EnsureSuccessStatusCode();
+            Assert.Equal(HttpStatusCode.OK,
+                (await attendant.PutAsJsonAsync($"{url}/{firstService.Id}",
+                    new { name = "Preço corrigido", durationMinutes = 45, price = 50, active = true })).StatusCode);
+            (await owner.PutAsJsonAsync(permissionUrl, new { conceder = false })).EnsureSuccessStatusCode();
+            Assert.Equal(HttpStatusCode.NotFound,
+                (await attendant.PutAsJsonAsync($"{url}/{firstService.Id}",
+                    new { name = "Outra alteração", durationMinutes = 45, price = 60, active = true })).StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task InputAndCompanyContextMustBeValid()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString);
+        var (owner, _) = await User(api);
+        using (owner)
+        {
+            Assert.Equal(HttpStatusCode.BadRequest,
+                (await owner.PostAsJsonAsync("/api/v2/particular/servicos", Service("Preço inválido", 3.145m))).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest,
+                (await owner.PostAsJsonAsync("/api/v2/particular/servicos", new { name = "Sem duração", durationMinutes = 0, price = 10 })).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest,
+                (await owner.PostAsJsonAsync("/api/v2/particular/servicos", new { name = "Sem preço", durationMinutes = 45 })).StatusCode);
+            var first = (await (await owner.PostAsJsonAsync("/api/v2/empresas", new { nome = "Primeira" }))
+                .Content.ReadFromJsonAsync<EmpresaDto>())!;
+            var second = (await (await owner.PostAsJsonAsync("/api/v2/empresas", new { nome = "Segunda" }))
+                .Content.ReadFromJsonAsync<EmpresaDto>())!;
+            await using (var db = Fixture.CreateContext())
+                await db.Empresas.Where(x => x.Id == first.Id || x.Id == second.Id)
+                    .ExecuteUpdateAsync(set => set.SetProperty(x => x.AssinaturaAtiva, true));
+            var firstUrl = $"/api/v2/empresas/{first.Id}/servicos";
+            var secondUrl = $"/api/v2/empresas/{second.Id}/servicos";
+            var service = (await (await owner.PostAsJsonAsync(firstUrl, Service("Primeiro")))
+                .Content.ReadFromJsonAsync<ContextServiceDto>())!;
+            Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync($"{secondUrl}/{service.Id}")).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound,
+                (await owner.PutAsJsonAsync($"{secondUrl}/{service.Id}",
+                    new { name = "Invasão", durationMinutes = 45, price = 40, active = true })).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest,
+                (await owner.PutAsJsonAsync($"/api/v2/empresas/{second.Id}/catalogo/configuracao",
+                    new { modoCatalogo = "Inexistente" })).StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task DatabaseRejectsServiceWithTwoContexts()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString);
+        var (owner, ownerId) = await User(api);
+        using (owner)
+        {
+            var company = (await (await owner.PostAsJsonAsync("/api/v2/empresas", new { nome = "Empresa" }))
+                .Content.ReadFromJsonAsync<EmpresaDto>())!;
+            await using var db = Fixture.CreateContext();
+            db.ContextServices.Add(new ContextService
+            {
+                PersonalOwnerId = ownerId,
+                CompanyId = company.Id,
+                Name = "Inválido",
+                DurationMinutes = 30,
+                Price = 10
+            });
+            var error = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+            Assert.Equal("CK_ServicoContextual_Dono", Assert.IsType<PostgresException>(error.InnerException).ConstraintName);
+        }
+    }
+}

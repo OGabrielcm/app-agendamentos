@@ -3,7 +3,7 @@ import AccountAccessPage from "./pages/AccountAccessPage";
 import AccountsPage from "./pages/AccountsPage";
 import MyAccountPage from "./pages/MyAccountPage";
 import CompaniesPage from "./pages/CompaniesPage";
-import ContextClientsPage from "./pages/ContextClientsPage";
+import ContextWorkspacePage from "./pages/ContextWorkspacePage";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { makeApi, json, message, useQuery } from "./api";
@@ -406,7 +406,7 @@ function Workspace({
               ) : active === "empresas" ? (
                 <CompaniesPage api={api} />
               ) : active === "atuacao" ? (
-                <ContextClientsPage api={api} />
+                <ContextWorkspacePage api={api} />
               ) : active === "agenda" ? (
                 <AgendaPage
                   api={api}

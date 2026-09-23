@@ -281,3 +281,11 @@ Em 09/09/2026, Gabriel solicitou e confirmou a troca de `Entities` por `Models`,
 O cadastro antigo não possui e-mail nem vínculo confiável com empresa ou usuário. Atribuí-lo ao primeiro proprietário seria uma inferência de propriedade e poderia expor dados. O primeiro recorte 1B cria `ClientesContextuais` com exatamente um dono, pessoal ou empresarial, mantendo `Clientes` e as reservas antigas no caminho do MVP. A API v2 sempre filtra por contexto e recurso; IDs alheios retornam 404. A aplicação não copia automaticamente registros antigos.
 
 Essa separação evita vazamento durante a transição, mas exige uma reconciliação explícita antes de desativar o catálogo anterior. O acesso inicial do profissional a clientes empresariais usa os cadastros que ele criou; quando houver reservas v2, deve ser ampliado para os clientes de seus próprios atendimentos. O [SDD deste recorte](docs/sdd-v2-clientes-contextuais.md) define contratos e limites.
+
+## ADR-24 · Catálogo v2 isolado e modelo empresarial explícito
+
+**Data:** 2026-09-23. **Estado:** implementado em branch de revisão empilhada sobre clientes contextuais.
+
+O serviço antigo não identifica proprietário pessoal ou empresa. Criar `ServicosContextuais` evita que um serviço do MVP apareça indevidamente em outro contexto. A empresa escolhe `Centralizado` ou `PorProfissional` antes de cadastrar serviços; a troca posterior fica bloqueada até existir um fluxo de migração guiada. No catálogo individual, cada serviço aponta o profissional dono. `CatalogoGerir` é função delegável pelo proprietário; os demais membros só editam os próprios serviços quando o modelo for por profissional. Todos os acessos são verificados no servidor, e as mudanças ficam auditadas.
+
+Consequência: o catálogo v2 ainda não é utilizável pela agenda antiga. A nova migração apenas adiciona tabela e coluna, sem copiar dados legados. Preço e duração serão registrados como histórico imutável quando a reserva v2 existir. Ver [SDD dos serviços](docs/sdd-v2-servicos-contextuais.md).

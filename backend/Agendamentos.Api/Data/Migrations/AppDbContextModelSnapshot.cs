@@ -153,6 +153,13 @@ namespace Agendamentos.Api.Data.Migrations
                         .HasColumnType("integer")
                         .HasDefaultValue(5);
 
+                    b.Property<string>("ModoCatalogo")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasDefaultValue("Centralizado");
+
                     b.Property<string>("Nome")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -168,6 +175,8 @@ namespace Agendamentos.Api.Data.Migrations
                     b.ToTable("Empresas", null, t =>
                         {
                             t.HasCheckConstraint("CK_Empresa_LimiteEspacos", "\"LimiteEspacos\" IN (5, 10, 20)");
+
+                            t.HasCheckConstraint("CK_Empresa_ModoCatalogo", "\"ModoCatalogo\" IN ('Centralizado', 'PorProfissional')");
 
                             t.HasCheckConstraint("CK_Empresa_Nome", "length(btrim(\"Nome\")) > 0");
                         });
@@ -308,6 +317,60 @@ namespace Agendamentos.Api.Data.Migrations
                             t.HasCheckConstraint("CK_ClienteContextual_Email", "length(btrim(\"Email\")) > 0");
 
                             t.HasCheckConstraint("CK_ClienteContextual_Nome", "length(btrim(\"Name\")) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Agendamentos.Api.Contexts.ContextService", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Active")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<Guid?>("CompanyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("DurationMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<Guid?>("PersonalOwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<Guid?>("ProfessionalOwnerId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProfessionalOwnerId");
+
+                    b.HasIndex("PersonalOwnerId", "Name");
+
+                    b.HasIndex("CompanyId", "ProfessionalOwnerId", "Name");
+
+                    b.ToTable("ServicosContextuais", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ServicoContextual_Dono", "num_nonnulls(\"PersonalOwnerId\", \"CompanyId\") = 1");
+
+                            t.HasCheckConstraint("CK_ServicoContextual_Duracao", "\"DurationMinutes\" BETWEEN 1 AND 1439");
+
+                            t.HasCheckConstraint("CK_ServicoContextual_Nome", "length(btrim(\"Name\")) > 0");
+
+                            t.HasCheckConstraint("CK_ServicoContextual_Preco", "\"Price\" >= 0");
+
+                            t.HasCheckConstraint("CK_ServicoContextual_Profissional", "\"ProfessionalOwnerId\" IS NULL OR \"CompanyId\" IS NOT NULL");
                         });
                 });
 
@@ -857,6 +920,30 @@ namespace Agendamentos.Api.Data.Migrations
                     b.Navigation("PersonalOwner");
 
                     b.Navigation("RegisteredBy");
+                });
+
+            modelBuilder.Entity("Agendamentos.Api.Contexts.ContextService", b =>
+                {
+                    b.HasOne("Agendamentos.Api.Companies.Empresa", "Company")
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Agendamentos.Api.Models.Usuario", "PersonalOwner")
+                        .WithMany()
+                        .HasForeignKey("PersonalOwnerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Agendamentos.Api.Models.Usuario", "ProfessionalOwner")
+                        .WithMany()
+                        .HasForeignKey("ProfessionalOwnerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Company");
+
+                    b.Navigation("PersonalOwner");
+
+                    b.Navigation("ProfessionalOwner");
                 });
 
             modelBuilder.Entity("Agendamentos.Api.Models.Agendamento", b =>

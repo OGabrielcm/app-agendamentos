@@ -82,7 +82,7 @@ Ver `skills/INDEX.md` para as skills globais relevantes já instaladas nesta má
 
 ## Onde o projeto está (2026-09-23)
 
-MVP original e evolução E1–E5 integrados à `main` com as regras v2 aprovadas. Fundação 1A em revisão; primeiro recorte 1B de clientes por contexto em branch empilhada. Ver `docs/plano-implementacao-v2.md`, `docs/sdd-v2-fundacao.md`, `docs/sdd-v2-clientes-contextuais.md` e `PROGRESS.md`. A IA atual não serve de referência para o fluxo futuro e será redesenhada depois dos fluxos principais.
+MVP original e evolução E1–E5 integrados à `main` com as regras v2 aprovadas. Fundação 1A e recortes 1B de clientes e serviços por contexto em branches empilhadas de revisão. Ver `docs/plano-implementacao-v2.md`, os SDDs v2 e `PROGRESS.md`. A agenda v2 ainda não existe. A IA atual não serve de referência para o fluxo futuro e será redesenhada depois dos fluxos principais.
 
 ### Continuidade
 

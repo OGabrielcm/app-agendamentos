@@ -83,3 +83,9 @@ Gabriel pediu que a próxima implementação/refatoração, neste chat ou em out
 - Branch `feat/gabriel-v2-contextos` parte do commit final da PR #3 e mantém a fundação 1A intacta para revisão. Este recorte não foi integrado à `main` nem publicado.
 - `ClientesContextuais` separa atuação particular e empresa com restrição de banco; não há atribuição automática dos cadastros do MVP. API e tela **Atuação v2** usam contexto explícito, e clientes v2 não entram na agenda antiga. Regras e limites em [SDD 1B](docs/sdd-v2-clientes-contextuais.md) e ADR-23.
 - Evidência final do recorte: solução e interface compilaram em Release; 37 testes unitários locais passaram. A [CI da PR #4](https://github.com/emmanuelulb/app-agendamentos/actions/runs/35924988871) passou com formatação, testes HTTP/PostgreSQL, modelo/migração e navegação de interface, incluindo o isolamento dos clientes. Nenhuma migração foi aplicada à base publicada. Serviços e reservas contextuais seguem para recortes posteriores de 1B.
+
+## Segundo recorte 1B — serviços por contexto, 23/09/2026
+
+- Branch `feat/gabriel-v2-servicos` empilhada sobre `feat/gabriel-v2-contextos`, sem integrar a `main` nem publicar.
+- Catálogo novo separado por atuação particular e empresa; modelo empresarial centralizado ou por profissional, `CatalogoGerir` delegável e auditado. API/tela v2 consultam somente o contexto autorizado; a agenda antiga continua usando `Servicos` sem acesso aos novos serviços. Regras e limites em [SDD 1B serviços](docs/sdd-v2-servicos-contextuais.md) e ADR-24.
+- Migração `AddContextServices` adiciona tabela e modo de catálogo com padrão centralizado, sem atribuir serviços antigos a uma empresa. Build e 37 testes unitários locais passaram; modelo EF não tem mudanças pendentes. Testes HTTP/PostgreSQL e navegação real aguardam CI da revisão antes de declarar o recorte concluído.

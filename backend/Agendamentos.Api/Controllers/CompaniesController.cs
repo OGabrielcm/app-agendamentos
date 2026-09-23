@@ -38,6 +38,10 @@ public sealed class CompaniesController(CompanyService companies) : ControllerBa
     [HttpGet("{companyId:guid}/vinculos")]
     public Task<IReadOnlyList<VinculoDto>> Members(Guid companyId, CancellationToken ct) => companies.MembersAsync(Actor, companyId, ct);
 
+    [HttpPut("{companyId:guid}/catalogo/configuracao")]
+    public Task<EmpresaDto> SetCatalogMode(Guid companyId, AlterarModoCatalogoInput input, CancellationToken ct) =>
+        companies.SetCatalogModeAsync(Actor, companyId, input, ct);
+
     [HttpPut("{companyId:guid}/vinculos/{membershipId:guid}/funcoes/{function}")]
     public Task<VinculoDto> SetPermission(Guid companyId, Guid membershipId, string function,
         AlterarPermissaoInput input, CancellationToken ct) =>

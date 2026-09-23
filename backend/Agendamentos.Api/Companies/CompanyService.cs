@@ -8,11 +8,12 @@ using Npgsql;
 namespace Agendamentos.Api.Companies;
 
 public sealed record CriarEmpresaInput(string Nome);
-public sealed record EmpresaDto(Guid Id, string Nome, Guid ProprietarioId, int LimiteEspacos, bool AssinaturaAtiva, string Acesso);
+public sealed record EmpresaDto(Guid Id, string Nome, Guid ProprietarioId, int LimiteEspacos, bool AssinaturaAtiva, string Acesso, string ModoCatalogo);
 public sealed record EspacoDto(Guid Id, string Nome, bool Ativo);
 public sealed record CriarEspacoInput(string Nome);
 public sealed record VinculoDto(Guid Id, Guid UsuarioId, string Papel, string Estado, IReadOnlyList<string> Funcoes);
 public sealed record AlterarPermissaoInput(bool? Conceder);
+public sealed record AlterarModoCatalogoInput(string ModoCatalogo);
 
 public static class FuncoesEmpresa
 {
@@ -20,13 +21,14 @@ public static class FuncoesEmpresa
     public const string AgendaGerir = "AgendaGerir";
     public const string ClientesGerir = "ClientesGerir";
     public const string EspacosGerir = "EspacosGerir";
+    public const string CatalogoGerir = "CatalogoGerir";
     public const string FinanceiroDashboardLer = "FinanceiroDashboardLer";
     public const string FinanceiroPagamentosConfirmar = "FinanceiroPagamentosConfirmar";
     public const string FinanceiroDespesasGerir = "FinanceiroDespesasGerir";
     public const string FinanceiroRelatoriosExportar = "FinanceiroRelatoriosExportar";
     public static readonly IReadOnlySet<string> Delegaveis = new HashSet<string>(StringComparer.Ordinal)
     {
-        AgendaCompletaLer, AgendaGerir, ClientesGerir, EspacosGerir,
+        AgendaCompletaLer, AgendaGerir, ClientesGerir, EspacosGerir, CatalogoGerir,
         FinanceiroDashboardLer, FinanceiroPagamentosConfirmar,
         FinanceiroDespesasGerir, FinanceiroRelatoriosExportar
     };
@@ -38,11 +40,11 @@ public sealed class CompanyService(AppDbContext db, TimeProvider clock)
     public async Task<IReadOnlyList<EmpresaDto>> ListAsync(Guid actor, CancellationToken ct)
     {
         var owned = await db.Empresas.AsNoTracking().Where(x => x.ProprietarioId == actor)
-            .Select(x => new EmpresaDto(x.Id, x.Nome, x.ProprietarioId, x.LimiteEspacos, x.AssinaturaAtiva, "Proprietario"))
+            .Select(x => new EmpresaDto(x.Id, x.Nome, x.ProprietarioId, x.LimiteEspacos, x.AssinaturaAtiva, "Proprietario", x.ModoCatalogo.ToString()))
             .ToListAsync(ct);
         var linked = await db.VinculosEmpresa.AsNoTracking().Where(x => x.UsuarioId == actor && x.Estado == EstadoVinculo.Ativo && x.Empresa.ProprietarioId != actor)
             .Select(x => new EmpresaDto(x.EmpresaId, x.Empresa.Nome, x.Empresa.ProprietarioId, x.Empresa.LimiteEspacos,
-                x.Empresa.AssinaturaAtiva, x.Papel.ToString()))
+                x.Empresa.AssinaturaAtiva, x.Papel.ToString(), x.Empresa.ModoCatalogo.ToString()))
             .ToListAsync(ct);
         return [.. owned, .. linked];
     }
@@ -56,7 +58,7 @@ public sealed class CompanyService(AppDbContext db, TimeProvider clock)
         db.Empresas.Add(company);
         Audit(actor, company.Id, "Empresa.Criada", company.Id);
         await db.SaveChangesAsync(ct);
-        return new(company.Id, company.Nome, actor, company.LimiteEspacos, company.AssinaturaAtiva, "Proprietario");
+        return new(company.Id, company.Nome, actor, company.LimiteEspacos, company.AssinaturaAtiva, "Proprietario", company.ModoCatalogo.ToString());
     }
 
     public async Task<EmpresaDto> GetAsync(Guid actor, Guid companyId, CancellationToken ct)
@@ -66,7 +68,7 @@ public sealed class CompanyService(AppDbContext db, TimeProvider clock)
         var access = company.ProprietarioId == actor ? "Proprietario" :
             (await db.VinculosEmpresa.AsNoTracking().Where(x => x.EmpresaId == companyId && x.UsuarioId == actor)
                 .Select(x => x.Papel).SingleAsync(ct)).ToString();
-        return new(company.Id, company.Nome, company.ProprietarioId, company.LimiteEspacos, company.AssinaturaAtiva, access);
+        return new(company.Id, company.Nome, company.ProprietarioId, company.LimiteEspacos, company.AssinaturaAtiva, access, company.ModoCatalogo.ToString());
     }
 
     public async Task<IReadOnlyList<EspacoDto>> SpacesAsync(Guid actor, Guid companyId, CancellationToken ct)
@@ -154,6 +156,37 @@ public sealed class CompanyService(AppDbContext db, TimeProvider clock)
             (x.Papel == PapelVinculo.Atendente &&
                 (function == FuncoesEmpresa.AgendaCompletaLer || function == FuncoesEmpresa.AgendaGerir || function == FuncoesEmpresa.ClientesGerir)
              || db.PermissoesVinculo.Any(g => g.VinculoId == x.Id && g.Funcao == function)), ct);
+    }
+
+    public async Task<EmpresaDto> SetCatalogModeAsync(Guid actor, Guid companyId, AlterarModoCatalogoInput input, CancellationToken ct)
+    {
+        if (!Enum.TryParse<ModoCatalogo>(input.ModoCatalogo, true, out var mode) ||
+            !Enum.IsDefined(mode) ||
+            !string.Equals(input.ModoCatalogo, mode.ToString(), StringComparison.OrdinalIgnoreCase))
+            throw BusinessException.Invalid();
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        try
+        {
+            var company = await db.Empresas.SingleOrDefaultAsync(x => x.Id == companyId, ct)
+                ?? throw BusinessException.NotFound();
+            if (!await HasPermissionAsync(actor, companyId, FuncoesEmpresa.CatalogoGerir, ct))
+                throw BusinessException.NotFound();
+            if (company.ModoCatalogo != mode)
+            {
+                if (await db.ContextServices.AnyAsync(x => x.CompanyId == companyId, ct))
+                    throw new BusinessException(409, "CATALOGO_COM_SERVICOS",
+                        "Resolva os serviços existentes antes de mudar o modelo de catálogo.");
+                company.ModoCatalogo = mode;
+                Audit(actor, companyId, "Catalogo.ModoAlterado", companyId);
+                await db.SaveChangesAsync(ct);
+            }
+            await tx.CommitAsync(ct);
+            return await GetAsync(actor, companyId, ct);
+        }
+        catch (Exception error) when (Postgres(error)?.SqlState == PostgresErrorCodes.SerializationFailure)
+        {
+            throw new BusinessException(409, "CONCORRENCIA_REPETIR", "O catálogo mudou ao mesmo tempo. Atualize e tente novamente.");
+        }
     }
 
     private async Task<Empresa> Owner(Guid companyId, Guid actor, CancellationToken ct) =>

@@ -21,6 +21,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<VinculoEmpresa> VinculosEmpresa => Set<VinculoEmpresa>();
     public DbSet<PermissaoVinculo> PermissoesVinculo => Set<PermissaoVinculo>();
     public DbSet<ContextCustomer> ContextCustomers => Set<ContextCustomer>();
+    public DbSet<ContextService> ContextServices => Set<ContextService>();
     public DbSet<Prestador> Prestadores => Set<Prestador>();
     public DbSet<Cliente> Clientes => Set<Cliente>();
     public DbSet<Servico> Servicos => Set<Servico>();
