@@ -10,5 +10,4 @@ public sealed class Usuario : IdentityUser<Guid>
     public bool AccessEnabled { get; set; } = true;
     public bool CanManageUsers { get; set; }
     public bool PendingInvitation { get; set; }
-    public int CancelamentoPrazoHorasParticular { get; set; } = 12;
 }

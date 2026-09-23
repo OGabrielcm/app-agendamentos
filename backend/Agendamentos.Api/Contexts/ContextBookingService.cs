@@ -23,10 +23,8 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
 
     public async Task<PersonalBookingSettingsDto> PersonalSettingsAsync(Guid actor, CancellationToken ct)
     {
-        var hours = await db.Users.AsNoTracking().Where(x => x.Id == actor)
-            .Select(x => (int?)x.CancelamentoPrazoHorasParticular).SingleOrDefaultAsync(ct)
-            ?? throw BusinessException.Forbidden();
-        return new(hours);
+        if (!await db.Users.AnyAsync(x => x.Id == actor, ct)) throw BusinessException.Forbidden();
+        return new(await NoticeHours(actor, ct));
     }
 
     public async Task<PersonalBookingSettingsDto> SetPersonalSettingsAsync(Guid actor,
@@ -34,9 +32,13 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
     {
         if (input.CancellationNoticeHours is not int hours || hours is < 0 or > 168)
             throw BusinessException.Invalid();
-        var user = await db.Users.SingleOrDefaultAsync(x => x.Id == actor && x.AccessEnabled && !x.PendingInvitation, ct)
-            ?? throw BusinessException.Forbidden();
-        user.CancelamentoPrazoHorasParticular = hours;
+        if (!await db.Users.AnyAsync(x => x.Id == actor && x.AccessEnabled && !x.PendingInvitation, ct))
+            throw BusinessException.Forbidden();
+        var settings = await db.ContextBookingSettings.SingleOrDefaultAsync(x => x.UserId == actor, ct);
+        if (settings is null)
+            db.ContextBookingSettings.Add(new ContextBookingSettings { UserId = actor, CancellationNoticeHours = hours });
+        else
+            settings.CancellationNoticeHours = hours;
         Audit(actor, "AgendaParticular.PrazoAlterado", actor);
         await db.SaveChangesAsync(ct);
         return new(hours);
@@ -128,6 +130,10 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
         {
             throw conflict;
         }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new BusinessException(409, "CONCORRENCIA_REPETIR", "A agenda mudou ao mesmo tempo. Atualize e tente novamente.");
+        }
     }
 
     public async Task<ContextBookingDto> PersonalCancelAsync(Guid actor, Guid id, CancellationToken ct)
@@ -135,8 +141,7 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
         var booking = await PersonalScheduled(actor, id, ct);
         booking.Status = ContextBookingStatus.Cancelado;
         booking.CancelledAtUtc = time.GetUtcNow().UtcDateTime;
-        var hours = await db.Users.AsNoTracking().Where(x => x.Id == actor)
-            .Select(x => x.CancelamentoPrazoHorasParticular).SingleAsync(ct);
+        var hours = await NoticeHours(actor, ct);
         booking.LateCancellation = booking.StartsAtUtc - booking.CancelledAtUtc.Value < TimeSpan.FromHours(hours);
         Audit(actor, "AgendamentoContextual.Cancelado", id);
         await SaveTransition(ct);
@@ -209,6 +214,10 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
 
     private Task<string> CustomerName(Guid id, CancellationToken ct) =>
         db.ContextCustomers.Where(x => x.Id == id).Select(x => x.Name).SingleAsync(ct);
+
+    private async Task<int> NoticeHours(Guid actor, CancellationToken ct) =>
+        await db.ContextBookingSettings.AsNoTracking().Where(x => x.UserId == actor)
+            .Select(x => (int?)x.CancellationNoticeHours).SingleOrDefaultAsync(ct) ?? 12;
 
     private void Audit(Guid actor, string action, Guid resourceId) => db.AuditEvents.Add(new AuditEvent
     {

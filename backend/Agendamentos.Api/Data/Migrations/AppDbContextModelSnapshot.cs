@@ -366,6 +366,24 @@ namespace Agendamentos.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Agendamentos.Api.Contexts.ContextBookingSettings", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("CancellationNoticeHours")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(12);
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("ConfiguracoesAgendaParticular", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ConfigAgendaParticular_Prazo", "\"CancellationNoticeHours\" BETWEEN 0 AND 168");
+                        });
+                });
+
             modelBuilder.Entity("Agendamentos.Api.Contexts.ContextCustomer", b =>
                 {
                     b.Property<Guid>("Id")
@@ -677,11 +695,6 @@ namespace Agendamentos.Api.Data.Migrations
                     b.Property<bool>("CanManageUsers")
                         .HasColumnType("boolean");
 
-                    b.Property<int>("CancelamentoPrazoHorasParticular")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasDefaultValue(12);
-
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
                         .HasColumnType("text");
@@ -756,8 +769,6 @@ namespace Agendamentos.Api.Data.Migrations
 
                     b.ToTable("AspNetUsers", null, t =>
                         {
-                            t.HasCheckConstraint("CK_Usuario_CancelamentoPrazoParticular", "\"CancelamentoPrazoHorasParticular\" BETWEEN 0 AND 168");
-
                             t.HasCheckConstraint("CK_Usuario_Nome", "length(btrim(\"Nome\")) > 0");
 
                             t.HasCheckConstraint("CK_Usuario_PapelVinculo", "(\"Papel\" = 'Atendente' AND \"PrestadorId\" IS NULL) OR (\"Papel\" = 'Prestador' AND \"PrestadorId\" IS NOT NULL)");
@@ -1051,6 +1062,17 @@ namespace Agendamentos.Api.Data.Migrations
                     b.Navigation("Service");
 
                     b.Navigation("Space");
+                });
+
+            modelBuilder.Entity("Agendamentos.Api.Contexts.ContextBookingSettings", b =>
+                {
+                    b.HasOne("Agendamentos.Api.Models.Usuario", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Agendamentos.Api.Contexts.ContextCustomer", b =>

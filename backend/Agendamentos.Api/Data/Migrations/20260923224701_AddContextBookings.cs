@@ -12,13 +12,6 @@ namespace Agendamentos.Api.Data.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<int>(
-                name: "CancelamentoPrazoHorasParticular",
-                table: "AspNetUsers",
-                type: "integer",
-                nullable: false,
-                defaultValue: 12);
-
             migrationBuilder.CreateTable(
                 name: "AgendamentosContextuais",
                 columns: table => new
@@ -91,10 +84,24 @@ namespace Agendamentos.Api.Data.Migrations
                         onDelete: ReferentialAction.Restrict);
                 });
 
-            migrationBuilder.AddCheckConstraint(
-                name: "CK_Usuario_CancelamentoPrazoParticular",
-                table: "AspNetUsers",
-                sql: "\"CancelamentoPrazoHorasParticular\" BETWEEN 0 AND 168");
+            migrationBuilder.CreateTable(
+                name: "ConfiguracoesAgendaParticular",
+                columns: table => new
+                {
+                    UserId = table.Column<Guid>(type: "uuid", nullable: false),
+                    CancellationNoticeHours = table.Column<int>(type: "integer", nullable: false, defaultValue: 12)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ConfiguracoesAgendaParticular", x => x.UserId);
+                    table.CheckConstraint("CK_ConfigAgendaParticular_Prazo", "\"CancellationNoticeHours\" BETWEEN 0 AND 168");
+                    table.ForeignKey(
+                        name: "FK_ConfiguracoesAgendaParticular_AspNetUsers_UserId",
+                        column: x => x.UserId,
+                        principalTable: "AspNetUsers",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                });
 
             migrationBuilder.CreateIndex(
                 name: "IX_AgendamentosContextuais_CompanyId_Date",
@@ -144,13 +151,8 @@ namespace Agendamentos.Api.Data.Migrations
             migrationBuilder.DropTable(
                 name: "AgendamentosContextuais");
 
-            migrationBuilder.DropCheckConstraint(
-                name: "CK_Usuario_CancelamentoPrazoParticular",
-                table: "AspNetUsers");
-
-            migrationBuilder.DropColumn(
-                name: "CancelamentoPrazoHorasParticular",
-                table: "AspNetUsers");
+            migrationBuilder.DropTable(
+                name: "ConfiguracoesAgendaParticular");
         }
     }
 }

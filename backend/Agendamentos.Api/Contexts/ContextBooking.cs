@@ -8,6 +8,25 @@ namespace Agendamentos.Api.Contexts;
 
 public enum ContextBookingStatus { Agendado, Concluido, Cancelado, NaoCompareceu }
 
+public sealed class ContextBookingSettings
+{
+    public Guid UserId { get; set; }
+    public Usuario User { get; set; } = null!;
+    public int CancellationNoticeHours { get; set; } = 12;
+}
+
+public sealed class ContextBookingSettingsConfiguration : IEntityTypeConfiguration<ContextBookingSettings>
+{
+    public void Configure(EntityTypeBuilder<ContextBookingSettings> entity)
+    {
+        entity.ToTable("ConfiguracoesAgendaParticular", table =>
+            table.HasCheckConstraint("CK_ConfigAgendaParticular_Prazo", "\"CancellationNoticeHours\" BETWEEN 0 AND 168"));
+        entity.HasKey(x => x.UserId);
+        entity.Property(x => x.CancellationNoticeHours).HasDefaultValue(12);
+        entity.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
 // A tabela é compartilhada pelos contextos para que as exclusões de profissional e espaço
 // possam proteger toda a agenda v2 quando os vínculos empresariais forem ativados.
 public sealed class ContextBooking
