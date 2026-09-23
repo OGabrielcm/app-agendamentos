@@ -42,4 +42,10 @@ Etapa 12 (deploy) e Etapa 13 (hardening/revisão final), no fim da rodada corres
 
 ---
 
+## Descoberta paralela — regras de negócio v2
+
+🟢 **Descoberta v2 aprovada em 23/09/2026.** Decisões consolidadas em `docs/regras-negocio-v2.md`; impacto no código e sequência de implementação em `docs/revisao-final-regras-v2.md`; critérios iniciais em `docs/criterios-aceite-v2-fundacao.md`. Próximo passo: consolidar branches, reconciliar contratos da primeira etapa e começar a implementação na base funcional. Nenhum código ou contrato técnico foi alterado nesta branch documental. A aplicação funcional mais avançada está em `feat/gabriel-evolucao-ia`, não em `main`.
+
+---
+
 **Ao concluir cada task:** marcar 🟢, anotar 1 linha de evidência (comando rodado + resultado) e commitar. Ao concluir a Etapa 2, arquivar esta rodada e abrir "Rodada 2" com as Etapas 3-7 (ver `padroes/documentos.md` — PROGRESS.md > ~300 linhas arquiva em `PROGRESS-archive.md`).
