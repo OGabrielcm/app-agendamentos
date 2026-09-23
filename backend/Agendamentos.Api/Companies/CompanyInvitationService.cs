@@ -153,6 +153,10 @@ public sealed class CompanyInvitationService(AppDbContext db, TimeProvider clock
                     });
                 else
                 {
+                    // Um novo acordo não herda delegações concedidas no vínculo encerrado.
+                    var oldGrants = await db.PermissoesVinculo.Where(x => x.VinculoId == previousMembership.Id)
+                        .ToListAsync(ct);
+                    db.PermissoesVinculo.RemoveRange(oldGrants);
                     previousMembership.Papel = invitation.Role;
                     previousMembership.Estado = EstadoVinculo.Ativo;
                     previousMembership.AcceptedInvitationId = invitation.Id;

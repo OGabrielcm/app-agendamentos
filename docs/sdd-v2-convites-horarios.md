@@ -9,6 +9,7 @@ Estado: implementação inicial em branch empilhada sobre a agenda particular v2
 - O convite vigora sete dias. Enquanto pendente, reserva os períodos do espaço contra outros convites; não bloqueia a agenda particular do convidado. Revogação, recusa ou expiração liberam a reserva. Um convite expirado aparece como `Expired` na listagem.
 - O convidado vê somente seus convites e pode aceitar ou recusar. Só o proprietário lista ou revoga convites da empresa. O aceite revalida o espaço, outros períodos ativos e todos os agendamentos contextuais futuros da pessoa. Havendo conflito, retorna 409 e deixa o convite pendente para ajuste, sem cancelar nada.
 - Após o aceite, a pessoa vira membro ativo e os períodos semanais bloqueiam novas marcações e remarcações **particulares** naqueles horários, mesmo sem cliente marcado na empresa. Horários fora dos períodos continuam livres. O vínculo guarda qual convite foi aceito para que uma futura saída possa desativar exatamente aquele conjunto de períodos.
+- Se um vínculo encerrado for reativado por outro convite, as permissões delegadas antigas são removidas; o proprietário precisa concedê-las novamente.
 - Criação e aceite usam transações serializáveis; conflito concorrente retorna 409. A auditoria registra autor, empresa e ação sem guardar o e-mail no texto do evento.
 
 ## Contratos HTTP

@@ -148,4 +148,44 @@ public sealed class CompanyInvitationTests(PostgresFixture fixture) : DatabaseTe
         await using var db = Fixture.CreateContext();
         Assert.Equal(1, await db.CompanyInvitations.CountAsync(x => x.CompanyId == company.Id));
     }
+
+    [Fact]
+    public async Task RejoiningDoesNotRestoreOldDelegatedPermissions()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString);
+        var (owner, _, _) = await User(api);
+        var (professional, professionalId, email) = await User(api);
+        using var ownerClient = owner;
+        using var professionalClient = professional;
+        var company = await Company(owner, "Estúdio");
+        var chair = await Space(owner, company.Id, "Cadeira");
+        var path = $"/api/v2/convites-empresa/empresa/{company.Id}";
+        var first = (await (await owner.PostAsJsonAsync(path, Proposal(email, chair.Id, 1)))
+            .Content.ReadFromJsonAsync<CompanyInvitationDto>())!;
+        (await professional.PostAsync($"/api/v2/convites-empresa/{first.Id}/aceitar", null))
+            .EnsureSuccessStatusCode();
+        Guid membershipId;
+        await using (var db = Fixture.CreateContext())
+            membershipId = await db.VinculosEmpresa.Where(x => x.EmpresaId == company.Id &&
+                x.UsuarioId == professionalId).Select(x => x.Id).SingleAsync();
+        var permissionPath = $"/api/v2/empresas/{company.Id}/vinculos/{membershipId}/funcoes/{FuncoesEmpresa.FinanceiroDashboardLer}";
+        (await owner.PutAsJsonAsync(permissionPath, new { conceder = true })).EnsureSuccessStatusCode();
+        await using (var db = Fixture.CreateContext())
+        {
+            var membership = await db.VinculosEmpresa.SingleAsync(x => x.Id == membershipId);
+            membership.Estado = EstadoVinculo.Encerrado;
+            await db.SaveChangesAsync();
+        }
+        var secondResponse = await owner.PostAsJsonAsync(path, Proposal(email, chair.Id, 1));
+        Assert.Equal(HttpStatusCode.Created, secondResponse.StatusCode);
+        var second = (await secondResponse.Content.ReadFromJsonAsync<CompanyInvitationDto>())!;
+        (await professional.PostAsync($"/api/v2/convites-empresa/{second.Id}/aceitar", null))
+            .EnsureSuccessStatusCode();
+        await using (var db = Fixture.CreateContext())
+        {
+            Assert.False(await db.PermissoesVinculo.AnyAsync(x => x.VinculoId == membershipId));
+            Assert.True(await db.VinculosEmpresa.AnyAsync(x => x.Id == membershipId &&
+                x.AcceptedInvitationId == second.Id && x.Estado == EstadoVinculo.Ativo));
+        }
+    }
 }
