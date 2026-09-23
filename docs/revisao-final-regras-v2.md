@@ -1,8 +1,8 @@
 # Revisão final das regras v2 e retomada da codificação
 
-> Estado: proposta para revisão em 23/09/2026. As decisões já aprovadas estão em [regras-negocio-v2.md](regras-negocio-v2.md). Nada nesta página transforma uma proposta em decisão aprovada nem autoriza alterar o aplicativo ou a base publicada.
+> Estado: pacote aprovado pelo usuário em 23/09/2026. D1–D5 foram incorporadas às [regras-negocio-v2.md](regras-negocio-v2.md). Esta página conserva a análise de impacto e o plano de retomada. A aprovação autoriza voltar à implementação por etapas; migração/publicação na base de produção continuam separadas.
 
-## Decisões que faltam fechar
+## Decisões aprovadas no fechamento
 
 | ID | Minha recomendação | Exemplo e razão |
 | --- | --- | --- |
@@ -12,11 +12,11 @@
 | D4 — aluguel durante ausência | Na ausência voluntária, o aluguel fixo continua devido enquanto o espaço permanece reservado ao profissional. Desconto ou suspensão requer ajuste explícito entre as partes, válido para frente e registrado. Fechamento decidido pela empresa é outro caso: gerar pendência financeira para acordo manual, sem presumir a regra da ausência. | João tira uma terça livre e mantém a cadeira. O valor continua; se a barbearia fecha, o acerto é registrado à parte. |
 | D5 — prazo de cancelamento do cliente | Adotar **12 horas** como valor inicial configurável pela empresa ou pelo autônomo na atuação particular. O prazo apenas classifica regular/tardio; o cliente pode cancelar depois dele, sem multa automática. | Cliente cancela 3h antes: a vaga libera, aparece como tardio e os responsáveis recebem aviso. |
 
-D1–D5 são as cinco sugestões que estavam abertas no documento de regras. Minha recomendação é aprová-las juntas, ou corrigir apenas os IDs com os quais você discorda.
+D1–D5 foram aprovadas em conjunto e constam também da seção 17 das regras consolidadas.
 
 ## Regras de execução para tornar a primeira etapa verificável
 
-Estas são interpretações operacionais propostas. Se aprovadas, entram na especificação da primeira etapa; não mudam as decisões anteriores.
+Estas interpretações operacionais foram aprovadas para orientar a primeira etapa. Elas não mudam as decisões anteriores.
 
 1. **Contexto explícito:** cada cliente, serviço, reserva, espaço, permissão, notificação e lançamento pertence a uma empresa ou à atuação particular. O servidor confere a permissão em toda leitura e escrita; ocultar botão na interface não basta.
 2. **Conflito sem vazamento:** para impedir que um profissional se comprometa em dois lugares, o sistema consulta todos os contextos dele. Para a empresa que consulta, compromissos externos aparecem apenas como indisponibilidade, sem cliente, valor, local ou motivo.
@@ -65,7 +65,7 @@ Os documentos antigos têm decisões válidas para o produto de treinamento, mas
 6. **Financeiro e planos:** recebimento integral após serviço, despesas, acertos, dashboard, capacidade, upgrade e downgrade. Pagamentos reais de assinatura dependem de preços e provedor escolhidos.
 7. **IA:** desenhar e validar nova utilidade com o usuário; não copiar o assistente atual.
 
-Cada etapa deve ter critérios de aceite e PR revisável. Os cenários da primeira etapa estão no [rascunho de critérios de aceite](criterios-aceite-v2-fundacao.md). Aprovação deste pacote permite iniciar a **primeira etapa de codificação** após a reconciliação dos contratos. Ela não equivale a autorizar migração/publicação em produção.
+Cada etapa deve ter critérios de aceite e PR revisável. Os cenários da primeira etapa estão nos [critérios de aceite](criterios-aceite-v2-fundacao.md). A aprovação permite iniciar a **primeira etapa de codificação** após a reconciliação dos contratos. Ela não equivale a autorizar migração/publicação em produção.
 
 ## O que fica para uma decisão posterior, sem travar a fundação
 
@@ -75,6 +75,6 @@ Cada etapa deve ter critérios de aceite e PR revisável. Os cenários da primei
 - Nova experiência de IA: depende de fluxos principais estáveis e validação de utilidade.
 - Revisão da integração das branches e dos contratos reconciliados: etapa técnica imediatamente após esta aprovação, sem exigir outra rodada de decisões de produto para iniciar a fundação.
 
-## Resultado esperado da sua revisão
+## Estado da revisão
 
-Você pode aprovar o pacote inteiro ou apontar os IDs/premissas a mudar. Com a aprovação, eu registro as decisões definitivas, preparo os contratos da primeira etapa e começo a implementação na base funcional, em mudanças pequenas e verificáveis.
+O usuário aprovou o pacote. O trabalho seguinte é reconciliar os contratos da primeira etapa e avançar na base funcional, em mudanças pequenas e verificáveis.

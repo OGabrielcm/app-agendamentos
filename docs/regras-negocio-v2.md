@@ -1,8 +1,8 @@
 # Regras de negócio v2 — descoberta consolidada
 
-> Estado: descoberta em andamento. Este documento consolida decisões aprovadas em conversa e ainda não substitui o PRD, o SDD ou a arquitetura atuais. Quando a descoberta terminar, reconciliar o impacto nesses contratos antes de implementar.
+> Estado: descoberta de produto concluída e aprovada. Este documento não substitui sozinho o PRD, o SDD ou a arquitetura atuais; reconciliar esses contratos por etapa de implementação.
 
-Última atualização das decisões aprovadas: 22/09/2026. Propostas para revisão única em [revisao-final-regras-v2.md](revisao-final-regras-v2.md).
+Fechamento aprovado em 23/09/2026; análise da implementação e ordem de trabalho em [revisao-final-regras-v2.md](revisao-final-regras-v2.md).
 
 ## 1. Visão do produto
 
@@ -307,14 +307,12 @@ O horário passar não conclui automaticamente; profissional ou atendente autori
 - definição final dos preços dos planos;
 - implementação de código antes da reconciliação documental.
 
-## 17. Próximos pontos para decisão
+## 17. Decisões finais aprovadas
 
-Os itens abaixo são **propostas**, não decisões aprovadas:
+1. **Cliente no mesmo horário:** no mesmo contexto, impedir por padrão dois atendimentos ativos do mesmo cadastro em horários sobrepostos. A empresa pode habilitar exceção para serviços simultâneos em profissionais e espaços diferentes; quem agenda confirma e o sistema audita. O autônomo pode confirmar exceção viável na agenda particular. Conflito do mesmo profissional ou espaço continua sempre proibido. Dados de clientes não são cruzados entre contextos. Suspeita de cadastro duplicado vira pendência sem travar atendimento urgente.
+2. **Exceção ao horário contratado:** atendimento empresarial fora do acordo habitual exige aceite do profissional e de pessoa autorizada pela empresa, com revalidação de espaço e profissional no aceite final. É pontual e não muda o acordo recorrente; proposta pendente não confirma reserva.
+3. **Mudança de horário do vínculo:** redução ou mudança exige proposta e aceite do profissional. Atendimentos futuros afetados são resolvidos explicitamente antes da nova vigência, com confirmação do cliente para remarcação ou transferência. O acordo anterior permanece até lá.
+4. **Aluguel durante ausência:** ausência voluntária não suspende aluguel fixo enquanto o espaço fica reservado. Desconto ou suspensão requer ajuste explícito das partes, válido dali em diante. Fechamento decidido pela empresa cria pendência de acerto manual, sem aplicar automaticamente a regra da ausência voluntária.
+5. **Prazo do cancelamento pelo cliente:** valor inicial de 12 horas, editável pela empresa para atendimentos dela e pelo autônomo para os particulares. O prazo classifica regular ou tardio, mas não impede cancelar nem cria multa automática.
 
-1. Avisar e impedir sobreposição de dois atendimentos do mesmo cliente dentro do mesmo contexto, sem consultar cadastros de outras empresas ou da agenda particular.
-2. Permitir atendimento empresarial fora do horário habitual apenas como exceção pontual aceita pelo profissional e pelo empreendedor, com espaço livre; não alterar o acordo recorrente.
-3. Ao reduzir ou mover horários de um vínculo, resolver os atendimentos futuros afetados antes da nova regra entrar em vigor; preservar o acordo atual até o aceite do profissional.
-4. Manter o aluguel fixo do espaço durante ausência voluntária do profissional porque a reserva permanece, salvo suspensão ou desconto aceito pelas duas partes.
-5. Definir uma antecedência padrão configurável para classificar cancelamento do cliente como regular ou tardio; 12 horas é uma sugestão inicial, não um prazo aprovado.
-
-As recomendações, o impacto na implementação atual e a ordem para retomar o código estão reunidos em [revisao-final-regras-v2.md](revisao-final-regras-v2.md). Este documento preserva a distinção entre o que já foi aprovado e o que aguarda revisão. Não alterar código nesta etapa.
+As premissas de execução e os critérios para a primeira etapa foram aprovados junto do [pacote de revisão](revisao-final-regras-v2.md) e dos [cenários de aceite](criterios-aceite-v2-fundacao.md). Preços, provedor de cobrança, prazos jurídicos de retenção e desenho futuro da IA permanecem decisões das etapas correspondentes, sem travar a fundação.

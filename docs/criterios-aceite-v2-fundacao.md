@@ -1,6 +1,6 @@
 # Critérios de aceite propostos — fundação do produto v2
 
-> Rascunho para revisão, 23/09/2026. Leia junto de [regras-negocio-v2.md](regras-negocio-v2.md) e [revisao-final-regras-v2.md](revisao-final-regras-v2.md). Este documento não afirma que os cenários já funcionam na aplicação e não substitui o SDD.
+> Critérios aprovados para orientar a primeira etapa em 23/09/2026. Leia junto de [regras-negocio-v2.md](regras-negocio-v2.md) e [revisao-final-regras-v2.md](revisao-final-regras-v2.md). Este documento não afirma que os cenários já funcionam na aplicação e não substitui o SDD.
 
 ## Escopo da primeira etapa de código
 

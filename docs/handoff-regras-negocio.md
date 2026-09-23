@@ -20,14 +20,14 @@ Depois consulte, apenas para avaliar impactos e conflitos:
 
 ## Ponto de retomada
 
-O tratamento da transferência com cobrança vencida ou assinatura encerrada foi aprovado. As cinco propostas restantes e a análise da aplicação existente estão reunidas em `docs/revisao-final-regras-v2.md`, com cenários para a primeira etapa em `docs/criterios-aceite-v2-fundacao.md`. Elas ainda **não** foram aprovadas. A aplicação funcional mais avançada está em `feat/gabriel-evolucao-ia`, enquanto esta branch é documental e `main` conserva progresso antigo.
+O usuário aprovou as cinco decisões finais e as premissas do pacote em 23/09/2026. A análise da aplicação existente está em `docs/revisao-final-regras-v2.md`, com cenários para a primeira etapa em `docs/criterios-aceite-v2-fundacao.md`. A aplicação funcional mais avançada está em `feat/gabriel-evolucao-ia`; a integração com `main` é o próximo trabalho.
 
 ## Forma de condução
 
 - Trate as decisões consolidadas como aprovadas pelo usuário.
-- Apresente o pacote de revisão como um todo, com decisões D1–D5, premissas e impacto. O usuário pediu para concluir a descoberta em uma revisão única, sem prompt de transferência ou longa entrevista ponto a ponto.
-- Quando o usuário aprovar ou corrigir o pacote, registre as decisões finais e reconcilie os contratos da primeira etapa antes de alterar o código.
-- Não implemente nem remova código nesta fase.
+- Trate as decisões D1–D5 e as premissas aprovadas como parte do produto v2. Não reabra a descoberta sem novo motivo concreto.
+- Reconcile os contratos da primeira etapa com a base funcional antes de alterar o código.
+- A implementação por etapas foi autorizada; nenhuma migração/publicação de produção decorre automaticamente disso.
 - Não reaproveite a experiência atual de IA como solução final; alternativas serão discutidas depois dos fluxos essenciais.
 - Ao terminar a descoberta, apresente os impactos nos documentos existentes antes de alterar PRD, SDD, ADR ou arquitetura.
 
