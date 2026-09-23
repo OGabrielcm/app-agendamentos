@@ -20,7 +20,7 @@ As instruções para agentes estão em [AGENTS.md](AGENTS.md); o checklist de do
 
 ## Evolução disponível
 
-Contas e sessões, agenda semanal, histórico de clientes e painel de operação publicados. IA real disponível no ambiente local, conforme decisão do responsável. [Entrega técnica e validação pendente](docs/entrega-evolucao.md).
+Contas e sessões, agenda semanal, histórico de clientes e painel de operação pertencem ao MVP publicado. A função de IA existente é experimental e será redesenhada após os fluxos principais da v2. [Entrega técnica e validação anterior](docs/entrega-evolucao.md).
 
 ## Acesso publicado
 
@@ -107,9 +107,9 @@ dotnet test Agendamentos.slnx -c Release --no-build --logger trx --results-direc
 dotnet ef migrations has-pending-model-changes --project backend/Agendamentos.Api --configuration Release --no-build
 ```
 
-Os testes de integração criam e removem seus próprios bancos/containers com senha aleatória; não usam `.env` nem apagam o banco de desenvolvimento. Os unitários verificam configuração e cálculo temporal; integração cobre schema, autenticação, CRUD, reserva, transições, rollback, constraints e disputas de gravação em PostgreSQL real. Cada cenário limpa apenas seu banco efêmero; a concorrência explícita dentro dos testes é preservada. A matriz completa do produto continua em [docs/criterios-aceite.md](docs/criterios-aceite.md).
+Os testes de integração criam e removem seus próprios bancos/containers com senha aleatória; não usam `.env` nem apagam o banco de desenvolvimento. Os unitários verificam configuração e cálculo temporal; integração cobre schema, autenticação, CRUD, reserva, transições, rollback, constraints e disputas de gravação em PostgreSQL real. Cada cenário limpa apenas seu banco efêmero; a concorrência explícita dentro dos testes é preservada. Os [critérios da fundação v2](docs/criterios-aceite-v2-fundacao.md) delimitam o recorte atual; a [matriz do MVP](docs/criterios-aceite.md) permanece como referência histórica.
 
-CI em `.github/workflows/ci.yml`: restore com lockfiles, formatação, build Release, testes e comparação modelo/migration. Sem deploy automático nesta fase. O workflow só executará no GitHub quando as alterações forem publicadas; os comandos podem ser verificados localmente.
+CI em `.github/workflows/ci.yml`: restore com lockfiles, formatação, build Release, testes e comparação modelo/migration. Sem deploy automático nesta fase. O workflow roda nas alterações publicadas no GitHub; os comandos também podem ser verificados localmente.
 
 Se Testcontainers não encontrar o Docker Desktop, confirme `docker info`. Em instalações que não expõem o socket padrão, use `export DOCKER_HOST="$(docker context inspect --format '{{.Endpoints.docker.Host}}')"` no terminal de testes. Não desative a limpeza do Testcontainers para esconder falhas de infraestrutura.
 
@@ -131,38 +131,16 @@ backend/
     Program.cs
   Agendamentos.UnitTests/
   Agendamentos.IntegrationTests/
+frontend/             # Interface React/Vite e testes de navegação
 infra/postgres/       # Inicialização idempotente de btree_gist
-.github/workflows/    # CI de backend
+.github/workflows/    # CI de backend e frontend
 ```
 
-Services/Repositories/Controllers desta fase já existem; toda escrita de cadastro usa a unidade transacional com contexto novo por tentativa. Frontend e publicação seguem pendentes. O núcleo de reservas reutiliza a unidade transacional; operação em [docs/agendamentos.md](docs/agendamentos.md). Validação operacional da autenticação e instruções administrativas estão em docs/auth.md.
+Services/Repositories/Controllers desta fase já existem; toda escrita de cadastro usa a unidade transacional com contexto novo por tentativa. O frontend do MVP existe em `frontend/`; a fundação v2 ainda não foi publicada. O núcleo de reservas reutiliza a unidade transacional; operação em [docs/agendamentos.md](docs/agendamentos.md). Validação operacional da autenticação e instruções administrativas estão em [docs/auth.md](docs/auth.md).
 
 ## Atualização de uma instalação anterior
 
 Recarregue o .env com JWT configurado, restaure as dependências, compile e aplique `database update` pelos comandos acima. A migration UniqueUserEmail exige e-mails normalizados únicos: se houver duplicados criados manualmente, resolva-os antes; a migration não apaga contas automaticamente. PreventBookingOverlap também exige que não existam reservas não canceladas sobrepostas no mesmo grupo; ela não corrige registros automaticamente.
-
-## Documentação
-
-**Comece por aqui:**
-
-- **[CLAUDE.md](./CLAUDE.md)** — 👉 **"Onde o projeto está"**: retrato do momento e próximos passos
-- **[RoadMap.md](./RoadMap.md)** — Plano vigente em sete fases por resultado; roteiro anterior preservado como histórico
-
-**Contratos:**
-
-- **[SDD.md](./SDD.md)** — Contrato técnico: schema, endpoints, regras de negócio, estratégia de concorrência
-- **[docs/api.md](./docs/api.md)** — Payloads, respostas e permissões por rota
-- **[docs/criterios-aceite.md](./docs/criterios-aceite.md)** — Matriz de testes planejados, ainda não executados
-- **[ADR.md](./ADR.md)** — Decisões arquiteturais e o porquê de cada uma (log append-only)
-- **[ARCHITECTURE.md](./ARCHITECTURE.md)** — Snapshot do backend implementado
-
-**Memória e operação:**
-
-- **[KNOWLEDGE.md](./KNOWLEDGE.md)** — Histórico, glossário do domínio e tentativas que falharam
-- **[PROGRESS.md](./PROGRESS.md)** — Estado da rodada ativa
-- **[docs/auth.md](./docs/auth.md)** · **[docs/smoke-test.md](./docs/smoke-test.md)**
-
-O PRD original está em posse do dono do projeto (fora deste repositório). `REQUISITOS.md` é o contrato vigente; `REQUISITOS.pdf` preserva a versão anterior à revisão de 2026-09-05 e ainda não foi reemitido.
 
 ## Stack
 
@@ -170,7 +148,7 @@ O PRD original está em posse do dono do projeto (fora deste repositório). `REQ
 - **Banco:** PostgreSQL, com a extensão `btree_gist` para a constraint de concorrência (SDD §6)
 - **Auth:** ASP.NET Core Identity + JWT
 - **Testes:** xUnit + Testcontainers
-- **Frontend:** a decidir (RoadMap fase 5)
+- **Frontend:** React, Vite e TypeScript
 - **Deploy:** Railway (backend + Postgres) + Vercel (frontend)
 
 ## Time
