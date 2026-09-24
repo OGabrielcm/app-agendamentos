@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
+import { today } from "../src/time";
 
 const env = JSON.parse(
   fs.readFileSync(
@@ -71,6 +72,8 @@ test("profissional recebe link individual e abre WhatsApp manualmente", async ({
   const date = new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10);
   const bookingId = "00000000-0000-0000-0000-000000000321";
   const token = "B".repeat(64);
+  const zoneId =
+    new Date().getUTCHours() < 12 ? "Etc/GMT+12" : "Pacific/Kiritimati";
   await page.route("**/api/auth/session", (route) =>
     route.fulfill({
       status: 200,
@@ -91,7 +94,7 @@ test("profissional recebe link individual e abre WhatsApp manualmente", async ({
     route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify({ timeZoneId: "Etc/UTC" }),
+      body: JSON.stringify({ timeZoneId: zoneId }),
     }),
   );
   await page.route("**/api/v2/empresas", (route) =>
@@ -143,8 +146,17 @@ test("profissional recebe link individual e abre WhatsApp manualmente", async ({
         }),
       }),
   );
-  await page.goto(`${env.uiUrl}/#/agenda-v2`);
+  await Promise.all([
+    page.waitForResponse((response) =>
+      response.url().includes("/api/v2/fuso-horario"),
+    ),
+    page.goto(`${env.uiUrl}/#/agenda-v2`),
+  ]);
+  await expect(page.getByLabel("Data de referência")).toHaveValue(
+    today(zoneId),
+  );
   await page.getByLabel("Data de referência").fill(date);
+  await expect(page.getByRole("heading", { name: "Marina" })).toBeVisible();
   await page.getByRole("button", { name: "Link para o cliente" }).click();
   await expect(page.getByLabel("Link do atendimento")).toHaveValue(
     new RegExp(`#/atendimento/${token}$`),
