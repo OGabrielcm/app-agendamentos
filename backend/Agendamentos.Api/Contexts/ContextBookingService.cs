@@ -14,7 +14,15 @@ public sealed record CreateContextBookingInput([Required] Guid? CustomerId, [Req
 public sealed record RescheduleContextBookingInput([Required] DateOnly? Date, [Required] TimeOnly? StartTime);
 public sealed record ContextBookingDto(Guid Id, Guid CustomerId, string CustomerName, Guid ServiceId,
     string ServiceName, int DurationMinutes, decimal Price, DateOnly Date, TimeOnly StartTime,
-    TimeOnly EndTime, string Status, bool? LateCancellation);
+    TimeOnly EndTime, string Status, bool? LateCancellation, Guid? SeriesId, int? SeriesIndex);
+public sealed record SeriesOccurrenceInput([Required] DateOnly? Date, [Required] TimeOnly? StartTime);
+public sealed record PersonalSeriesInput([Required] Guid? CustomerId, [Required] Guid? ServiceId,
+    [Required] IReadOnlyList<SeriesOccurrenceInput>? Occurrences);
+public sealed record SeriesOccurrencePreviewDto(int Index, DateOnly Date, TimeOnly StartTime,
+    TimeOnly? EndTime, bool CanCreate, string? IssueCode, string? Issue);
+public sealed record PersonalSeriesPreviewDto(bool CanCreate,
+    IReadOnlyList<SeriesOccurrencePreviewDto> Occurrences);
+public sealed record PersonalSeriesCreatedDto(Guid SeriesId, IReadOnlyList<ContextBookingDto> Bookings);
 public sealed record PersonalBookingSettingsDto(int CancellationNoticeHours);
 public sealed record UpdatePersonalBookingSettingsInput([Required] int? CancellationNoticeHours);
 
@@ -53,14 +61,14 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
             .OrderBy(x => x.Date).ThenBy(x => x.StartTime).ThenBy(x => x.Id)
             .Select(x => new ContextBookingDto(x.Id, x.CustomerId, x.Customer.Name, x.ServiceId,
                 x.ServiceName, x.DurationMinutes, x.Price, x.Date, x.StartTime, x.EndTime,
-                x.Status.ToString(), x.LateCancellation)).ToListAsync(ct);
+                x.Status.ToString(), x.LateCancellation, x.SeriesId, x.SeriesIndex)).ToListAsync(ct);
     }
 
     public async Task<ContextBookingDto> PersonalGetAsync(Guid actor, Guid id, CancellationToken ct) =>
         await db.ContextBookings.AsNoTracking().Where(x => x.PersonalOwnerId == actor && x.Id == id)
             .Select(x => new ContextBookingDto(x.Id, x.CustomerId, x.Customer.Name, x.ServiceId,
                 x.ServiceName, x.DurationMinutes, x.Price, x.Date, x.StartTime, x.EndTime,
-                x.Status.ToString(), x.LateCancellation)).SingleOrDefaultAsync(ct) ?? throw BusinessException.NotFound();
+                x.Status.ToString(), x.LateCancellation, x.SeriesId, x.SeriesIndex)).SingleOrDefaultAsync(ct) ?? throw BusinessException.NotFound();
 
     public async Task<ContextBookingDto> PersonalCreateAsync(Guid actor, CreateContextBookingInput input, CancellationToken ct)
     {
@@ -101,6 +109,148 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
             return Map(booking, customer.Name);
+        }
+        catch (Exception error) when (DatabaseConflict(error) is { } conflict)
+        {
+            throw conflict;
+        }
+    }
+
+    public async Task<PersonalSeriesPreviewDto> PersonalSeriesPreviewAsync(Guid actor,
+        PersonalSeriesInput input, CancellationToken ct)
+    {
+        if (input.CustomerId is not Guid customerId || input.ServiceId is not Guid serviceId ||
+            input.Occurrences is not { Count: >= 1 and <= 120 } occurrences ||
+            occurrences.Any(x => x is null || x.Date is null || x.StartTime is null))
+            throw BusinessException.Invalid();
+        await EnsurePersonalActor(actor, ct);
+        var customer = await db.ContextCustomers.AsNoTracking().SingleOrDefaultAsync(x =>
+            x.Id == customerId && x.PersonalOwnerId == actor, ct) ?? throw BusinessException.NotFound();
+        var service = await db.ContextServices.AsNoTracking().SingleOrDefaultAsync(x =>
+            x.Id == serviceId && x.PersonalOwnerId == actor, ct) ?? throw BusinessException.NotFound();
+        if (!customer.Active || !service.Active)
+            throw new BusinessException(409, "CADASTRO_INATIVO", "O cliente e o serviço precisam estar ativos.");
+
+        var firstDate = occurrences.Min(x => x.Date!.Value);
+        var lastDate = occurrences.Max(x => x.Date!.Value);
+        if (lastDate.Year == 9999) throw BusinessException.Invalid();
+        var firstMonth = new DateOnly(firstDate.Year, firstDate.Month, 1);
+        var afterLastMonth = new DateOnly(lastDate.Year, lastDate.Month, 1).AddMonths(1);
+        var usedDates = await db.ContextBookings.AsNoTracking()
+            .Where(x => x.PersonalOwnerId == actor && x.Date >= firstMonth &&
+                x.Date < afterLastMonth && x.Status != ContextBookingStatus.Cancelado)
+            .Select(x => x.Date).ToListAsync(ct);
+        var usedByMonth = usedDates.GroupBy(x => (x.Year, x.Month))
+            .ToDictionary(x => x.Key, x => x.Count());
+        var occupied = await db.ContextBookings.AsNoTracking()
+            .Where(x => x.ProfessionalId == actor && x.Date >= firstDate && x.Date <= lastDate &&
+                x.Status != ContextBookingStatus.Cancelado)
+            .Select(x => new { x.StartsAtUtc, x.EndsAtUtc }).ToListAsync(ct);
+        var contracted = await db.ContractedPeriods.AsNoTracking()
+            .Where(x => x.Invitation.InviteeId == actor &&
+                x.Invitation.Status == InvitationStatus.Accepted &&
+                db.VinculosEmpresa.Any(v => v.AcceptedInvitationId == x.InvitationId &&
+                    v.Estado == EstadoVinculo.Ativo))
+            .Select(x => new { x.DayOfWeek, x.StartsAt, x.EndsAt }).ToListAsync(ct);
+        var proposed = new List<(DateTime Start, DateTime End)>();
+        var results = new List<SeriesOccurrencePreviewDto>(occurrences.Count);
+        for (var index = 0; index < occurrences.Count; index++)
+        {
+            var date = occurrences[index].Date!.Value;
+            var start = occurrences[index].StartTime!.Value;
+            TimeOnly end;
+            DateTime startsAtUtc;
+            DateTime endsAtUtc;
+            try
+            {
+                (end, startsAtUtc, endsAtUtc) = BookingSlotValidator.Validate(date, start,
+                    service.DurationMinutes, agendaClock);
+            }
+            catch (BusinessException error)
+            {
+                results.Add(new(index + 1, date, start, null, false, error.Code, error.Message));
+                continue;
+            }
+
+            string? issueCode = null;
+            string? issue = null;
+            if (contracted.Any(x => x.DayOfWeek == (int)date.DayOfWeek &&
+                x.StartsAt < end && x.EndsAt > start))
+            {
+                issueCode = "HORARIO_CONTRATADO";
+                issue = "Este horário está reservado para uma empresa vinculada.";
+            }
+            else if (occupied.Any(x => x.StartsAtUtc < endsAtUtc && x.EndsAtUtc > startsAtUtc) ||
+                proposed.Any(x => x.Start < endsAtUtc && x.End > startsAtUtc))
+            {
+                issueCode = "HORARIO_INDISPONIVEL";
+                issue = "O profissional já está ocupado neste horário.";
+            }
+            else
+            {
+                var month = (date.Year, date.Month);
+                usedByMonth.TryGetValue(month, out var used);
+                if (used >= FreeMonthlyLimit)
+                {
+                    issueCode = "LIMITE_AGENDAMENTOS";
+                    issue = "O plano gratuito permite 30 atendimentos particulares por mês.";
+                }
+                else
+                {
+                    usedByMonth[month] = used + 1;
+                    proposed.Add((startsAtUtc, endsAtUtc));
+                }
+            }
+            results.Add(new(index + 1, date, start, end, issueCode is null, issueCode, issue));
+        }
+        return new(results.All(x => x.CanCreate), results);
+    }
+
+    public async Task<PersonalSeriesCreatedDto> PersonalCreateSeriesAsync(Guid actor,
+        PersonalSeriesInput input, CancellationToken ct)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        try
+        {
+            var preview = await PersonalSeriesPreviewAsync(actor, input, ct);
+            if (!preview.CanCreate)
+                throw new BusinessException(409, "SERIE_REVISAR",
+                    "A série mudou ou possui conflitos. Confira todas as datas antes de confirmar.");
+            var service = await db.ContextServices.AsNoTracking().SingleAsync(x =>
+                x.Id == input.ServiceId!.Value && x.PersonalOwnerId == actor, ct);
+            var customerName = await CustomerName(input.CustomerId!.Value, ct);
+            var seriesId = Guid.NewGuid();
+            var bookings = new List<ContextBooking>(preview.Occurrences.Count);
+            foreach (var occurrence in preview.Occurrences)
+            {
+                var slot = BookingSlotValidator.Validate(occurrence.Date, occurrence.StartTime,
+                    service.DurationMinutes, agendaClock);
+                var booking = new ContextBooking
+                {
+                    PersonalOwnerId = actor,
+                    ProfessionalId = actor,
+                    CustomerId = input.CustomerId.Value,
+                    ServiceId = service.Id,
+                    ServiceName = service.Name,
+                    DurationMinutes = service.DurationMinutes,
+                    Price = service.Price,
+                    Date = occurrence.Date,
+                    StartTime = occurrence.StartTime,
+                    EndTime = slot.End,
+                    StartsAtUtc = slot.StartsAtUtc,
+                    EndsAtUtc = slot.EndsAtUtc,
+                    CreatedAtUtc = time.GetUtcNow().UtcDateTime,
+                    SeriesId = seriesId,
+                    SeriesIndex = occurrence.Index
+                };
+                db.ContextBookings.Add(booking);
+                bookings.Add(booking);
+                Audit(actor, "AgendamentoContextual.Criado", booking.Id);
+            }
+            Audit(actor, "SerieParticular.Criada", seriesId);
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            return new(seriesId, bookings.Select(x => Map(x, customerName)).ToArray());
         }
         catch (Exception error) when (DatabaseConflict(error) is { } conflict)
         {
@@ -248,5 +398,5 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
     private static ContextBookingDto Map(ContextBooking booking, string customerName) =>
         new(booking.Id, booking.CustomerId, customerName, booking.ServiceId, booking.ServiceName,
             booking.DurationMinutes, booking.Price, booking.Date, booking.StartTime, booking.EndTime,
-            booking.Status.ToString(), booking.LateCancellation);
+            booking.Status.ToString(), booking.LateCancellation, booking.SeriesId, booking.SeriesIndex);
 }

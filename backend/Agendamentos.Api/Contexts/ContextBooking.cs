@@ -58,6 +58,8 @@ public sealed class ContextBooking
     public DateTime? CancelledAtUtc { get; set; }
     public bool? LateCancellation { get; set; }
     public bool AllowCustomerOverlap { get; set; }
+    public Guid? SeriesId { get; set; }
+    public int? SeriesIndex { get; set; }
 }
 
 public sealed class ContextBookingConfiguration : IEntityTypeConfiguration<ContextBooking>
@@ -72,6 +74,7 @@ public sealed class ContextBookingConfiguration : IEntityTypeConfiguration<Conte
             table.HasCheckConstraint("CK_AgendamentoContextual_Duracao", "\"DurationMinutes\" BETWEEN 1 AND 1439");
             table.HasCheckConstraint("CK_AgendamentoContextual_Preco", "\"Price\" >= 0");
             table.HasCheckConstraint("CK_AgendamentoContextual_Status", "\"Status\" IN ('Agendado', 'Concluido', 'Cancelado', 'NaoCompareceu')");
+            table.HasCheckConstraint("CK_AgendamentoContextual_Serie", "(\"SeriesId\" IS NULL AND \"SeriesIndex\" IS NULL) OR (\"SeriesId\" IS NOT NULL AND \"SeriesIndex\" IS NOT NULL AND \"SeriesIndex\" > 0)");
         });
         entity.HasKey(x => x.Id);
         entity.Property(x => x.ServiceName).HasMaxLength(150).IsRequired();
@@ -85,6 +88,7 @@ public sealed class ContextBookingConfiguration : IEntityTypeConfiguration<Conte
         entity.HasIndex(x => new { x.PersonalOwnerId, x.Date, x.Status });
         entity.HasIndex(x => new { x.CompanyId, x.Date });
         entity.HasIndex(x => new { x.CompanyId, x.CustomerId, x.Date });
+        entity.HasIndex(x => new { x.SeriesId, x.SeriesIndex }).IsUnique().HasFilter("\"SeriesId\" IS NOT NULL");
         entity.HasOne(x => x.PersonalOwner).WithMany().HasForeignKey(x => x.PersonalOwnerId).OnDelete(DeleteBehavior.Restrict);
         entity.HasOne(x => x.Company).WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
         entity.HasOne(x => x.Professional).WithMany().HasForeignKey(x => x.ProfessionalId).OnDelete(DeleteBehavior.Restrict);

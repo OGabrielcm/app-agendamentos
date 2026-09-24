@@ -138,3 +138,9 @@ Gabriel pediu que a próxima implementação/refatoração, neste chat ou em out
 - Branch `feat/gabriel-v2-resultado-empresa` empilhada sobre a marcação empresarial, sem integração à `main` nem publicação. [SDD do resultado empresarial](docs/sdd-v2-resultado-empresa.md) e ADR-32 definem o alcance.
 - `canManage` orienta por atendimento a ação no calendário da empresa; leitura completa isolada não concede escrita. A visão pessoal unificada permite registrar conclusão ou falta nos próprios atendimentos empresariais. Um componente de confirmação atende aos dois contextos, mantendo pagamento separado.
 - Builds locais do backend e frontend passaram, sem avisos no backend. A [CI de código da PR #13](https://github.com/emmanuelulb/app-agendamentos/actions/runs/35943471144) passou com testes HTTP/PostgreSQL, navegação da ação empresarial, formatação e verificação do modelo EF. Nenhuma migração nova ou aplicação à base publicada.
+
+## Sexto recorte da fase 3 — série particular, 24/09/2026
+
+- Branch `feat/gabriel-v2-recorrencia` empilhada sobre o resultado empresarial, sem integração à `main` nem publicação. [SDD da série particular](docs/sdd-v2-recorrencia-particular.md) e ADR-33 definem o escopo.
+- Prévia e gravação integral de 1–120 ocorrências particulares escolhidas; frequências semanal, vários dias por semana, duas semanas, quinze dias corridos e mensal na interface. A pessoa revisa conflitos/cota, ajusta ou retira ocorrências e confirma se escolher menos que a quantidade original. Cada atendimento recebe identificação da série; migração aditiva `AddBookingSeries` preserva os antigos.
+- Build Release local da solução passou sem avisos; build da interface passou. Testes HTTP/PostgreSQL, navegação e verificação de migração na CI ainda pendentes. Comunicação, edição de sequência, série empresarial e reconciliação da agenda legada continuam posteriores. Nenhuma migração foi aplicada à base publicada.

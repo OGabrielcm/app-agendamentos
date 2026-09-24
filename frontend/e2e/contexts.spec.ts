@@ -117,6 +117,7 @@ test("calendário v2 abre sem agenda legada e separa o contexto particular", asy
     page.getByText("Atendimento criado na sua agenda particular."),
   ).toBeVisible();
   expect(submitted).toBe(true);
+  await checkPersonalSeries(page, bookingDate, customerName, serviceName);
   const pastDate = new Date(Date.now() - 7 * 86400000)
     .toISOString()
     .slice(0, 10);
@@ -162,6 +163,175 @@ test("calendário v2 abre sem agenda legada e separa o contexto particular", asy
   expect(recorded).toBe(true);
   await checkCompanyBooking(page);
 });
+
+async function checkPersonalSeries(
+  page: Page,
+  firstDate: string,
+  customerName: string,
+  serviceName: string,
+) {
+  const plusDays = (days: number) => {
+    const date = new Date(firstDate + "T12:00:00Z");
+    date.setUTCDate(date.getUTCDate() + days);
+    return date.toISOString().slice(0, 10);
+  };
+  let previews = 0;
+  let created = false;
+  let createAttempts = 0;
+  await page.route(
+    "**/api/v2/particular/agendamentos/serie/previa",
+    (route) => {
+      const payload = route.request().postDataJSON();
+      previews++;
+      expect(payload.occurrences).toHaveLength(3);
+      if (previews === 1)
+        expect(
+          payload.occurrences.map((item: { date: string }) => item.date),
+        ).toEqual([firstDate, plusDays(15), plusDays(30)]);
+      else
+        expect(
+          payload.occurrences.map((item: { date: string }) => item.date),
+        ).toEqual([firstDate, plusDays(30), plusDays(37)]);
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          canCreate: previews > 1,
+          occurrences: payload.occurrences.map(
+            (item: { date: string; startTime: string }, index: number) => ({
+              index: index + 1,
+              ...item,
+              canCreate: previews > 1 || index !== 1,
+              issue: previews === 1 && index === 1 ? "Horário ocupado." : null,
+            }),
+          ),
+        }),
+      });
+    },
+  );
+  await page.route("**/api/v2/particular/agendamentos/serie", (route) => {
+    const payload = route.request().postDataJSON();
+    expect(
+      payload.occurrences.map((item: { date: string }) => item.date),
+    ).toEqual([firstDate, plusDays(30), plusDays(37)]);
+    createAttempts++;
+    if (createAttempts === 1)
+      return route.fulfill({
+        status: 409,
+        contentType: "application/json",
+        body: JSON.stringify({
+          codigo: "SERIE_REVISAR",
+          mensagem: "A série mudou. Confira todas as datas antes de confirmar.",
+        }),
+      });
+    created = true;
+    return route.fulfill({
+      status: 201,
+      contentType: "application/json",
+      body: JSON.stringify({
+        seriesId: "00000000-0000-0000-0000-000000000030",
+        bookings: [],
+      }),
+    });
+  });
+  await page
+    .getByRole("combobox", { name: "Cliente", exact: true })
+    .selectOption({
+      label: customerName,
+    });
+  await page
+    .getByRole("combobox", { name: "Serviço", exact: true })
+    .selectOption({
+      label: serviceName,
+    });
+  await page.getByLabel("Data do atendimento").fill(firstDate);
+  await page.getByLabel("Hora de início").fill("10:30");
+  await page
+    .getByRole("checkbox", { name: "Repetir este atendimento" })
+    .check();
+  await page
+    .getByRole("combobox", { name: "Frequência" })
+    .selectOption("fifteenDays");
+  await page.getByLabel("Quantidade de atendimentos").fill("3");
+  await page.getByRole("button", { name: "Montar datas" }).click();
+  await expect(page.locator(".series-preview-row")).toHaveCount(3);
+  await page.getByRole("button", { name: "Conferir todas as datas" }).click();
+  await expect(page.getByText("Horário ocupado.")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Confirmar 3 atendimentos" }),
+  ).toBeDisabled();
+  await page.getByRole("checkbox", { name: "Incluir ocorrência 2" }).uncheck();
+  await page
+    .getByRole("button", { name: "Adicionar outra data para completar" })
+    .click();
+  await page.getByRole("button", { name: "Conferir todas as datas" }).click();
+  await expect(
+    page.getByText("Todas as datas escolhidas passaram na conferência."),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Confirmar 3 atendimentos" }).click();
+  await expect(
+    page.getByText("A série mudou. Confira todas as datas antes de confirmar."),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Confirmar 3 atendimentos" }),
+  ).toBeDisabled();
+  await page.getByRole("button", { name: "Conferir todas as datas" }).click();
+  await page.getByRole("button", { name: "Confirmar 3 atendimentos" }).click();
+  await expect(
+    page.getByText("3 atendimentos criados na sua agenda particular."),
+  ).toBeVisible();
+  expect(created).toBe(true);
+
+  await page.getByLabel("Data do atendimento").fill("2027-01-31");
+  await page
+    .getByRole("combobox", { name: "Frequência" })
+    .selectOption("monthly");
+  await page
+    .getByRole("combobox", { name: "Se o dia não existir no mês" })
+    .selectOption("skip");
+  await page.getByRole("button", { name: "Montar datas" }).click();
+  const listedDates = () =>
+    page
+      .locator(".series-preview-row input[type=date]")
+      .evaluateAll((items) =>
+        items.map((item) => (item as HTMLInputElement).value),
+      );
+  expect(await listedDates()).toEqual([
+    "2027-01-31",
+    "2027-03-31",
+    "2027-05-31",
+  ]);
+  await page
+    .getByRole("combobox", { name: "Se o dia não existir no mês" })
+    .selectOption("last");
+  await page.getByRole("button", { name: "Montar datas" }).click();
+  expect(await listedDates()).toEqual([
+    "2027-01-31",
+    "2027-02-28",
+    "2027-03-31",
+  ]);
+  await page.getByLabel("Data do atendimento").fill("2027-02-01");
+  await page
+    .getByRole("combobox", { name: "Frequência" })
+    .selectOption("twoWeeks");
+  await page.getByRole("button", { name: "Montar datas" }).click();
+  expect(await listedDates()).toEqual([
+    "2027-02-01",
+    "2027-02-15",
+    "2027-03-01",
+  ]);
+  await page
+    .getByRole("combobox", { name: "Frequência" })
+    .selectOption("weekdays");
+  await page.getByRole("checkbox", { name: "Seg", exact: true }).check();
+  await page.getByRole("checkbox", { name: "Qui", exact: true }).check();
+  await page.getByRole("button", { name: "Montar datas" }).click();
+  expect(await listedDates()).toEqual([
+    "2027-02-01",
+    "2027-02-04",
+    "2027-02-08",
+  ]);
+}
 
 async function checkCompanyBooking(page: Page) {
   const companyId = "00000000-0000-0000-0000-000000000101";

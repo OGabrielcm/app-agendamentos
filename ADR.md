@@ -349,3 +349,11 @@ Sem comunicação automática ao cliente, a interface informa a obrigação de a
 **Data:** 2026-09-24. **Estado:** implementação em branch empilhada para revisão.
 
 Ler toda a agenda de uma empresa não implica poder concluir ou registrar falta nos atendimentos de colegas. A API passa a informar `canManage` por atendimento, calculado para a pessoa autenticada com base em `AgendaGerir` ou na autoria profissional. A interface usa esse indicador para mostrar a ação, mas a escrita continua verificando a permissão atual no servidor; revogação não depende da atualização da tela. O componente de confirmação é compartilhado entre particular e empresa, com mensagem adequada ao contexto e sem misturar pagamento ao resultado. Ver [SDD do resultado empresarial](docs/sdd-v2-resultado-empresa.md).
+
+## ADR-33 · Prévia revisável e gravação atômica de série particular
+
+**Data:** 2026-09-24. **Estado:** implementação em branch empilhada para revisão.
+
+A recorrência aprovada exige que a pessoa veja todas as datas antes de assumir os compromissos. O navegador gera as frequências escolhidas, mas envia ao servidor a lista explícita depois de ajustes, retiradas e reposições. A prévia verifica conflitos e cota sem reservar horários. A confirmação revalida a lista inteira em transação serializável e grava todas as ocorrências ou nenhuma; a interface não trata uma prévia favorável como garantia de disponibilidade. Isso preserva a decisão de não completar uma série parcialmente em silêncio.
+
+`SeriesId` e `SeriesIndex` opcionais identificam uma sequência sem alterar reservas antigas. Cada ocorrência segue independente para estado, preço, cancelamento e pagamento futuro. Edição em lote da sequência e comunicação agregada ao cliente dependem dos recortes seguintes. Ver [SDD da série particular](docs/sdd-v2-recorrencia-particular.md).

@@ -129,3 +129,7 @@ Esta entrega ainda não abre a agenda v2 na interface, não envia e-mails e não
 ## Resultado empresarial no calendário v2 — 24/09/2026
 
 `CompanyBookingService` projeta `canManage` na leitura de cada atendimento segundo `AgendaGerir` ou identidade do profissional; `AgendaCompletaLer` sem gestão continua somente leitura. O componente `BookingOutcome` atende aos contextos particular e empresarial, com confirmação antes da transição e recarga da agenda. A visão pessoal unificada encaminha o próprio atendimento empresarial à mesma rota de escrita protegida que a visão da empresa. Nenhuma alteração de banco; pagamento e comunicação continuam separados. Ver [SDD do resultado empresarial](docs/sdd-v2-resultado-empresa.md).
+
+## Série particular inicial — 24/09/2026
+
+`ContextBookingService` recebe uma lista explícita de ocorrências particulares para prévia e criação atômica. A prévia consulta catálogo, cota mensal, períodos contratados e ocupações do profissional nos contextos v2; a criação revalida na transação serializável antes de persistir todas as linhas. `AddBookingSeries` acrescenta `SeriesId`/`SeriesIndex` opcionais e índice único filtrado em `AgendamentosContextuais`, preservando linhas antigas. `PersonalBookingCreate` gera as frequências na interface, permite editar/retirar/adicionar datas e exige nova prévia depois de qualquer mudança. Ainda não há série empresarial, edição da sequência nem e-mail automático. Ver [SDD da série particular](docs/sdd-v2-recorrencia-particular.md).

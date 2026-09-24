@@ -32,6 +32,99 @@ public sealed class ContextBookingTests(PostgresFixture fixture) : DatabaseTest(
     private static object Booking(Guid customer, Guid service, DateOnly date, string startTime) =>
         new { customerId = customer, serviceId = service, date, startTime };
 
+    private static object Series(Guid customer, Guid service, params DateOnly[] dates) =>
+        new { customerId = customer, serviceId = service,
+            occurrences = dates.Select(date => new { date, startTime = "10:00" }).ToArray() };
+
+    [Fact]
+    public async Task PersonalSeriesPreviewShowsConflictAndCreationIsAllOrNothing()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString);
+        var (client, actor) = await User(api);
+        using (client)
+        {
+            var (customer, service) = await Catalog(client);
+            var first = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(10));
+            var second = first.AddDays(7);
+            var third = first.AddDays(14);
+            var path = "/api/v2/particular/agendamentos";
+            Assert.Equal(HttpStatusCode.BadRequest,
+                (await client.PostAsJsonAsync($"{path}/serie/previa",
+                    new { customerId = customer.Id, serviceId = service.Id,
+                        occurrences = new object?[] { null } })).StatusCode);
+            (await client.PostAsJsonAsync(path, Booking(customer.Id, service.Id, second, "10:00")))
+                .EnsureSuccessStatusCode();
+
+            var proposal = Series(customer.Id, service.Id, first, second);
+            var preview = (await client.PostAsJsonAsync($"{path}/serie/previa", proposal))
+                .EnsureSuccessStatusCode();
+            var details = (await preview.Content.ReadFromJsonAsync<PersonalSeriesPreviewDto>())!;
+            Assert.False(details.CanCreate);
+            Assert.True(details.Occurrences[0].CanCreate);
+            Assert.Equal("HORARIO_INDISPONIVEL", details.Occurrences[1].IssueCode);
+            Assert.Equal(HttpStatusCode.Conflict,
+                (await client.PostAsJsonAsync($"{path}/serie", proposal)).StatusCode);
+            await using (var check = Fixture.CreateContext())
+                Assert.Equal(1, await check.ContextBookings.CountAsync(x => x.PersonalOwnerId == actor));
+
+            var confirmed = (await (await client.PostAsJsonAsync($"{path}/serie",
+                Series(customer.Id, service.Id, first, third))).Content
+                .ReadFromJsonAsync<PersonalSeriesCreatedDto>())!;
+            Assert.Equal(2, confirmed.Bookings.Count);
+            Assert.All(confirmed.Bookings, booking => Assert.Equal(confirmed.SeriesId, booking.SeriesId));
+            Assert.Equal(new int?[] { 1, 2 }, confirmed.Bookings.Select(x => x.SeriesIndex));
+            Assert.Equal(HttpStatusCode.OK,
+                (await client.PutAsync($"{path}/{confirmed.Bookings[0].Id}/cancelar", null)).StatusCode);
+            await using var db = Fixture.CreateContext();
+            Assert.Equal(2, await db.ContextBookings.CountAsync(x => x.SeriesId == confirmed.SeriesId));
+            Assert.Equal(ContextBookingStatus.Agendado,
+                (await db.ContextBookings.SingleAsync(x => x.Id == confirmed.Bookings[1].Id)).Status);
+            var invalid = await db.ContextBookings.SingleAsync(x => x.Id == confirmed.Bookings[1].Id);
+            invalid.SeriesIndex = null;
+            var rejected = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+            Assert.Equal(PostgresErrorCodes.CheckViolation,
+                Assert.IsType<PostgresException>(rejected.InnerException).SqlState);
+        }
+    }
+
+    [Fact]
+    public async Task PersonalSeriesQuotaAndConcurrentRequestsNeverCreatePartialSeries()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString);
+        var (client, actor) = await User(api);
+        using (client)
+        {
+            var (customer, service) = await Catalog(client);
+            var month = new DateOnly(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1).AddMonths(2);
+            while (DateTime.DaysInMonth(month.Year, month.Month) < 31) month = month.AddMonths(1);
+            var path = "/api/v2/particular/agendamentos";
+            var firstBatch = Enumerable.Range(0, 29).Select(month.AddDays).ToArray();
+            Assert.Equal(HttpStatusCode.Created,
+                (await client.PostAsJsonAsync($"{path}/serie", Series(customer.Id, service.Id,
+                    firstBatch))).StatusCode);
+            var excess = Series(customer.Id, service.Id, month.AddDays(29), month.AddDays(30));
+            var preview = (await (await client.PostAsJsonAsync($"{path}/serie/previa", excess))
+                .Content.ReadFromJsonAsync<PersonalSeriesPreviewDto>())!;
+            Assert.True(preview.Occurrences[0].CanCreate);
+            Assert.Equal("LIMITE_AGENDAMENTOS", preview.Occurrences[1].IssueCode);
+            Assert.Equal(HttpStatusCode.Conflict,
+                (await client.PostAsJsonAsync($"{path}/serie", excess)).StatusCode);
+
+            var next = month.AddMonths(1);
+            var race = Series(customer.Id, service.Id, next.AddDays(2), next.AddDays(9));
+            var responses = await Task.WhenAll(
+                client.PostAsJsonAsync($"{path}/serie", race),
+                client.PostAsJsonAsync($"{path}/serie", race));
+            Assert.Single(responses, x => x.StatusCode == HttpStatusCode.Created);
+            Assert.Single(responses, x => x.StatusCode == HttpStatusCode.Conflict);
+            await using var db = Fixture.CreateContext();
+            Assert.Equal(29, await db.ContextBookings.CountAsync(x => x.PersonalOwnerId == actor &&
+                x.Date >= month && x.Date < next));
+            Assert.Equal(2, await db.ContextBookings.CountAsync(x => x.PersonalOwnerId == actor &&
+                x.Date >= next && x.Date < next.AddMonths(1)));
+        }
+    }
+
     [Fact]
     public async Task PersonalBookingUsesOnlyOwnCatalogAndKeepsServiceSnapshot()
     {

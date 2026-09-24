@@ -32,6 +32,17 @@ public sealed class PersonalBookingsController(ContextBookingService bookings) :
         return Created($"/api/v2/particular/agendamentos/{result.Id}", result);
     }
 
+    [HttpPost("serie/previa")]
+    public Task<PersonalSeriesPreviewDto> SeriesPreview(PersonalSeriesInput input, CancellationToken ct) =>
+        bookings.PersonalSeriesPreviewAsync(Actor, input, ct);
+
+    [HttpPost("serie")]
+    public async Task<IActionResult> CreateSeries(PersonalSeriesInput input, CancellationToken ct)
+    {
+        var result = await bookings.PersonalCreateSeriesAsync(Actor, input, ct);
+        return StatusCode(201, result);
+    }
+
     [HttpPut("{id:guid}/reagendar")]
     public Task<ContextBookingDto> Reschedule(Guid id, RescheduleContextBookingInput input, CancellationToken ct) =>
         bookings.PersonalRescheduleAsync(Actor, id, input, ct);
