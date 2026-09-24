@@ -269,6 +269,8 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
             await EnsureOutsideCompanyPeriods(actor, date, start, slot.End, ct);
             if (booking.Date.Year != date.Year || booking.Date.Month != date.Month)
                 await EnsureQuota(actor, date, id, ct);
+            if (booking.StartsAtUtc != slot.StartsAtUtc || booking.EndsAtUtc != slot.EndsAtUtc)
+                booking.CustomerLinkHash = null;
             booking.Date = date;
             booking.StartTime = start;
             booking.EndTime = slot.End;

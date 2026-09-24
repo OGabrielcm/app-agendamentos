@@ -2,6 +2,9 @@
 
 ## Ainda não lançado
 
+- Revisão Astra: cancelamento pelo cliente e registro de resultado não sobrescrevem uma remarcação concorrente. Remarcar invalida o link anterior; é necessário gerar outro. A migration de concorrência acrescenta somente metadados do EF, sem alterar tabelas.
+- Convite empresarial com período nulo recebe 400, em vez de erro interno.
+- Menu lateral permite rolagem em notebooks com pouca altura, mantendo a navegação e o botão Sair acessíveis.
 - Mudanças empresariais de permissão e catálogo respondem 409 `CONCORRENCIA_REPETIR` quando o PostgreSQL detecta deadlock, sem escrita parcial.
 - As classes de integração com PostgreSQL são executadas uma por vez para reduzir timeouts na criação simultânea de containers; as requisições concorrentes dentro de cada teste continuam simultâneas.
 - Teste da corrida de agendamento legado inclui respostas HTTP e diagnóstico seguro quando o par de requisições falha, para investigar uma intermitência observada no CI local.

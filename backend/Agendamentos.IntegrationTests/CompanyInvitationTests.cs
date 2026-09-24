@@ -40,6 +40,19 @@ public sealed class CompanyInvitationTests(PostgresFixture fixture) : DatabaseTe
     };
 
     [Fact]
+    public async Task NullPeriodReturnsBadRequestWithoutCreatingInvitation()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString);
+        using var owner = await api.AttendantAsync();
+        var company = await Company(owner, "Convite inválido");
+        var response = await owner.PostAsJsonAsync($"/api/v2/convites-empresa/empresa/{company.Id}",
+            new { email = "profissional@invalid.test", role = "Profissional", periods = new object?[] { null } });
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        await using var db = Fixture.CreateContext();
+        Assert.False(await db.CompanyInvitations.AnyAsync(x => x.CompanyId == company.Id));
+    }
+
+    [Fact]
     public async Task PendingInvitationReservesChairButOnlyAcceptanceBlocksPersonalAgenda()
     {
         await using var api = new TestApi(Fixture.ConnectionString);

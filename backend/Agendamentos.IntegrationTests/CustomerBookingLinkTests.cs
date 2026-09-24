@@ -134,10 +134,17 @@ public sealed class CustomerBookingLinkTests(PostgresFixture fixture) : Database
         Assert.Equal(HttpStatusCode.NotFound, (await outsider.PostAsync(issue, null)).StatusCode);
         var link = (await (await professional.PostAsync(issue, null)).Content
             .ReadFromJsonAsync<CustomerBookingLinkDto>())!;
+        (await owner.PutAsJsonAsync($"{path}/{booking.Id}/reagendar", new { date, startTime = "11:00" }))
+            .EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.NotFound, (await publicClient.PostAsJsonAsync(
+            "/api/v2/cliente/atendimento/cancelar", new { link.Token })).StatusCode);
+        link = (await (await professional.PostAsync(issue, null)).Content
+            .ReadFromJsonAsync<CustomerBookingLinkDto>())!;
         var details = (await (await publicClient.PostAsJsonAsync(
             "/api/v2/cliente/atendimento/consultar", new { link.Token }))
             .Content.ReadFromJsonAsync<CustomerBookingViewDto>())!;
         Assert.Equal("Barbearia", details.CompanyName);
+        Assert.Equal(new TimeOnly(11, 0), details.StartTime);
         Assert.True(details.LateIfCancelledNow);
         (await publicClient.PostAsJsonAsync("/api/v2/cliente/atendimento/cancelar",
             new { link.Token, note = (string?)null })).EnsureSuccessStatusCode();

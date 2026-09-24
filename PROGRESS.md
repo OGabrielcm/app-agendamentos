@@ -176,7 +176,17 @@ Gabriel pediu que a próxima implementação/refatoração, neste chat ou em out
 
 ## Revisão focada de autorização — 24/09/2026
 
-Controladores v2 e serviços de empresa, cadastro, agenda, calendário e link do cliente foram conferidos quanto ao escopo do usuário/empresa. Sete testes HTTP/PostgreSQL focados passaram para isolamento particular/empresa/legado, profissional e link individual; nenhum acesso cruzado foi confirmado no recorte. Detalhes e limites em `docs/revisao-integracao-v2.md`. A PR #17 continua aberta, com revisão independente e decisão de merge pendentes.
+Controladores v2 e serviços de empresa, cadastro, agenda, calendário e link do cliente foram conferidos quanto ao escopo do usuário/empresa. Sete testes HTTP/PostgreSQL focados passaram para isolamento particular/empresa/legado, profissional e link individual; nenhum acesso cruzado foi confirmado no recorte. Detalhes e limites em `docs/revisao-integracao-v2.md`. Naquele ponto, a revisão completa e a decisão de merge continuavam pendentes; ver a rodada Astra abaixo.
+
+## Revisão Astra da PR #17 — 24/09/2026
+
+Executado o prompt autorizado a partir da ponta `4aea516`, contra `main` em `1d93d4a`, no worktree `app-agendamentos-v2-review-20260924`. Revisados autorização, contextos, convites, agendas/séries, links públicos, navegação e migrations. Foram reproduzidos e corrigidos cancelamento/conclusão que sobrescreviam uma remarcação concorrente, período nulo de convite que retornava 500 e Sair inacessível em janela de 1280×720. Links anteriores são invalidados quando o horário efetivamente muda; atualização no mesmo horário os preserva.
+
+- Gates locais: build e publish Release sem avisos, formatação, 37 testes unitários, 193 de integração/PostgreSQL, seis regressões focadas, modelo EF sem diferença pendente, build/frontend e 14 cenários de navegação aprovados. Um teste de IA real continua ignorado; não é alegado como aprovado. A nova regressão de menu passou duas vezes consecutivas.
+- Corridas históricas: mais cinco repetições por cenário passaram, somadas a 40 anteriores conferidas em TRX. A causa das duas falhas antigas não foi reproduzida; testes novos de remarcação cobrem defeitos distintos. Detalhes, mitigação, risco residual e evidência necessária na próxima ocorrência constam na revisão.
+- Ensaio em cópia do backup verificado: 17→27 tabelas, histórico EF 5→15 (nove migrations v2 com DDL e uma somente de metadados), 16 tabelas de dados legados preservadas em suas colunas preexistentes, reaplicação idempotente. Container descartável removido, produção intocada.
+- Documentação: `CHANGELOG.md`, `DESIGN.md`, `ARCHITECTURE.md`, `docs/api.md`, `docs/sdd-v2-link-cliente.md`, esta continuidade e revisão consolidada atualizados. README e AGENTS não exigiram mudança nesta rodada. Nenhum vault Obsidian foi identificado; nota sugerida, se houver vault: `Projetos/app-agendamentos/Revisao-PR17.md`.
+- Evidências e ambientes de QA permanecem ignorados pelo Git em `work/astra-review-20260924` e `work/ui-qa-astra-review`. O preview anterior de Gabriel foi preservado. Não houve contratação, IA paga, deploy, migração real ou merge. Próximo passo: enviar a ponta corrigida, confirmar CI e obter autorização explícita de Gabriel para o merge do código, conforme a trava do prompt. Classificação de legado e ativação v2 continuam separadas.
 
 ## Inventário mínimo para reconciliação — 24/09/2026
 

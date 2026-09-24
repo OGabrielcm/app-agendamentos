@@ -44,7 +44,7 @@ public sealed class CompanyInvitationService(AppDbContext db, TimeProvider clock
             !Enum.IsDefined(role) || input.Periods is null ||
             (role == PapelVinculo.Profissional && input.Periods.Count is < 1 or > 70) ||
             (role == PapelVinculo.Atendente && input.Periods.Count != 0) ||
-            input.Periods.Any(x => x.DayOfWeek is < 0 or > 6 || x.StartsAt >= x.EndsAt ||
+            input.Periods.Any(x => x is null || x.DayOfWeek is < 0 or > 6 || x.StartsAt >= x.EndsAt ||
                 x.StartsAt.Ticks % TimeSpan.TicksPerMinute != 0 || x.EndsAt.Ticks % TimeSpan.TicksPerMinute != 0))
             throw BusinessException.Invalid();
 

@@ -337,6 +337,8 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
                 date, start, slot.End, ct);
             var exception = await CustomerOverlap(company, booking.CustomerId, id, slot.StartsAtUtc,
                 slot.EndsAtUtc, input.ConfirmSimultaneous, ct);
+            if (booking.StartsAtUtc != slot.StartsAtUtc || booking.EndsAtUtc != slot.EndsAtUtc)
+                booking.CustomerLinkHash = null;
             booking.Date = date;
             booking.StartTime = start;
             booking.EndTime = slot.End;

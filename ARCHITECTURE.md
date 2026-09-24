@@ -141,3 +141,7 @@ Esta entrega ainda não abre a agenda v2 na interface, não envia e-mails e não
 ## Série empresarial — 24/09/2026
 
 `CompanyBookingService` recebe a lista explícita de datas para prévia e criação integral. Cada ocorrência verifica o mesmo espaço e profissional contra o período aceito daquele dia, ocupações globais do profissional, ocupações da cadeira e simultaneidade do cliente na empresa. A exceção de cliente simultâneo é confirmada por ocorrência; o servidor mantém a verificação final em transação serializável e grava `SeriesId`/`SeriesIndex` já existentes. `CompanyBookingCreate` usa as mesmas frequências da agenda particular e exige revisão após mudanças ou conflito. Não há migração nova, edição em lote nem e-mail automático. Ver [SDD da série empresarial](docs/sdd-v2-recorrencia-empresa.md).
+
+## Concorrência de transições e links — revisão de 24/09/2026
+
+`ContextBooking` usa status, hash do link e início/fim UTC como tokens de concorrência EF. Assim, cancelamento ou resultado validado sobre um horário anterior não sobrescreve uma remarcação concorrente. `TrackBookingScheduleConcurrency` atualiza somente os metadados do modelo e o histórico de migrations, sem DDL. Uma remarcação efetiva invalida o link compartilhado; a equipe precisa emitir outro. Detalhes e limites no [SDD do link](docs/sdd-v2-link-cliente.md) e na [revisão da PR #17](docs/revisao-integracao-v2.md).

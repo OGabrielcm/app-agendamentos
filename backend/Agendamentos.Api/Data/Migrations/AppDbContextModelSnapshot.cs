@@ -413,6 +413,7 @@ namespace Agendamentos.Api.Data.Migrations
                         .HasColumnType("time without time zone");
 
                     b.Property<DateTime>("EndsAtUtc")
+                        .IsConcurrencyToken()
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<bool?>("LateCancellation")
@@ -449,6 +450,7 @@ namespace Agendamentos.Api.Data.Migrations
                         .HasColumnType("time without time zone");
 
                     b.Property<DateTime>("StartsAtUtc")
+                        .IsConcurrencyToken()
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Status")

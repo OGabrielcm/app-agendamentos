@@ -87,8 +87,9 @@ public sealed class ContextBookingConfiguration : IEntityTypeConfiguration<Conte
         entity.Property(x => x.CustomerLinkHash).HasMaxLength(64).IsConcurrencyToken();
         entity.Property(x => x.CancelledByCustomer).HasDefaultValue(false);
         entity.Property(x => x.CancellationNote).HasMaxLength(500);
-        entity.Property(x => x.StartsAtUtc).HasColumnType("timestamp with time zone");
-        entity.Property(x => x.EndsAtUtc).HasColumnType("timestamp with time zone");
+        // Impede uma transição validada no horário antigo de sobrescrever uma remarcação.
+        entity.Property(x => x.StartsAtUtc).HasColumnType("timestamp with time zone").IsConcurrencyToken();
+        entity.Property(x => x.EndsAtUtc).HasColumnType("timestamp with time zone").IsConcurrencyToken();
         entity.Property(x => x.TimeRange).HasColumnType("tstzrange")
             .HasComputedColumnSql("tstzrange(\"StartsAtUtc\", \"EndsAtUtc\", '[)')", stored: true);
         entity.HasIndex(x => new { x.PersonalOwnerId, x.Date, x.Status });
