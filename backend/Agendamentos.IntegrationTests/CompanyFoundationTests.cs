@@ -1,12 +1,17 @@
+using System.Data.Common;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Agendamentos.Api.Companies;
 using Agendamentos.Api.Data;
 using Agendamentos.Api.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Npgsql;
 
 namespace Agendamentos.IntegrationTests;
 
@@ -171,6 +176,41 @@ public sealed class CompanyFoundationTests(PostgresFixture fixture) : DatabaseTe
             Assert.True(responses.Count(x => x.StatusCode == HttpStatusCode.Conflict) == 1, details);
             await using var db = Fixture.CreateContext();
             Assert.Equal(5, await db.EspacosEmpresa.CountAsync(x => x.EmpresaId == company.Id && x.Ativo));
+        }
+    }
+
+    [Fact]
+    public async Task DeadlockAtSpaceCommitReturnsConflictWithoutCreatingSpace()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString, services =>
+        {
+            services.RemoveAll<IDbContextFactory<AppDbContext>>();
+            services.AddSingleton<IDbContextFactory<AppDbContext>>(new PooledDbContextFactory<AppDbContext>(
+                new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(Fixture.ConnectionString)
+                    .AddInterceptors(new RejectSpaceCommit()).Options));
+        });
+        var (owner, _) = await User(api);
+        using (owner)
+        {
+            var company = (await (await owner.PostAsJsonAsync("/api/v2/empresas", new { nome = "Teste de deadlock" }))
+                .Content.ReadFromJsonAsync<EmpresaDto>())!;
+            var response = await owner.PostAsJsonAsync($"/api/v2/empresas/{company.Id}/espacos", new { nome = "Sala" });
+            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+            Assert.Equal("CONCORRENCIA_REPETIR", (await response.Content.ReadFromJsonAsync<JsonElement>())
+                .GetProperty("codigo").GetString());
+            await using var db = Fixture.CreateContext();
+            Assert.False(await db.EspacosEmpresa.AnyAsync(x => x.EmpresaId == company.Id));
+        }
+    }
+
+    private sealed class RejectSpaceCommit : DbTransactionInterceptor
+    {
+        public override ValueTask<InterceptionResult> TransactionCommittingAsync(DbTransaction transaction,
+            TransactionEventData eventData, InterceptionResult result, CancellationToken cancellationToken = default)
+        {
+            if (eventData.Context?.ChangeTracker.Entries<EspacoEmpresa>().Any() == true)
+                throw new PostgresException("Deadlock controlado", "ERROR", "ERROR", PostgresErrorCodes.DeadlockDetected);
+            return base.TransactionCommittingAsync(transaction, eventData, result, cancellationToken);
         }
     }
 

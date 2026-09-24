@@ -103,11 +103,7 @@ public sealed class CompanyService(AppDbContext db, TimeProvider clock)
             await tx.CommitAsync(ct);
             return new(space.Id, space.Nome, space.Ativo);
         }
-        catch (DbUpdateException e) when (Postgres(e)?.SqlState == PostgresErrorCodes.SerializationFailure)
-        {
-            throw new BusinessException(409, "CONCORRENCIA_REPETIR", "A capacidade mudou ao mesmo tempo. Atualize e tente novamente.");
-        }
-        catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.SerializationFailure)
+        catch (Exception error) when (Postgres(error)?.SqlState is PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.DeadlockDetected)
         {
             throw new BusinessException(409, "CONCORRENCIA_REPETIR", "A capacidade mudou ao mesmo tempo. Atualize e tente novamente.");
         }

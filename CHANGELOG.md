@@ -2,6 +2,7 @@
 
 ## Ainda não lançado
 
+- Criação de espaço empresarial responde 409 `CONCORRENCIA_REPETIR` quando o PostgreSQL detecta deadlock no commit, sem gravar o espaço; antes essa falha podia chegar como erro interno.
 - Revogação de `ClientesGerir` também passa a impedir novos cadastros pelo atendente; proprietário e profissional mantêm o fluxo autorizado de criação.
 - Agendas particular e empresarial v2 passam a responder conflito 409 quando o PostgreSQL detecta deadlock na escrita, coerente com a resposta de falha de serialização.
 - Correção na revisão de integração: o proprietário consegue revogar e restaurar as funções padrão de cada atendente; a lista de vínculos mostra as funções efetivas. `EspacosGerir` passa a autorizar a criação de espaços. Migração aditiva preserva as concessões existentes.
