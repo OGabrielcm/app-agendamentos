@@ -9,10 +9,13 @@ const env = JSON.parse(
   ),
 );
 
-test("cliente particular fica separado do rascunho empresarial", async ({
+test("calendário v2 abre sem agenda legada e separa o contexto particular", async ({
   page,
 }) => {
-  await page.goto(env.uiUrl);
+  await page.route("**/api/agendamentos?**", (route) =>
+    route.fulfill({ status: 403, body: "{}" }),
+  );
+  await page.goto(`${env.uiUrl}/#/agenda-v2`);
   await page
     .getByLabel("E-mail", { exact: true })
     .fill(env.accounts.staff.email);
@@ -20,6 +23,12 @@ test("cliente particular fica separado do rascunho empresarial", async ({
     .getByLabel("Senha", { exact: true })
     .fill(env.accounts.staff.password);
   await page.getByRole("button", { name: "Entrar na agenda" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Calendário de atendimentos" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("combobox", { name: "Agenda", exact: true }),
+  ).toHaveValue("mine");
 
   await page.getByRole("link", { name: "Atuação v2" }).click();
   await expect(page.getByRole("heading", { name: "Atuação v2" })).toBeVisible();
@@ -72,24 +81,4 @@ test("cliente particular fica separado do rascunho empresarial", async ({
   await expect(
     page.getByRole("listitem").filter({ hasText: serviceName }),
   ).toBeVisible();
-});
-
-test("calendário v2 abre sem depender da agenda legada", async ({ page }) => {
-  await page.route("**/api/agendamentos?**", (route) =>
-    route.fulfill({ status: 403, body: "{}" }),
-  );
-  await page.goto(`${env.uiUrl}/#/agenda-v2`);
-  await page
-    .getByLabel("E-mail", { exact: true })
-    .fill(env.accounts.staff.email);
-  await page
-    .getByLabel("Senha", { exact: true })
-    .fill(env.accounts.staff.password);
-  await page.getByRole("button", { name: "Entrar na agenda" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Calendário de atendimentos" }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("combobox", { name: "Agenda", exact: true }),
-  ).toHaveValue("mine");
 });
