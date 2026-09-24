@@ -49,6 +49,7 @@ public sealed class PermissaoVinculo
     public Guid VinculoId { get; set; }
     public VinculoEmpresa Vinculo { get; set; } = null!;
     public required string Funcao { get; set; }
+    public bool Permitida { get; set; } = true;
     public Guid ConcedidaPorId { get; set; }
     public DateTime ConcedidaEm { get; set; }
 }
@@ -110,6 +111,7 @@ public sealed class PermissaoVinculoConfiguration : IEntityTypeConfiguration<Per
         entity.ToTable("PermissoesVinculo");
         entity.HasKey(x => new { x.VinculoId, x.Funcao });
         entity.Property(x => x.Funcao).HasMaxLength(60).IsRequired();
+        entity.Property(x => x.Permitida).HasDefaultValue(true);
         entity.HasOne(x => x.Vinculo).WithMany().HasForeignKey(x => x.VinculoId).OnDelete(DeleteBehavior.Cascade);
         entity.HasOne<Usuario>().WithMany().HasForeignKey(x => x.ConcedidaPorId).OnDelete(DeleteBehavior.Restrict);
     }

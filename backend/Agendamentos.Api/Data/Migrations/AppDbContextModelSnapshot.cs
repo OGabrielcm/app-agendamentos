@@ -317,6 +317,11 @@ namespace Agendamentos.Api.Data.Migrations
                     b.Property<Guid>("ConcedidaPorId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("Permitida")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
                     b.HasKey("VinculoId", "Funcao");
 
                     b.HasIndex("ConcedidaPorId");

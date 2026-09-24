@@ -92,6 +92,66 @@ public sealed class CompanyFoundationTests(PostgresFixture fixture) : DatabaseTe
     }
 
     [Fact]
+    public async Task OwnerCanRevokeDefaultPermissionsAndDelegateSpaceManagement()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString);
+        var (owner, _) = await User(api);
+        var (attendant, attendantId) = await User(api);
+        using (owner)
+        using (attendant)
+        {
+            var company = (await (await owner.PostAsJsonAsync("/api/v2/empresas", new { nome = "Empresa" }))
+                .Content.ReadFromJsonAsync<EmpresaDto>())!;
+            var membership = new VinculoEmpresa
+            {
+                EmpresaId = company.Id,
+                UsuarioId = attendantId,
+                Papel = PapelVinculo.Atendente,
+                Estado = EstadoVinculo.Ativo
+            };
+            await using (var db = Fixture.CreateContext())
+            {
+                db.VinculosEmpresa.Add(membership);
+                await db.SaveChangesAsync();
+            }
+
+            var url = $"/api/v2/empresas/{company.Id}/vinculos/{membership.Id}/funcoes/{FuncoesEmpresa.AgendaGerir}";
+            var listUrl = $"/api/v2/empresas/{company.Id}/vinculos";
+            Assert.Contains(FuncoesEmpresa.AgendaGerir,
+                (await owner.GetFromJsonAsync<VinculoDto[]>(listUrl))!.Single().Funcoes);
+            Assert.Equal(HttpStatusCode.OK, (await owner.PutAsJsonAsync(url, new { conceder = false })).StatusCode);
+            Assert.DoesNotContain(FuncoesEmpresa.AgendaGerir,
+                (await owner.GetFromJsonAsync<VinculoDto[]>(listUrl))!.Single().Funcoes);
+            await using (var scope = api.Services.CreateAsyncScope())
+                Assert.False(await scope.ServiceProvider.GetRequiredService<CompanyService>()
+                    .HasPermissionAsync(attendantId, company.Id, FuncoesEmpresa.AgendaGerir, default));
+
+            Assert.Equal(HttpStatusCode.OK, (await owner.PutAsJsonAsync(url, new { conceder = true })).StatusCode);
+            Assert.Contains(FuncoesEmpresa.AgendaGerir,
+                (await owner.GetFromJsonAsync<VinculoDto[]>(listUrl))!.Single().Funcoes);
+            await using (var scope = api.Services.CreateAsyncScope())
+                Assert.True(await scope.ServiceProvider.GetRequiredService<CompanyService>()
+                    .HasPermissionAsync(attendantId, company.Id, FuncoesEmpresa.AgendaGerir, default));
+
+            var spacesUrl = $"/api/v2/empresas/{company.Id}/espacos";
+            var spacePermissionUrl = $"/api/v2/empresas/{company.Id}/vinculos/{membership.Id}/funcoes/{FuncoesEmpresa.EspacosGerir}";
+            Assert.Equal(HttpStatusCode.NotFound,
+                (await attendant.PostAsJsonAsync(spacesUrl, new { nome = "Cadeira" })).StatusCode);
+            Assert.Equal(HttpStatusCode.OK,
+                (await owner.PutAsJsonAsync(spacePermissionUrl, new { conceder = true })).StatusCode);
+            Assert.Equal(HttpStatusCode.Created,
+                (await attendant.PostAsJsonAsync(spacesUrl, new { nome = "Cadeira" })).StatusCode);
+            Assert.Equal(HttpStatusCode.OK,
+                (await owner.PutAsJsonAsync(spacePermissionUrl, new { conceder = false })).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound,
+                (await attendant.PostAsJsonAsync(spacesUrl, new { nome = "Outra cadeira" })).StatusCode);
+
+            await using var evidence = Fixture.CreateContext();
+            Assert.False(await evidence.PermissoesVinculo.AnyAsync(x => x.VinculoId == membership.Id));
+        }
+    }
+
+    [Fact]
     public async Task SimultaneousSpaceCreationNeverExceedsPlanCapacity()
     {
         await using var api = new TestApi(Fixture.ConnectionString);

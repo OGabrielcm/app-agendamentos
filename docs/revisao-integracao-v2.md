@@ -1,6 +1,6 @@
 # Revisão de integração da v2 inicial
 
-Estado em 24/09/2026: [PR #17](https://github.com/emmanuelulb/app-agendamentos/pull/17) em rascunho, comparada diretamente com `main`. Esta revisão organiza a entrada das PRs #3–#16 na branch de produção; não publica a aplicação nem aplica migrações no banco publicado.
+Estado em 24/09/2026: [PR #17](https://github.com/emmanuelulb/app-agendamentos/pull/17) aberta para revisão, comparada diretamente com `main`. Esta revisão organiza a entrada das PRs #3–#16 na branch de produção; não publica a aplicação nem aplica migrações no banco publicado.
 
 ## Histórico e decisão sobre as branches
 
@@ -16,10 +16,11 @@ A integração pela PR #17 evita depender da ordem de merge das 14 bases interme
 
 ## Evidência técnica disponível
 
-- `origin/main` é ancestral da ponta da #17, sem conflitos de histórico; a comparação agrega 50 commits.
-- As oito migrações v2 são aditivas no método `Up`: não há remoção, renomeação nem alteração de coluna existente. O caminho de reversão `Down` não é procedimento de produção.
+- `origin/main` é ancestral da ponta da #17, sem conflitos de histórico; a comparação agrega a cadeia de recortes v2 e os ajustes de revisão.
+- As nove migrações v2 são aditivas no método `Up`: não há remoção, renomeação nem alteração de coluna existente. O caminho de reversão `Down` não é procedimento de produção.
 - Os testes de integração incluem migração do esquema legado com dados existentes, reaplicação do esquema e concorrência no PostgreSQL. A [CI da ponta da #16](https://github.com/emmanuelulb/app-agendamentos/actions/runs/35951936971) passou: 37 testes unitários, 180 de integração e 13 cenários de navegação; um cenário antigo de IA permaneceu ignorado.
 - A [CI da #17 contra `main`](https://github.com/emmanuelulb/app-agendamentos/actions/runs/35952396089) passou com frontend e backend. O gate de revisão de código do [padrão Git](../padroes/git.md) continua necessário, com atenção especial a autorização por empresa, autenticação, exclusões de sobreposição e migrações.
+- A revisão encontrou falhas na revogação das funções padrão do atendente e na aplicação de `EspacosGerir`. A correção usa exceções individuais explícitas, preserva as concessões antigas na migração, retorna as permissões efetivas e aplica a função delegada na criação de espaços; o teste de regressão acompanha a PR. A validação PostgreSQL desse ajuste ocorre na CI.
 
 ## Limites para o merge
 

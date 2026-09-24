@@ -2,6 +2,7 @@
 
 ## Ainda não lançado
 
+- Correção na revisão de integração: o proprietário consegue revogar e restaurar as funções padrão de cada atendente; a lista de vínculos mostra as funções efetivas. `EspacosGerir` passa a autorizar a criação de espaços. Migração aditiva preserva as concessões existentes.
 - Integração da aplicação funcional e das regras de negócio v2 na `main` (PRs #1 e #2), preservando as verificações do MVP.
 - Início da fundação v2 em branch: plano técnico, PRD v2, ADR-22, modelos aditivos de empresa/espaço/vínculo/permissão, API e página de configuração de empresas e espaços, com testes. Esta entrada descreve trabalho em revisão, não uma publicação.
 - Primeiro recorte 1B em branch empilhada: clientes v2 com proprietário pessoal ou empresarial explícito, API autorizada por contexto, tela de escolha de atuação e migração aditiva sem atribuir dados antigos por suposição. A agenda v2 ainda não está pronta.

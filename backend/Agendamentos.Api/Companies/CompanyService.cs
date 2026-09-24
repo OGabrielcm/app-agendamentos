@@ -34,6 +34,10 @@ public static class FuncoesEmpresa
         FinanceiroDashboardLer, FinanceiroPagamentosConfirmar,
         FinanceiroDespesasGerir, FinanceiroRelatoriosExportar
     };
+    public static readonly IReadOnlySet<string> AtendentePadrao = new HashSet<string>(StringComparer.Ordinal)
+    {
+        AgendaCompletaLer, AgendaGerir, ClientesGerir
+    };
 }
 
 // Escopo novo e independente das políticas globais do MVP. Endpoints legados não leem estas tabelas.
@@ -86,7 +90,10 @@ public sealed class CompanyService(AppDbContext db, TimeProvider clock)
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         try
         {
-            var company = await Owner(companyId, actor, ct);
+            var company = await db.Empresas.SingleOrDefaultAsync(x => x.Id == companyId, ct)
+                ?? throw BusinessException.NotFound();
+            if (!await HasPermissionAsync(actor, companyId, FuncoesEmpresa.EspacosGerir, ct))
+                throw BusinessException.NotFound();
             if (await db.EspacosEmpresa.CountAsync(x => x.EmpresaId == companyId && x.Ativo, ct) >= company.LimiteEspacos)
                 throw new BusinessException(409, "LIMITE_ESPACOS", "O plano atual não permite mais espaços ativos.");
             var space = new EspacoEmpresa { EmpresaId = companyId, Nome = name };
@@ -114,7 +121,9 @@ public sealed class CompanyService(AppDbContext db, TimeProvider clock)
         var ids = members.Select(x => x.Id).ToArray();
         var grants = await db.PermissoesVinculo.AsNoTracking().Where(x => ids.Contains(x.VinculoId)).ToListAsync(ct);
         return members.Select(x => new VinculoDto(x.Id, x.UsuarioId, x.Papel.ToString(), x.Estado.ToString(),
-            grants.Where(g => g.VinculoId == x.Id).Select(g => g.Funcao).OrderBy(f => f).ToArray())).ToArray();
+            x.Estado == EstadoVinculo.Ativo
+                ? EffectiveFunctions(x.Papel, grants.Where(g => g.VinculoId == x.Id))
+                : [])).ToArray();
     }
 
     public async Task<VinculoDto> SetPermissionAsync(Guid actor, Guid companyId, Guid membershipId, string function, bool grant, CancellationToken ct)
@@ -127,21 +136,38 @@ public sealed class CompanyService(AppDbContext db, TimeProvider clock)
             var member = await db.VinculosEmpresa.SingleOrDefaultAsync(x => x.Id == membershipId && x.EmpresaId == companyId && x.Estado == EstadoVinculo.Ativo, ct)
                 ?? throw BusinessException.NotFound();
             var existing = await db.PermissoesVinculo.SingleOrDefaultAsync(x => x.VinculoId == membershipId && x.Funcao == function, ct);
-            if (grant && existing is null)
-            {
-                db.PermissoesVinculo.Add(new() { VinculoId = membershipId, Funcao = function, ConcedidaPorId = actor, ConcedidaEm = clock.GetUtcNow().UtcDateTime });
-                Audit(actor, companyId, "Permissao.Concedida." + function, membershipId);
-            }
-            else if (!grant && existing is not null)
+            var defaultGrant = member.Papel == PapelVinculo.Atendente &&
+                FuncoesEmpresa.AtendentePadrao.Contains(function);
+            var previouslyGranted = existing?.Permitida ?? defaultGrant;
+            if (grant == defaultGrant && existing is not null)
             {
                 db.PermissoesVinculo.Remove(existing);
-                Audit(actor, companyId, "Permissao.Revogada." + function, membershipId);
             }
+            else if (grant != defaultGrant && existing is null)
+            {
+                db.PermissoesVinculo.Add(new()
+                {
+                    VinculoId = membershipId,
+                    Funcao = function,
+                    Permitida = grant,
+                    ConcedidaPorId = actor,
+                    ConcedidaEm = clock.GetUtcNow().UtcDateTime
+                });
+            }
+            else if (grant != defaultGrant && existing is not null && existing.Permitida != grant)
+            {
+                existing.Permitida = grant;
+                existing.ConcedidaPorId = actor;
+                existing.ConcedidaEm = clock.GetUtcNow().UtcDateTime;
+            }
+            if (previouslyGranted != grant)
+                Audit(actor, companyId, (grant ? "Permissao.Concedida." : "Permissao.Revogada.") + function, membershipId);
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
-            var functions = await db.PermissoesVinculo.AsNoTracking().Where(x => x.VinculoId == membershipId)
-                .Select(x => x.Funcao).OrderBy(x => x).ToArrayAsync(ct);
-            return new(member.Id, member.UsuarioId, member.Papel.ToString(), member.Estado.ToString(), functions);
+            var overrides = await db.PermissoesVinculo.AsNoTracking()
+                .Where(x => x.VinculoId == membershipId).ToArrayAsync(ct);
+            return new(member.Id, member.UsuarioId, member.Papel.ToString(), member.Estado.ToString(),
+                EffectiveFunctions(member.Papel, overrides));
         }
         catch (Exception error) when (Postgres(error)?.SqlState is PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.UniqueViolation)
         {
@@ -153,11 +179,28 @@ public sealed class CompanyService(AppDbContext db, TimeProvider clock)
     {
         if (!FuncoesEmpresa.Delegaveis.Contains(function)) return false;
         if (await db.Empresas.AnyAsync(x => x.Id == companyId && x.ProprietarioId == actor, ct)) return true;
-        return await db.VinculosEmpresa.AnyAsync(x => x.EmpresaId == companyId && x.UsuarioId == actor &&
-            x.Estado == EstadoVinculo.Ativo &&
-            (x.Papel == PapelVinculo.Atendente &&
-                (function == FuncoesEmpresa.AgendaCompletaLer || function == FuncoesEmpresa.AgendaGerir || function == FuncoesEmpresa.ClientesGerir)
-             || db.PermissoesVinculo.Any(g => g.VinculoId == x.Id && g.Funcao == function)), ct);
+        var member = await db.VinculosEmpresa.AsNoTracking()
+            .Where(x => x.EmpresaId == companyId && x.UsuarioId == actor && x.Estado == EstadoVinculo.Ativo)
+            .Select(x => new { x.Id, x.Papel }).SingleOrDefaultAsync(ct);
+        if (member is null) return false;
+        var overrideValue = await db.PermissoesVinculo.AsNoTracking()
+            .Where(x => x.VinculoId == member.Id && x.Funcao == function)
+            .Select(x => (bool?)x.Permitida).SingleOrDefaultAsync(ct);
+        return overrideValue ?? (member.Papel == PapelVinculo.Atendente &&
+            FuncoesEmpresa.AtendentePadrao.Contains(function));
+    }
+
+    private static string[] EffectiveFunctions(PapelVinculo role, IEnumerable<PermissaoVinculo> overrides)
+    {
+        var effective = role == PapelVinculo.Atendente
+            ? new HashSet<string>(FuncoesEmpresa.AtendentePadrao, StringComparer.Ordinal)
+            : new HashSet<string>(StringComparer.Ordinal);
+        foreach (var permission in overrides)
+        {
+            if (permission.Permitida) effective.Add(permission.Funcao);
+            else effective.Remove(permission.Funcao);
+        }
+        return effective.OrderBy(x => x, StringComparer.Ordinal).ToArray();
     }
 
     public async Task<EmpresaDto> SetCatalogModeAsync(Guid actor, Guid companyId, AlterarModoCatalogoInput input, CancellationToken ct)
