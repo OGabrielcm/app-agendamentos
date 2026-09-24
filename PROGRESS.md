@@ -137,4 +137,4 @@ Gabriel pediu que a próxima implementação/refatoração, neste chat ou em out
 
 - Branch `feat/gabriel-v2-resultado-empresa` empilhada sobre a marcação empresarial, sem integração à `main` nem publicação. [SDD do resultado empresarial](docs/sdd-v2-resultado-empresa.md) e ADR-32 definem o alcance.
 - `canManage` orienta por atendimento a ação no calendário da empresa; leitura completa isolada não concede escrita. A visão pessoal unificada permite registrar conclusão ou falta nos próprios atendimentos empresariais. Um componente de confirmação atende aos dois contextos, mantendo pagamento separado.
-- Builds locais do backend e frontend passaram, sem avisos no backend. Testes HTTP/PostgreSQL, navegação e formatação na CI ainda pendentes. Nenhuma migração nova ou aplicação à base publicada.
+- Builds locais do backend e frontend passaram, sem avisos no backend. A [CI de código da PR #13](https://github.com/emmanuelulb/app-agendamentos/actions/runs/35943471144) passou com testes HTTP/PostgreSQL, navegação da ação empresarial, formatação e verificação do modelo EF. Nenhuma migração nova ou aplicação à base publicada.
