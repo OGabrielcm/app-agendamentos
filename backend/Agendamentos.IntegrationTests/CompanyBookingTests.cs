@@ -58,6 +58,138 @@ public sealed class CompanyBookingTests(PostgresFixture fixture) : DatabaseTest(
             confirmSimultaneous
         };
 
+    private static object Series(Guid customerId, Guid serviceId, Guid professionalId, Guid spaceId,
+        params DateOnly[] dates) => new
+        {
+            customerId,
+            serviceId,
+            professionalId,
+            spaceId,
+            occurrences = dates.Select(date => new { date, startTime = "10:00" }).ToArray()
+        };
+
+    [Fact]
+    public async Task CompanySeriesShowsEachConflictAndCreatesAllDatesTogether()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString);
+        var (owner, _, _) = await User(api);
+        var (professional, professionalId, email) = await User(api);
+        var (outsider, _, _) = await User(api);
+        using var ownerClient = owner;
+        using var professionalClient = professional;
+        using var outsiderClient = outsider;
+        var (company, chair, _) = await Company(owner);
+        var first = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(35));
+        var second = first.AddDays(7);
+        await Join(owner, professional, company.Id, email, chair.Id, (int)first.DayOfWeek);
+        var customer = (await (await owner.PostAsJsonAsync($"/api/v2/empresas/{company.Id}/clientes",
+            new { name = "Cliente", email = "serie@empresa.test", mobile = "11977777777" }))
+            .Content.ReadFromJsonAsync<ContextCustomerDto>())!;
+        var service = (await (await owner.PostAsJsonAsync($"/api/v2/empresas/{company.Id}/servicos",
+            new { name = "Corte", durationMinutes = 30, price = 55m }))
+            .Content.ReadFromJsonAsync<ContextServiceDto>())!;
+        var path = $"/api/v2/empresas/{company.Id}/agendamentos";
+        var existingResponse = await owner.PostAsJsonAsync(path,
+            Booking(customer.Id, service.Id, professionalId, chair.Id, second, "10:00"));
+        Assert.Equal(HttpStatusCode.Created, existingResponse.StatusCode);
+        var existing = (await existingResponse.Content.ReadFromJsonAsync<CompanyBookingDto>())!;
+        var proposal = Series(customer.Id, service.Id, professionalId, chair.Id, first, second);
+
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await outsider.PostAsJsonAsync($"{path}/serie/previa", proposal)).StatusCode);
+        var preview = (await owner.PostAsJsonAsync($"{path}/serie/previa", proposal))
+            .EnsureSuccessStatusCode();
+        var details = (await preview.Content.ReadFromJsonAsync<CompanySeriesPreviewDto>())!;
+        Assert.False(details.CanCreate);
+        Assert.True(details.Occurrences[0].CanCreate);
+        Assert.Equal("HORARIO_INDISPONIVEL", details.Occurrences[1].IssueCode);
+        Assert.Equal(HttpStatusCode.Conflict,
+            (await owner.PostAsJsonAsync($"{path}/serie", proposal)).StatusCode);
+        Assert.Single((await owner.GetFromJsonAsync<CompanyBookingDto[]>(
+            $"{path}?from={first:yyyy-MM-dd}&to={second:yyyy-MM-dd}"))!);
+
+        (await owner.PutAsync($"{path}/{existing.Id}/cancelar", null)).EnsureSuccessStatusCode();
+        var createdResponse = await professional.PostAsJsonAsync($"{path}/serie", proposal);
+        Assert.Equal(HttpStatusCode.Created, createdResponse.StatusCode);
+        var created = (await createdResponse.Content.ReadFromJsonAsync<CompanySeriesCreatedDto>())!;
+        Assert.Equal(2, created.Bookings.Count);
+        Assert.All(created.Bookings, booking =>
+        {
+            Assert.Equal(created.SeriesId, booking.SeriesId);
+            Assert.Equal(professionalId, booking.ProfessionalId);
+            Assert.Equal(chair.Id, booking.SpaceId);
+            Assert.True(booking.CanManage);
+        });
+        Assert.Equal(new int?[] { 1, 2 }, created.Bookings.Select(x => x.SeriesIndex));
+        Assert.Equal(HttpStatusCode.Conflict,
+            (await owner.PostAsJsonAsync($"{path}/serie", proposal)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict,
+            (await owner.PostAsJsonAsync($"{path}/serie", Series(customer.Id, service.Id,
+                professionalId, chair.Id, first.AddDays(1)))).StatusCode);
+    }
+
+    [Fact]
+    public async Task CompanySeriesRequiresCustomerConfirmationForOnlyTheOverlappingDate()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString);
+        var (owner, _, _) = await User(api);
+        var (firstProfessional, firstId, firstEmail) = await User(api);
+        var (secondProfessional, secondId, secondEmail) = await User(api);
+        using var ownerClient = owner;
+        using var firstClient = firstProfessional;
+        using var secondClient = secondProfessional;
+        var (company, firstChair, secondChair) = await Company(owner);
+        var first = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(42));
+        var second = first.AddDays(7);
+        await Join(owner, firstProfessional, company.Id, firstEmail, firstChair.Id,
+            (int)first.DayOfWeek);
+        await Join(owner, secondProfessional, company.Id, secondEmail, secondChair.Id,
+            (int)first.DayOfWeek);
+        var customer = (await (await owner.PostAsJsonAsync($"/api/v2/empresas/{company.Id}/clientes",
+            new { name = "Cliente", email = "simultaneo@empresa.test", mobile = "11966666666" }))
+            .Content.ReadFromJsonAsync<ContextCustomerDto>())!;
+        var service = (await (await owner.PostAsJsonAsync($"/api/v2/empresas/{company.Id}/servicos",
+            new { name = "Serviço", durationMinutes = 30, price = 60m }))
+            .Content.ReadFromJsonAsync<ContextServiceDto>())!;
+        var path = $"/api/v2/empresas/{company.Id}/agendamentos";
+        (await owner.PostAsJsonAsync(path,
+            Booking(customer.Id, service.Id, secondId, secondChair.Id, first, "10:00")))
+            .EnsureSuccessStatusCode();
+        (await owner.PutAsJsonAsync($"/api/v2/empresas/{company.Id}/agenda/configuracao",
+            new { allowCustomerOverlap = true, cancellationNoticeHours = 24 }))
+            .EnsureSuccessStatusCode();
+
+        var proposal = Series(customer.Id, service.Id, firstId, firstChair.Id, first, second);
+        var preview = (await owner.PostAsJsonAsync($"{path}/serie/previa", proposal))
+            .EnsureSuccessStatusCode();
+        var details = (await preview.Content.ReadFromJsonAsync<CompanySeriesPreviewDto>())!;
+        Assert.Equal("CLIENTE_OCUPADO", details.Occurrences[0].IssueCode);
+        Assert.True(details.Occurrences[1].CanCreate);
+        Assert.Equal(HttpStatusCode.Conflict,
+            (await owner.PostAsJsonAsync($"{path}/serie", proposal)).StatusCode);
+        var confirmed = new
+        {
+            customerId = customer.Id,
+            serviceId = service.Id,
+            professionalId = firstId,
+            spaceId = firstChair.Id,
+            occurrences = new[]
+            {
+                new { date = first, startTime = "10:00", confirmSimultaneous = true },
+                new { date = second, startTime = "10:00", confirmSimultaneous = false }
+            }
+        };
+        var approvedPreview = (await (await owner.PostAsJsonAsync($"{path}/serie/previa", confirmed))
+            .Content.ReadFromJsonAsync<CompanySeriesPreviewDto>())!;
+        Assert.True(approvedPreview.CanCreate);
+        Assert.True(approvedPreview.Occurrences[0].CustomerOverlapApproved);
+        Assert.False(approvedPreview.Occurrences[1].CustomerOverlapApproved);
+        var created = (await (await owner.PostAsJsonAsync($"{path}/serie", confirmed))
+            .Content.ReadFromJsonAsync<CompanySeriesCreatedDto>())!;
+        Assert.True(created.Bookings[0].CustomerOverlapApproved);
+        Assert.False(created.Bookings[1].CustomerOverlapApproved);
+    }
+
     [Fact]
     public async Task DraftCompanyOffersNoBookingChoice()
     {

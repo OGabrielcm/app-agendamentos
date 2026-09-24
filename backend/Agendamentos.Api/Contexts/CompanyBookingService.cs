@@ -12,13 +12,25 @@ namespace Agendamentos.Api.Contexts;
 public sealed record CreateCompanyBookingInput([Required] Guid? CustomerId, [Required] Guid? ServiceId,
     [Required] Guid? ProfessionalId, [Required] Guid? SpaceId, [Required] DateOnly? Date,
     [Required] TimeOnly? StartTime, bool ConfirmSimultaneous = false);
+public sealed record CompanySeriesOccurrenceInput([Required] DateOnly? Date,
+    [Required] TimeOnly? StartTime, bool ConfirmSimultaneous = false);
+public sealed record CompanySeriesInput([Required] Guid? CustomerId, [Required] Guid? ServiceId,
+    [Required] Guid? ProfessionalId, [Required] Guid? SpaceId,
+    [Required] IReadOnlyList<CompanySeriesOccurrenceInput>? Occurrences);
+public sealed record CompanySeriesOccurrencePreviewDto(int Index, DateOnly Date,
+    TimeOnly StartTime, TimeOnly? EndTime, bool CanCreate, string? IssueCode,
+    string? Issue, bool CustomerOverlapApproved);
+public sealed record CompanySeriesPreviewDto(bool CanCreate,
+    IReadOnlyList<CompanySeriesOccurrencePreviewDto> Occurrences);
+public sealed record CompanySeriesCreatedDto(Guid SeriesId, IReadOnlyList<CompanyBookingDto> Bookings);
 public sealed record RescheduleCompanyBookingInput([Required] DateOnly? Date, [Required] TimeOnly? StartTime,
     bool ConfirmSimultaneous = false);
 public sealed record CompanyBookingDto(Guid Id, Guid CompanyId, Guid ProfessionalId, Guid SpaceId,
     string ProfessionalName, string SpaceName, Guid CustomerId, string CustomerName,
     Guid ServiceId, string ServiceName, int DurationMinutes,
     decimal Price, DateOnly Date, TimeOnly StartTime, TimeOnly EndTime, string Status,
-    bool? LateCancellation, bool CustomerOverlapApproved, bool CanManage);
+    bool? LateCancellation, bool CustomerOverlapApproved, bool CanManage,
+    Guid? SeriesId, int? SeriesIndex);
 public sealed record CompanyPeriodOptionDto(Guid SpaceId, string SpaceName,
     TimeOnly StartsAt, TimeOnly EndsAt);
 public sealed record CompanyProfessionalOptionDto(Guid Id, string Name,
@@ -145,6 +157,162 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
             return await GetAsync(actor, companyId, booking.Id, ct);
+        }
+        catch (Exception error) when (DatabaseConflict(error) is { } conflict)
+        {
+            throw conflict;
+        }
+    }
+
+    public async Task<CompanySeriesPreviewDto> SeriesPreviewAsync(Guid actor, Guid companyId,
+        CompanySeriesInput input, CancellationToken ct)
+    {
+        if (input.CustomerId is not Guid customerId || input.ServiceId is not Guid serviceId ||
+            input.ProfessionalId is not Guid professionalId || input.SpaceId is not Guid spaceId ||
+            input.Occurrences is not { Count: >= 1 and <= 120 } occurrences ||
+            occurrences.Any(x => x is null || x.Date is null || x.StartTime is null))
+            throw BusinessException.Invalid();
+
+        var company = await Company(actor, companyId, true, ct);
+        await EnsureCanManage(actor, companyId, professionalId, ct);
+        var membership = await ProfessionalMembership(companyId, professionalId, ct);
+        await Customer(actor, companyId, customerId, ct);
+        var service = await Service(company, serviceId, professionalId, ct);
+        if (!await db.EspacosEmpresa.AsNoTracking().AnyAsync(x => x.Id == spaceId &&
+            x.EmpresaId == companyId && x.Ativo, ct))
+            throw BusinessException.NotFound();
+
+        var firstDate = occurrences.Min(x => x.Date!.Value);
+        var lastDate = occurrences.Max(x => x.Date!.Value);
+        var periods = membership.AcceptedInvitationId is Guid invitationId
+            ? await db.ContractedPeriods.AsNoTracking()
+                .Where(x => x.InvitationId == invitationId && x.SpaceId == spaceId &&
+                    x.Invitation.Status == InvitationStatus.Accepted)
+                .Select(x => new { x.DayOfWeek, x.StartsAt, x.EndsAt }).ToListAsync(ct)
+            : [];
+        var occupied = await db.ContextBookings.AsNoTracking()
+            .Where(x => x.Date >= firstDate && x.Date <= lastDate &&
+                x.Status != ContextBookingStatus.Cancelado &&
+                (x.ProfessionalId == professionalId ||
+                    x.CompanyId == companyId && (x.SpaceId == spaceId || x.CustomerId == customerId)))
+            .Select(x => new
+            {
+                x.ProfessionalId,
+                x.CompanyId,
+                x.SpaceId,
+                x.CustomerId,
+                x.StartsAtUtc,
+                x.EndsAtUtc
+            }).ToListAsync(ct);
+        var proposed = new List<(DateTime Start, DateTime End)>();
+        var results = new List<CompanySeriesOccurrencePreviewDto>(occurrences.Count);
+
+        for (var index = 0; index < occurrences.Count; index++)
+        {
+            var date = occurrences[index].Date!.Value;
+            var start = occurrences[index].StartTime!.Value;
+            TimeOnly end;
+            DateTime startsAtUtc;
+            DateTime endsAtUtc;
+            try
+            {
+                (end, startsAtUtc, endsAtUtc) = BookingSlotValidator.Validate(date, start,
+                    service.DurationMinutes, agendaClock);
+            }
+            catch (BusinessException error)
+            {
+                results.Add(new(index + 1, date, start, null, false, error.Code,
+                    error.Message, false));
+                continue;
+            }
+
+            string? issueCode = null;
+            string? issue = null;
+            var approvedOverlap = false;
+            if (!periods.Any(x => x.DayOfWeek == (int)date.DayOfWeek &&
+                x.StartsAt <= start && x.EndsAt >= end))
+            {
+                issueCode = "FORA_DO_ACORDO";
+                issue = "Este horário não pertence ao espaço e período combinados.";
+            }
+            else if (occupied.Any(x => x.StartsAtUtc < endsAtUtc && x.EndsAtUtc > startsAtUtc &&
+                (x.ProfessionalId == professionalId ||
+                    x.CompanyId == companyId && x.SpaceId == spaceId)) ||
+                proposed.Any(x => x.Start < endsAtUtc && x.End > startsAtUtc))
+            {
+                issueCode = "HORARIO_INDISPONIVEL";
+                issue = "O profissional ou espaço já está ocupado neste horário.";
+            }
+            else if (occupied.Any(x => x.CompanyId == companyId && x.CustomerId == customerId &&
+                x.StartsAtUtc < endsAtUtc && x.EndsAtUtc > startsAtUtc))
+            {
+                if (!company.AllowCustomerOverlap || !occurrences[index].ConfirmSimultaneous)
+                {
+                    issueCode = "CLIENTE_OCUPADO";
+                    issue = company.AllowCustomerOverlap
+                        ? "Este cliente já tem atendimento no horário. Confirme a exceção somente após falar com ele."
+                        : "Este cliente já tem atendimento no horário.";
+                }
+                else approvedOverlap = true;
+            }
+            if (issueCode is null) proposed.Add((startsAtUtc, endsAtUtc));
+            results.Add(new(index + 1, date, start, end, issueCode is null,
+                issueCode, issue, approvedOverlap));
+        }
+        return new(results.All(x => x.CanCreate), results);
+    }
+
+    public async Task<CompanySeriesCreatedDto> CreateSeriesAsync(Guid actor, Guid companyId,
+        CompanySeriesInput input, CancellationToken ct)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        try
+        {
+            var preview = await SeriesPreviewAsync(actor, companyId, input, ct);
+            if (!preview.CanCreate)
+                throw new BusinessException(409, "SERIE_REVISAR",
+                    "A série mudou ou possui conflitos. Confira todas as datas antes de confirmar.");
+            var service = await db.ContextServices.AsNoTracking().SingleAsync(x =>
+                x.Id == input.ServiceId!.Value && x.CompanyId == companyId, ct);
+            var seriesId = Guid.NewGuid();
+            foreach (var occurrence in preview.Occurrences)
+            {
+                var slot = BookingSlotValidator.Validate(occurrence.Date, occurrence.StartTime,
+                    service.DurationMinutes, agendaClock);
+                var booking = new ContextBooking
+                {
+                    CompanyId = companyId,
+                    ProfessionalId = input.ProfessionalId!.Value,
+                    SpaceId = input.SpaceId!.Value,
+                    CustomerId = input.CustomerId!.Value,
+                    ServiceId = service.Id,
+                    ServiceName = service.Name,
+                    DurationMinutes = service.DurationMinutes,
+                    Price = service.Price,
+                    Date = occurrence.Date,
+                    StartTime = occurrence.StartTime,
+                    EndTime = slot.End,
+                    StartsAtUtc = slot.StartsAtUtc,
+                    EndsAtUtc = slot.EndsAtUtc,
+                    CreatedAtUtc = clock.GetUtcNow().UtcDateTime,
+                    AllowCustomerOverlap = occurrence.CustomerOverlapApproved,
+                    SeriesId = seriesId,
+                    SeriesIndex = occurrence.Index
+                };
+                db.ContextBookings.Add(booking);
+                Audit(actor, companyId, occurrence.CustomerOverlapApproved ?
+                    "AgendamentoEmpresa.SimultaneidadeConfirmada" : "AgendamentoEmpresa.Criado",
+                    booking.Id);
+            }
+            Audit(actor, companyId, "SerieEmpresa.Criada", seriesId);
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            var canManageAny = await companies.HasPermissionAsync(actor, companyId,
+                FuncoesEmpresa.AgendaGerir, ct);
+            var bookings = await Select(db.ContextBookings.AsNoTracking()
+                .Where(x => x.CompanyId == companyId && x.SeriesId == seriesId)
+                .OrderBy(x => x.SeriesIndex), actor, canManageAny).ToListAsync(ct);
+            return new(seriesId, bookings);
         }
         catch (Exception error) when (DatabaseConflict(error) is { } conflict)
         {
@@ -329,7 +497,8 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
             x.SpaceId!.Value, x.Professional.Nome, x.Space!.Nome, x.CustomerId, x.Customer.Name,
             x.ServiceId, x.ServiceName,
             x.DurationMinutes, x.Price, x.Date, x.StartTime, x.EndTime, x.Status.ToString(),
-            x.LateCancellation, x.AllowCustomerOverlap, canManageAny || x.ProfessionalId == actor));
+            x.LateCancellation, x.AllowCustomerOverlap, canManageAny || x.ProfessionalId == actor,
+            x.SeriesId, x.SeriesIndex));
 
     private static BusinessException? DatabaseConflict(Exception error)
     {

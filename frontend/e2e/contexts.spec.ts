@@ -522,6 +522,105 @@ async function checkCompanyBooking(page: Page) {
     "Maria",
   );
   expect(attempts).toBe(2);
+
+  let seriesAttempts = 0;
+  await page.route(
+    `**/api/v2/empresas/${companyId}/agendamentos/serie/previa`,
+    (route) => {
+      const payload = route.request().postDataJSON();
+      expect(payload).toMatchObject({
+        customerId,
+        serviceId,
+        professionalId,
+        spaceId,
+      });
+      const rows = payload.occurrences as {
+        date: string;
+        startTime: string;
+        confirmSimultaneous: boolean;
+      }[];
+      expect(rows).toHaveLength(2);
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          canCreate: rows[0].startTime === "11:00",
+          occurrences: rows.map((row, index) => ({
+            index: index + 1,
+            date: row.date,
+            startTime: row.startTime,
+            canCreate: index > 0 || row.startTime === "11:00",
+            issueCode:
+              index === 0 && row.startTime === "10:00"
+                ? "HORARIO_INDISPONIVEL"
+                : null,
+            issue:
+              index === 0 && row.startTime === "10:00"
+                ? "A cadeira já está ocupada."
+                : null,
+            customerOverlapApproved: false,
+          })),
+        }),
+      });
+    },
+  );
+  await page.route(
+    `**/api/v2/empresas/${companyId}/agendamentos/serie`,
+    (route) => {
+      const payload = route.request().postDataJSON();
+      expect(payload.occurrences).toHaveLength(2);
+      expect(payload.occurrences[0].startTime).toBe("11:00");
+      seriesAttempts++;
+      return route.fulfill({
+        status: seriesAttempts === 1 ? 409 : 201,
+        contentType: "application/json",
+        body:
+          seriesAttempts === 1
+            ? JSON.stringify({
+                codigo: "SERIE_REVISAR",
+                mensagem: "Confira as datas novamente.",
+              })
+            : JSON.stringify({
+                seriesId: "00000000-0000-0000-0000-000000000107",
+                bookings: [],
+              }),
+      });
+    },
+  );
+  await page
+    .getByRole("combobox", { name: "Cliente da empresa" })
+    .selectOption(customerId);
+  await page
+    .getByRole("combobox", { name: "Serviço da empresa" })
+    .selectOption(serviceId);
+  await page
+    .getByRole("checkbox", { name: "Repetir este atendimento na empresa" })
+    .check();
+  await page.getByLabel("Quantidade de atendimentos").fill("2");
+  await page.getByRole("button", { name: "Montar datas" }).click();
+  await expect(page.getByText("2 selecionadas")).toBeVisible();
+  await page.getByRole("button", { name: "Conferir todas as datas" }).click();
+  await expect(page.getByText("A cadeira já está ocupada.")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Confirmar 2 atendimentos" }),
+  ).toBeDisabled();
+  await page.getByLabel("Horário", { exact: true }).first().fill("11:00");
+  await page.getByRole("button", { name: "Conferir todas as datas" }).click();
+  await expect(
+    page.getByText("Todas as datas escolhidas passaram na conferência."),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Confirmar 2 atendimentos" }).click();
+  await expect(page.getByText("Confira as datas novamente.")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Confirmar 2 atendimentos" }),
+  ).toBeDisabled();
+  await page.getByRole("button", { name: "Conferir todas as datas" }).click();
+  await page.getByRole("button", { name: "Confirmar 2 atendimentos" }).click();
+  await expect(
+    page.getByText("2 atendimentos criados na empresa."),
+  ).toBeVisible();
+  expect(seriesAttempts).toBe(2);
+
   showPastCompany = true;
   await page.getByLabel("Data de referência").fill(pastCompanyDate);
   await expect(page.locator(".context-calendar-appointment")).toContainText(

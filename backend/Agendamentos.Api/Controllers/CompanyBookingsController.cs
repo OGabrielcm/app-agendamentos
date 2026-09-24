@@ -33,6 +33,18 @@ public sealed class CompanyBookingsController(CompanyBookingService bookings) : 
         return Created($"/api/v2/empresas/{companyId}/agendamentos/{result.Id}", result);
     }
 
+    [HttpPost("serie/previa")]
+    public Task<CompanySeriesPreviewDto> SeriesPreview(Guid companyId, CompanySeriesInput input,
+        CancellationToken ct) => bookings.SeriesPreviewAsync(Actor, companyId, input, ct);
+
+    [HttpPost("serie")]
+    public async Task<IActionResult> CreateSeries(Guid companyId, CompanySeriesInput input,
+        CancellationToken ct)
+    {
+        var result = await bookings.CreateSeriesAsync(Actor, companyId, input, ct);
+        return StatusCode(StatusCodes.Status201Created, result);
+    }
+
     [HttpPut("{id:guid}/reagendar")]
     public Task<CompanyBookingDto> Reschedule(Guid companyId, Guid id,
         RescheduleCompanyBookingInput input, CancellationToken ct) =>

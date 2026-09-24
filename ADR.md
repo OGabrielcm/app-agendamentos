@@ -357,3 +357,11 @@ Ler toda a agenda de uma empresa não implica poder concluir ou registrar falta 
 A recorrência aprovada exige que a pessoa veja todas as datas antes de assumir os compromissos. O navegador gera as frequências escolhidas, mas envia ao servidor a lista explícita depois de ajustes, retiradas e reposições. A prévia verifica conflitos e cota sem reservar horários. A confirmação revalida a lista inteira em transação serializável e grava todas as ocorrências ou nenhuma; a interface não trata uma prévia favorável como garantia de disponibilidade. Isso preserva a decisão de não completar uma série parcialmente em silêncio.
 
 `SeriesId` e `SeriesIndex` opcionais identificam uma sequência sem alterar reservas antigas. Cada ocorrência segue independente para estado, preço, cancelamento e pagamento futuro. Edição em lote da sequência e comunicação agregada ao cliente dependem dos recortes seguintes. Ver [SDD da série particular](docs/sdd-v2-recorrencia-particular.md).
+
+## ADR-34 · Série empresarial usa o acordo vigente por ocorrência
+
+**Data:** 2026-09-24. **Estado:** implementação em branch empilhada para revisão.
+
+A criação empresarial reutiliza a identificação de série da tabela contextual, mas não presume que o período escolhido para a primeira data se repita em todos os dias. Cada ocorrência precisa estar integralmente coberta pelo vínculo e espaço aceitos. A prévia verifica profissional, espaço e cliente sem mostrar detalhes da agenda particular ou de outra empresa; a criação revalida em transação serializável e grava todas as datas ou nenhuma.
+
+A exceção de simultaneidade do cliente continua limitada à política da empresa e à confirmação explícita **por data**. Colisões de profissional ou espaço não admitem essa exceção. A lista de datas é decidida pelo operador, com aviso de conflitos e confirmação da redução; prévia não é reserva. Não há nova migração, envio automático ou mudança do acordo neste recorte. Ver [SDD da série empresarial](docs/sdd-v2-recorrencia-empresa.md).

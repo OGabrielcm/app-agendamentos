@@ -12,7 +12,8 @@
 - Consulta de opções para a futura marcação empresarial: profissionais e espaços aparecem apenas nos períodos aceitos do vínculo atual e dentro das permissões da pessoa que consulta. A confirmação ainda revalida a disponibilidade no servidor.
 - Formulário empresarial no Calendário v2: escolha cliente, serviço, profissional, espaço e hora dentro do acordo; confirmação explícita para exceção de cliente simultâneo quando a empresa permitir, com recarga da agenda após a criação. A função de gerenciar agenda passa a permitir ler serviços dos colegas sem permitir editá-los.
 - Registro de conclusão ou falta para atendimentos empresariais no calendário, inclusive na visão unificada do profissional, com ações exibidas conforme permissão por atendimento. Pagamento segue independente.
-- Criação de série particular em revisão: frequências com prévia de todas as datas, ajuste de ocorrências, validação de conflito/cota e gravação integral ou nenhuma, identificada por série. Comunicação automática e séries empresariais seguem pendentes.
+- Criação de série particular em revisão: frequências com prévia de todas as datas, ajuste de ocorrências, validação de conflito/cota e gravação integral ou nenhuma, identificada por série. Comunicação automática segue pendente.
+- Criação de série empresarial em revisão: cada data é conferida contra acordo, profissional, espaço e cliente; a exceção de cliente simultâneo exige confirmação individual. A série inteira é revalidada e gravada em conjunto. Comunicação automática e edição da sequência seguem pendentes.
 
 ## Entregas anteriores
 
