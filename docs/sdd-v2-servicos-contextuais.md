@@ -12,7 +12,7 @@ A migração adiciona a tabela e a coluna `Empresas.ModoCatalogo`, com valor pad
 
 - Atuação particular: só a pessoa autenticada lista, cria ou altera seus serviços.
 - Empresa centralizada: todos os membros ativos consultam nome, preço e duração. Proprietário ou membro com `CatalogoGerir` cria e altera. Atendente sem concessão apenas consulta.
-- Empresa por profissional: cada profissional ativo cria e altera os próprios serviços; proprietário e atendente consultam todos. Profissional sem função de gestão só consulta os próprios. O proprietário ou membro com `CatalogoGerir` pode corrigir qualquer serviço da empresa, mas isso não transforma a propriedade de um serviço em outra.
+- Empresa por profissional: cada profissional ativo cria e altera os próprios serviços; proprietário e atendente consultam todos. Profissional sem função de gestão só consulta os próprios, mas a função `AgendaGerir` permite ler os serviços dos colegas para agendar sem permitir editá-los. O proprietário ou membro com `CatalogoGerir` pode corrigir qualquer serviço da empresa, mas isso não transforma a propriedade de um serviço em outra.
 - Sem assinatura empresarial ativa: leitura do catálogo já existente continua; criação e edição respondem 409 `ASSINATURA_INATIVA`. Dados de outra empresa ou pessoa respondem 404 mesmo com UUID conhecido.
 - Mudar o modo do catálogo é permitido ao proprietário ou a quem recebeu `CatalogoGerir` somente antes de existir qualquer serviço contextual daquela empresa. Se já houver serviços, a API responde 409 `CATALOGO_COM_SERVICOS`; a migração guiada entre modelos fica para um fluxo posterior, sem reatribuição silenciosa.
 

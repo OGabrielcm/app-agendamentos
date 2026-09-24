@@ -10,6 +10,7 @@
 - Calendário v2 de leitura em branch empilhada: visão pessoal agregada com períodos contratados e visão empresarial de atendimentos conforme a função de cada usuário. A nova navegação não exige a agenda legada para abrir as páginas v2.
 - Operação particular inicial em branch empilhada: formulário de marcação com catálogo do próprio contexto e registro confirmado de conclusão ou falta no calendário. Comunicação ao cliente e operação empresarial continuam pendentes.
 - Consulta de opções para a futura marcação empresarial: profissionais e espaços aparecem apenas nos períodos aceitos do vínculo atual e dentro das permissões da pessoa que consulta. A confirmação ainda revalida a disponibilidade no servidor.
+- Formulário empresarial no Calendário v2: escolha cliente, serviço, profissional, espaço e hora dentro do acordo; confirmação explícita para exceção de cliente simultâneo quando a empresa permitir, com recarga da agenda após a criação. A função de gerenciar agenda passa a permitir ler serviços dos colegas sem permitir editá-los.
 
 ## Entregas anteriores
 

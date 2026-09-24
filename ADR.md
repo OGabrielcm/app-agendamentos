@@ -335,3 +335,11 @@ Remarcação e cancelamento por iniciativa da equipe ainda não aparecem nessa i
 A tela empresarial precisa apresentar nomes, espaços e janelas contratadas sem usar a lista administrativa de vínculos, que é exclusiva do proprietário, nem expor agendas de colegas ao profissional comum. Uma consulta específica recebe a data e deriva opções do vínculo profissional ativo e do convite aceito atualmente; a função `AgendaGerir` amplia a escolha para os profissionais da empresa. A assinatura inativa impede novas marcações.
 
 A consulta não promete disponibilidade: a operação de escrita mantém toda a validação transacional. A resposta não inclui clientes ou compromissos particulares. Ver [SDD das opções empresariais](docs/sdd-v2-opcoes-agenda-empresa.md).
+
+## ADR-31 · Marcação empresarial guiada pelo acordo, com confirmação da exceção
+
+**Data:** 2026-09-24. **Estado:** interface em branch empilhada para revisão.
+
+O formulário empresarial usa o acordo vigente para orientar profissional, espaço e período, e o catálogo/cliente do mesmo contexto. A janela contratada não equivale a disponibilidade livre: a escrita no servidor decide e devolve o conflito específico. Se o cliente já tiver compromisso simultâneo e a empresa permitir a exceção, a pessoa que agenda precisa confirmá-la explicitamente antes de repetir a operação; conflitos de profissional ou espaço nunca recebem essa opção.
+
+Sem comunicação automática ao cliente, a interface informa a obrigação de avisá-lo pelo canal habitual. Remarcação e cancelamento ficam fora deste recorte. Ver [SDD da marcação empresarial](docs/sdd-v2-marcacao-empresa.md).

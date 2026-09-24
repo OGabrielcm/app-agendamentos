@@ -120,4 +120,8 @@ Esta entrega ainda não abre a agenda v2 na interface, não envia e-mails e não
 
 ## Opções de agendamento empresarial — 24/09/2026
 
-`CompanyBookingService.OptionsAsync` lê vínculos profissionais ativos e períodos do convite aceito do dia solicitado, filtrando pela permissão `AgendaGerir` ou pela própria identidade. `GET /api/v2/empresas/{id}/agendamentos/opcoes` fornece nomes, espaços e intervalos contratados para a futura tela de marcação; não expõe clientes nem disponibilidades garantidas. A escrita empresarial existente continua sendo a autoridade final. Não há alteração de banco. Ver [SDD das opções](docs/sdd-v2-opcoes-agenda-empresa.md).
+`CompanyBookingService.OptionsAsync` lê vínculos profissionais ativos e períodos do convite aceito do dia solicitado, filtrando pela permissão `AgendaGerir` ou pela própria identidade. `GET /api/v2/empresas/{id}/agendamentos/opcoes` fornece nomes, espaços e intervalos contratados à tela de marcação; não expõe clientes nem disponibilidades garantidas. A escrita empresarial existente continua sendo a autoridade final. Não há alteração de banco. Ver [SDD das opções](docs/sdd-v2-opcoes-agenda-empresa.md).
+
+## Marcação empresarial inicial no calendário v2 — 24/09/2026
+
+`CompanyBookingCreate` combina a consulta de opções por data com clientes, serviços e política empresarial lidos em paralelo. O formulário só mostra serviços compatíveis com o modelo de catálogo e o profissional escolhido, e confere duração dentro da janela contratada. `AgendaGerir` permite ler os serviços dos colegas para marcar, sem conceder edição. `POST /api/v2/empresas/{id}/agendamentos` mantém a validação final; a exceção de simultaneidade do cliente só pode ser confirmada após a recusa específica e quando a empresa a permite. A agenda empresarial recarrega após criar; escrita de resultado incerto exige conferência. Não há alteração de banco neste recorte. Ver [SDD da marcação empresarial](docs/sdd-v2-marcacao-empresa.md).

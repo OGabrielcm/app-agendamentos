@@ -126,3 +126,9 @@ Gabriel pediu que a próxima implementação/refatoração, neste chat ou em out
 - Branch `feat/gabriel-v2-opcoes-agenda-empresa` empilhada sobre a operação particular, sem integração à `main` nem publicação. [SDD das opções empresariais](docs/sdd-v2-opcoes-agenda-empresa.md) e ADR-30 definem o escopo.
 - Consulta API por data expõe apenas profissionais ativos e períodos aceitos do vínculo atual, com visibilidade conforme `AgendaGerir` ou a própria identidade. Retorna se a assinatura permite criar, mas não promete vaga livre: a escrita revalida tudo. Nenhuma migração nova.
 - Build Release local passou sem avisos, assim como 37 testes unitários. Os testes HTTP/PostgreSQL, a formatação no SDK da CI e a navegação existente passaram na [CI da PR #11](https://github.com/emmanuelulb/app-agendamentos/actions/runs/35940732469). A interface de marcação empresarial é o próximo recorte; nenhuma migração foi aplicada à base publicada.
+
+## Quarto recorte da fase 3 — marcação empresarial na interface, 24/09/2026
+
+- Branch `feat/gabriel-v2-marcacao-empresa` empilhada sobre a consulta de opções, sem integração à `main` nem publicação. [SDD da marcação empresarial](docs/sdd-v2-marcacao-empresa.md) e ADR-31 descrevem o comportamento.
+- Formulário empresarial no Calendário v2 escolhe cliente, serviço, profissional, espaço/período e horário dentro do acordo; a API confirma disponibilidade. Exceção de cliente simultâneo exige política favorável e confirmação específica após conflito. Não há migração nova.
+- Build local do frontend passou; teste de navegação, formatação e CI final ainda pendentes. Comunicação ao cliente, recorrência, cobrança e ponte com o MVP continuam como trabalhos posteriores. Nenhuma migração foi aplicada à base publicada.

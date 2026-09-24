@@ -122,6 +122,14 @@ public sealed class ContextServiceTests(PostgresFixture fixture) : DatabaseTest(
             Assert.Equal(HttpStatusCode.NotFound,
                 (await first.PutAsJsonAsync($"{url}/{secondService.Id}",
                     new { name = "Invasão", durationMinutes = 45, price = 40, active = true })).StatusCode);
+            var agendaPermissionUrl = $"/api/v2/empresas/{company.Id}/vinculos/{firstMember.Id}/funcoes/{FuncoesEmpresa.AgendaGerir}";
+            (await owner.PutAsJsonAsync(agendaPermissionUrl, new { conceder = true })).EnsureSuccessStatusCode();
+            Assert.Equal(2, (await first.GetFromJsonAsync<ContextServiceDto[]>(url))!.Length);
+            Assert.Equal(HttpStatusCode.NotFound,
+                (await first.PutAsJsonAsync($"{url}/{secondService.Id}",
+                    new { name = "Sem edição", durationMinutes = 45, price = 40, active = true })).StatusCode);
+            (await owner.PutAsJsonAsync(agendaPermissionUrl, new { conceder = false })).EnsureSuccessStatusCode();
+            Assert.Single((await first.GetFromJsonAsync<ContextServiceDto[]>(url))!);
             Assert.Equal(HttpStatusCode.OK,
                 (await first.PutAsJsonAsync($"{url}/{firstService.Id}",
                     new { name = "Novo corte", durationMinutes = 50, price = 45, active = true })).StatusCode);

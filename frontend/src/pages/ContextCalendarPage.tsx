@@ -2,11 +2,17 @@ import { useEffect, useState } from "react";
 import type { Api } from "../api";
 import { useQuery } from "../api";
 import { ErrorBox, Spinner } from "../components/UI";
+import CompanyBookingCreate from "../components/CompanyBookingCreate";
 import PersonalBookingCreate from "../components/PersonalBookingCreate";
 import PersonalBookingOutcome from "../components/PersonalBookingOutcome";
 import { dateLabel, moveDay, officeStamp, today } from "../time";
 
-type Company = { id: string; nome: string; acesso: string };
+type Company = {
+  id: string;
+  nome: string;
+  acesso: string;
+  modoCatalogo: string;
+};
 type OwnBooking = {
   id: string;
   companyId: string | null;
@@ -320,6 +326,21 @@ export default function ContextCalendarPage({ api }: { api: Api }) {
           onCreated={(createdDate) => {
             setDate(createdDate);
             own.reload();
+          }}
+        />
+      ) : null}
+      {contextId !== "mine" && zoneId ? (
+        <CompanyBookingCreate
+          key={contextId}
+          api={api}
+          companyId={contextId}
+          companyName={selectedCompany?.nome ?? "Empresa"}
+          catalogMode={selectedCompany?.modoCatalogo ?? "Centralizado"}
+          initialDate={date < today(zoneId) ? today(zoneId) : date}
+          zoneId={zoneId}
+          onCreated={(createdDate) => {
+            setDate(createdDate);
+            companyBookings.reload();
           }}
         />
       ) : null}

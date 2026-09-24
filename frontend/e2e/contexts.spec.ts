@@ -161,3 +161,193 @@ test("calendário v2 abre sem agenda legada e separa o contexto particular", asy
   await expect(page.getByText("Não compareceu")).toBeVisible();
   expect(recorded).toBe(true);
 });
+
+test("marcação empresarial usa o acordo e exige confirmação explícita do cliente simultâneo", async ({
+  page,
+}) => {
+  const companyId = "00000000-0000-0000-0000-000000000101";
+  const professionalId = "00000000-0000-0000-0000-000000000102";
+  const spaceId = "00000000-0000-0000-0000-000000000103";
+  const customerId = "00000000-0000-0000-0000-000000000104";
+  const serviceId = "00000000-0000-0000-0000-000000000105";
+  const bookingDate = new Date(Date.now() + 10 * 86400000)
+    .toISOString()
+    .slice(0, 10);
+  let created = false;
+  let attempts = 0;
+  await page.route("**/api/v2/empresas", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify([
+        {
+          id: companyId,
+          nome: "Barbearia teste",
+          acesso: "Proprietario",
+          modoCatalogo: "Centralizado",
+        },
+      ]),
+    }),
+  );
+  await page.route(
+    `**/api/v2/empresas/${companyId}/agendamentos/opcoes?**`,
+    (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          canCreate: true,
+          subscriptionActive: true,
+          professionals: [
+            {
+              id: professionalId,
+              name: "João",
+              periods: [
+                {
+                  spaceId,
+                  spaceName: "Cadeira 1",
+                  startsAt: "08:00:00",
+                  endsAt: "18:00:00",
+                },
+              ],
+            },
+          ],
+        }),
+      }),
+  );
+  await page.route(`**/api/v2/empresas/${companyId}/clientes`, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify([{ id: customerId, name: "Maria", active: true }]),
+    }),
+  );
+  await page.route(`**/api/v2/empresas/${companyId}/servicos`, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify([
+        {
+          id: serviceId,
+          name: "Corte",
+          active: true,
+          durationMinutes: 40,
+          price: 50,
+          professionalOwnerId: null,
+        },
+      ]),
+    }),
+  );
+  await page.route(
+    `**/api/v2/empresas/${companyId}/agenda/configuracao`,
+    (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          allowCustomerOverlap: true,
+          cancellationNoticeHours: 12,
+        }),
+      }),
+  );
+  await page.route(`**/api/v2/empresas/${companyId}/agendamentos?**`, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(
+        created
+          ? [
+              {
+                id: "00000000-0000-0000-0000-000000000106",
+                professionalId,
+                professionalName: "João",
+                spaceName: "Cadeira 1",
+                customerName: "Maria",
+                serviceName: "Corte",
+                date: bookingDate,
+                startTime: "10:00:00",
+                endTime: "10:40:00",
+                status: "Agendado",
+              },
+            ]
+          : [],
+      ),
+    }),
+  );
+  await page.route(`**/api/v2/empresas/${companyId}/agendamentos`, (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    const payload = route.request().postDataJSON();
+    expect(payload).toMatchObject({
+      customerId,
+      serviceId,
+      professionalId,
+      spaceId,
+      date: bookingDate,
+      startTime: "10:00",
+      confirmSimultaneous: attempts > 0,
+    });
+    attempts++;
+    if (attempts === 1)
+      return route.fulfill({
+        status: 409,
+        contentType: "application/json",
+        body: JSON.stringify({
+          codigo: "CLIENTE_OCUPADO",
+          mensagem: "Cliente já tem atendimento no horário.",
+        }),
+      });
+    created = true;
+    return route.fulfill({
+      status: 201,
+      contentType: "application/json",
+      body: JSON.stringify({ id: "00000000-0000-0000-0000-000000000106" }),
+    });
+  });
+  await page.goto(`${env.uiUrl}/#/agenda-v2`);
+  await page
+    .getByLabel("E-mail", { exact: true })
+    .fill(env.accounts.staff.email);
+  await page
+    .getByLabel("Senha", { exact: true })
+    .fill(env.accounts.staff.password);
+  await page.getByRole("button", { name: "Entrar na agenda" }).click();
+  await page
+    .getByRole("combobox", { name: "Agenda", exact: true })
+    .selectOption(companyId);
+  await page.getByLabel("Data do atendimento na empresa").fill(bookingDate);
+  await page
+    .getByRole("combobox", { name: "Profissional", exact: true })
+    .selectOption(professionalId);
+  await page
+    .getByRole("combobox", { name: "Cadeira ou sala e período acordado" })
+    .selectOption("0");
+  await page
+    .getByRole("combobox", { name: "Cliente da empresa" })
+    .selectOption(customerId);
+  await page
+    .getByRole("combobox", { name: "Serviço da empresa" })
+    .selectOption(serviceId);
+  await page.getByLabel("Hora de início na empresa").fill("10:00");
+  await page
+    .getByRole("button", { name: "Criar atendimento na empresa" })
+    .click();
+  await expect(
+    page.getByText("Cliente já tem atendimento no horário."),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Criar atendimento na empresa" }),
+  ).toBeDisabled();
+  await page
+    .getByRole("checkbox", { name: /Confirmar atendimento simultâneo/ })
+    .check();
+  await page
+    .getByRole("button", { name: "Criar atendimento na empresa" })
+    .click();
+  await expect(
+    page.getByText("Atendimento criado na agenda da empresa."),
+  ).toBeVisible();
+  await expect(page.locator(".context-calendar-appointment")).toContainText(
+    "Maria",
+  );
+  expect(attempts).toBe(2);
+});

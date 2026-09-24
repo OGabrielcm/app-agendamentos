@@ -143,6 +143,7 @@ public sealed class ContextServiceService(AppDbContext db, CompanyService compan
     private async Task<IQueryable<ContextService>> VisibleServices(Guid actor, EmpresaDto company, CancellationToken ct)
     {
         var all = company.ProprietarioId == actor || await companies.HasPermissionAsync(actor, company.Id, FuncoesEmpresa.AgendaCompletaLer, ct)
+            || await companies.HasPermissionAsync(actor, company.Id, FuncoesEmpresa.AgendaGerir, ct)
             || await companies.HasPermissionAsync(actor, company.Id, FuncoesEmpresa.CatalogoGerir, ct);
         return db.ContextServices.Where(x => x.CompanyId == company.Id &&
             (all || x.ProfessionalOwnerId == null || x.ProfessionalOwnerId == actor));
