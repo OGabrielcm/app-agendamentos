@@ -1,0 +1,26 @@
+# Revisão de integração da v2 inicial
+
+Estado em 24/09/2026: [PR #17](https://github.com/emmanuelulb/app-agendamentos/pull/17) em rascunho, comparada diretamente com `main`. Esta revisão organiza a entrada das PRs #3–#16 na branch de produção; não publica a aplicação nem aplica migrações no banco publicado.
+
+## Histórico e decisão sobre as branches
+
+`main` continua sendo a linha de produção e contém o MVP e os contratos v2 aprovados. `staging` é compartilhada e permanece intocada. As branches v2 formam uma cadeia linear, sem merge paralelo na `main` desde o seu ponto de partida. Os recortes menores continuam acessíveis para revisar uma mudança de cada vez:
+
+| Recortes | PRs | Resultado |
+| --- | --- | --- |
+| Fundação, clientes e serviços por contexto | #3–#5 | Empresa, vínculo, permissão e cadastros isolados |
+| Agenda, convites e calendário | #6–#13 | Horários contratados, proteção de conflitos, marcação e resultado |
+| Séries e primeira comunicação ao cliente | #14–#16 | Recorrência particular/empresarial e link individual de consulta/cancelamento |
+
+A integração pela PR #17 evita depender da ordem de merge das 14 bases intermediárias. Somente depois de revisão e merge da #17, encerrar as PRs #3–#16 como substituídas, apontando para o merge, e avaliar a remoção das branches remotas. Não apagar branches antes disso.
+
+## Evidência técnica disponível
+
+- `origin/main` é ancestral da ponta da #17, sem conflitos de histórico; a comparação agrega 50 commits.
+- As oito migrações v2 são aditivas no método `Up`: não há remoção, renomeação nem alteração de coluna existente. O caminho de reversão `Down` não é procedimento de produção.
+- Os testes de integração incluem migração do esquema legado com dados existentes, reaplicação do esquema e concorrência no PostgreSQL. A [CI da ponta da #16](https://github.com/emmanuelulb/app-agendamentos/actions/runs/35951936971) passou: 37 testes unitários, 180 de integração e 13 cenários de navegação; um cenário antigo de IA permaneceu ignorado.
+- A [CI da #17 contra `main`](https://github.com/emmanuelulb/app-agendamentos/actions/runs/35952396089) passou com frontend e backend. O gate de revisão de código do [padrão Git](../padroes/git.md) continua necessário, com atenção especial a autorização por empresa, autenticação, exclusões de sobreposição e migrações.
+
+## Limites para o merge
+
+O MVP e a agenda legada permanecem em funcionamento e os registros antigos não são atribuídos automaticamente a pessoas ou empresas v2. A v2 ainda não cobre e-mail automático, lembretes, avisos internos, propostas de remarcação, financeiro, assinatura paga, retenção operacional ou IA redesenhada. O merge da #17 não deve ser anunciado como lançamento completo da v2. Migração da base publicada, publicação da API/interface e reconciliação de dados legados são decisões operacionais posteriores, com ensaio e revisão próprios.
