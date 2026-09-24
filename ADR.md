@@ -319,3 +319,11 @@ Na mesma empresa, o cliente não pode ocupar intervalos sobrepostos por padrão.
 **Data:** 2026-09-23. **Estado:** recorte de leitura em branch empilhada para revisão.
 
 A pessoa precisa enxergar compromissos particulares e empresariais em um só lugar, inclusive tempo de cadeira reservado sem cliente. A consulta agregada recebe apenas a identidade da sessão, não um ID arbitrário de profissional; lista os próprios atendimentos e somente acordos de vínculos ativos cujo convite aceito ainda é o vigente. Ao encerrar o vínculo, o calendário pessoal perde esses itens, enquanto o histórico autorizado permanece no contexto empresarial. A agenda da empresa continua com autorização própria e pode mostrar todos os atendimentos apenas para quem recebeu essa função. A interface v2 não depende da leitura da agenda legada para iniciar. Ver [SDD do calendário](docs/sdd-v2-calendario.md).
+
+## ADR-29 · Escrita particular inicial sem antecipar comunicação ao cliente
+
+**Data:** 2026-09-24. **Estado:** recorte de interface em branch empilhada para revisão.
+
+O calendário v2 passa a permitir a criação de atendimento particular com cliente e serviço do mesmo contexto. A API mantém a validação final de bloqueios, cota e conflito, enquanto a interface mostra preço/duração e evita repetir uma escrita de resultado incerto sem conferência. Conclusão e falta exigem confirmação explícita; pagamento não é inferido do resultado do atendimento.
+
+Remarcação e cancelamento por iniciativa da equipe ainda não aparecem nessa interface, pois a comunicação automática ao cliente e o fluxo de proposta seguem pendentes. A tela informa essa limitação para a criação. Nada é publicado nem conciliado com a agenda do MVP neste recorte. Ver [SDD da operação particular](docs/sdd-v2-operacao-particular.md).

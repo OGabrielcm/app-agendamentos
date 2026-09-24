@@ -81,4 +81,79 @@ test("calendário v2 abre sem agenda legada e separa o contexto particular", asy
   await expect(
     page.getByRole("listitem").filter({ hasText: serviceName }),
   ).toBeVisible();
+  const bookingDate = new Date(Date.now() + 7 * 86400000)
+    .toISOString()
+    .slice(0, 10);
+  let submitted = false;
+  await page.route("**/api/v2/particular/agendamentos", async (route) => {
+    if (route.request().method() !== "POST") {
+      await route.continue();
+      return;
+    }
+    const payload = route.request().postDataJSON();
+    expect(payload).toMatchObject({ date: bookingDate, startTime: "10:30" });
+    submitted = true;
+    await route.fulfill({
+      status: 201,
+      contentType: "application/json",
+      body: JSON.stringify({ id: "00000000-0000-0000-0000-000000000001" }),
+    });
+  });
+  await page.getByRole("link", { name: "Calendário v2" }).click();
+  await page.getByLabel("Cliente", { exact: true }).selectOption({
+    label: customerName,
+  });
+  await page.getByLabel("Serviço", { exact: true }).selectOption({
+    label: serviceName,
+  });
+  await page.getByLabel("Data do atendimento").fill(bookingDate);
+  await page.getByLabel("Hora de início").fill("10:30");
+  await page.getByRole("button", { name: "Criar atendimento" }).click();
+  await expect(
+    page.getByText("Atendimento criado na sua agenda particular."),
+  ).toBeVisible();
+  expect(submitted).toBe(true);
+  const pastDate = new Date(Date.now() - 7 * 86400000)
+    .toISOString()
+    .slice(0, 10);
+  const bookingId = "00000000-0000-0000-0000-000000000002";
+  let recorded = false;
+  await page.route("**/api/v2/minha-agenda?**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        bookings: [
+          {
+            id: bookingId,
+            companyId: null,
+            companyName: null,
+            customerName,
+            serviceName,
+            date: pastDate,
+            startTime: "08:00:00",
+            endTime: "08:40:00",
+            status: recorded ? "NaoCompareceu" : "Agendado",
+          },
+        ],
+        contractedBlocks: [],
+      }),
+    }),
+  );
+  await page.route(
+    `**/api/v2/particular/agendamentos/${bookingId}/nao-compareceu`,
+    (route) => {
+      recorded = true;
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: "{}",
+      });
+    },
+  );
+  await page.getByLabel("Data de referência").fill(pastDate);
+  await page.getByRole("button", { name: "Cliente não compareceu" }).click();
+  await page.getByRole("button", { name: "Confirmar resultado" }).click();
+  await expect(page.getByText("Não compareceu")).toBeVisible();
+  expect(recorded).toBe(true);
 });

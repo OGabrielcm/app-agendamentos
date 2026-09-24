@@ -2368,6 +2368,16 @@ svg {
 .context-calendar-appointment p {
   margin: 0 0 0.25rem;
 }
+.context-calendar-appointment {
+  flex-wrap: wrap;
+}
+.context-calendar-outcome {
+  flex: 1 0 100%;
+  padding-left: 6.6rem;
+}
+.context-calendar-outcome .button {
+  margin: 0.25rem 0.4rem 0.25rem 0;
+}
 .context-calendar-appointment small,
 .context-calendar-empty {
   color: #526259;
@@ -2375,5 +2385,8 @@ svg {
 @media (max-width: 760px) {
   .context-calendar-days {
     grid-template-columns: 1fr;
+  }
+  .context-calendar-outcome {
+    padding-left: 0;
   }
 }

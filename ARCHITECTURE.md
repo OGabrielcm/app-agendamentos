@@ -113,3 +113,7 @@ Esta entrega ainda não abre a agenda v2 na interface, não envia e-mails e não
 ## Calendário de leitura v2 nesta branch empilhada — 23/09/2026
 
 `MyContextCalendarService` consulta atendimentos da pessoa em seus contextos particulares e vínculos profissionais ativos, além de expandir os períodos do convite atualmente aceito. `MyContextCalendarController` publica `/api/v2/minha-agenda`; `ContextTimeZoneController` fornece o fuso do servidor. A consulta empresarial existente inclui nome do profissional/espaço sem ampliar o acesso. O frontend adiciona **Calendário v2** com leitura diária/semanal pessoal ou empresarial e deixa de depender do endpoint legado da agenda para abrir as páginas v2. Não há nova tabela nem migração neste recorte. Ver [SDD do calendário](docs/sdd-v2-calendario.md).
+
+## Operação particular inicial no calendário v2 — 24/09/2026
+
+`PersonalBookingCreate` consulta clientes e serviços particulares ativos em paralelo e envia a nova marcação à API contextual já existente. `PersonalBookingOutcome` registra conclusão ou falta após confirmação, apenas em atendimento particular iniciado; o calendário recarrega após as ações. Erros de resultado incerto exigem conferência antes de uma nova tentativa. Não há endpoint, tabela ou migração novos. Remarcação/cancelamento na interface aguardam comunicação ao cliente. Ver [SDD da operação particular](docs/sdd-v2-operacao-particular.md).

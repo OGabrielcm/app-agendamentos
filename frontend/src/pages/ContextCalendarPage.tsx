@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import type { Api } from "../api";
 import { useQuery } from "../api";
 import { ErrorBox, Spinner } from "../components/UI";
-import { dateLabel, moveDay, today } from "../time";
+import PersonalBookingCreate from "../components/PersonalBookingCreate";
+import PersonalBookingOutcome from "../components/PersonalBookingOutcome";
+import { dateLabel, moveDay, officeStamp, today } from "../time";
 
 type Company = { id: string; nome: string; acesso: string };
 type OwnBooking = {
@@ -286,6 +288,18 @@ export default function ContextCalendarPage({ api }: { api: Api }) {
                             : `${(item as CompanyBooking).professionalName} · ${(item as CompanyBooking).spaceName}`}
                         </small>
                       </div>
+                      {contextId === "mine" &&
+                      (item as OwnBooking).companyId === null &&
+                      item.status === "Agendado" &&
+                      zoneId &&
+                      `${item.date}T${time(item.startTime)}` <=
+                        officeStamp(zoneId).slice(0, 16) ? (
+                        <PersonalBookingOutcome
+                          api={api}
+                          bookingId={item.id}
+                          onChanged={own.reload}
+                        />
+                      ) : null}
                     </article>
                   ))}
                   {!blocks.length && !appointments.length ? (
@@ -299,6 +313,16 @@ export default function ContextCalendarPage({ api }: { api: Api }) {
           </div>
         ) : null}
       </div>
+      {contextId === "mine" && zoneId ? (
+        <PersonalBookingCreate
+          api={api}
+          initialDate={today(zoneId)}
+          onCreated={(createdDate) => {
+            setDate(createdDate);
+            own.reload();
+          }}
+        />
+      ) : null}
     </section>
   );
 }
