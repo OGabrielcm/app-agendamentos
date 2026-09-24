@@ -388,7 +388,7 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
             {
                 if (postgres.SqlState == PostgresErrorCodes.ExclusionViolation)
                     return new BusinessException(409, "HORARIO_INDISPONIVEL", "O profissional ou o espaço já está ocupado neste horário.");
-                if (postgres.SqlState == PostgresErrorCodes.SerializationFailure)
+                if (postgres.SqlState is PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.DeadlockDetected)
                     return new BusinessException(409, "CONCORRENCIA_REPETIR", "A agenda mudou ao mesmo tempo. Atualize e tente novamente.");
             }
         }

@@ -1,9 +1,16 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Data.Common;
+using System.Text.Json;
 using Agendamentos.Api.Companies;
 using Agendamentos.Api.Contexts;
+using Agendamentos.Api.Data;
 using Agendamentos.Api.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
 
 namespace Agendamentos.IntegrationTests;
@@ -174,6 +181,42 @@ public sealed class ContextBookingTests(PostgresFixture fixture) : DatabaseTest(
             Assert.Equal("Consulta", unchanged.ServiceName);
             await using var db = Fixture.CreateContext();
             Assert.True(await db.ContextBookings.AnyAsync(x => x.Id == created.Id && x.PersonalOwnerId == firstId && x.CompanyId == null));
+        }
+    }
+
+    [Fact]
+    public async Task DeadlockAtCommitReturnsConflictWithoutPersistingBooking()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString, services =>
+        {
+            services.RemoveAll<IDbContextFactory<AppDbContext>>();
+            services.AddSingleton<IDbContextFactory<AppDbContext>>(new PooledDbContextFactory<AppDbContext>(
+                new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(Fixture.ConnectionString)
+                    .AddInterceptors(new RejectBookingCommit()).Options));
+        });
+        var (client, actor) = await User(api);
+        using (client)
+        {
+            var (customer, service) = await Catalog(client);
+            var date = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(4));
+            var response = await client.PostAsJsonAsync("/api/v2/particular/agendamentos",
+                Booking(customer.Id, service.Id, date, "10:00"));
+            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+            Assert.Equal("CONCORRENCIA_REPETIR", (await response.Content.ReadFromJsonAsync<JsonElement>())
+                .GetProperty("codigo").GetString());
+            await using var db = Fixture.CreateContext();
+            Assert.False(await db.ContextBookings.AnyAsync(x => x.PersonalOwnerId == actor));
+        }
+    }
+
+    private sealed class RejectBookingCommit : DbTransactionInterceptor
+    {
+        public override ValueTask<InterceptionResult> TransactionCommittingAsync(DbTransaction transaction,
+            TransactionEventData eventData, InterceptionResult result, CancellationToken cancellationToken = default)
+        {
+            if (eventData.Context?.ChangeTracker.Entries<ContextBooking>().Any() == true)
+                throw new PostgresException("Deadlock controlado", "ERROR", "ERROR", PostgresErrorCodes.DeadlockDetected);
+            return base.TransactionCommittingAsync(transaction, eventData, result, cancellationToken);
         }
     }
 

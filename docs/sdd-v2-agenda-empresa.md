@@ -27,6 +27,8 @@ Todas as rotas exigem autenticação e contexto empresarial explícito.
 
 IDs fora do escopo autorizado retornam 404. `FORA_DO_ACORDO`, `CLIENTE_OCUPADO`, `ASSINATURA_INATIVA`, `HORARIO_INDISPONIVEL` e `CONCORRENCIA_REPETIR` usam 409. O servidor é a autoridade; `confirmSimultaneous` só vale se a empresa permitir e houver conflito de cliente.
 
+`CONCORRENCIA_REPETIR` também cobre falha de serialização e deadlock detectados pelo PostgreSQL durante a escrita; o operador precisa atualizar a agenda antes de tentar outra vez.
+
 ## Limites deste recorte
 
 O [formulário empresarial](sdd-v2-marcacao-empresa.md) cobre a criação inicial e o [calendário](sdd-v2-resultado-empresa.md) registra conclusão ou falta, mas ainda não há envio de e-mail, proposta/aceite do cliente, fechamento, recorrência, saída de vínculo, horário avulso fora do contrato nem alocação do próprio dono como profissional. Por isso, estas rotas ainda não formam um fluxo completo de atendimento ao cliente. As reservas do MVP continuam em outra tabela: antes de ativar a v2 para usuários reais, é obrigatório reconciliar os registros antigos e comprovar a proteção de conflitos entre os dois caminhos. A empresa criada pela API continua com assinatura inativa até existir o fluxo de cobrança. Não usar atualização manual do banco como ativação de produto.

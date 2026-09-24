@@ -511,7 +511,7 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
                     return new BusinessException(409, "CLIENTE_OCUPADO", "Este cliente já tem atendimento no horário.");
                 if (postgres.SqlState == PostgresErrorCodes.ExclusionViolation)
                     return new BusinessException(409, "HORARIO_INDISPONIVEL", "O profissional ou espaço já está ocupado neste horário.");
-                if (postgres.SqlState == PostgresErrorCodes.SerializationFailure)
+                if (postgres.SqlState is PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.DeadlockDetected)
                     return Concurrent();
             }
         }

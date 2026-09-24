@@ -8,6 +8,8 @@ Estado: implementação em branch empilhada sobre [serviços contextuais](sdd-v2
 
 A reserva congela nome do serviço, preço e duração no momento da criação. Alterações posteriores no catálogo não mudam atendimentos existentes. Data e horas locais são convertidas para UTC no fuso configurado da agenda. O início deve ser futuro, em minuto exato e com término no mesmo dia; horas inexistentes ou ambíguas pelo horário de verão são rejeitadas. A coluna calculada `tstzrange` usa intervalo fechado no início e aberto no fim. Exclusões GiST impedem, sob concorrência, sobreposição do mesmo profissional ou espaço para estados não cancelados. A exclusão antiga do MVP continua intacta; a proteção entre as duas agendas ainda exige reconciliação antes de produção.
 
+Conflitos de exclusão retornam 409 `HORARIO_INDISPONIVEL`. Se o PostgreSQL detectar falha de serialização ou deadlock durante a escrita, a API retorna 409 `CONCORRENCIA_REPETIR` para que o operador atualize a agenda e tente novamente; a transação não confirma uma reserva parcial.
+
 ## Operações e limite gratuito
 
 `GET/POST /api/v2/particular/agendamentos`, `GET /{id}`, `PUT /{id}/reagendar`, `PUT /{id}/cancelar`, `PUT /{id}/concluir` e `PUT /{id}/nao-compareceu`. Listagem exige `from` e `to` e admite até 31 dias entre as datas. Criação recebe `customerId`, `serviceId`, `date` e `startTime`. Remarcação recebe nova data e hora inicial; mantém o preço e a duração originais. Todos os IDs são filtrados pelo dono particular e a resposta não inclui dados de outro contexto. Criação, remarcação, cancelamento, conclusão, falta e mudança da regra de cancelamento entram na auditoria sem nome, preço ou contato no texto do evento.
