@@ -2,6 +2,7 @@
 
 ## Ainda não lançado
 
+- Revogação de `ClientesGerir` também passa a impedir novos cadastros pelo atendente; proprietário e profissional mantêm o fluxo autorizado de criação.
 - Agendas particular e empresarial v2 passam a responder conflito 409 quando o PostgreSQL detecta deadlock na escrita, coerente com a resposta de falha de serialização.
 - Correção na revisão de integração: o proprietário consegue revogar e restaurar as funções padrão de cada atendente; a lista de vínculos mostra as funções efetivas. `EspacosGerir` passa a autorizar a criação de espaços. Migração aditiva preserva as concessões existentes.
 - Profissional vinculado passa a consultar clientes dos próprios atendimentos empresariais mesmo quando o cadastro foi criado pelo dono ou atendente, sem abrir o restante da lista da empresa.

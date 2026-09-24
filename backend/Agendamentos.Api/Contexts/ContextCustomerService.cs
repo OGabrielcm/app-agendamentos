@@ -71,6 +71,11 @@ public sealed class ContextCustomerService(AppDbContext db, CompanyService compa
     public async Task<ContextCustomerDto> CompanyCreateAsync(Guid actor, Guid companyId, CreateContextCustomerInput input, CancellationToken ct)
     {
         var company = await companies.GetAsync(actor, companyId, ct);
+        if (company.ProprietarioId != actor &&
+            !await companies.HasPermissionAsync(actor, companyId, FuncoesEmpresa.ClientesGerir, ct) &&
+            !await db.VinculosEmpresa.AnyAsync(x => x.EmpresaId == companyId && x.UsuarioId == actor &&
+                x.Papel == PapelVinculo.Profissional && x.Estado == EstadoVinculo.Ativo, ct))
+            throw BusinessException.NotFound();
         if (!company.AssinaturaAtiva)
             throw new BusinessException(409, "ASSINATURA_INATIVA", "Ative a assinatura da empresa antes de cadastrar clientes.");
         var data = Validate(input.Name, input.Email, input.Mobile);

@@ -12,6 +12,8 @@ Na API, o identificador do usuário vem da sessão autenticada; não é aceito d
 
 O proprietário e o atendente ativo com `ClientesGerir` veem os clientes da empresa. O profissional ativo sem essa função vê os clientes dos próprios atendimentos empresariais, independentemente de quem cadastrou o contato. Também vê cadastros que acabou de criar e ainda não estão ligados a nenhum atendimento, para poder marcar o primeiro horário. Um cadastro feito por ele que passe a ter apenas atendimentos de outra pessoa deixa de aparecer. Ele pode cadastrar um novo cliente, mas não alterar o cadastro central. A função `ClientesGerir` pode ser concedida e revogada pelo proprietário para ampliar esse acesso; a verificação consulta o vínculo e a permissão atuais. Nenhum vínculo empresarial dá acesso aos clientes particulares ou de outra empresa.
 
+Revogar `ClientesGerir` do atendente também impede novos cadastros feitos por ele. Isso não retira do profissional a possibilidade de cadastrar um cliente novo para seus atendimentos; o proprietário continua autorizado.
+
 Empresa em rascunho permite ler seus dados existentes, mas não criar ou alterar cliente enquanto `AssinaturaAtiva` for falsa. A implementação de cobrança/ativação não faz parte deste recorte. A atuação particular pode cadastrar clientes sem assinatura empresarial.
 
 ## Contratos

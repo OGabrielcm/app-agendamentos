@@ -59,6 +59,46 @@ public sealed class ContextCustomerTests(PostgresFixture fixture) : DatabaseTest
     }
 
     [Fact]
+    public async Task RevokingCustomerManagementAlsoStopsAttendantFromCreatingCustomers()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString);
+        var (owner, _) = await User(api);
+        var (attendant, attendantId) = await User(api);
+        using (owner)
+        using (attendant)
+        {
+            var company = (await (await owner.PostAsJsonAsync("/api/v2/empresas", new { nome = "Empresa A" }))
+                .Content.ReadFromJsonAsync<EmpresaDto>())!;
+            var membership = new VinculoEmpresa
+            {
+                EmpresaId = company.Id,
+                UsuarioId = attendantId,
+                Papel = PapelVinculo.Atendente,
+                Estado = EstadoVinculo.Ativo
+            };
+            await using (var db = Fixture.CreateContext())
+            {
+                await db.Empresas.Where(x => x.Id == company.Id)
+                    .ExecuteUpdateAsync(set => set.SetProperty(x => x.AssinaturaAtiva, true));
+                db.VinculosEmpresa.Add(membership);
+                await db.SaveChangesAsync();
+            }
+            var customersUrl = $"/api/v2/empresas/{company.Id}/clientes";
+            Assert.Equal(HttpStatusCode.Created,
+                (await attendant.PostAsJsonAsync(customersUrl, Customer("Antes da revogação"))).StatusCode);
+            var permissionUrl = $"/api/v2/empresas/{company.Id}/vinculos/{membership.Id}/funcoes/{FuncoesEmpresa.ClientesGerir}";
+            (await owner.PutAsJsonAsync(permissionUrl, new { conceder = false })).EnsureSuccessStatusCode();
+            Assert.Equal(HttpStatusCode.NotFound,
+                (await attendant.PostAsJsonAsync(customersUrl, Customer("Durante a revogação"))).StatusCode);
+            (await owner.PutAsJsonAsync(permissionUrl, new { conceder = true })).EnsureSuccessStatusCode();
+            Assert.Equal(HttpStatusCode.Created,
+                (await attendant.PostAsJsonAsync(customersUrl, Customer("Depois da restauração"))).StatusCode);
+            await using var evidence = Fixture.CreateContext();
+            Assert.Equal(2, await evidence.ContextCustomers.CountAsync(x => x.CompanyId == company.Id));
+        }
+    }
+
+    [Fact]
     public async Task ProfessionalSeesOnlyOwnCustomersAndCanReceiveAdditionalAccess()
     {
         await using var api = new TestApi(Fixture.ConnectionString);
