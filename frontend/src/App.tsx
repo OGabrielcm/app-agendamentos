@@ -4,6 +4,7 @@ import AccountsPage from "./pages/AccountsPage";
 import MyAccountPage from "./pages/MyAccountPage";
 import CompaniesPage from "./pages/CompaniesPage";
 import ContextWorkspacePage from "./pages/ContextWorkspacePage";
+import ContextCalendarPage from "./pages/ContextCalendarPage";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { makeApi, json, message, useQuery } from "./api";
@@ -23,6 +24,7 @@ const navigation = [
   { id: "conta", label: "Minha conta", icon: "users" },
   { id: "empresas", label: "Empresas", icon: "work" },
   { id: "atuacao", label: "Atuação v2", icon: "users" },
+  { id: "agenda-v2", label: "Calendário v2", icon: "calendar" },
   { id: "operacao", label: "Operação", icon: "clock" },
 ] as const;
 const publicApi = makeApi(null);
@@ -280,7 +282,9 @@ function Workspace({
     const timer = setTimeout(() => setToast(""), 5000);
     return () => clearTimeout(timer);
   }, [toast]);
-  const office = useQuery<Agenda>("office", async (signal) => {
+  const v2Route = ["empresas", "atuacao", "agenda-v2"].includes(route);
+  const office = useQuery<Agenda>(`office:${v2Route}`, async (signal) => {
+    if (v2Route) return { data: "", fusoHorario: "Etc/UTC", agendamentos: [] };
     const preliminary = await api<Agenda>(
       `/api/agendamentos?data=${new Date().toISOString().slice(0, 10)}`,
       { signal },
@@ -295,6 +299,7 @@ function Workspace({
       item.id === "conta" ||
       item.id === "empresas" ||
       item.id === "atuacao" ||
+      item.id === "agenda-v2" ||
       (item.id === "contas" || item.id === "operacao"
         ? session.usuario.gerenciaContas === true
         : session.usuario.papel === "Atendente" || item.id === "agenda"),
@@ -407,6 +412,8 @@ function Workspace({
                 <CompaniesPage api={api} />
               ) : active === "atuacao" ? (
                 <ContextWorkspacePage api={api} />
+              ) : active === "agenda-v2" ? (
+                <ContextCalendarPage api={api} />
               ) : active === "agenda" ? (
                 <AgendaPage
                   api={api}

@@ -142,8 +142,8 @@ export default function CompaniesPage({ api }: { api: Api }) {
             {` · ${spaces.data?.filter((space) => space.ativo).length ?? 0} de ${selected.limiteEspacos} espaços ativos`}
           </p>
           <p>
-            A configuração de espaços não altera a agenda atual. Os atendimentos
-            por empresa serão habilitados em uma próxima etapa.
+            Estes espaços pertencem à agenda da empresa na v2. A agenda do MVP
+            continua separada durante a transição.
           </p>
           {spaces.loading ? (
             <Spinner />

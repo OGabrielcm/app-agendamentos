@@ -436,9 +436,9 @@ export default function ContextWorkspacePage({ api }: { api: Api }) {
         )}
       </div>
       <p>
-        A agenda atual ainda usa cadastros do MVP. Os clientes e serviços desta
-        área só serão usados em novos agendamentos quando a agenda v2 estiver
-        pronta.
+        A agenda do MVP continua separada. O Calendário v2 mostra os
+        atendimentos criados nos novos contextos; os avisos ao cliente ainda não
+        estão ativos.
       </p>
     </section>
   );

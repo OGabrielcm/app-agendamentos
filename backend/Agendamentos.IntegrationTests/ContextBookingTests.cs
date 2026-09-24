@@ -58,6 +58,9 @@ public sealed class ContextBookingTests(PostgresFixture fixture) : DatabaseTest(
             Assert.Equal(70m, created.Price);
             Assert.Equal("10:30:00", created.EndTime.ToString("HH:mm:ss"));
             Assert.Equal("Agendado", created.Status);
+            var ownPath = $"/api/v2/minha-agenda?from={date:yyyy-MM-dd}&to={date:yyyy-MM-dd}";
+            Assert.Equal(created.Id, Assert.Single((await first.GetFromJsonAsync<MyContextCalendarDto>(ownPath))!.Bookings).Id);
+            Assert.Empty((await second.GetFromJsonAsync<MyContextCalendarDto>(ownPath))!.Bookings);
             Assert.Equal(HttpStatusCode.NotFound, (await second.GetAsync($"{url}/{created.Id}")).StatusCode);
             Assert.Single((await first.GetFromJsonAsync<ContextBookingDto[]>($"{url}?from={date:yyyy-MM-dd}&to={date:yyyy-MM-dd}"))!);
             Assert.Empty((await second.GetFromJsonAsync<ContextBookingDto[]>($"{url}?from={date:yyyy-MM-dd}&to={date:yyyy-MM-dd}"))!);

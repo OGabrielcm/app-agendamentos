@@ -101,7 +101,16 @@ public sealed class CompanyBookingTests(PostgresFixture fixture) : DatabaseTest(
         Assert.Equal(HttpStatusCode.Created, createdResponse.StatusCode);
         var created = (await createdResponse.Content.ReadFromJsonAsync<CompanyBookingDto>())!;
         Assert.Equal(firstId, created.ProfessionalId);
+        Assert.Equal("Cadeira 1", created.SpaceName);
         Assert.Equal(50m, created.Price);
+        var ownPath = $"/api/v2/minha-agenda?from={date:yyyy-MM-dd}&to={date:yyyy-MM-dd}";
+        var ownCalendar = (await firstProfessional.GetFromJsonAsync<MyContextCalendarDto>(ownPath))!;
+        Assert.Single(ownCalendar.Bookings);
+        Assert.Equal(created.Id, ownCalendar.Bookings[0].Id);
+        Assert.Single(ownCalendar.ContractedBlocks);
+        Assert.Equal(firstSpace.Nome, ownCalendar.ContractedBlocks[0].SpaceName);
+        Assert.Empty((await owner.GetFromJsonAsync<MyContextCalendarDto>(ownPath))!.Bookings);
+        Assert.Empty((await outsider.GetFromJsonAsync<MyContextCalendarDto>(ownPath))!.Bookings);
         Assert.Empty((await secondProfessional.GetFromJsonAsync<CompanyBookingDto[]>(
             path + $"?from={date:yyyy-MM-dd}&to={date:yyyy-MM-dd}"))!);
         Assert.Single((await firstProfessional.GetFromJsonAsync<CompanyBookingDto[]>(
@@ -136,6 +145,17 @@ public sealed class CompanyBookingTests(PostgresFixture fixture) : DatabaseTest(
         Assert.Equal("Corte", snapshot.ServiceName);
         Assert.Equal(30, snapshot.DurationMinutes);
         Assert.Equal(50m, snapshot.Price);
+
+        await using (var db = Fixture.CreateContext())
+        {
+            var membership = await db.VinculosEmpresa.SingleAsync(x => x.EmpresaId == company.Id &&
+                x.UsuarioId == firstId);
+            membership.Estado = EstadoVinculo.Encerrado;
+            await db.SaveChangesAsync();
+        }
+        var afterExit = (await firstProfessional.GetFromJsonAsync<MyContextCalendarDto>(ownPath))!;
+        Assert.Empty(afterExit.Bookings);
+        Assert.Empty(afterExit.ContractedBlocks);
     }
 
     [Fact]

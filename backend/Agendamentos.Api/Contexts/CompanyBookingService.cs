@@ -15,7 +15,8 @@ public sealed record CreateCompanyBookingInput([Required] Guid? CustomerId, [Req
 public sealed record RescheduleCompanyBookingInput([Required] DateOnly? Date, [Required] TimeOnly? StartTime,
     bool ConfirmSimultaneous = false);
 public sealed record CompanyBookingDto(Guid Id, Guid CompanyId, Guid ProfessionalId, Guid SpaceId,
-    Guid CustomerId, string CustomerName, Guid ServiceId, string ServiceName, int DurationMinutes,
+    string ProfessionalName, string SpaceName, Guid CustomerId, string CustomerName,
+    Guid ServiceId, string ServiceName, int DurationMinutes,
     decimal Price, DateOnly Date, TimeOnly StartTime, TimeOnly EndTime, string Status,
     bool? LateCancellation, bool CustomerOverlapApproved);
 
@@ -60,7 +61,7 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
             var company = await Company(actor, companyId, true, ct);
             await EnsureCanManage(actor, companyId, professionalId, ct);
             var membership = await ProfessionalMembership(companyId, professionalId, ct);
-            var customer = await Customer(actor, companyId, customerId, ct);
+            await Customer(actor, companyId, customerId, ct);
             var service = await Service(company, serviceId, professionalId, ct);
             var slot = BookingSlotValidator.Validate(date, start, service.DurationMinutes, agendaClock);
             await EnsureContractedPeriod(membership, companyId, spaceId, date, start, slot.End, ct);
@@ -89,7 +90,7 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
                 "AgendamentoEmpresa.Criado", booking.Id);
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
-            return Map(booking, customer.Name);
+            return await GetAsync(actor, companyId, booking.Id, ct);
         }
         catch (Exception error) when (DatabaseConflict(error) is { } conflict)
         {
@@ -124,7 +125,7 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
                 "AgendamentoEmpresa.Remarcado", id);
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
-            return Map(booking, await CustomerName(booking.CustomerId, ct));
+            return await GetAsync(actor, companyId, id, ct);
         }
         catch (Exception error) when (DatabaseConflict(error) is { } conflict)
         {
@@ -147,7 +148,7 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
             TimeSpan.FromHours(company.CancellationNoticeHours);
         Audit(actor, companyId, "AgendamentoEmpresa.Cancelado", id);
         await SaveTransition(ct);
-        return Map(booking, await CustomerName(booking.CustomerId, ct));
+        return await GetAsync(actor, companyId, id, ct);
     }
 
     public async Task<CompanyBookingDto> FinishAsync(Guid actor, Guid companyId, Guid id,
@@ -164,7 +165,7 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
         Audit(actor, companyId, status == ContextBookingStatus.Concluido ?
             "AgendamentoEmpresa.Concluido" : "AgendamentoEmpresa.NaoCompareceu", id);
         await SaveTransition(ct);
-        return Map(booking, await CustomerName(booking.CustomerId, ct));
+        return await GetAsync(actor, companyId, id, ct);
     }
 
     private async Task<Empresa> Company(Guid actor, Guid companyId, bool requireSubscription, CancellationToken ct)
@@ -262,9 +263,6 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
         catch (DbUpdateConcurrencyException) { throw Concurrent(); }
     }
 
-    private Task<string> CustomerName(Guid customerId, CancellationToken ct) =>
-        db.ContextCustomers.Where(x => x.Id == customerId).Select(x => x.Name).SingleAsync(ct);
-
     private void Audit(Guid actor, Guid companyId, string action, Guid resourceId) =>
         db.AuditEvents.Add(new AuditEvent
         {
@@ -277,15 +275,10 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
 
     private static IQueryable<CompanyBookingDto> Select(IQueryable<ContextBooking> bookings) =>
         bookings.Select(x => new CompanyBookingDto(x.Id, x.CompanyId!.Value, x.ProfessionalId,
-            x.SpaceId!.Value, x.CustomerId, x.Customer.Name, x.ServiceId, x.ServiceName,
+            x.SpaceId!.Value, x.Professional.Nome, x.Space!.Nome, x.CustomerId, x.Customer.Name,
+            x.ServiceId, x.ServiceName,
             x.DurationMinutes, x.Price, x.Date, x.StartTime, x.EndTime, x.Status.ToString(),
             x.LateCancellation, x.AllowCustomerOverlap));
-
-    private static CompanyBookingDto Map(ContextBooking booking, string customerName) =>
-        new(booking.Id, booking.CompanyId!.Value, booking.ProfessionalId, booking.SpaceId!.Value,
-            booking.CustomerId, customerName, booking.ServiceId, booking.ServiceName,
-            booking.DurationMinutes, booking.Price, booking.Date, booking.StartTime, booking.EndTime,
-            booking.Status.ToString(), booking.LateCancellation, booking.AllowCustomerOverlap);
 
     private static BusinessException? DatabaseConflict(Exception error)
     {
