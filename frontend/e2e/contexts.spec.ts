@@ -593,6 +593,7 @@ async function checkCompanyBooking(page: Page) {
   await page
     .getByRole("combobox", { name: "Cadeira ou sala e período acordado" })
     .selectOption("0");
+  await page.getByLabel("Hora de início na empresa").fill("10:00");
   await page
     .getByRole("combobox", { name: "Cliente da empresa" })
     .selectOption(customerId);

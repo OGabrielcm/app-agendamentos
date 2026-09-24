@@ -92,3 +92,7 @@ Railway CLI não encontrou chave fora do diretório padrão; a chave pública de
 ## 08/09/2026 — conflito Serializable no COMMIT real
 
 Um teste com duas leituras e dois FlushAsync concluídos antes de qualquer COMMIT reproduziu erro no UnitOfWork existente: NpgsqlTransaction já encerrada, seguida de RollbackAsync inválido. O mesmo padrão apareceu na nova gestão de contas. Não chamar rollback incondicional após COMMIT rejeitado. DisposeAsync libera a tentativa e desfaz apenas transação pendente; repetir sempre com contexto/transação novos e somente para 40001/40P01. Teste real preservado em CommitRetryTests; evidência anterior em TestResults/evolution/commit-before-fix.
+
+## 24/09/2026 — repetir uma marcação no mesmo teste de interface
+
+Após criar um atendimento, o calendário pode mudar a data inicial do formulário. A mudança limpa profissional, cadeira e horário, e selecionar novamente a cadeira sugere o início do período contratado. Ao iniciar uma segunda marcação no mesmo teste, selecionar novamente profissional e cadeira **e preencher explicitamente o horário esperado** antes de afirmar o resultado da prévia. Duas falhas consecutivas vieram de pressupor que essas escolhas anteriores permaneceriam no formulário, sem problema na validação da API.
