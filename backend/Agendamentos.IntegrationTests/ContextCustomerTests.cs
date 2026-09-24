@@ -59,7 +59,7 @@ public sealed class ContextCustomerTests(PostgresFixture fixture) : DatabaseTest
     }
 
     [Fact]
-    public async Task ProfessionalSeesOnlyOwnRegisteredCustomersUntilExplicitGrant()
+    public async Task ProfessionalSeesOnlyOwnCustomersAndCanReceiveAdditionalAccess()
     {
         await using var api = new TestApi(Fixture.ConnectionString);
         var (owner, _) = await User(api);
@@ -85,6 +85,8 @@ public sealed class ContextCustomerTests(PostgresFixture fixture) : DatabaseTest
             var baseUrl = $"/api/v2/empresas/{company.Id}/clientes";
             var ownerCustomer = (await (await owner.PostAsJsonAsync(baseUrl, Customer("Cliente do dono")))
                 .Content.ReadFromJsonAsync<ContextCustomerDto>())!;
+            var unrelatedCustomer = (await (await owner.PostAsJsonAsync(baseUrl, Customer("Cliente sem atendimento")))
+                .Content.ReadFromJsonAsync<ContextCustomerDto>())!;
             var ownCustomer = (await (await professional.PostAsJsonAsync(baseUrl, Customer("Cliente do profissional")))
                 .Content.ReadFromJsonAsync<ContextCustomerDto>())!;
 
@@ -99,9 +101,49 @@ public sealed class ContextCustomerTests(PostgresFixture fixture) : DatabaseTest
                     active = true
                 })).StatusCode);
 
+            var date = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(10));
+            var start = date.ToDateTime(new TimeOnly(10, 0), DateTimeKind.Utc);
+            await using (var db = Fixture.CreateContext())
+            {
+                var space = new EspacoEmpresa { EmpresaId = company.Id, Nome = "Cadeira" };
+                var service = new ContextService
+                {
+                    CompanyId = company.Id,
+                    Name = "Serviço",
+                    DurationMinutes = 30,
+                    Price = 50m
+                };
+                db.AddRange(space, service);
+                db.ContextBookings.Add(new ContextBooking
+                {
+                    CompanyId = company.Id,
+                    ProfessionalId = professionalId,
+                    SpaceId = space.Id,
+                    CustomerId = ownerCustomer.Id,
+                    ServiceId = service.Id,
+                    ServiceName = service.Name,
+                    DurationMinutes = 30,
+                    Price = 50m,
+                    Date = date,
+                    StartTime = new TimeOnly(10, 0),
+                    EndTime = new TimeOnly(10, 30),
+                    StartsAtUtc = start,
+                    EndsAtUtc = start.AddMinutes(30),
+                    CreatedAtUtc = DateTime.UtcNow
+                });
+                await db.SaveChangesAsync();
+            }
+            var ownCustomers = (await professional.GetFromJsonAsync<ContextCustomerDto[]>(baseUrl))!;
+            Assert.Equal(2, ownCustomers.Length);
+            Assert.Contains(ownCustomers, x => x.Id == ownerCustomer.Id);
+            Assert.Equal(ownerCustomer.Id,
+                (await professional.GetFromJsonAsync<ContextCustomerDto>($"{baseUrl}/{ownerCustomer.Id}"))!.Id);
+            Assert.Equal(HttpStatusCode.NotFound,
+                (await professional.GetAsync($"{baseUrl}/{unrelatedCustomer.Id}")).StatusCode);
+
             var permissionUrl = $"/api/v2/empresas/{company.Id}/vinculos/{membership.Id}/funcoes/{FuncoesEmpresa.ClientesGerir}";
             (await owner.PutAsJsonAsync(permissionUrl, new { conceder = true })).EnsureSuccessStatusCode();
-            Assert.Equal(2, (await professional.GetFromJsonAsync<ContextCustomerDto[]>(baseUrl))!.Length);
+            Assert.Equal(3, (await professional.GetFromJsonAsync<ContextCustomerDto[]>(baseUrl))!.Length);
             var updated = await professional.PutAsJsonAsync($"{baseUrl}/{ownCustomer.Id}", new
             {
                 name = "Corrigido",
@@ -111,7 +153,8 @@ public sealed class ContextCustomerTests(PostgresFixture fixture) : DatabaseTest
             });
             Assert.Equal(HttpStatusCode.OK, updated.StatusCode);
             (await owner.PutAsJsonAsync(permissionUrl, new { conceder = false })).EnsureSuccessStatusCode();
-            Assert.Equal(HttpStatusCode.NotFound, (await professional.GetAsync($"{baseUrl}/{ownerCustomer.Id}")).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound,
+                (await professional.GetAsync($"{baseUrl}/{unrelatedCustomer.Id}")).StatusCode);
         }
     }
 

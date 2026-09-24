@@ -21,6 +21,7 @@ A integração pela PR #17 evita depender da ordem de merge das 14 bases interme
 - Os testes de integração incluem migração do esquema legado com dados existentes, reaplicação do esquema e concorrência no PostgreSQL. A [CI da ponta da #16](https://github.com/emmanuelulb/app-agendamentos/actions/runs/35951936971) passou: 37 testes unitários, 180 de integração e 13 cenários de navegação; um cenário antigo de IA permaneceu ignorado.
 - A [CI da #17 contra `main`](https://github.com/emmanuelulb/app-agendamentos/actions/runs/35952396089) passou com frontend e backend. O gate de revisão de código do [padrão Git](../padroes/git.md) continua necessário, com atenção especial a autorização por empresa, autenticação, exclusões de sobreposição e migrações.
 - A revisão encontrou falhas na revogação das funções padrão do atendente e na aplicação de `EspacosGerir`. A correção usa exceções individuais explícitas, preserva as concessões antigas na migração, retorna as permissões efetivas e aplica a função delegada na criação de espaços. A [CI do ajuste](https://github.com/emmanuelulb/app-agendamentos/actions/runs/35954756712) passou com 37 testes unitários, 181 de integração/PostgreSQL, formatação, modelo EF e navegação; a PR segue sem revisão de código.
+- A revisão de visibilidade dos clientes corrigiu a leitura do profissional: clientes dos seus atendimentos aparecem mesmo se cadastrados pelo dono ou atendente; cadastros empresariais sem vínculo com sua agenda continuam ocultos. Teste HTTP/PostgreSQL específico acompanha a correção.
 
 ## Limites para o merge
 

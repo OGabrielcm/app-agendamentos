@@ -117,7 +117,7 @@ Os endpoints `/api/v2/empresas` estão especificados em [sdd-v2-fundacao.md](sdd
 
 ## Clientes por contexto v2 em revisão
 
-`GET/POST /api/v2/particular/clientes` e `GET/PUT /api/v2/particular/clientes/{id}` operam somente sobre os clientes da pessoa autenticada. As mesmas operações existem em `/api/v2/empresas/{empresaId}/clientes`; proprietário e atendente autorizado veem o cadastro empresarial, enquanto o profissional sem delegação vê apenas os clientes que cadastrou neste primeiro recorte. Ele pode criar, mas só altera dados centrais com `ClientesGerir`. A empresa precisa de assinatura ativa para criar ou alterar, embora possa ler o histórico existente quando inativa. Empresa ou ID alheio responde 404.
+`GET/POST /api/v2/particular/clientes` e `GET/PUT /api/v2/particular/clientes/{id}` operam somente sobre os clientes da pessoa autenticada. As mesmas operações existem em `/api/v2/empresas/{empresaId}/clientes`; proprietário e atendente autorizado veem o cadastro empresarial, enquanto o profissional sem delegação vê clientes dos próprios atendimentos e cadastros que criou antes da primeira marcação. Ele pode criar, mas só altera dados centrais com `ClientesGerir`. A empresa precisa de assinatura ativa para criar ou alterar, embora possa ler o histórico existente quando inativa. Empresa ou ID alheio responde 404.
 
 POST exige `name`, `email` e `mobile`; PUT exige esses três e `active` explícito. Resposta contém `id` e os mesmos campos. POST retorna 201 e Location relativa. O e-mail é normalizado em minúsculas. O cadastro antigo em `/api/clientes` continua separado e não recebe nem expõe clientes v2. Ver [SDD de clientes contextuais](sdd-v2-clientes-contextuais.md) para modelo, autorização e limitações.
 

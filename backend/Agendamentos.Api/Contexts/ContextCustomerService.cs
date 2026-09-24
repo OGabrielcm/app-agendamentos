@@ -111,7 +111,11 @@ public sealed class ContextCustomerService(AppDbContext db, CompanyService compa
     }
 
     private IQueryable<ContextCustomer> CompanyCustomers(Guid actor, Guid companyId, bool canManage) =>
-        db.ContextCustomers.Where(x => x.CompanyId == companyId && (canManage || x.RegisteredById == actor));
+        db.ContextCustomers.Where(x => x.CompanyId == companyId &&
+            (canManage || db.ContextBookings.Any(b => b.CompanyId == companyId &&
+                b.CustomerId == x.Id && b.ProfessionalId == actor) ||
+             x.RegisteredById == actor && !db.ContextBookings.Any(b => b.CompanyId == companyId &&
+                 b.CustomerId == x.Id)));
 
     private static async Task<IReadOnlyList<ContextCustomerDto>> ListAsync(IQueryable<ContextCustomer> query, CancellationToken ct) =>
         await query.AsNoTracking().OrderBy(x => x.Name).ThenBy(x => x.Id)
