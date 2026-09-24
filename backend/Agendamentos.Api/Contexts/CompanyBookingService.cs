@@ -19,10 +19,57 @@ public sealed record CompanyBookingDto(Guid Id, Guid CompanyId, Guid Professiona
     Guid ServiceId, string ServiceName, int DurationMinutes,
     decimal Price, DateOnly Date, TimeOnly StartTime, TimeOnly EndTime, string Status,
     bool? LateCancellation, bool CustomerOverlapApproved);
+public sealed record CompanyPeriodOptionDto(Guid SpaceId, string SpaceName,
+    TimeOnly StartsAt, TimeOnly EndsAt);
+public sealed record CompanyProfessionalOptionDto(Guid Id, string Name,
+    IReadOnlyList<CompanyPeriodOptionDto> Periods);
+public sealed record CompanyBookingOptionsDto(bool CanCreate, bool SubscriptionActive,
+    IReadOnlyList<CompanyProfessionalOptionDto> Professionals);
 
 public sealed class CompanyBookingService(AppDbContext db, CompanyService companies,
     AgendaClock agendaClock, TimeProvider clock)
 {
+    public async Task<CompanyBookingOptionsDto> OptionsAsync(Guid actor, Guid companyId,
+        DateOnly date, CancellationToken ct)
+    {
+        if (date == default) throw BusinessException.Invalid();
+        var company = await companies.GetAsync(actor, companyId, ct);
+        var canManageAny = await companies.HasPermissionAsync(actor, companyId,
+            FuncoesEmpresa.AgendaGerir, ct);
+        var professionals = await db.VinculosEmpresa.AsNoTracking()
+            .Where(x => x.EmpresaId == companyId && x.Papel == PapelVinculo.Profissional &&
+                x.Estado == EstadoVinculo.Ativo && x.AcceptedInvitationId != null &&
+                x.Usuario.AccessEnabled && !x.Usuario.PendingInvitation &&
+                x.Usuario.PrestadorId == null && (canManageAny || x.UsuarioId == actor))
+            .Select(x => new { x.UsuarioId, Name = x.Usuario.Nome, x.AcceptedInvitationId })
+            .OrderBy(x => x.Name).ThenBy(x => x.UsuarioId).ToListAsync(ct);
+        var invitationIds = professionals.Select(x => x.AcceptedInvitationId!.Value).ToArray();
+        var periods = await db.ContractedPeriods.AsNoTracking()
+            .Where(x => invitationIds.Contains(x.InvitationId) &&
+                x.DayOfWeek == (int)date.DayOfWeek &&
+                x.Invitation.CompanyId == companyId &&
+                x.Invitation.Status == InvitationStatus.Accepted &&
+                x.Space.EmpresaId == companyId && x.Space.Ativo)
+            .Select(x => new
+            {
+                x.InvitationId,
+                x.Invitation.InviteeId,
+                x.SpaceId,
+                SpaceName = x.Space.Nome,
+                x.StartsAt,
+                x.EndsAt
+            })
+            .OrderBy(x => x.StartsAt).ThenBy(x => x.SpaceName).ToListAsync(ct);
+        var options = professionals.Select(professional => new CompanyProfessionalOptionDto(
+            professional.UsuarioId, professional.Name,
+            periods.Where(period => period.InvitationId == professional.AcceptedInvitationId &&
+                period.InviteeId == professional.UsuarioId)
+                .Select(period => new CompanyPeriodOptionDto(period.SpaceId, period.SpaceName,
+                    period.StartsAt, period.EndsAt)).ToArray()))
+            .Where(professional => professional.Periods.Count > 0).ToArray();
+        return new(company.AssinaturaAtiva && options.Length > 0, company.AssinaturaAtiva, options);
+    }
+
     public async Task<IReadOnlyList<CompanyBookingDto>> ListAsync(Guid actor, Guid companyId,
         DateOnly from, DateOnly to, Guid? professionalId, Guid? spaceId, CancellationToken ct)
     {

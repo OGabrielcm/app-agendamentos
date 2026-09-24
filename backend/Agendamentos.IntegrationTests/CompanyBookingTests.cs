@@ -59,6 +59,22 @@ public sealed class CompanyBookingTests(PostgresFixture fixture) : DatabaseTest(
         };
 
     [Fact]
+    public async Task DraftCompanyOffersNoBookingChoice()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString);
+        var (owner, _, _) = await User(api);
+        using var ownerClient = owner;
+        var company = (await (await owner.PostAsJsonAsync("/api/v2/empresas",
+            new { nome = "Rascunho" })).Content.ReadFromJsonAsync<EmpresaDto>())!;
+        var date = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(20));
+        var options = (await owner.GetFromJsonAsync<CompanyBookingOptionsDto>(
+            $"/api/v2/empresas/{company.Id}/agendamentos/opcoes?date={date:yyyy-MM-dd}"))!;
+        Assert.False(options.SubscriptionActive);
+        Assert.False(options.CanCreate);
+        Assert.Empty(options.Professionals);
+    }
+
+    [Fact]
     public async Task CompanyCalendarRespectsAgreementPrivacyAndExplicitCustomerException()
     {
         await using var api = new TestApi(Fixture.ConnectionString);
@@ -82,6 +98,24 @@ public sealed class CompanyBookingTests(PostgresFixture fixture) : DatabaseTest(
         var attendantInvitation = (await attendantResponse.Content.ReadFromJsonAsync<CompanyInvitationDto>())!;
         (await attendant.PostAsync($"/api/v2/convites-empresa/{attendantInvitation.Id}/aceitar", null))
             .EnsureSuccessStatusCode();
+        var optionsPath = $"/api/v2/empresas/{company.Id}/agendamentos/opcoes?date={date:yyyy-MM-dd}";
+        Assert.Equal(HttpStatusCode.NotFound, (await outsider.GetAsync(optionsPath)).StatusCode);
+        var ownerOptions = (await owner.GetFromJsonAsync<CompanyBookingOptionsDto>(optionsPath))!;
+        Assert.True(ownerOptions.CanCreate);
+        Assert.Equal(2, ownerOptions.Professionals.Count);
+        Assert.Equal(firstSpace.Id, ownerOptions.Professionals.Single(x => x.Id == firstId)
+            .Periods.Single().SpaceId);
+        Assert.Equal(secondSpace.Id, ownerOptions.Professionals.Single(x => x.Id == secondId)
+            .Periods.Single().SpaceId);
+        var firstOptions = (await firstProfessional.GetFromJsonAsync<CompanyBookingOptionsDto>(optionsPath))!;
+        Assert.Single(firstOptions.Professionals);
+        Assert.Equal(firstId, firstOptions.Professionals[0].Id);
+        Assert.Equal(2, (await attendant.GetFromJsonAsync<CompanyBookingOptionsDto>(optionsPath))!
+            .Professionals.Count);
+        var otherDay = (await owner.GetFromJsonAsync<CompanyBookingOptionsDto>(
+            $"/api/v2/empresas/{company.Id}/agendamentos/opcoes?date={date.AddDays(1):yyyy-MM-dd}"))!;
+        Assert.False(otherDay.CanCreate);
+        Assert.Empty(otherDay.Professionals);
         var customer = (await (await owner.PostAsJsonAsync($"/api/v2/empresas/{company.Id}/clientes",
             new { name = "Maria", email = "maria@example.test", mobile = "11999999999" }))
             .Content.ReadFromJsonAsync<ContextCustomerDto>())!;
@@ -156,6 +190,7 @@ public sealed class CompanyBookingTests(PostgresFixture fixture) : DatabaseTest(
         var afterExit = (await firstProfessional.GetFromJsonAsync<MyContextCalendarDto>(ownPath))!;
         Assert.Empty(afterExit.Bookings);
         Assert.Empty(afterExit.ContractedBlocks);
+        Assert.Equal(HttpStatusCode.NotFound, (await firstProfessional.GetAsync(optionsPath)).StatusCode);
     }
 
     [Fact]

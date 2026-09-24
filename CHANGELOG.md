@@ -9,6 +9,7 @@
 - Recortes seguintes em revisão: agenda particular contextual com cota gratuita e proteção de conflitos; convites de empresa com períodos semanais aceitos; API inicial de agenda empresarial restrita ao acordo, com visibilidade por permissão e exceção explícita para cliente simultâneo. Ainda sem migração da aplicação publicada.
 - Calendário v2 de leitura em branch empilhada: visão pessoal agregada com períodos contratados e visão empresarial de atendimentos conforme a função de cada usuário. A nova navegação não exige a agenda legada para abrir as páginas v2.
 - Operação particular inicial em branch empilhada: formulário de marcação com catálogo do próprio contexto e registro confirmado de conclusão ou falta no calendário. Comunicação ao cliente e operação empresarial continuam pendentes.
+- Consulta de opções para a futura marcação empresarial: profissionais e espaços aparecem apenas nos períodos aceitos do vínculo atual e dentro das permissões da pessoa que consulta. A confirmação ainda revalida a disponibilidade no servidor.
 
 ## Entregas anteriores
 

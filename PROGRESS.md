@@ -120,3 +120,9 @@ Gabriel pediu que a próxima implementação/refatoração, neste chat ou em out
 - Branch `feat/gabriel-v2-agenda-actions` empilhada sobre o calendário v2, sem integração à `main` nem publicação. [SDD da operação particular](docs/sdd-v2-operacao-particular.md) e ADR-29 definem o alcance.
 - Interface de criação com cliente/serviço particular ativo, data/hora e prévia de duração/preço; registro de conclusão ou falta após confirmação. A API de agenda particular continua validando conflitos, períodos contratados e cota. Remarcação, cancelamento, e-mail e fluxo empresarial na interface aguardam recortes posteriores.
 - Build local da interface e formatação dos arquivos alterados passaram. A [CI final de código da PR #10](https://github.com/emmanuelulb/app-agendamentos/actions/runs/35939286761) passou com navegação real da criação e registro de falta, 37 testes unitários, 173 testes de integração/PostgreSQL e modelo EF sem divergência. Nenhuma migração foi aplicada à base publicada.
+
+## Terceiro recorte da fase 3 — opções de agenda empresarial, 24/09/2026
+
+- Branch `feat/gabriel-v2-opcoes-agenda-empresa` empilhada sobre a operação particular, sem integração à `main` nem publicação. [SDD das opções empresariais](docs/sdd-v2-opcoes-agenda-empresa.md) e ADR-30 definem o escopo.
+- Consulta API por data expõe apenas profissionais ativos e períodos aceitos do vínculo atual, com visibilidade conforme `AgendaGerir` ou a própria identidade. Retorna se a assinatura permite criar, mas não promete vaga livre: a escrita revalida tudo. Nenhuma migração nova.
+- Build Release local passou sem avisos. Testes HTTP/PostgreSQL, formatação no SDK da CI e navegação existente aguardam a revisão automática. A interface de marcação empresarial é o próximo recorte; nenhuma migração foi aplicada à base publicada.

@@ -327,3 +327,11 @@ A pessoa precisa enxergar compromissos particulares e empresariais em um só lug
 O calendário v2 passa a permitir a criação de atendimento particular com cliente e serviço do mesmo contexto. A API mantém a validação final de bloqueios, cota e conflito, enquanto a interface mostra preço/duração e evita repetir uma escrita de resultado incerto sem conferência. Conclusão e falta exigem confirmação explícita; pagamento não é inferido do resultado do atendimento.
 
 Remarcação e cancelamento por iniciativa da equipe ainda não aparecem nessa interface, pois a comunicação automática ao cliente e o fluxo de proposta seguem pendentes. A tela informa essa limitação para a criação. Nada é publicado nem conciliado com a agenda do MVP neste recorte. Ver [SDD da operação particular](docs/sdd-v2-operacao-particular.md).
+
+## ADR-30 · Opções empresariais derivadas do acordo vigente
+
+**Data:** 2026-09-24. **Estado:** API em branch empilhada para revisão.
+
+A tela empresarial precisa apresentar nomes, espaços e janelas contratadas sem usar a lista administrativa de vínculos, que é exclusiva do proprietário, nem expor agendas de colegas ao profissional comum. Uma consulta específica recebe a data e deriva opções do vínculo profissional ativo e do convite aceito atualmente; a função `AgendaGerir` amplia a escolha para os profissionais da empresa. A assinatura inativa impede novas marcações.
+
+A consulta não promete disponibilidade: a operação de escrita mantém toda a validação transacional. A resposta não inclui clientes ou compromissos particulares. Ver [SDD das opções empresariais](docs/sdd-v2-opcoes-agenda-empresa.md).

@@ -18,6 +18,10 @@ public sealed class CompanyBookingsController(CompanyBookingService bookings) : 
         [FromQuery] DateOnly to, [FromQuery] Guid? professionalId, [FromQuery] Guid? spaceId,
         CancellationToken ct) => bookings.ListAsync(Actor, companyId, from, to, professionalId, spaceId, ct);
 
+    [HttpGet("opcoes")]
+    public Task<CompanyBookingOptionsDto> Options(Guid companyId, [FromQuery] DateOnly date,
+        CancellationToken ct) => bookings.OptionsAsync(Actor, companyId, date, ct);
+
     [HttpGet("{id:guid}")]
     public Task<CompanyBookingDto> Get(Guid companyId, Guid id, CancellationToken ct) =>
         bookings.GetAsync(Actor, companyId, id, ct);

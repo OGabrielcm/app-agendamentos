@@ -117,3 +117,7 @@ Esta entrega ainda não abre a agenda v2 na interface, não envia e-mails e não
 ## Operação particular inicial no calendário v2 — 24/09/2026
 
 `PersonalBookingCreate` consulta clientes e serviços particulares ativos em paralelo e envia a nova marcação à API contextual já existente. `PersonalBookingOutcome` registra conclusão ou falta após confirmação, apenas em atendimento particular iniciado; o calendário recarrega após as ações. Erros de resultado incerto exigem conferência antes de uma nova tentativa. Não há endpoint, tabela ou migração novos. Remarcação/cancelamento na interface aguardam comunicação ao cliente. Ver [SDD da operação particular](docs/sdd-v2-operacao-particular.md).
+
+## Opções de agendamento empresarial — 24/09/2026
+
+`CompanyBookingService.OptionsAsync` lê vínculos profissionais ativos e períodos do convite aceito do dia solicitado, filtrando pela permissão `AgendaGerir` ou pela própria identidade. `GET /api/v2/empresas/{id}/agendamentos/opcoes` fornece nomes, espaços e intervalos contratados para a futura tela de marcação; não expõe clientes nem disponibilidades garantidas. A escrita empresarial existente continua sendo a autoridade final. Não há alteração de banco. Ver [SDD das opções](docs/sdd-v2-opcoes-agenda-empresa.md).
