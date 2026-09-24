@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Agendamentos.Api.Companies;
+using Agendamentos.Api.Configuration;
 using Agendamentos.Api.Data;
 using Agendamentos.Api.Models;
 using Microsoft.EntityFrameworkCore;
@@ -11,6 +12,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using Npgsql;
 
 namespace Agendamentos.IntegrationTests;
@@ -203,13 +205,54 @@ public sealed class CompanyFoundationTests(PostgresFixture fixture) : DatabaseTe
         }
     }
 
-    private sealed class RejectSpaceCommit : DbTransactionInterceptor
+    [Fact]
+    public async Task UnexpectedSpaceDatabaseErrorLogsOnlySafeDiagnostics()
+    {
+        const string marker = "private-diagnostic-marker";
+        var diagnostics = new SafeErrorLogger();
+        await using var api = new TestApi(Fixture.ConnectionString, services =>
+        {
+            services.RemoveAll<IDbContextFactory<AppDbContext>>();
+            services.AddSingleton<IDbContextFactory<AppDbContext>>(new PooledDbContextFactory<AppDbContext>(
+                new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(Fixture.ConnectionString)
+                    .AddInterceptors(new RejectSpaceCommit("55P03", marker)).Options));
+            services.AddSingleton<ILogger<ApiExceptionHandler>>(diagnostics);
+        });
+        var (owner, _) = await User(api);
+        using (owner)
+        {
+            var company = (await (await owner.PostAsJsonAsync("/api/v2/empresas", new { nome = "Teste de diagnóstico" }))
+                .Content.ReadFromJsonAsync<EmpresaDto>())!;
+            var response = await owner.PostAsJsonAsync($"/api/v2/empresas/{company.Id}/espacos", new { nome = "Sala" });
+            Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+            var body = await response.Content.ReadAsStringAsync();
+            using var payload = JsonDocument.Parse(body);
+            Assert.Equal("ERRO_INTERNO", payload.RootElement.GetProperty("codigo").GetString());
+            Assert.Contains("55P03", diagnostics.Message);
+            Assert.DoesNotContain(marker, diagnostics.Message);
+            Assert.DoesNotContain(marker, body);
+            await using var db = Fixture.CreateContext();
+            Assert.False(await db.EspacosEmpresa.AnyAsync(x => x.EmpresaId == company.Id));
+        }
+    }
+
+    private sealed class SafeErrorLogger : ILogger<ApiExceptionHandler>
+    {
+        public string Message { get; private set; } = "";
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Error;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter) => Message = formatter(state, exception);
+    }
+
+    private sealed class RejectSpaceCommit(string code = PostgresErrorCodes.DeadlockDetected,
+        string message = "Deadlock controlado") : DbTransactionInterceptor
     {
         public override ValueTask<InterceptionResult> TransactionCommittingAsync(DbTransaction transaction,
             TransactionEventData eventData, InterceptionResult result, CancellationToken cancellationToken = default)
         {
             if (eventData.Context?.ChangeTracker.Entries<EspacoEmpresa>().Any() == true)
-                throw new PostgresException("Deadlock controlado", "ERROR", "ERROR", PostgresErrorCodes.DeadlockDetected);
+                throw new PostgresException(message, "ERROR", "ERROR", code);
             return base.TransactionCommittingAsync(transaction, eventData, result, cancellationToken);
         }
     }

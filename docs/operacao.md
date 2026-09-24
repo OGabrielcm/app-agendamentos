@@ -32,6 +32,8 @@ Provisionar e recuperar contas conforme docs/auth.md. No ambiente remoto, execut
 
 /health/live confirma processo; /health/ready confirma conexão e migrations. O health check do Railway é uma barreira de publicação, não um monitor contínuo. Consultar logs com a CLI vinculada ao serviço correto. Nunca habilitar log de dados sensíveis nem publicar tokens, connection strings ou dumps em logs/artefatos de CI.
 
+Na branch de revisão v2, uma falha interna registra apenas o tipo da exceção e o SQLSTATE do PostgreSQL, se houver. Para investigar um 500 de concorrência, compare esses campos com as respostas e o estado do banco; a mensagem bruta da exceção não deve aparecer no log nem na resposta ao cliente. Esta instrumentação ainda não está publicada.
+
 ## Backup e recuperação
 
 Usar pg_dump em formato custom no serviço PostgreSQL e baixar o arquivo por canal autenticado. Guardar com acesso restrito, checksum e data. Validar pg_restore em banco descartável antes de depender do backup. Não restaurar sobre a base ativa sem uma decisão explícita de recuperação.
