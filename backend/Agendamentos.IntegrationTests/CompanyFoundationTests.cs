@@ -164,8 +164,11 @@ public sealed class CompanyFoundationTests(PostgresFixture fixture) : DatabaseTe
             var first = owner.PostAsJsonAsync($"/api/v2/empresas/{company.Id}/espacos", new { nome = "Extra A" });
             var second = owner.PostAsJsonAsync($"/api/v2/empresas/{company.Id}/espacos", new { nome = "Extra B" });
             var responses = await Task.WhenAll(first, second);
-            Assert.Equal(1, responses.Count(x => x.StatusCode == HttpStatusCode.Created));
-            Assert.Equal(1, responses.Count(x => x.StatusCode == HttpStatusCode.Conflict));
+            var outcomes = await Task.WhenAll(responses.Select(async response =>
+                $"{(int)response.StatusCode}: {await response.Content.ReadAsStringAsync()}"));
+            var details = string.Join(" | ", outcomes);
+            Assert.True(responses.Count(x => x.StatusCode == HttpStatusCode.Created) == 1, details);
+            Assert.True(responses.Count(x => x.StatusCode == HttpStatusCode.Conflict) == 1, details);
             await using var db = Fixture.CreateContext();
             Assert.Equal(5, await db.EspacosEmpresa.CountAsync(x => x.EmpresaId == company.Id && x.Ativo));
         }

@@ -233,8 +233,11 @@ public sealed class ContextBookingTests(PostgresFixture fixture) : DatabaseTest(
             var responses = await Task.WhenAll(
                 client.PostAsJsonAsync(url, Booking(customer.Id, service.Id, date, "10:00")),
                 client.PostAsJsonAsync(url, Booking(customer.Id, service.Id, date, "10:00")));
-            Assert.Single(responses, x => x.StatusCode == HttpStatusCode.Created);
-            Assert.Single(responses, x => x.StatusCode == HttpStatusCode.Conflict);
+            var outcomes = await Task.WhenAll(responses.Select(async response =>
+                $"{(int)response.StatusCode}: {await response.Content.ReadAsStringAsync()}"));
+            var details = string.Join(" | ", outcomes);
+            Assert.True(responses.Count(x => x.StatusCode == HttpStatusCode.Created) == 1, details);
+            Assert.True(responses.Count(x => x.StatusCode == HttpStatusCode.Conflict) == 1, details);
             var created = (await Assert.Single(responses, x => x.StatusCode == HttpStatusCode.Created)
                 .Content.ReadFromJsonAsync<ContextBookingDto>())!;
             Assert.Equal(HttpStatusCode.Conflict,
