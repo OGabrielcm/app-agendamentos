@@ -2,6 +2,8 @@
 
 ## Ainda não lançado
 
+- As classes de integração com PostgreSQL são executadas uma por vez para reduzir timeouts na criação simultânea de containers; as requisições concorrentes dentro de cada teste continuam simultâneas.
+- Teste da corrida de agendamento legado inclui respostas HTTP e diagnóstico seguro quando o par de requisições falha, para investigar uma intermitência observada no CI local.
 - Criação e aceite de convites empresariais respondem 409 `CONCORRENCIA_REPETIR` para deadlocks do PostgreSQL, preservando o convite e os períodos sem gravação parcial.
 - Testes das corridas de espaços e agendamentos particulares incluem tipo do erro e SQLSTATE na falha, sem expor a mensagem bruta da exceção.
 - Falhas internas da API registram tipo da exceção e SQLSTATE do PostgreSQL, quando disponível, sem registrar a mensagem da exceção ou dados pessoais; o cliente continua recebendo erro genérico.
