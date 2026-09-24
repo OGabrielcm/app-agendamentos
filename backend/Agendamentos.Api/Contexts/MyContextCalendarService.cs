@@ -43,8 +43,15 @@ public sealed class MyContextCalendarService(AppDbContext db)
         var periods = await db.ContractedPeriods.AsNoTracking()
             .Where(x => invitationIds.Contains(x.InvitationId) &&
                 x.Invitation.Status == InvitationStatus.Accepted)
-            .Select(x => new { x.Invitation.CompanyId, CompanyName = x.Invitation.Company.Nome,
-                SpaceName = x.Space.Nome, x.DayOfWeek, x.StartsAt, x.EndsAt })
+            .Select(x => new
+            {
+                x.Invitation.CompanyId,
+                CompanyName = x.Invitation.Company.Nome,
+                SpaceName = x.Space.Nome,
+                x.DayOfWeek,
+                x.StartsAt,
+                x.EndsAt
+            })
             .ToListAsync(ct);
         var blocks = new List<MyContractedBlockDto>();
         for (var day = from; ; day = day.AddDays(1))
