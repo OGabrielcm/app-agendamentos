@@ -177,3 +177,7 @@ Gabriel pediu que a próxima implementação/refatoração, neste chat ou em out
 ## Revisão focada de autorização — 24/09/2026
 
 Controladores v2 e serviços de empresa, cadastro, agenda, calendário e link do cliente foram conferidos quanto ao escopo do usuário/empresa. Sete testes HTTP/PostgreSQL focados passaram para isolamento particular/empresa/legado, profissional e link individual; nenhum acesso cruzado foi confirmado no recorte. Detalhes e limites em `docs/revisao-integracao-v2.md`. A PR #17 continua aberta, com revisão independente e decisão de merge pendentes.
+
+## Inventário mínimo para reconciliação — 24/09/2026
+
+Leitura do último backup verificado, sem dados pessoais: 3 contas, 3 clientes, 3 prestadores, 4 serviços e 4 agendamentos legados. A origem real/sintética de cada registro não foi presumida. `docs/revisao-integracao-v2.md` registra a decisão pendente antes de qualquer ativação da v2 na base publicada. Nenhum dado foi alterado.
