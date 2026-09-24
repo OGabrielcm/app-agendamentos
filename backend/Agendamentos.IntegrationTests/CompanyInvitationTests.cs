@@ -78,9 +78,13 @@ public sealed class CompanyInvitationTests(PostgresFixture fixture) : DatabaseTe
         Assert.Equal(HttpStatusCode.Conflict,
             (await professional.PostAsJsonAsync(bookingPath,
                 new { customerId = customer.Id, serviceId = service.Id, date, startTime = "11:00" })).StatusCode);
-        var series = new { customerId = customer.Id, serviceId = service.Id,
+        var series = new
+        {
+            customerId = customer.Id,
+            serviceId = service.Id,
             occurrences = new[] { new { date, startTime = "11:00" },
-                new { date = date.AddDays(7), startTime = "16:00" } } };
+                new { date = date.AddDays(7), startTime = "16:00" } }
+        };
         var preview = (await (await professional.PostAsJsonAsync($"{bookingPath}/serie/previa", series))
             .Content.ReadFromJsonAsync<PersonalSeriesPreviewDto>())!;
         Assert.Equal("HORARIO_CONTRATADO", preview.Occurrences[0].IssueCode);

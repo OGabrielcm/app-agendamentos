@@ -33,8 +33,12 @@ public sealed class ContextBookingTests(PostgresFixture fixture) : DatabaseTest(
         new { customerId = customer, serviceId = service, date, startTime };
 
     private static object Series(Guid customer, Guid service, params DateOnly[] dates) =>
-        new { customerId = customer, serviceId = service,
-            occurrences = dates.Select(date => new { date, startTime = "10:00" }).ToArray() };
+        new
+        {
+            customerId = customer,
+            serviceId = service,
+            occurrences = dates.Select(date => new { date, startTime = "10:00" }).ToArray()
+        };
 
     [Fact]
     public async Task PersonalSeriesPreviewShowsConflictAndCreationIsAllOrNothing()
@@ -50,8 +54,12 @@ public sealed class ContextBookingTests(PostgresFixture fixture) : DatabaseTest(
             var path = "/api/v2/particular/agendamentos";
             Assert.Equal(HttpStatusCode.BadRequest,
                 (await client.PostAsJsonAsync($"{path}/serie/previa",
-                    new { customerId = customer.Id, serviceId = service.Id,
-                        occurrences = new object?[] { null } })).StatusCode);
+                    new
+                    {
+                        customerId = customer.Id,
+                        serviceId = service.Id,
+                        occurrences = new object?[] { null }
+                    })).StatusCode);
             (await client.PostAsJsonAsync(path, Booking(customer.Id, service.Id, second, "10:00")))
                 .EnsureSuccessStatusCode();
 
