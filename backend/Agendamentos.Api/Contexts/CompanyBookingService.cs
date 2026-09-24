@@ -18,7 +18,7 @@ public sealed record CompanyBookingDto(Guid Id, Guid CompanyId, Guid Professiona
     string ProfessionalName, string SpaceName, Guid CustomerId, string CustomerName,
     Guid ServiceId, string ServiceName, int DurationMinutes,
     decimal Price, DateOnly Date, TimeOnly StartTime, TimeOnly EndTime, string Status,
-    bool? LateCancellation, bool CustomerOverlapApproved);
+    bool? LateCancellation, bool CustomerOverlapApproved, bool CanManage);
 public sealed record CompanyPeriodOptionDto(Guid SpaceId, string SpaceName,
     TimeOnly StartsAt, TimeOnly EndsAt);
 public sealed record CompanyProfessionalOptionDto(Guid Id, string Name,
@@ -75,23 +75,30 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
     {
         if (to < from || to.DayNumber - from.DayNumber > 31) throw BusinessException.Invalid();
         await companies.GetAsync(actor, companyId, ct);
-        var seeAll = await CanSeeAll(actor, companyId, ct);
+        var canManageAny = await companies.HasPermissionAsync(actor, companyId,
+            FuncoesEmpresa.AgendaGerir, ct);
+        var seeAll = canManageAny || await companies.HasPermissionAsync(actor, companyId,
+            FuncoesEmpresa.AgendaCompletaLer, ct);
         if (!seeAll && professionalId.HasValue && professionalId.Value != actor)
             throw BusinessException.NotFound();
         var query = db.ContextBookings.AsNoTracking().Where(x => x.CompanyId == companyId &&
             x.Date >= from && x.Date <= to && (seeAll || x.ProfessionalId == actor));
         if (professionalId.HasValue) query = query.Where(x => x.ProfessionalId == professionalId.Value);
         if (spaceId.HasValue) query = query.Where(x => x.SpaceId == spaceId.Value);
-        return await Select(query.OrderBy(x => x.Date).ThenBy(x => x.StartTime).ThenBy(x => x.Id))
+        return await Select(query.OrderBy(x => x.Date).ThenBy(x => x.StartTime).ThenBy(x => x.Id),
+            actor, canManageAny)
             .ToListAsync(ct);
     }
 
     public async Task<CompanyBookingDto> GetAsync(Guid actor, Guid companyId, Guid id, CancellationToken ct)
     {
         await companies.GetAsync(actor, companyId, ct);
-        var seeAll = await CanSeeAll(actor, companyId, ct);
+        var canManageAny = await companies.HasPermissionAsync(actor, companyId,
+            FuncoesEmpresa.AgendaGerir, ct);
+        var seeAll = canManageAny || await companies.HasPermissionAsync(actor, companyId,
+            FuncoesEmpresa.AgendaCompletaLer, ct);
         return await Select(db.ContextBookings.AsNoTracking().Where(x => x.Id == id &&
-            x.CompanyId == companyId && (seeAll || x.ProfessionalId == actor)))
+            x.CompanyId == companyId && (seeAll || x.ProfessionalId == actor)), actor, canManageAny)
             .SingleOrDefaultAsync(ct) ?? throw BusinessException.NotFound();
     }
 
@@ -233,10 +240,6 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
         throw BusinessException.NotFound();
     }
 
-    private async Task<bool> CanSeeAll(Guid actor, Guid companyId, CancellationToken ct) =>
-        await companies.HasPermissionAsync(actor, companyId, FuncoesEmpresa.AgendaCompletaLer, ct) ||
-        await companies.HasPermissionAsync(actor, companyId, FuncoesEmpresa.AgendaGerir, ct);
-
     private async Task<VinculoEmpresa> ProfessionalMembership(Guid companyId, Guid professionalId,
         CancellationToken ct) =>
         await db.VinculosEmpresa.SingleOrDefaultAsync(x => x.EmpresaId == companyId &&
@@ -320,12 +323,13 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
             OccurredAt = clock.GetUtcNow().UtcDateTime
         });
 
-    private static IQueryable<CompanyBookingDto> Select(IQueryable<ContextBooking> bookings) =>
+    private static IQueryable<CompanyBookingDto> Select(IQueryable<ContextBooking> bookings,
+        Guid actor, bool canManageAny) =>
         bookings.Select(x => new CompanyBookingDto(x.Id, x.CompanyId!.Value, x.ProfessionalId,
             x.SpaceId!.Value, x.Professional.Nome, x.Space!.Nome, x.CustomerId, x.Customer.Name,
             x.ServiceId, x.ServiceName,
             x.DurationMinutes, x.Price, x.Date, x.StartTime, x.EndTime, x.Status.ToString(),
-            x.LateCancellation, x.AllowCustomerOverlap));
+            x.LateCancellation, x.AllowCustomerOverlap, canManageAny || x.ProfessionalId == actor));
 
     private static BusinessException? DatabaseConflict(Exception error)
     {

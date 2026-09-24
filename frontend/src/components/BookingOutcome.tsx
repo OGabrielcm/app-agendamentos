@@ -5,13 +5,17 @@ import { ErrorBox } from "./UI";
 
 type Outcome = "concluir" | "nao-compareceu";
 
-export default function PersonalBookingOutcome({
+export default function BookingOutcome({
   api,
+  basePath,
   bookingId,
+  personal,
   onChanged,
 }: {
   api: Api;
+  basePath: string;
   bookingId: string;
+  personal: boolean;
   onChanged: () => void;
 }) {
   const [pending, setPending] = useState<Outcome | null>(null);
@@ -25,10 +29,7 @@ export default function PersonalBookingOutcome({
     setBusy(true);
     setError("");
     try {
-      await api(
-        `/api/v2/particular/agendamentos/${bookingId}/${pending}`,
-        json("PUT"),
-      );
+      await api(`${basePath}/${bookingId}/${pending}`, json("PUT"));
       setSaved(true);
       setPending(null);
       onChanged();
@@ -70,7 +71,9 @@ export default function PersonalBookingOutcome({
           <p>
             {pending === "concluir"
               ? "Confirmar que o atendimento foi realizado? O pagamento é registrado separadamente."
-              : "Confirmar que o cliente não compareceu? Esse horário continua contando no limite mensal."}
+              : personal
+                ? "Confirmar que o cliente não compareceu? Esse horário continua contando no limite mensal."
+                : "Confirmar que o cliente não compareceu? Nenhum pagamento será registrado automaticamente."}
           </p>
           <button
             className="button primary"

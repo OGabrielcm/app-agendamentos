@@ -172,7 +172,13 @@ async function checkCompanyBooking(page: Page) {
   const bookingDate = new Date(Date.now() + 10 * 86400000)
     .toISOString()
     .slice(0, 10);
+  const pastCompanyDate = new Date(Date.now() - 7 * 86400000)
+    .toISOString()
+    .slice(0, 10);
   let created = false;
+  let showPastCompany = false;
+  let canManageCompany = false;
+  let companyRecorded = false;
   let attempts = 0;
   await page.route("**/api/v2/empresas", (route) =>
     route.fulfill({
@@ -263,10 +269,11 @@ async function checkCompanyBooking(page: Page) {
                 spaceName: "Cadeira 1",
                 customerName: "Maria",
                 serviceName: "Corte",
-                date: bookingDate,
+                date: showPastCompany ? pastCompanyDate : bookingDate,
                 startTime: "10:00:00",
                 endTime: "10:40:00",
-                status: "Agendado",
+                status: companyRecorded ? "NaoCompareceu" : "Agendado",
+                canManage: canManageCompany,
               },
             ]
           : [],
@@ -345,4 +352,31 @@ async function checkCompanyBooking(page: Page) {
     "Maria",
   );
   expect(attempts).toBe(2);
+  showPastCompany = true;
+  await page.getByLabel("Data de referência").fill(pastCompanyDate);
+  await expect(page.locator(".context-calendar-appointment")).toContainText(
+    "Maria",
+  );
+  await expect(
+    page.getByRole("button", { name: "Cliente não compareceu" }),
+  ).toHaveCount(0);
+  canManageCompany = true;
+  await page.getByRole("button", { name: "Atualizar" }).click();
+  await page.route(
+    `**/api/v2/empresas/${companyId}/agendamentos/00000000-0000-0000-0000-000000000106/nao-compareceu`,
+    (route) => {
+      companyRecorded = true;
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: "{}",
+      });
+    },
+  );
+  await page.getByRole("button", { name: "Cliente não compareceu" }).click();
+  await page.getByRole("button", { name: "Confirmar resultado" }).click();
+  await expect(page.locator(".context-calendar-appointment")).toContainText(
+    "Não compareceu",
+  );
+  expect(companyRecorded).toBe(true);
 }

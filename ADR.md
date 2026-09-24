@@ -343,3 +343,9 @@ A consulta não promete disponibilidade: a operação de escrita mantém toda a 
 O formulário empresarial usa o acordo vigente para orientar profissional, espaço e período, e o catálogo/cliente do mesmo contexto. A janela contratada não equivale a disponibilidade livre: a escrita no servidor decide e devolve o conflito específico. Se o cliente já tiver compromisso simultâneo e a empresa permitir a exceção, a pessoa que agenda precisa confirmá-la explicitamente antes de repetir a operação; conflitos de profissional ou espaço nunca recebem essa opção.
 
 Sem comunicação automática ao cliente, a interface informa a obrigação de avisá-lo pelo canal habitual. Remarcação e cancelamento ficam fora deste recorte. Ver [SDD da marcação empresarial](docs/sdd-v2-marcacao-empresa.md).
+
+## ADR-32 · Ação empresarial por atendimento visível
+
+**Data:** 2026-09-24. **Estado:** implementação em branch empilhada para revisão.
+
+Ler toda a agenda de uma empresa não implica poder concluir ou registrar falta nos atendimentos de colegas. A API passa a informar `canManage` por atendimento, calculado para a pessoa autenticada com base em `AgendaGerir` ou na autoria profissional. A interface usa esse indicador para mostrar a ação, mas a escrita continua verificando a permissão atual no servidor; revogação não depende da atualização da tela. O componente de confirmação é compartilhado entre particular e empresa, com mensagem adequada ao contexto e sem misturar pagamento ao resultado. Ver [SDD do resultado empresarial](docs/sdd-v2-resultado-empresa.md).

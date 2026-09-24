@@ -125,3 +125,7 @@ Esta entrega ainda não abre a agenda v2 na interface, não envia e-mails e não
 ## Marcação empresarial inicial no calendário v2 — 24/09/2026
 
 `CompanyBookingCreate` combina a consulta de opções por data com clientes, serviços e política empresarial lidos em paralelo. O formulário só mostra serviços compatíveis com o modelo de catálogo e o profissional escolhido, e confere duração dentro da janela contratada. `AgendaGerir` permite ler os serviços dos colegas para marcar, sem conceder edição. `POST /api/v2/empresas/{id}/agendamentos` mantém a validação final; a exceção de simultaneidade do cliente só pode ser confirmada após a recusa específica e quando a empresa a permite. A agenda empresarial recarrega após criar; escrita de resultado incerto exige conferência. Não há alteração de banco neste recorte. Ver [SDD da marcação empresarial](docs/sdd-v2-marcacao-empresa.md).
+
+## Resultado empresarial no calendário v2 — 24/09/2026
+
+`CompanyBookingService` projeta `canManage` na leitura de cada atendimento segundo `AgendaGerir` ou identidade do profissional; `AgendaCompletaLer` sem gestão continua somente leitura. O componente `BookingOutcome` atende aos contextos particular e empresarial, com confirmação antes da transição e recarga da agenda. A visão pessoal unificada encaminha o próprio atendimento empresarial à mesma rota de escrita protegida que a visão da empresa. Nenhuma alteração de banco; pagamento e comunicação continuam separados. Ver [SDD do resultado empresarial](docs/sdd-v2-resultado-empresa.md).

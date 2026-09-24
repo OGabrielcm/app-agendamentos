@@ -135,6 +135,7 @@ public sealed class CompanyBookingTests(PostgresFixture fixture) : DatabaseTest(
         Assert.Equal(HttpStatusCode.Created, createdResponse.StatusCode);
         var created = (await createdResponse.Content.ReadFromJsonAsync<CompanyBookingDto>())!;
         Assert.Equal(firstId, created.ProfessionalId);
+        Assert.True(created.CanManage);
         Assert.Equal("Cadeira 1", created.SpaceName);
         Assert.Equal(50m, created.Price);
         var ownPath = $"/api/v2/minha-agenda?from={date:yyyy-MM-dd}&to={date:yyyy-MM-dd}";
@@ -147,12 +148,24 @@ public sealed class CompanyBookingTests(PostgresFixture fixture) : DatabaseTest(
         Assert.Empty((await outsider.GetFromJsonAsync<MyContextCalendarDto>(ownPath))!.Bookings);
         Assert.Empty((await secondProfessional.GetFromJsonAsync<CompanyBookingDto[]>(
             path + $"?from={date:yyyy-MM-dd}&to={date:yyyy-MM-dd}"))!);
-        Assert.Single((await firstProfessional.GetFromJsonAsync<CompanyBookingDto[]>(
-            path + $"?from={date:yyyy-MM-dd}&to={date:yyyy-MM-dd}"))!);
-        Assert.Single((await attendant.GetFromJsonAsync<CompanyBookingDto[]>(
-            path + $"?from={date:yyyy-MM-dd}&to={date:yyyy-MM-dd}"))!);
+        Assert.True(Assert.Single((await firstProfessional.GetFromJsonAsync<CompanyBookingDto[]>(
+            path + $"?from={date:yyyy-MM-dd}&to={date:yyyy-MM-dd}"))!).CanManage);
+        Assert.True(Assert.Single((await attendant.GetFromJsonAsync<CompanyBookingDto[]>(
+            path + $"?from={date:yyyy-MM-dd}&to={date:yyyy-MM-dd}"))!).CanManage);
         Assert.Equal(HttpStatusCode.NotFound,
             (await secondProfessional.GetAsync($"{path}/{created.Id}")).StatusCode);
+        await using (var db = Fixture.CreateContext())
+        {
+            var membership = await db.VinculosEmpresa.SingleAsync(x => x.EmpresaId == company.Id &&
+                x.UsuarioId == secondId);
+            (await owner.PutAsJsonAsync($"/api/v2/empresas/{company.Id}/vinculos/{membership.Id}/funcoes/{FuncoesEmpresa.AgendaCompletaLer}",
+                new { conceder = true })).EnsureSuccessStatusCode();
+        }
+        Assert.False((await secondProfessional.GetFromJsonAsync<CompanyBookingDto>(
+            $"{path}/{created.Id}"))!.CanManage);
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await secondProfessional.PutAsJsonAsync($"{path}/{created.Id}/reagendar",
+                new { date, startTime = "11:00" })).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict,
             (await owner.PostAsJsonAsync(path, Booking(customer.Id, service.Id, secondId, secondSpace.Id,
                 date, "10:00"))).StatusCode);
@@ -171,6 +184,10 @@ public sealed class CompanyBookingTests(PostgresFixture fixture) : DatabaseTest(
         Assert.True((await parallel.Content.ReadFromJsonAsync<CompanyBookingDto>())!.CustomerOverlapApproved);
         Assert.Equal(2, (await owner.GetFromJsonAsync<CompanyBookingDto[]>(
             path + $"?from={date:yyyy-MM-dd}&to={date:yyyy-MM-dd}"))!.Length);
+        var secondView = (await secondProfessional.GetFromJsonAsync<CompanyBookingDto[]>(
+            path + $"?from={date:yyyy-MM-dd}&to={date:yyyy-MM-dd}"))!;
+        Assert.True(secondView.Single(x => x.ProfessionalId == secondId).CanManage);
+        Assert.False(secondView.Single(x => x.ProfessionalId == firstId).CanManage);
 
         (await owner.PutAsJsonAsync($"/api/v2/empresas/{company.Id}/servicos/{service.Id}",
             new { name = "Novo corte", durationMinutes = 45, price = 70m, active = true }))

@@ -132,3 +132,9 @@ Gabriel pediu que a próxima implementação/refatoração, neste chat ou em out
 - Branch `feat/gabriel-v2-marcacao-empresa` empilhada sobre a consulta de opções, sem integração à `main` nem publicação. [SDD da marcação empresarial](docs/sdd-v2-marcacao-empresa.md) e ADR-31 descrevem o comportamento.
 - Formulário empresarial no Calendário v2 escolhe cliente, serviço, profissional, espaço/período e horário dentro do acordo; a API confirma disponibilidade. Exceção de cliente simultâneo exige política favorável e confirmação específica após conflito. Não há migração nova.
 - Builds locais do backend e do frontend passaram, sem avisos no backend. O teste de navegação da marcação empresarial, os testes HTTP/PostgreSQL, a formatação e os demais cenários passaram na [CI da PR #12](https://github.com/emmanuelulb/app-agendamentos/actions/runs/35942185393). Comunicação ao cliente, recorrência, cobrança e ponte com o MVP continuam como trabalhos posteriores. Nenhuma migração foi aplicada à base publicada.
+
+## Quinto recorte da fase 3 — resultado empresarial, 24/09/2026
+
+- Branch `feat/gabriel-v2-resultado-empresa` empilhada sobre a marcação empresarial, sem integração à `main` nem publicação. [SDD do resultado empresarial](docs/sdd-v2-resultado-empresa.md) e ADR-32 definem o alcance.
+- `canManage` orienta por atendimento a ação no calendário da empresa; leitura completa isolada não concede escrita. A visão pessoal unificada permite registrar conclusão ou falta nos próprios atendimentos empresariais. Um componente de confirmação atende aos dois contextos, mantendo pagamento separado.
+- Builds locais do backend e frontend passaram, sem avisos no backend. Testes HTTP/PostgreSQL, navegação e formatação na CI ainda pendentes. Nenhuma migração nova ou aplicação à base publicada.

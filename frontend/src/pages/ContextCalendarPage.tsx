@@ -4,7 +4,7 @@ import { useQuery } from "../api";
 import { ErrorBox, Spinner } from "../components/UI";
 import CompanyBookingCreate from "../components/CompanyBookingCreate";
 import PersonalBookingCreate from "../components/PersonalBookingCreate";
-import PersonalBookingOutcome from "../components/PersonalBookingOutcome";
+import BookingOutcome from "../components/BookingOutcome";
 import { dateLabel, moveDay, officeStamp, today } from "../time";
 
 type Company = {
@@ -47,6 +47,7 @@ type CompanyBooking = {
   startTime: string;
   endTime: string;
   status: string;
+  canManage: boolean;
 };
 
 const emptyCalendar: OwnCalendar = { bookings: [], contractedBlocks: [] };
@@ -295,15 +296,34 @@ export default function ContextCalendarPage({ api }: { api: Api }) {
                         </small>
                       </div>
                       {contextId === "mine" &&
-                      (item as OwnBooking).companyId === null &&
                       item.status === "Agendado" &&
                       zoneId &&
                       `${item.date}T${time(item.startTime)}` <=
                         officeStamp(zoneId).slice(0, 16) ? (
-                        <PersonalBookingOutcome
+                        <BookingOutcome
                           api={api}
+                          basePath={
+                            (item as OwnBooking).companyId
+                              ? `/api/v2/empresas/${(item as OwnBooking).companyId}/agendamentos`
+                              : "/api/v2/particular/agendamentos"
+                          }
                           bookingId={item.id}
+                          personal={(item as OwnBooking).companyId === null}
                           onChanged={own.reload}
+                        />
+                      ) : null}
+                      {contextId !== "mine" &&
+                      (item as CompanyBooking).canManage &&
+                      item.status === "Agendado" &&
+                      zoneId &&
+                      `${item.date}T${time(item.startTime)}` <=
+                        officeStamp(zoneId).slice(0, 16) ? (
+                        <BookingOutcome
+                          api={api}
+                          basePath={`/api/v2/empresas/${contextId}/agendamentos`}
+                          bookingId={item.id}
+                          personal={false}
+                          onChanged={companyBookings.reload}
                         />
                       ) : null}
                     </article>
