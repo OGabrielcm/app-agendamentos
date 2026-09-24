@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -160,11 +160,10 @@ test("calendário v2 abre sem agenda legada e separa o contexto particular", asy
   await page.getByRole("button", { name: "Confirmar resultado" }).click();
   await expect(page.getByText("Não compareceu")).toBeVisible();
   expect(recorded).toBe(true);
+  await checkCompanyBooking(page);
 });
 
-test("marcação empresarial usa o acordo e exige confirmação explícita do cliente simultâneo", async ({
-  page,
-}) => {
+async function checkCompanyBooking(page: Page) {
   const companyId = "00000000-0000-0000-0000-000000000101";
   const professionalId = "00000000-0000-0000-0000-000000000102";
   const spaceId = "00000000-0000-0000-0000-000000000103";
@@ -303,14 +302,10 @@ test("marcação empresarial usa o acordo e exige confirmação explícita do cl
       body: JSON.stringify({ id: "00000000-0000-0000-0000-000000000106" }),
     });
   });
-  await page.goto(`${env.uiUrl}/#/agenda-v2`);
-  await page
-    .getByLabel("E-mail", { exact: true })
-    .fill(env.accounts.staff.email);
-  await page
-    .getByLabel("Senha", { exact: true })
-    .fill(env.accounts.staff.password);
-  await page.getByRole("button", { name: "Entrar na agenda" }).click();
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Calendário de atendimentos" }),
+  ).toBeVisible();
   await page
     .getByRole("combobox", { name: "Agenda", exact: true })
     .selectOption(companyId);
@@ -350,4 +345,4 @@ test("marcação empresarial usa o acordo e exige confirmação explícita do cl
     "Maria",
   );
   expect(attempts).toBe(2);
-});
+}
