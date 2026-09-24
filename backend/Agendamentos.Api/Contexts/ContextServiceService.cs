@@ -118,7 +118,8 @@ public sealed class ContextServiceService(AppDbContext db, CompanyService compan
             await tx.CommitAsync(ct);
             return Map(service);
         }
-        catch (Exception error) when (Postgres(error)?.SqlState == PostgresErrorCodes.SerializationFailure)
+        catch (Exception error) when (Postgres(error)?.SqlState is PostgresErrorCodes.SerializationFailure or
+            PostgresErrorCodes.DeadlockDetected)
         {
             throw new BusinessException(409, "CONCORRENCIA_REPETIR", "O catálogo mudou ao mesmo tempo. Atualize e tente novamente.");
         }

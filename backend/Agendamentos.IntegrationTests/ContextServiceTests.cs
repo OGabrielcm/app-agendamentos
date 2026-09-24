@@ -1,8 +1,15 @@
+using System.Data.Common;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Agendamentos.Api.Companies;
 using Agendamentos.Api.Contexts;
+using Agendamentos.Api.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
 
 namespace Agendamentos.IntegrationTests;
@@ -19,6 +26,45 @@ public sealed class ContextServiceTests(PostgresFixture fixture) : DatabaseTest(
 
     private static object Service(string name, decimal price = 40m) =>
         new { name, durationMinutes = 45, price };
+
+    [Fact]
+    public async Task DeadlockWhenCreatingCompanyServiceDoesNotWrite()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString, services =>
+        {
+            services.RemoveAll<IDbContextFactory<AppDbContext>>();
+            services.AddSingleton<IDbContextFactory<AppDbContext>>(new PooledDbContextFactory<AppDbContext>(
+                new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(Fixture.ConnectionString)
+                    .AddInterceptors(new RejectServiceCommit()).Options));
+        });
+        var (owner, _) = await User(api);
+        using (owner)
+        {
+            var company = (await (await owner.PostAsJsonAsync("/api/v2/empresas", new { nome = "Catálogo" }))
+                .Content.ReadFromJsonAsync<EmpresaDto>())!;
+            await using (var db = Fixture.CreateContext())
+                await db.Empresas.Where(x => x.Id == company.Id)
+                    .ExecuteUpdateAsync(set => set.SetProperty(x => x.AssinaturaAtiva, true));
+            var response = await owner.PostAsJsonAsync($"/api/v2/empresas/{company.Id}/servicos", Service("Corte"));
+            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+            Assert.Equal("CONCORRENCIA_REPETIR", (await response.Content.ReadFromJsonAsync<JsonElement>())
+                .GetProperty("codigo").GetString());
+            await using var evidence = Fixture.CreateContext();
+            Assert.False(await evidence.ContextServices.AnyAsync(x => x.CompanyId == company.Id));
+        }
+    }
+
+    private sealed class RejectServiceCommit : DbTransactionInterceptor
+    {
+        public override ValueTask<InterceptionResult> TransactionCommittingAsync(DbTransaction transaction,
+            TransactionEventData eventData, InterceptionResult result, CancellationToken cancellationToken = default)
+        {
+            if (eventData.Context?.ChangeTracker.Entries<ContextService>()
+                .Any(x => x.Entity.CompanyId is not null) == true)
+                throw new PostgresException("Deadlock controlado", "ERROR", "ERROR", PostgresErrorCodes.DeadlockDetected);
+            return base.TransactionCommittingAsync(transaction, eventData, result, cancellationToken);
+        }
+    }
 
     [Fact]
     public async Task PersonalAndCentralCompanyCatalogsStaySeparateFromEachOtherAndLegacy()

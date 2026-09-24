@@ -165,7 +165,8 @@ public sealed class CompanyService(AppDbContext db, TimeProvider clock)
             return new(member.Id, member.UsuarioId, member.Papel.ToString(), member.Estado.ToString(),
                 EffectiveFunctions(member.Papel, overrides));
         }
-        catch (Exception error) when (Postgres(error)?.SqlState is PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.UniqueViolation)
+        catch (Exception error) when (Postgres(error)?.SqlState is PostgresErrorCodes.SerializationFailure or
+            PostgresErrorCodes.DeadlockDetected or PostgresErrorCodes.UniqueViolation)
         {
             throw new BusinessException(409, "CONCORRENCIA_REPETIR", "A permissão mudou ao mesmo tempo. Atualize e tente novamente.");
         }
@@ -224,7 +225,8 @@ public sealed class CompanyService(AppDbContext db, TimeProvider clock)
             await tx.CommitAsync(ct);
             return await GetAsync(actor, companyId, ct);
         }
-        catch (Exception error) when (Postgres(error)?.SqlState == PostgresErrorCodes.SerializationFailure)
+        catch (Exception error) when (Postgres(error)?.SqlState is PostgresErrorCodes.SerializationFailure or
+            PostgresErrorCodes.DeadlockDetected)
         {
             throw new BusinessException(409, "CONCORRENCIA_REPETIR", "O catálogo mudou ao mesmo tempo. Atualize e tente novamente.");
         }

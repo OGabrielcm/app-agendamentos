@@ -17,6 +17,14 @@ namespace Agendamentos.IntegrationTests;
 
 public sealed class CompanyFoundationTests(PostgresFixture fixture) : DatabaseTest(fixture), IClassFixture<PostgresFixture>
 {
+    private TestApi RejectCommit(DbTransactionInterceptor interceptor) => new(Fixture.ConnectionString, services =>
+    {
+        services.RemoveAll<IDbContextFactory<AppDbContext>>();
+        services.AddSingleton<IDbContextFactory<AppDbContext>>(new PooledDbContextFactory<AppDbContext>(
+            new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(Fixture.ConnectionString)
+                .AddInterceptors(interceptor).Options));
+    });
+
     private static async Task<(HttpClient Client, Guid UserId)> User(TestApi api)
     {
         var (user, email, password) = await api.AccountAsync();
@@ -183,13 +191,7 @@ public sealed class CompanyFoundationTests(PostgresFixture fixture) : DatabaseTe
     [Fact]
     public async Task DeadlockAtSpaceCommitReturnsConflictWithoutCreatingSpace()
     {
-        await using var api = new TestApi(Fixture.ConnectionString, services =>
-        {
-            services.RemoveAll<IDbContextFactory<AppDbContext>>();
-            services.AddSingleton<IDbContextFactory<AppDbContext>>(new PooledDbContextFactory<AppDbContext>(
-                new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(Fixture.ConnectionString)
-                    .AddInterceptors(new RejectSpaceCommit()).Options));
-        });
+        await using var api = RejectCommit(new RejectSpaceCommit());
         var (owner, _) = await User(api);
         using (owner)
         {
@@ -201,6 +203,63 @@ public sealed class CompanyFoundationTests(PostgresFixture fixture) : DatabaseTe
                 .GetProperty("codigo").GetString());
             await using var db = Fixture.CreateContext();
             Assert.False(await db.EspacosEmpresa.AnyAsync(x => x.EmpresaId == company.Id));
+        }
+    }
+
+    [Fact]
+    public async Task DeadlockWhenRevokingPermissionPreservesTheOriginalGrant()
+    {
+        await using var api = RejectCommit(new RejectCompanyChangeCommit(catalog: false));
+        var (owner, _) = await User(api);
+        var (attendant, attendantId) = await User(api);
+        using (owner)
+        using (attendant)
+        {
+            var company = (await (await owner.PostAsJsonAsync("/api/v2/empresas", new { nome = "Permissão" }))
+                .Content.ReadFromJsonAsync<EmpresaDto>())!;
+            var member = new VinculoEmpresa
+            {
+                EmpresaId = company.Id,
+                UsuarioId = attendantId,
+                Papel = PapelVinculo.Atendente,
+                Estado = EstadoVinculo.Ativo
+            };
+            await using (var db = Fixture.CreateContext())
+            {
+                db.VinculosEmpresa.Add(member);
+                await db.SaveChangesAsync();
+            }
+            var response = await owner.PutAsJsonAsync(
+                $"/api/v2/empresas/{company.Id}/vinculos/{member.Id}/funcoes/{FuncoesEmpresa.AgendaGerir}",
+                new { conceder = false });
+            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+            Assert.Equal("CONCORRENCIA_REPETIR", (await response.Content.ReadFromJsonAsync<JsonElement>())
+                .GetProperty("codigo").GetString());
+            await using var evidence = Fixture.CreateContext();
+            Assert.False(await evidence.PermissoesVinculo.AnyAsync(x => x.VinculoId == member.Id));
+            await using var scope = api.Services.CreateAsyncScope();
+            Assert.True(await scope.ServiceProvider.GetRequiredService<CompanyService>()
+                .HasPermissionAsync(attendantId, company.Id, FuncoesEmpresa.AgendaGerir, default));
+        }
+    }
+
+    [Fact]
+    public async Task DeadlockWhenChangingCatalogModePreservesTheOriginalMode()
+    {
+        await using var api = RejectCommit(new RejectCompanyChangeCommit(catalog: true));
+        var (owner, _) = await User(api);
+        using (owner)
+        {
+            var company = (await (await owner.PostAsJsonAsync("/api/v2/empresas", new { nome = "Catálogo" }))
+                .Content.ReadFromJsonAsync<EmpresaDto>())!;
+            var response = await owner.PutAsJsonAsync($"/api/v2/empresas/{company.Id}/catalogo/configuracao",
+                new { modoCatalogo = "PorProfissional" });
+            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+            Assert.Equal("CONCORRENCIA_REPETIR", (await response.Content.ReadFromJsonAsync<JsonElement>())
+                .GetProperty("codigo").GetString());
+            await using var evidence = Fixture.CreateContext();
+            Assert.Equal(ModoCatalogo.Centralizado,
+                await evidence.Empresas.Where(x => x.Id == company.Id).Select(x => x.ModoCatalogo).SingleAsync());
         }
     }
 
@@ -243,6 +302,21 @@ public sealed class CompanyFoundationTests(PostgresFixture fixture) : DatabaseTe
         {
             if (eventData.Context?.ChangeTracker.Entries<EspacoEmpresa>().Any() == true)
                 throw new PostgresException(message, "ERROR", "ERROR", code);
+            return base.TransactionCommittingAsync(transaction, eventData, result, cancellationToken);
+        }
+    }
+
+    private sealed class RejectCompanyChangeCommit(bool catalog) : DbTransactionInterceptor
+    {
+        public override ValueTask<InterceptionResult> TransactionCommittingAsync(DbTransaction transaction,
+            TransactionEventData eventData, InterceptionResult result, CancellationToken cancellationToken = default)
+        {
+            var context = eventData.Context!;
+            var changed = catalog
+                ? context.ChangeTracker.Entries<Empresa>().Any(x => x.Entity.ModoCatalogo == ModoCatalogo.PorProfissional)
+                : context.ChangeTracker.Entries<PermissaoVinculo>().Any();
+            if (changed)
+                throw new PostgresException("Deadlock controlado", "ERROR", "ERROR", PostgresErrorCodes.DeadlockDetected);
             return base.TransactionCommittingAsync(transaction, eventData, result, cancellationToken);
         }
     }

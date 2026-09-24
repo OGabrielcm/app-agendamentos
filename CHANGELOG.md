@@ -2,6 +2,7 @@
 
 ## Ainda não lançado
 
+- Mudanças empresariais de permissão e catálogo respondem 409 `CONCORRENCIA_REPETIR` quando o PostgreSQL detecta deadlock, sem escrita parcial.
 - As classes de integração com PostgreSQL são executadas uma por vez para reduzir timeouts na criação simultânea de containers; as requisições concorrentes dentro de cada teste continuam simultâneas.
 - Teste da corrida de agendamento legado inclui respostas HTTP e diagnóstico seguro quando o par de requisições falha, para investigar uma intermitência observada no CI local.
 - Criação e aceite de convites empresariais respondem 409 `CONCORRENCIA_REPETIR` para deadlocks do PostgreSQL, preservando o convite e os períodos sem gravação parcial.

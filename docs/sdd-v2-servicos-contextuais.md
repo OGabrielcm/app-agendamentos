@@ -6,6 +6,8 @@ Estado: implementação em branch empilhada sobre [clientes contextuais](sdd-v2-
 
 `ServicosContextuais` guarda nome, duração inteira de 1 a 1439 minutos, preço não negativo com duas casas e estado ativo. Cada serviço tem exatamente um dono: pessoa na atuação particular ou empresa. No catálogo empresarial por profissional, `ProfessionalOwnerId` identifica quem administra aquele serviço; no centralizado é nulo. O banco exige um único contexto e impede profissional proprietário em serviço particular. A empresa inicia em `Centralizado`.
 
+Criação de serviço empresarial e troca do modo do catálogo usam transações serializáveis. Falha de serialização ou deadlock identificada pelo PostgreSQL retorna 409 `CONCORRENCIA_REPETIR`, sem salvar parte da alteração.
+
 A migração adiciona a tabela e a coluna `Empresas.ModoCatalogo`, com valor padrão. Ela não lê nem converte `Servicos`: o catálogo antigo não informa a propriedade v2 com segurança. Rotas `/api/servicos` e reservas antigas continuam usando a tabela anterior. O preço e a duração de reservas v2 serão congelados quando essas reservas forem implementadas; atualizar o catálogo agora não modifica reservas antigas.
 
 ## Acesso e regras
