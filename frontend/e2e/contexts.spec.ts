@@ -97,6 +97,15 @@ test("profissional recebe link individual e abre WhatsApp manualmente", async ({
   await page.route("**/api/v2/empresas", (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: "[]" }),
   );
+  for (const resource of ["clientes", "servicos"]) {
+    await page.route(`**/api/v2/particular/${resource}`, (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: "[]",
+      }),
+    );
+  }
   await page.route("**/api/v2/minha-agenda?**", (route) =>
     route.fulfill({
       status: 200,
