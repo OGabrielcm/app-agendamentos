@@ -249,7 +249,8 @@ public sealed class CompanyInvitationService(AppDbContext db, TimeProvider clock
     {
         for (Exception? current = error; current is not null; current = current.InnerException)
             if (current is PostgresException postgres)
-                return postgres.SqlState is PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.UniqueViolation;
+                return postgres.SqlState is PostgresErrorCodes.SerializationFailure or
+                    PostgresErrorCodes.DeadlockDetected or PostgresErrorCodes.UniqueViolation;
         return false;
     }
 

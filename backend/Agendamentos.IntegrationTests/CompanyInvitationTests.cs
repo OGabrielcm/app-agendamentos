@@ -1,8 +1,16 @@
+using System.Data.Common;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Agendamentos.Api.Companies;
 using Agendamentos.Api.Contexts;
+using Agendamentos.Api.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Npgsql;
 
 namespace Agendamentos.IntegrationTests;
 
@@ -143,7 +151,8 @@ public sealed class CompanyInvitationTests(PostgresFixture fixture) : DatabaseTe
     [Fact]
     public async Task ConcurrentInvitationsCannotReserveTheSameChair()
     {
-        await using var api = new TestApi(Fixture.ConnectionString);
+        var diagnostics = new SafeApiErrorDiagnostics();
+        await using var api = new TestApi(Fixture.ConnectionString, diagnostics.Register);
         var (owner, _, _) = await User(api);
         var (first, _, firstEmail) = await User(api);
         var (second, _, secondEmail) = await User(api);
@@ -156,10 +165,50 @@ public sealed class CompanyInvitationTests(PostgresFixture fixture) : DatabaseTe
         var responses = await Task.WhenAll(
             owner.PostAsJsonAsync(path, Proposal(firstEmail, room.Id, 2)),
             owner.PostAsJsonAsync(path, Proposal(secondEmail, room.Id, 2)));
-        Assert.Single(responses, x => x.StatusCode == HttpStatusCode.Created);
-        Assert.Single(responses, x => x.StatusCode == HttpStatusCode.Conflict);
+        var details = string.Join(" | ", await Task.WhenAll(responses.Select(async response =>
+            $"{(int)response.StatusCode}: {await response.Content.ReadAsStringAsync()}"))) +
+            " | diagnostics: " + diagnostics.Codes;
+        Assert.True(responses.Count(x => x.StatusCode == HttpStatusCode.Created) == 1, details);
+        Assert.True(responses.Count(x => x.StatusCode == HttpStatusCode.Conflict) == 1, details);
         await using var db = Fixture.CreateContext();
         Assert.Equal(1, await db.CompanyInvitations.CountAsync(x => x.CompanyId == company.Id));
+    }
+
+    [Fact]
+    public async Task DeadlockAtInvitationCommitReturnsConflictWithoutReservingPeriod()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString, services =>
+        {
+            services.RemoveAll<IDbContextFactory<AppDbContext>>();
+            services.AddSingleton<IDbContextFactory<AppDbContext>>(new PooledDbContextFactory<AppDbContext>(
+                new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(Fixture.ConnectionString)
+                    .AddInterceptors(new RejectInvitationCommit()).Options));
+        });
+        var (owner, _, _) = await User(api);
+        var (professional, _, email) = await User(api);
+        using var ownerClient = owner;
+        using var professionalClient = professional;
+        var company = await Company(owner, "Convite com deadlock");
+        var room = await Space(owner, company.Id, "Sala");
+        var response = await owner.PostAsJsonAsync($"/api/v2/convites-empresa/empresa/{company.Id}",
+            Proposal(email, room.Id, 2));
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal("CONCORRENCIA_REPETIR", (await response.Content.ReadFromJsonAsync<JsonElement>())
+            .GetProperty("codigo").GetString());
+        await using var db = Fixture.CreateContext();
+        Assert.False(await db.CompanyInvitations.AnyAsync(x => x.CompanyId == company.Id));
+        Assert.False(await db.ContractedPeriods.AnyAsync(x => x.SpaceId == room.Id));
+    }
+
+    private sealed class RejectInvitationCommit : DbTransactionInterceptor
+    {
+        public override ValueTask<InterceptionResult> TransactionCommittingAsync(DbTransaction transaction,
+            TransactionEventData eventData, InterceptionResult result, CancellationToken cancellationToken = default)
+        {
+            if (eventData.Context?.ChangeTracker.Entries<CompanyInvitation>().Any() == true)
+                throw new PostgresException("Deadlock controlado", "ERROR", "ERROR", PostgresErrorCodes.DeadlockDetected);
+            return base.TransactionCommittingAsync(transaction, eventData, result, cancellationToken);
+        }
     }
 
     [Fact]
