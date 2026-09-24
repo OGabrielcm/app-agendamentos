@@ -96,3 +96,9 @@ Um teste com duas leituras e dois FlushAsync concluídos antes de qualquer COMMI
 ## 24/09/2026 — repetir uma marcação no mesmo teste de interface
 
 Após criar um atendimento, o calendário pode mudar a data inicial do formulário. A mudança limpa profissional, cadeira e horário, e selecionar novamente a cadeira sugere o início do período contratado. Ao iniciar uma segunda marcação no mesmo teste, selecionar novamente profissional e cadeira **e preencher explicitamente o horário esperado** antes de afirmar o resultado da prévia. Duas falhas consecutivas vieram de pressupor que essas escolhas anteriores permaneceriam no formulário, sem problema na validação da API.
+
+## 24/09/2026 — migrations geradas no Windows e login nos testes de interface
+
+O `dotnet-ef` local gerou uma migration com BOM UTF-8; o `dotnet format` da CI Linux recusou o arquivo por `.editorconfig` exigir UTF-8 sem BOM. Após gerar migrations no Windows, remover o BOM e verificar a formatação do arquivo antes do push. O `dotnet format` integral do checkout Windows reporta finais CRLF em arquivos antigos por `core.autocrlf`; verificar os arquivos alterados localmente e usar a CI Linux para o gate completo.
+
+O teste visual adicional de compartilhamento fez login real e levou a suíte a exceder o limite por IP de tentativas, causando 429 em um teste posterior sem falha do fluxo de negócio. Para cenários visuais com dados inteiramente simulados, simular também a sessão e as leituras da página, sem consumir login real; manter os testes HTTP separados para validar autenticação e autorização no servidor.

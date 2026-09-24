@@ -71,6 +71,32 @@ test("profissional recebe link individual e abre WhatsApp manualmente", async ({
   const date = new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10);
   const bookingId = "00000000-0000-0000-0000-000000000321";
   const token = "B".repeat(64);
+  await page.route("**/api/auth/session", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        accessToken: "teste-de-interface",
+        expiresAt: new Date(Date.now() + 3600000).toISOString(),
+        usuario: {
+          id: "00000000-0000-0000-0000-000000000111",
+          nome: "Profissional",
+          papel: "Prestador",
+          prestadorId: null,
+        },
+      }),
+    }),
+  );
+  await page.route("**/api/v2/fuso-horario", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ timeZoneId: "Etc/UTC" }),
+    }),
+  );
+  await page.route("**/api/v2/empresas", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: "[]" }),
+  );
   await page.route("**/api/v2/minha-agenda?**", (route) =>
     route.fulfill({
       status: 200,
@@ -109,13 +135,6 @@ test("profissional recebe link individual e abre WhatsApp manualmente", async ({
       }),
   );
   await page.goto(`${env.uiUrl}/#/agenda-v2`);
-  await page
-    .getByLabel("E-mail", { exact: true })
-    .fill(env.accounts.staff.email);
-  await page
-    .getByLabel("Senha", { exact: true })
-    .fill(env.accounts.staff.password);
-  await page.getByRole("button", { name: "Entrar na agenda" }).click();
   await page.getByLabel("Data de referência").fill(date);
   await page.getByRole("button", { name: "Link para o cliente" }).click();
   await expect(page.getByLabel("Link do atendimento")).toHaveValue(
