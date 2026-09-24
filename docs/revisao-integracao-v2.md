@@ -17,7 +17,7 @@ A revisão de segurança conferiu origem da identidade na sessão, filtro por pe
 | P2 | `Companies/CompanyInvitationService.cs:47` | POST com `periods:[null]` causava 500 | Validar elemento nulo antes de acessar propriedades; regressão HTTP verifica 400 e nenhum convite persistido |
 | P2 | `frontend/src/styles.css:412`, `.sidebar` | Em 1280×720, Sair ficava abaixo da janela; rolar a página não o alcançava porque o menu permanecia fixo | Rolagem vertical própria no desktop, layout móvel preservado. Teste falhou antes e passou duas vezes depois, incluindo navegação e logout |
 
-As reproduções HTTP/PostgreSQL novas ficam em `ReschedulingConcurrencyTests`, `CompanyInvitationTests` e `CustomerBookingLinkTests`. O novo `frontend/e2e/navigation.spec.ts` protege o caso da janela baixa. Nenhuma asserção existente foi removida ou afrouxada.
+As reproduções HTTP/PostgreSQL novas ficam em `ReschedulingConcurrencyTests`, `CompanyInvitationTests` e `CustomerBookingLinkTests`. O cenário UI06 em `frontend/e2e/workflows.spec.ts` protege o caso da janela baixa, reutilizando a sessão já aberta para o teste de acessibilidade. Nenhuma asserção existente foi removida ou afrouxada.
 
 A correção da agenda invalida links somente quando o intervalo muda; reenviar o mesmo horário preserva o link. Depois de remarcar pela API, a equipe precisa emitir e compartilhar outro. O link cancelado continua consultável até o fim do atendimento, como antes. Ainda não existe remarcação pela interface da equipe; sua futura implementação precisa respeitar a comunicação ao cliente.
 
@@ -52,8 +52,10 @@ Ensaio desta rodada em cópia local descartável do backup verificado: 17 tabela
 
 - Backend: build e publish Release sem avisos/erros, formatação, 37 testes unitários e 193 de integração aprovados, sem testes ignorados; modelo EF sem diferença pendente.
 - Regressões focadas: seis testes HTTP/PostgreSQL aprovados; cinco repetições adicionais de cada corrida histórica aprovadas.
-- Frontend: formatação, build, regressão de navegação em duas passagens e 14 cenários da suíte completa aprovados em Chromium; um cenário de IA real ignorado por exigir ambiente específico. Parte dos cenários v2 simula respostas para verificar a interface; a prova do servidor vem dos testes HTTP/PostgreSQL. CI da ponta enviada deve aprovar antes da decisão de merge.
+- Frontend: formatação, build, regressão de navegação em duas passagens e 13 cenários da suíte consolidada aprovados em Chromium; um cenário de IA real ignorado por exigir ambiente específico. Parte dos cenários v2 simula respostas para verificar a interface; a prova do servidor vem dos testes HTTP/PostgreSQL. CI da ponta enviada deve aprovar antes da decisão de merge.
 - Evidências locais ignoradas pelo Git: `work/astra-review-20260924/`, com TRX, resultados Playwright, capturas, SQL da migration, ensaio e estado da revisão. Não contêm credenciais nos relatórios; manifests de QA ficam fora do versionamento.
+
+O primeiro CI desta rodada aprovou o backend, mas o login adicional do teste isolado de navegação levou a suíte ao limite de autenticação por minuto: UI09 recebeu 429. A regressão de menu foi incorporada ao UI06, com todas as suas asserções e logout, reaproveitando a sessão existente. O limite de segurança, a asserção de login 200 e o UI09 foram preservados; não foi acrescentado retry. A nova ponta deve ser verificada pelo CI.
 
 ## Decisão de integração e limites
 
