@@ -4,7 +4,7 @@ Estado: implementação em branch de revisão empilhada sobre o calendário v2. 
 
 ## Resultado
 
-- A visão **Minha agenda · todas as atuações** oferece um formulário para criar atendimento **particular** com cliente e serviço ativos da própria atuação. A tela mostra duração e preço antes de salvar e envia `customerId`, `serviceId`, `date` e `startTime` à API existente.
+- A visão **Minha agenda · todas as atuações** oferece um formulário para criar atendimento **particular** com cliente e serviço ativos da própria atuação. A data inicial acompanha a data selecionada no calendário (ou o dia atual, se ele estiver mostrando o passado). A tela mostra duração e preço antes de salvar e envia `customerId`, `serviceId`, `date` e `startTime` à API existente.
 - O servidor continua sendo a fonte da disponibilidade: valida horário futuro, bloqueios de empresas, choque de profissional e limite de 30 atendimentos particulares no mês. A interface mostra o motivo retornado quando recusa a marcação e atualiza o calendário após sucesso.
 - Em atendimentos particulares já iniciados e ainda agendados, o profissional pode registrar **concluído** ou **não compareceu**. A interface exige uma segunda confirmação e lembra que o pagamento é separado; a falta continua consumindo a cota mensal.
 - Se o resultado de uma escrita ficar incerto por falha de conexão ou resposta, a tela atualiza a agenda e impede repetição automática. O usuário precisa conferi-la antes de habilitar nova tentativa.

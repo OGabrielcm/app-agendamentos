@@ -316,7 +316,7 @@ export default function ContextCalendarPage({ api }: { api: Api }) {
       {contextId === "mine" && zoneId ? (
         <PersonalBookingCreate
           api={api}
-          initialDate={today(zoneId)}
+          initialDate={date < today(zoneId) ? today(zoneId) : date}
           onCreated={(createdDate) => {
             setDate(createdDate);
             own.reload();

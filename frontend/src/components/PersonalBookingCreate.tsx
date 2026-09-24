@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import type { Api } from "../api";
 import { ApiError, json, message, uncertainMessage, useQuery } from "../api";
 import { ErrorBox, Spinner } from "./UI";
@@ -39,6 +39,7 @@ export default function PersonalBookingCreate({
   const [unknown, setUnknown] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  useEffect(() => setDate(initialDate), [initialDate]);
   const activeCustomers =
     catalogs.data?.customers.filter((item) => item.active) ?? [];
   const activeServices =
