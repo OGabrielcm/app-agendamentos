@@ -100,12 +100,16 @@ test("calendário v2 abre sem agenda legada e separa o contexto particular", asy
     });
   });
   await page.getByRole("link", { name: "Calendário v2" }).click();
-  await page.getByLabel("Cliente", { exact: true }).selectOption({
-    label: customerName,
-  });
-  await page.getByLabel("Serviço", { exact: true }).selectOption({
-    label: serviceName,
-  });
+  await page
+    .getByRole("combobox", { name: "Cliente", exact: true })
+    .selectOption({
+      label: customerName,
+    });
+  await page
+    .getByRole("combobox", { name: "Serviço", exact: true })
+    .selectOption({
+      label: serviceName,
+    });
   await page.getByLabel("Data do atendimento").fill(bookingDate);
   await page.getByLabel("Hora de início").fill("10:30");
   await page.getByRole("button", { name: "Criar atendimento" }).click();
