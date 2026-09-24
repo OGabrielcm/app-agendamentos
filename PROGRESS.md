@@ -181,3 +181,7 @@ Controladores v2 e serviços de empresa, cadastro, agenda, calendário e link do
 ## Inventário mínimo para reconciliação — 24/09/2026
 
 Leitura do último backup verificado, sem dados pessoais: 3 contas, 3 clientes, 3 prestadores, 4 serviços e 4 agendamentos legados. A origem real/sintética de cada registro não foi presumida. `docs/revisao-integracao-v2.md` registra a decisão pendente antes de qualquer ativação da v2 na base publicada. Nenhum dado foi alterado.
+
+## Correção do roteiro de publicação — 24/09/2026
+
+`docs/operacao.md` e `README.md` foram reconciliados com o roteamento `/api` da Vercel e com a sessão HttpOnly/Secure já implementada. O guia antigo indicava API separada no navegador e afirmava que cookies não eram usados, o que contrariava `frontend/vercel.json`, `frontend/src/api.ts` e `docs/contas-e-sessoes.md`. O roteiro agora distingue a publicação histórica do MVP da evolução E1–E4 e bloqueia uso automático do procedimento para a v2. Nenhum código, configuração hospedada ou dado publicado foi alterado.

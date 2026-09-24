@@ -4,6 +4,8 @@
 
 Frontend estático na Vercel; API .NET em Docker no Railway; PostgreSQL 18.6 em serviço privado com volume persistente. Não há porta pública do banco. Configuração parcial da API em .railway/railway.ts usa o SDK Railway; ela preserva banco/volume existentes. Segredos são configurados no provedor, nunca no repositório.
 
+Este procedimento descreve a aplicação já publicada. A v2 da PR #17 ainda não foi migrada nem publicada; seu merge, migração de produção e deploy têm revisão e decisão separados.
+
 ## Configuração da API
 
 - ConnectionStrings__Default: conexão à rede privada do PostgreSQL.
@@ -12,8 +14,10 @@ Frontend estático na Vercel; API .NET em Docker no Railway; PostgreSQL 18.6 em 
 - Cors__AllowedOrigins__0: origem HTTPS exata da interface, sem barra final.
 - AllowedHosts: domínio da API e healthcheck.railway.app, além de localhost para diagnóstico interno.
 - PORT: porta exposta pela plataforma. A aplicação a respeita e não depende de porta local fixa.
+- Session__SecureCookie: `true` na publicação HTTPS; `false` apenas em QA local HTTP.
+- Assistant__Enabled: `false` no ambiente publicado enquanto a IA permanecer somente local.
 
-CORS não aceita wildcard, origem HTTP externa ou caminho. Credenciais de cookies não são habilitadas; o cliente usa Authorization Bearer. A Vercel aplica CSP, bloqueio de frames, HSTS, nosniff e Referrer-Policy. Proxies confiáveis e limites devem ser revistos se o tráfego ou a topologia crescerem; o limitador de login usa o endereço da conexão e não confia em cabeçalho enviado diretamente pelo cliente.
+CORS não aceita wildcard, origem HTTP externa ou caminho e só permite credenciais de origens exatas. Na publicação, a Vercel encaminha `/api` ao Railway para que o navegador use a mesma origem. O JWT fica em memória; o cookie `AgendaSession` é HttpOnly, Secure e SameSite=Strict e restaura a sessão após recarga. A Vercel aplica CSP, bloqueio de frames, HSTS, nosniff e Referrer-Policy. Proxies confiáveis e limites devem ser revistos se o tráfego ou a topologia crescerem; o limitador de login usa o endereço da conexão e não confia em cabeçalho enviado diretamente pelo cliente. Ver [contas e sessões](contas-e-sessoes.md).
 
 ## Publicar ou atualizar
 
@@ -21,8 +25,10 @@ CORS não aceita wildcard, origem HTTP externa ou caminho. Credenciais de cookie
 2. Na raiz, `npm ci` instala o SDK de infraestrutura. Autenticar a CLI Railway, vincular o projeto correto e revisar `npm run infra:plan` antes de aplicar.
 3. `npm run infra:apply` configura Docker, health check e pre-deploy da API. Nunca confirmar um plano destrutivo sobre banco/volume sem revisão específica.
 4. Enviar a API com `npx @railway/cli@5.49.6 up --service api`. O pre-deploy executa `dotnet Agendamentos.Api.dll migrate`; falha interrompe a publicação. /health/ready precisa responder 200.
-5. Em frontend, configurar VITE_API_BASE_URL na Vercel e publicar com `vercel --prod`. Usar Node 22 e o lockfile. Não colocar token JWT/chave/conexão em variáveis VITE_.
-6. Validar o domínio canônico publicado: login, permissões, criação, conflito, cancelamento e agenda. A URL de preview não substitui a URL de produção no CORS.
+5. No frontend, manter `VITE_API_BASE_URL` ausente ou vazio na Vercel para usar `/api` na mesma origem; conferir o encaminhamento sem cache em `frontend/vercel.json` e publicar com `vercel --prod`. Usar Node 22 e o lockfile. Não colocar token JWT/chave/conexão em variáveis VITE_.
+6. Validar o domínio canônico publicado: login, restauração após recarga, encerramento da sessão, permissões, criação, conflito, cancelamento e agenda. Confirmar que o cookie Secure pertence ao domínio da interface e que `/api` não é armazenado em cache. A URL de preview não substitui a URL de produção no CORS.
+
+Para a v2, parar antes da migração da base publicada: conferir revisão da PR, backup atualizado, reconciliação dos dados legados, proteção de conflito entre agendas e ensaio isolado. O [inventário de integração](revisao-integracao-v2.md) registra as pendências; não usar este roteiro do MVP como autorização de deploy da v2.
 
 ## Contas
 
@@ -46,6 +52,8 @@ Evidências de publicação, backup e restauração serão registradas no relat�
 
 
 ## Instalação verificada
+
+Os IDs abaixo documentam a primeira publicação do MVP em 08/09/2026. A publicação posterior da evolução E1–E4, no commit de aplicação `2424497`, e seus IDs de deploy estão em [entrega da evolução](entrega-evolucao.md). Nenhuma implantação v2 foi registrada.
 
 - Interface: https://app-agendamentos-alpha.vercel.app
 - API: https://api-production-ef992.up.railway.app
