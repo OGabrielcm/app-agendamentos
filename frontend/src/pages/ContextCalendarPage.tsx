@@ -1,0 +1,400 @@
+import { useEffect, useState } from "react";
+import type { Api } from "../api";
+import { useQuery } from "../api";
+import { ErrorBox, Spinner } from "../components/UI";
+import CompanyBookingCreate from "../components/CompanyBookingCreate";
+import PersonalBookingCreate from "../components/PersonalBookingCreate";
+import BookingOutcome from "../components/BookingOutcome";
+import CustomerBookingShare from "../components/CustomerBookingShare";
+import { dateLabel, moveDay, officeStamp, today } from "../time";
+
+type Company = {
+  id: string;
+  nome: string;
+  acesso: string;
+  modoCatalogo: string;
+};
+type OwnBooking = {
+  id: string;
+  companyId: string | null;
+  companyName: string | null;
+  customerName: string;
+  serviceName: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  status: string;
+  cancelledByCustomer: boolean;
+  cancellationNote: string | null;
+};
+type ContractedBlock = {
+  companyId: string;
+  companyName: string;
+  spaceName: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+};
+type OwnCalendar = {
+  bookings: OwnBooking[];
+  contractedBlocks: ContractedBlock[];
+};
+type CompanyBooking = {
+  id: string;
+  professionalId: string;
+  professionalName: string;
+  spaceName: string;
+  customerName: string;
+  serviceName: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  status: string;
+  canManage: boolean;
+  cancelledByCustomer: boolean;
+  cancellationNote: string | null;
+};
+
+const emptyCalendar: OwnCalendar = { bookings: [], contractedBlocks: [] };
+const statusText: Record<string, string> = {
+  Agendado: "Agendado",
+  Concluido: "Concluído",
+  Cancelado: "Cancelado",
+  NaoCompareceu: "Não compareceu",
+};
+const dayFormat: Intl.DateTimeFormatOptions = {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+};
+const time = (value: string) => value.slice(0, 5);
+
+export default function ContextCalendarPage({ api }: { api: Api }) {
+  const [contextId, setContextId] = useState("mine");
+  const [view, setView] = useState<"dia" | "semana">("semana");
+  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [professionalId, setProfessionalId] = useState("");
+  const zone = useQuery<{ timeZoneId: string }>("v2-calendar-zone", (signal) =>
+    api("/api/v2/fuso-horario", { signal }),
+  );
+  const zoneId = zone.data?.timeZoneId;
+  useEffect(() => {
+    if (zoneId) setDate(today(zoneId));
+  }, [zoneId]);
+  const companies = useQuery<Company[]>("v2-calendar-companies", (signal) =>
+    api("/api/v2/empresas", { signal }),
+  );
+  const weekStart = moveDay(
+    date,
+    -((new Date(date + "T12:00:00Z").getUTCDay() + 6) % 7),
+  );
+  const from = view === "semana" ? weekStart : date;
+  const to = view === "semana" ? moveDay(weekStart, 6) : date;
+  const own = useQuery<OwnCalendar>(
+    `v2-own-calendar:${contextId}:${from}:${to}`,
+    (signal) =>
+      contextId === "mine"
+        ? api(`/api/v2/minha-agenda?from=${from}&to=${to}`, { signal })
+        : Promise.resolve(emptyCalendar),
+  );
+  const companyBookings = useQuery<CompanyBooking[]>(
+    `v2-company-calendar:${contextId}:${from}:${to}`,
+    (signal) =>
+      contextId === "mine"
+        ? Promise.resolve([])
+        : api(
+            `/api/v2/empresas/${contextId}/agendamentos?from=${from}&to=${to}`,
+            { signal },
+          ),
+  );
+  const selectedCompany = companies.data?.find((item) => item.id === contextId);
+  const visible =
+    contextId === "mine" ? own.data?.bookings : companyBookings.data;
+  const professionals = Array.from(
+    new Map(
+      (companyBookings.data ?? []).map((item) => [
+        item.professionalId,
+        item.professionalName,
+      ]),
+    ),
+  ).sort((left, right) => left[1].localeCompare(right[1], "pt-BR"));
+  const shown =
+    contextId === "mine" || !professionalId
+      ? visible
+      : companyBookings.data?.filter(
+          (item) => item.professionalId === professionalId,
+        );
+  const days =
+    view === "semana"
+      ? Array.from({ length: 7 }, (_, index) => moveDay(from, index))
+      : [date];
+  const loading = contextId === "mine" ? own.loading : companyBookings.loading;
+  const error = contextId === "mine" ? own.error : companyBookings.error;
+  const reload = contextId === "mine" ? own.reload : companyBookings.reload;
+
+  return (
+    <section className="page">
+      <header className="page-header">
+        <div>
+          <p className="eyebrow">ATUAÇÃO V2</p>
+          <h1>Calendário de atendimentos</h1>
+          <p>
+            Seus compromissos e os horários de cada empresa, no contexto certo.
+          </p>
+        </div>
+      </header>
+      <div className="panel access-panel">
+        <div className="context-calendar-toolbar">
+          <label>
+            Agenda
+            <select
+              value={contextId}
+              onChange={(event) => {
+                setContextId(event.target.value);
+                setProfessionalId("");
+              }}
+            >
+              <option value="mine">Minha agenda · todas as atuações</option>
+              {companies.data?.map((company) => (
+                <option key={company.id} value={company.id}>
+                  {company.nome} · empresa
+                </option>
+              ))}
+            </select>
+          </label>
+          <div
+            className="view-switch"
+            role="group"
+            aria-label="Período do calendário"
+          >
+            <button
+              className="button secondary"
+              aria-pressed={view === "dia"}
+              onClick={() => setView("dia")}
+            >
+              Dia
+            </button>
+            <button
+              className="button secondary"
+              aria-pressed={view === "semana"}
+              onClick={() => setView("semana")}
+            >
+              Semana
+            </button>
+          </div>
+          <label>
+            Data de referência
+            <input
+              type="date"
+              value={date}
+              onChange={(event) => {
+                if (event.target.value) setDate(event.target.value);
+              }}
+            />
+          </label>
+          <button className="button" type="button" onClick={reload}>
+            Atualizar
+          </button>
+        </div>
+        <div className="context-calendar-navigation">
+          <button
+            className="button"
+            type="button"
+            onClick={() => setDate(moveDay(date, view === "semana" ? -7 : -1))}
+          >
+            Anterior
+          </button>
+          <strong>
+            {dateLabel(from)}
+            {from === to ? "" : ` a ${dateLabel(to)}`}
+          </strong>
+          <button
+            className="button"
+            type="button"
+            onClick={() => setDate(moveDay(date, view === "semana" ? 7 : 1))}
+          >
+            Próximo
+          </button>
+        </div>
+        {contextId === "mine" ? (
+          <p>
+            Os períodos reservados nas empresas aparecem mesmo sem cliente
+            marcado. Só você vê aqui os seus atendimentos particulares.
+          </p>
+        ) : (
+          <p>
+            {selectedCompany?.nome ?? "Empresa selecionada"}: a lista respeita o
+            acesso concedido a você nesta empresa.
+          </p>
+        )}
+        {contextId !== "mine" && professionals.length ? (
+          <label className="context-calendar-filter">
+            Profissional com atendimento no período
+            <select
+              value={professionalId}
+              onChange={(event) => setProfessionalId(event.target.value)}
+            >
+              <option value="">Todos os visíveis</option>
+              {professionals.map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+        {zone.loading || companies.loading ? <Spinner /> : null}
+        {zone.error ? (
+          <ErrorBox retry={zone.reload}>{zone.error}</ErrorBox>
+        ) : null}
+        {companies.error ? (
+          <ErrorBox retry={companies.reload}>{companies.error}</ErrorBox>
+        ) : null}
+        {loading ? <Spinner /> : null}
+        {error ? <ErrorBox retry={reload}>{error}</ErrorBox> : null}
+        {!loading && !error ? (
+          <div className="context-calendar-days">
+            {days.map((day) => {
+              const appointments = (shown ?? []).filter(
+                (item) => item.date === day,
+              );
+              const blocks =
+                contextId === "mine"
+                  ? (own.data?.contractedBlocks ?? []).filter(
+                      (item) => item.date === day,
+                    )
+                  : [];
+              return (
+                <section className="context-calendar-day" key={day}>
+                  <h2>{dateLabel(day, dayFormat)}</h2>
+                  {blocks.map((block, index) => (
+                    <div
+                      className="context-calendar-block"
+                      key={`${block.companyId}:${index}`}
+                    >
+                      <strong>
+                        {time(block.startTime)}–{time(block.endTime)}
+                      </strong>
+                      <span>
+                        Reservado · {block.companyName} · {block.spaceName}
+                      </span>
+                    </div>
+                  ))}
+                  {appointments.map((item) => (
+                    <article
+                      className="context-calendar-appointment"
+                      key={item.id}
+                    >
+                      <strong>
+                        {time(item.startTime)}–{time(item.endTime)}
+                      </strong>
+                      <div>
+                        <h3>{item.customerName}</h3>
+                        <p>
+                          {item.serviceName} ·{" "}
+                          {statusText[item.status] ?? item.status}
+                        </p>
+                        <small>
+                          {contextId === "mine"
+                            ? ((item as OwnBooking).companyName ?? "Particular")
+                            : `${(item as CompanyBooking).professionalName} · ${(item as CompanyBooking).spaceName}`}
+                        </small>
+                        {item.cancelledByCustomer ? (
+                          <p role="status">
+                            Cancelado pelo cliente
+                            {item.cancellationNote
+                              ? `: ${item.cancellationNote}`
+                              : "."}
+                          </p>
+                        ) : null}
+                      </div>
+                      {item.status === "Agendado" &&
+                      zoneId &&
+                      `${item.date}T${time(item.startTime)}` >
+                        officeStamp(zoneId).slice(0, 16) &&
+                      (contextId === "mine" ||
+                        (item as CompanyBooking).canManage) ? (
+                        <CustomerBookingShare
+                          api={api}
+                          basePath={
+                            contextId === "mine"
+                              ? (item as OwnBooking).companyId
+                                ? `/api/v2/empresas/${(item as OwnBooking).companyId}/agendamentos`
+                                : "/api/v2/particular/agendamentos"
+                              : `/api/v2/empresas/${contextId}/agendamentos`
+                          }
+                          bookingId={item.id}
+                        />
+                      ) : null}
+                      {contextId === "mine" &&
+                      item.status === "Agendado" &&
+                      zoneId &&
+                      `${item.date}T${time(item.startTime)}` <=
+                        officeStamp(zoneId).slice(0, 16) ? (
+                        <BookingOutcome
+                          api={api}
+                          basePath={
+                            (item as OwnBooking).companyId
+                              ? `/api/v2/empresas/${(item as OwnBooking).companyId}/agendamentos`
+                              : "/api/v2/particular/agendamentos"
+                          }
+                          bookingId={item.id}
+                          personal={(item as OwnBooking).companyId === null}
+                          onChanged={own.reload}
+                        />
+                      ) : null}
+                      {contextId !== "mine" &&
+                      (item as CompanyBooking).canManage &&
+                      item.status === "Agendado" &&
+                      zoneId &&
+                      `${item.date}T${time(item.startTime)}` <=
+                        officeStamp(zoneId).slice(0, 16) ? (
+                        <BookingOutcome
+                          api={api}
+                          basePath={`/api/v2/empresas/${contextId}/agendamentos`}
+                          bookingId={item.id}
+                          personal={false}
+                          onChanged={companyBookings.reload}
+                        />
+                      ) : null}
+                    </article>
+                  ))}
+                  {!blocks.length && !appointments.length ? (
+                    <p className="context-calendar-empty">
+                      Sem horários neste dia.
+                    </p>
+                  ) : null}
+                </section>
+              );
+            })}
+          </div>
+        ) : null}
+      </div>
+      {contextId === "mine" && zoneId ? (
+        <PersonalBookingCreate
+          api={api}
+          initialDate={date < today(zoneId) ? today(zoneId) : date}
+          onCreated={(createdDate) => {
+            setDate(createdDate);
+            own.reload();
+          }}
+        />
+      ) : null}
+      {contextId !== "mine" && zoneId ? (
+        <CompanyBookingCreate
+          key={contextId}
+          api={api}
+          companyId={contextId}
+          companyName={selectedCompany?.nome ?? "Empresa"}
+          catalogMode={selectedCompany?.modoCatalogo ?? "Centralizado"}
+          initialDate={date < today(zoneId) ? today(zoneId) : date}
+          zoneId={zoneId}
+          onCreated={(createdDate) => {
+            setDate(createdDate);
+            companyBookings.reload();
+          }}
+        />
+      ) : null}
+    </section>
+  );
+}

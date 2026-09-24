@@ -1,5 +1,7 @@
 # Levantamento de Requisitos — app-agendamentos
 
+> Contrato do MVP original para funcionalidades ainda não migradas. O [PRD v2](PRD-v2.md) e as [regras aprovadas](docs/regras-negocio-v2.md) prevalecem para a evolução por etapas descrita no [plano](docs/plano-implementacao-v2.md).
+
 > Requisitos funcionais e não funcionais do Sistema de Agendamento de Serviços, extraídos do PRD e das decisões técnicas já fechadas em [SDD.md](./SDD.md) e [ADR.md](./ADR.md). Cada requisito é específico deste sistema — nenhum item genérico foi incluído.
 
 **Revisão de 2026-09-05:** RF10 consolida permissões já previstas; RF11–RF14 incorporam as decisões aprovadas por Gabriel (ADR-10). RNF10 especifica a proteção técnica dessas regras (ADR-11). O arquivo `REQUISITOS.pdf` preserva a versão anterior; este Markdown é a versão vigente e o PDF ainda não foi reemitido.

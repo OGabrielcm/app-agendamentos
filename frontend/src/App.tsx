@@ -2,6 +2,10 @@ import OperationsPage from "./pages/OperationsPage";
 import AccountAccessPage from "./pages/AccountAccessPage";
 import AccountsPage from "./pages/AccountsPage";
 import MyAccountPage from "./pages/MyAccountPage";
+import CompaniesPage from "./pages/CompaniesPage";
+import ContextWorkspacePage from "./pages/ContextWorkspacePage";
+import ContextCalendarPage from "./pages/ContextCalendarPage";
+import CustomerBookingPage from "./pages/CustomerBookingPage";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { makeApi, json, message, useQuery } from "./api";
@@ -19,6 +23,9 @@ const navigation = [
   { id: "disponibilidade", label: "Disponibilidade", icon: "clock" },
   { id: "contas", label: "Contas da equipe", icon: "users" },
   { id: "conta", label: "Minha conta", icon: "users" },
+  { id: "empresas", label: "Empresas", icon: "work" },
+  { id: "atuacao", label: "Atuação v2", icon: "users" },
+  { id: "agenda-v2", label: "Calendário v2", icon: "calendar" },
   { id: "operacao", label: "Operação", icon: "clock" },
 ] as const;
 const publicApi = makeApi(null);
@@ -41,7 +48,10 @@ export default function App() {
     return () => window.removeEventListener("hashchange", changed);
   }, []);
   useEffect(() => {
-    if (window.location.hash.startsWith("#/ativar")) {
+    if (
+      window.location.hash.startsWith("#/ativar") ||
+      window.location.hash.startsWith("#/atendimento/")
+    ) {
       setRestoring(false);
       return;
     }
@@ -73,6 +83,8 @@ export default function App() {
     );
     return () => clearTimeout(timer);
   }, [session, expire]);
+  if (hash.startsWith("#/atendimento/"))
+    return <CustomerBookingPage token={hash.slice("#/atendimento/".length)} />;
   if (hash.startsWith("#/ativar"))
     return (
       <AccountAccessPage
@@ -276,7 +288,9 @@ function Workspace({
     const timer = setTimeout(() => setToast(""), 5000);
     return () => clearTimeout(timer);
   }, [toast]);
-  const office = useQuery<Agenda>("office", async (signal) => {
+  const v2Route = ["empresas", "atuacao", "agenda-v2"].includes(route);
+  const office = useQuery<Agenda>(`office:${v2Route}`, async (signal) => {
+    if (v2Route) return { data: "", fusoHorario: "Etc/UTC", agendamentos: [] };
     const preliminary = await api<Agenda>(
       `/api/agendamentos?data=${new Date().toISOString().slice(0, 10)}`,
       { signal },
@@ -289,6 +303,9 @@ function Workspace({
   const visibleNavigation = navigation.filter(
     (item) =>
       item.id === "conta" ||
+      item.id === "empresas" ||
+      item.id === "atuacao" ||
+      item.id === "agenda-v2" ||
       (item.id === "contas" || item.id === "operacao"
         ? session.usuario.gerenciaContas === true
         : session.usuario.papel === "Atendente" || item.id === "agenda"),
@@ -397,6 +414,12 @@ function Workspace({
                   user={session.usuario}
                   logout={logout}
                 />
+              ) : active === "empresas" ? (
+                <CompaniesPage api={api} />
+              ) : active === "atuacao" ? (
+                <ContextWorkspacePage api={api} />
+              ) : active === "agenda-v2" ? (
+                <ContextCalendarPage api={api} />
               ) : active === "agenda" ? (
                 <AgendaPage
                   api={api}

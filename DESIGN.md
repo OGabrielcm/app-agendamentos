@@ -18,5 +18,6 @@ Tokens: floresta #173d35; ação #285e4c; destaque #d6e8a8; fundo #f5f5ef; borda
 - Cadastros têm busca, status, edição e exclusão com mensagens de negócio.
 - Mudança de disponibilidade pede confirmação se puder cancelar reservas e mantém lista de contato/exportação até revisão ou logout.
 - Layout responsivo com navegação horizontal em telas menores; sem funcionalidades fictícias ou dados de demonstração embutidos na interface.
+- No desktop, o menu lateral tem rolagem própria quando os links e o botão Sair ultrapassam a altura da janela. O menu horizontal em telas menores mantém sua rolagem existente.
 
 O protótipo verificável é a própria implementação navegável. As capturas de revisão visual são produzidas a partir dela; nenhuma edição em arquivo Figma externo foi solicitada nesta rodada.

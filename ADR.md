@@ -261,3 +261,115 @@ Auditoria de domínio é um SaveChangesInterceptor comIHttpContextAccessor, mant
 ## ADR-21 · Nome Models para classes de domínio
 
 Em 09/09/2026, Gabriel solicitou e confirmou a troca de `Entities` por `Models`, após avaliação da nomenclatura. Adotar a pasta e namespace `Agendamentos.Api.Models`, preservando DTOs separados, tabelas, contratos HTTP e regras existentes. Atualizar referências de tipos nos metadados das migrations e no snapshot; manter intactas suas operações SQL, identificadores e histórico aplicado. Nenhuma nova migration é necessária para essa mudança de organização.
+
+---
+
+## ADR-22 · Evolução para múltiplos contextos por etapas
+
+**Data:** 2026-09-23. **Estado:** aprovado para o produto v2; recorte 1A em implementação.
+
+**Contexto:** ADR-07/19 e o SDD do MVP usam papel global e, para prestador, um único cadastro. As regras v2 aprovadas exigem identidade única com atuação particular e vínculos em múltiplas empresas. Uma substituição integral imediata de contas, reservas e exclusões de concorrência arriscaria perda de dados e regressão da aplicação funcional.
+
+**Decisão:** seguir a opção C da revisão final: adicionar empresa, espaços, vínculos e permissões por empresa, preservando os endpoints e dados legados até migração ensaiada. Toda autorização nova usa contexto e recurso no servidor. Funções financeiras estão desligadas para atendentes por padrão; transferência, encerramento definitivo e assinatura nunca são delegáveis. Empresa recém-criada fica em rascunho com assinatura inativa até existir fluxo de plano pago. Este recorte não atribui automaticamente dados antigos a uma empresa.
+
+**Consequências:** permissões novas não substituem ainda as políticas globais de endpoints antigos; os dois caminhos devem permanecer separados até a migração de clientes e reservas. A coluna empresarial de auditoria é opcional nos eventos históricos. Novas restrições de profissional/espaço só entram quando a reserva tiver contexto e espaço, com teste concorrente no PostgreSQL antes de retirar a proteção anterior. O [SDD da fundação](docs/sdd-v2-fundacao.md) especifica o recorte; [plano](docs/plano-implementacao-v2.md) e [aceite](docs/criterios-aceite-v2-fundacao.md) governam as etapas seguintes.
+
+## ADR-23 · Clientes v2 com propriedade explícita, sem atribuição automática dos legados
+
+**Data:** 2026-09-23. **Estado:** implementado em branch de revisão empilhada sobre 1A.
+
+O cadastro antigo não possui e-mail nem vínculo confiável com empresa ou usuário. Atribuí-lo ao primeiro proprietário seria uma inferência de propriedade e poderia expor dados. O primeiro recorte 1B cria `ClientesContextuais` com exatamente um dono, pessoal ou empresarial, mantendo `Clientes` e as reservas antigas no caminho do MVP. A API v2 sempre filtra por contexto e recurso; IDs alheios retornam 404. A aplicação não copia automaticamente registros antigos.
+
+Essa separação evita vazamento durante a transição, mas exige uma reconciliação explícita antes de desativar o catálogo anterior. O acesso inicial do profissional a clientes empresariais usa os cadastros que ele criou; quando houver reservas v2, deve ser ampliado para os clientes de seus próprios atendimentos. O [SDD deste recorte](docs/sdd-v2-clientes-contextuais.md) define contratos e limites.
+
+## ADR-24 · Catálogo v2 isolado e modelo empresarial explícito
+
+**Data:** 2026-09-23. **Estado:** implementado em branch de revisão empilhada sobre clientes contextuais.
+
+O serviço antigo não identifica proprietário pessoal ou empresa. Criar `ServicosContextuais` evita que um serviço do MVP apareça indevidamente em outro contexto. A empresa escolhe `Centralizado` ou `PorProfissional` antes de cadastrar serviços; a troca posterior fica bloqueada até existir um fluxo de migração guiada. No catálogo individual, cada serviço aponta o profissional dono. `CatalogoGerir` é função delegável pelo proprietário; os demais membros só editam os próprios serviços quando o modelo for por profissional. Todos os acessos são verificados no servidor, e as mudanças ficam auditadas.
+
+Consequência: o catálogo v2 ainda não é utilizável pela agenda antiga. A nova migração apenas adiciona tabela e coluna, sem copiar dados legados. Preço e duração serão registrados como histórico imutável quando a reserva v2 existir. Ver [SDD dos serviços](docs/sdd-v2-servicos-contextuais.md).
+
+## ADR-25 · Agenda particular v2 aditiva antes do vínculo empresarial
+
+**Data:** 2026-09-23. **Estado:** implementado em branch de revisão empilhada sobre o catálogo contextual.
+
+A agenda do MVP não identifica inequivocamente uma atuação particular nem cobre a futura reserva de espaço. Adicionar `AgendamentosContextuais` com dono explícito, referência ao profissional e ao espaço, snapshot de serviço e intervalo UTC calculado permite construir a agenda v2 sem reatribuir registros antigos. A primeira API escreve somente atendimentos particulares de contas não ligadas a um `PrestadorId` legado. O atendimento empresarial espera vínculo, horários contratados e convites; a interface de agendamento v2 espera comunicação ao cliente. Esta separação evita afirmar que o fluxo completo já está pronto.
+
+Exclusões GiST na nova tabela impedem colisão de profissional e espaço entre reservas contextuais; transação serializável protege a cota de 30 por mês. As exclusões da tabela antiga permanecem. O risco remanescente é a coexistência entre agenda legada e contextual, além dos futuros bloqueios contratuais: antes da migração/publicação é obrigatório ensaiar a ponte de dados e comprovar conflito entre todos os contextos. Ver [SDD da agenda particular](docs/sdd-v2-agenda-particular.md).
+
+## ADR-26 · Convite como proposta e origem dos períodos contratados
+
+**Data:** 2026-09-23. **Estado:** recorte inicial implementado em branch empilhada.
+
+O convite guarda a proposta semanal e o aceite explícito. Enquanto pendente e vigente, seus períodos reservam somente o espaço; após o aceite, o vínculo ativo referencia o convite aceito e os períodos também bloqueiam a agenda particular do profissional. A referência no vínculo impede que períodos de um vínculo encerrado voltem a bloquear após eventual novo convite. Criação e aceite revalidam conflitos em transações serializáveis; os atendimentos já marcados não são alterados automaticamente.
+
+Este recorte aceita apenas conta existente e mostra o convite na área autenticada. E-mail, ingresso de pessoa ainda sem conta, termos financeiros, mudanças de acordo, encerramento e agenda empresarial aguardam recortes específicos. Não interpretar a API inicial como conclusão do fluxo de comunicação aprovado. Ver [SDD de convites](docs/sdd-v2-convites-horarios.md).
+
+## ADR-27 · Agendamento empresarial restrito ao acordo aceito
+
+**Data:** 2026-09-23. **Estado:** recorte inicial implementado em branch empilhada para revisão.
+
+O primeiro caminho de escrita empresarial exige vínculo profissional ativo, espaço ativo e intervalo integralmente coberto por período semanal de convite aceito. Atendimento avulso fora do acordo exigirá fluxo próprio de aprovação bilateral; não é aceito silenciosamente pela mesma rota. A tabela contextual é compartilhada com a agenda particular para aplicar as exclusões de profissional e espaço entre os dois contextos.
+
+Na mesma empresa, o cliente não pode ocupar intervalos sobrepostos por padrão. A exceção aprovada em D1 requer configuração do proprietário e confirmação do operador, auditada por atendimento. Uma exclusão GiST protege a regra padrão mesmo sob concorrência, e transações serializáveis protegem a confirmação da exceção. O prazo empresarial de cancelamento é configurável sem impedir a ação; a reserva mantém preço e duração originais. A API de base não envia comunicação ao cliente nem substitui a agenda legada antes da reconciliação. Ver [SDD da agenda empresarial](docs/sdd-v2-agenda-empresa.md).
+
+## ADR-28 · Calendário pessoal agregado sem ampliar escopo empresarial
+
+**Data:** 2026-09-23. **Estado:** recorte de leitura em branch empilhada para revisão.
+
+A pessoa precisa enxergar compromissos particulares e empresariais em um só lugar, inclusive tempo de cadeira reservado sem cliente. A consulta agregada recebe apenas a identidade da sessão, não um ID arbitrário de profissional; lista os próprios atendimentos e somente acordos de vínculos ativos cujo convite aceito ainda é o vigente. Ao encerrar o vínculo, o calendário pessoal perde esses itens, enquanto o histórico autorizado permanece no contexto empresarial. A agenda da empresa continua com autorização própria e pode mostrar todos os atendimentos apenas para quem recebeu essa função. A interface v2 não depende da leitura da agenda legada para iniciar. Ver [SDD do calendário](docs/sdd-v2-calendario.md).
+
+## ADR-29 · Escrita particular inicial sem antecipar comunicação ao cliente
+
+**Data:** 2026-09-24. **Estado:** recorte de interface em branch empilhada para revisão.
+
+O calendário v2 passa a permitir a criação de atendimento particular com cliente e serviço do mesmo contexto. A API mantém a validação final de bloqueios, cota e conflito, enquanto a interface mostra preço/duração e evita repetir uma escrita de resultado incerto sem conferência. Conclusão e falta exigem confirmação explícita; pagamento não é inferido do resultado do atendimento.
+
+Remarcação e cancelamento por iniciativa da equipe ainda não aparecem nessa interface, pois a comunicação automática ao cliente e o fluxo de proposta seguem pendentes. A tela informa essa limitação para a criação. Nada é publicado nem conciliado com a agenda do MVP neste recorte. Ver [SDD da operação particular](docs/sdd-v2-operacao-particular.md).
+
+## ADR-30 · Opções empresariais derivadas do acordo vigente
+
+**Data:** 2026-09-24. **Estado:** API em branch empilhada para revisão.
+
+A tela empresarial precisa apresentar nomes, espaços e janelas contratadas sem usar a lista administrativa de vínculos, que é exclusiva do proprietário, nem expor agendas de colegas ao profissional comum. Uma consulta específica recebe a data e deriva opções do vínculo profissional ativo e do convite aceito atualmente; a função `AgendaGerir` amplia a escolha para os profissionais da empresa. A assinatura inativa impede novas marcações.
+
+A consulta não promete disponibilidade: a operação de escrita mantém toda a validação transacional. A resposta não inclui clientes ou compromissos particulares. Ver [SDD das opções empresariais](docs/sdd-v2-opcoes-agenda-empresa.md).
+
+## ADR-31 · Marcação empresarial guiada pelo acordo, com confirmação da exceção
+
+**Data:** 2026-09-24. **Estado:** interface em branch empilhada para revisão.
+
+O formulário empresarial usa o acordo vigente para orientar profissional, espaço e período, e o catálogo/cliente do mesmo contexto. A janela contratada não equivale a disponibilidade livre: a escrita no servidor decide e devolve o conflito específico. Se o cliente já tiver compromisso simultâneo e a empresa permitir a exceção, a pessoa que agenda precisa confirmá-la explicitamente antes de repetir a operação; conflitos de profissional ou espaço nunca recebem essa opção.
+
+Sem comunicação automática ao cliente, a interface informa a obrigação de avisá-lo pelo canal habitual. Remarcação e cancelamento ficam fora deste recorte. Ver [SDD da marcação empresarial](docs/sdd-v2-marcacao-empresa.md).
+
+## ADR-32 · Ação empresarial por atendimento visível
+
+**Data:** 2026-09-24. **Estado:** implementação em branch empilhada para revisão.
+
+Ler toda a agenda de uma empresa não implica poder concluir ou registrar falta nos atendimentos de colegas. A API passa a informar `canManage` por atendimento, calculado para a pessoa autenticada com base em `AgendaGerir` ou na autoria profissional. A interface usa esse indicador para mostrar a ação, mas a escrita continua verificando a permissão atual no servidor; revogação não depende da atualização da tela. O componente de confirmação é compartilhado entre particular e empresa, com mensagem adequada ao contexto e sem misturar pagamento ao resultado. Ver [SDD do resultado empresarial](docs/sdd-v2-resultado-empresa.md).
+
+## ADR-33 · Prévia revisável e gravação atômica de série particular
+
+**Data:** 2026-09-24. **Estado:** implementação em branch empilhada para revisão.
+
+A recorrência aprovada exige que a pessoa veja todas as datas antes de assumir os compromissos. O navegador gera as frequências escolhidas, mas envia ao servidor a lista explícita depois de ajustes, retiradas e reposições. A prévia verifica conflitos e cota sem reservar horários. A confirmação revalida a lista inteira em transação serializável e grava todas as ocorrências ou nenhuma; a interface não trata uma prévia favorável como garantia de disponibilidade. Isso preserva a decisão de não completar uma série parcialmente em silêncio.
+
+`SeriesId` e `SeriesIndex` opcionais identificam uma sequência sem alterar reservas antigas. Cada ocorrência segue independente para estado, preço, cancelamento e pagamento futuro. Edição em lote da sequência e comunicação agregada ao cliente dependem dos recortes seguintes. Ver [SDD da série particular](docs/sdd-v2-recorrencia-particular.md).
+
+## ADR-34 · Série empresarial usa o acordo vigente por ocorrência
+
+**Data:** 2026-09-24. **Estado:** implementação em branch empilhada para revisão.
+
+A criação empresarial reutiliza a identificação de série da tabela contextual, mas não presume que o período escolhido para a primeira data se repita em todos os dias. Cada ocorrência precisa estar integralmente coberta pelo vínculo e espaço aceitos. A prévia verifica profissional, espaço e cliente sem mostrar detalhes da agenda particular ou de outra empresa; a criação revalida em transação serializável e grava todas as datas ou nenhuma.
+
+A exceção de simultaneidade do cliente continua limitada à política da empresa e à confirmação explícita **por data**. Colisões de profissional ou espaço não admitem essa exceção. A lista de datas é decidida pelo operador, com aviso de conflitos e confirmação da redução; prévia não é reserva. Não há nova migração, envio automático ou mudança do acordo neste recorte. Ver [SDD da série empresarial](docs/sdd-v2-recorrencia-empresa.md).
+
+## ADR-35 · Link do cliente como segredo individual e revogável
+
+**Data:** 2026-09-24. **Estado:** implementação em branch empilhada para revisão.
+
+O cliente não possui conta. Um segredo aleatório por atendimento autoriza somente a consulta resumida e o cancelamento daquele atendimento; o banco guarda apenas o hash. Emitir novo link revoga o anterior, e o atendimento deixa de ser consultável após seu término. O segredo fica no fragmento da URL do navegador e é transmitido à API no corpo do POST, para não aparecer no caminho das requisições. A página não lista outros atendimentos, clientes ou dados financeiros.
+
+O cancelamento admite mensagem opcional e continua possível após o prazo da política, enquanto o atendimento não começou. A política classifica tardio sem criar cobrança. A trilha de auditoria registra a ação sem atribuir ao cliente uma identidade de usuário inexistente. A agenda autorizada mostra a origem e a mensagem. E-mail automático, central de notificações, proposta de troca e tratamento de fechamento permanecem necessários na fase 4. Ver [SDD do link](docs/sdd-v2-link-cliente.md).

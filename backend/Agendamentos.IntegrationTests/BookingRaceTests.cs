@@ -15,11 +15,12 @@ namespace Agendamentos.IntegrationTests;
 
 public sealed class BookingRaceTests(PostgresFixture fixture) : DatabaseTest(fixture), IClassFixture<PostgresFixture>
 {
-    private TestApi Api(IInterceptor interceptor) => new(Fixture.ConnectionString, services =>
+    private TestApi Api(IInterceptor interceptor, SafeApiErrorDiagnostics? diagnostics = null) => new(Fixture.ConnectionString, services =>
     {
         services.RemoveAll<IDbContextFactory<AppDbContext>>();
         services.AddSingleton<IDbContextFactory<AppDbContext>>(new PooledDbContextFactory<AppDbContext>(
             new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(Fixture.ConnectionString).AddInterceptors(interceptor).Options));
+        diagnostics?.Register(services);
     });
     [Theory]
     [InlineData(false)]
@@ -28,11 +29,17 @@ public sealed class BookingRaceTests(PostgresFixture fixture) : DatabaseTest(fix
     {
         var data = await BookingSetup.Create(Fixture, provider);
         var gate = new TwoReaders(db => AddedBooking(db));
-        await using var api = Api(gate);
+        var diagnostics = new SafeApiErrorDiagnostics();
+        await using var api = Api(gate, diagnostics);
         using var client = await api.AttendantAsync();
         var responses = await Task.WhenAll(client.PostAsJsonAsync("/api/agendamentos", data.Input()), client.PostAsJsonAsync("/api/agendamentos", data.Input()));
-        Assert.Equal(2, gate.Prepared);
-        Assert.Single(responses, x => x.StatusCode == HttpStatusCode.Created);
+        var outcomes = await Task.WhenAll(responses.Select(async response =>
+            $"{(int)response.StatusCode}: {await response.Content.ReadAsStringAsync()}"));
+        var details = $"Prepared={gate.Prepared} | " + string.Join(" | ", outcomes) +
+            " | diagnostics: " + diagnostics.Codes;
+        Assert.True(gate.Prepared == 2, details);
+        Assert.True(responses.Count(x => x.StatusCode == HttpStatusCode.Created) == 1, details);
+        Assert.True(responses.Count(x => x.StatusCode == HttpStatusCode.Conflict) == 1, details);
         var rejected = Assert.Single(responses, x => x.StatusCode == HttpStatusCode.Conflict);
         Assert.Equal("HORARIO_INDISPONIVEL", (await rejected.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("codigo").GetString());
         await using var db = Fixture.CreateContext();

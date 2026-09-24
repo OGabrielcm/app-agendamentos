@@ -103,6 +103,9 @@ public static class AuthenticationSetup
             options.AddPolicy("assistant", context => RateLimitPartition.GetFixedWindowLimiter(
                 context.User.FindFirstValue("sub") ?? "anonymous",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = 6, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+            options.AddPolicy("client-link", context => RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "local",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
             options.OnRejected = async (context, ct) =>
             {
                 context.HttpContext.Response.StatusCode = 429;

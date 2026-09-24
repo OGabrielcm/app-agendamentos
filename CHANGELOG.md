@@ -1,0 +1,38 @@
+# Histórico de mudanças
+
+## Ainda não lançado
+
+- Revisão Astra: cancelamento pelo cliente e registro de resultado não sobrescrevem uma remarcação concorrente. Remarcar invalida o link anterior; é necessário gerar outro. A migration de concorrência acrescenta somente metadados do EF, sem alterar tabelas.
+- Convite empresarial com período nulo recebe 400, em vez de erro interno.
+- Menu lateral permite rolagem em notebooks com pouca altura, mantendo a navegação e o botão Sair acessíveis.
+- Mudanças empresariais de permissão e catálogo respondem 409 `CONCORRENCIA_REPETIR` quando o PostgreSQL detecta deadlock, sem escrita parcial.
+- As classes de integração com PostgreSQL são executadas uma por vez para reduzir timeouts na criação simultânea de containers; as requisições concorrentes dentro de cada teste continuam simultâneas.
+- Teste da corrida de agendamento legado inclui respostas HTTP e diagnóstico seguro quando o par de requisições falha, para investigar uma intermitência observada no CI local.
+- Criação e aceite de convites empresariais respondem 409 `CONCORRENCIA_REPETIR` para deadlocks do PostgreSQL, preservando o convite e os períodos sem gravação parcial.
+- Testes das corridas de espaços e agendamentos particulares incluem tipo do erro e SQLSTATE na falha, sem expor a mensagem bruta da exceção.
+- Falhas internas da API registram tipo da exceção e SQLSTATE do PostgreSQL, quando disponível, sem registrar a mensagem da exceção ou dados pessoais; o cliente continua recebendo erro genérico.
+- Criação de espaço empresarial responde 409 `CONCORRENCIA_REPETIR` quando o PostgreSQL detecta deadlock no commit, sem gravar o espaço; antes essa falha podia chegar como erro interno.
+- Revogação de `ClientesGerir` também passa a impedir novos cadastros pelo atendente; proprietário e profissional mantêm o fluxo autorizado de criação.
+- Agendas particular e empresarial v2 passam a responder conflito 409 quando o PostgreSQL detecta deadlock na escrita, coerente com a resposta de falha de serialização.
+- Correção na revisão de integração: o proprietário consegue revogar e restaurar as funções padrão de cada atendente; a lista de vínculos mostra as funções efetivas. `EspacosGerir` passa a autorizar a criação de espaços. Migração aditiva preserva as concessões existentes.
+- Profissional vinculado passa a consultar clientes dos próprios atendimentos empresariais mesmo quando o cadastro foi criado pelo dono ou atendente, sem abrir o restante da lista da empresa.
+- Integração da aplicação funcional e das regras de negócio v2 na `main` (PRs #1 e #2), preservando as verificações do MVP.
+- Início da fundação v2 em branch: plano técnico, PRD v2, ADR-22, modelos aditivos de empresa/espaço/vínculo/permissão, API e página de configuração de empresas e espaços, com testes. Esta entrada descreve trabalho em revisão, não uma publicação.
+- Primeiro recorte 1B em branch empilhada: clientes v2 com proprietário pessoal ou empresarial explícito, API autorizada por contexto, tela de escolha de atuação e migração aditiva sem atribuir dados antigos por suposição. A agenda v2 ainda não está pronta.
+- Segundo recorte 1B em branch empilhada: catálogo de serviços particular e empresarial isolado do MVP, modos centralizado ou por profissional, permissão delegável de gestão e tela de consulta/cadastro/edição. Nenhuma reserva v2 foi ativada.
+- Recortes seguintes em revisão: agenda particular contextual com cota gratuita e proteção de conflitos; convites de empresa com períodos semanais aceitos; API inicial de agenda empresarial restrita ao acordo, com visibilidade por permissão e exceção explícita para cliente simultâneo. Ainda sem migração da aplicação publicada.
+- Calendário v2 de leitura em branch empilhada: visão pessoal agregada com períodos contratados e visão empresarial de atendimentos conforme a função de cada usuário. A nova navegação não exige a agenda legada para abrir as páginas v2.
+- Operação particular inicial em branch empilhada: formulário de marcação com catálogo do próprio contexto e registro confirmado de conclusão ou falta no calendário. Comunicação ao cliente e operação empresarial continuam pendentes.
+- Consulta de opções para a futura marcação empresarial: profissionais e espaços aparecem apenas nos períodos aceitos do vínculo atual e dentro das permissões da pessoa que consulta. A confirmação ainda revalida a disponibilidade no servidor.
+- Formulário empresarial no Calendário v2: escolha cliente, serviço, profissional, espaço e hora dentro do acordo; confirmação explícita para exceção de cliente simultâneo quando a empresa permitir, com recarga da agenda após a criação. A função de gerenciar agenda passa a permitir ler serviços dos colegas sem permitir editá-los.
+- Registro de conclusão ou falta para atendimentos empresariais no calendário, inclusive na visão unificada do profissional, com ações exibidas conforme permissão por atendimento. Pagamento segue independente.
+- Criação de série particular em revisão: frequências com prévia de todas as datas, ajuste de ocorrências, validação de conflito/cota e gravação integral ou nenhuma, identificada por série. Comunicação automática segue pendente.
+- Criação de série empresarial em revisão: cada data é conferida contra acordo, profissional, espaço e cliente; a exceção de cliente simultâneo exige confirmação individual. A série inteira é revalidada e gravada em conjunto. Comunicação automática e edição da sequência seguem pendentes.
+- Primeiro recorte de comunicação em revisão: link individual protegido para consulta e cancelamento pelo cliente sem conta, mensagem opcional e registro do cancelamento na agenda. Compartilhamento pelo WhatsApp é manual; e-mails e avisos automáticos continuam pendentes.
+
+## Entregas anteriores
+
+- MVP de sete fases com API .NET, PostgreSQL, interface React/Vite, CI e publicação, registrado em [entrega final](docs/entrega-final.md).
+- Evolução E1–E5 de contas/sessões, agenda e assistência local, registrada em [entrega da evolução](docs/entrega-evolucao.md). Os limites de validação humana permanecem descritos ali.
+
+Não há versão semântica nem data de release formal definida para essas entregas; os registros acima seguem os commits e relatórios existentes.

@@ -389,7 +389,9 @@ test("UI02–UI05 — fluxo completo, conflito e sessão", async ({
     ),
   );
 });
-test("UI06 — celular, teclado e acessibilidade", async ({ page }) => {
+test("UI06 — celular, teclado, acessibilidade e menu em notebook", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await login(page);
   await page.getByLabel("Data da agenda", { exact: true }).fill(env.seedDate);
@@ -438,6 +440,19 @@ test("UI06 — celular, teclado e acessibilidade", async ({ page }) => {
     ),
   );
   expect(axe.violations.map((x) => x.id)).toEqual([]);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.getByRole("link", { name: "Calendário v2", exact: true }).click();
+  await expect(page).toHaveURL(/#\/agenda-v2$/);
+  await expect(
+    page.getByRole("heading", { name: "Calendário de atendimentos" }),
+  ).toBeVisible();
+  const logout = page.getByRole("button", { name: "Sair", exact: true });
+  await logout.scrollIntoViewIfNeeded();
+  await expect(logout).toBeInViewport();
+  await logout.click();
+  await expect(
+    page.getByRole("button", { name: "Entrar na agenda" }),
+  ).toBeVisible();
 });
 
 test("UI07 — prestador obrigatório, restrições de edição e conclusão", async ({

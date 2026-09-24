@@ -30,4 +30,8 @@ Quando a mudança de código afetar comportamento documentado, atualizar os arqu
 
 Não editar todos os documentos mecanicamente: atualizar apenas os afetados e reconciliar referências. Conferir links locais e correspondência com o comportamento implementado. Alterações exclusivamente documentais não exigem repetir testes de aplicação sem motivo.
 
-Este registro não autoriza novas funcionalidades, merge em `main`, despesas ou publicação além do escopo autorizado pelo usuário. Ideias discutidas, como o modo autônomo, continuam dependendo de uma tarefa de implementação definida.
+O usuário aprovou as regras v2 e a retomada do código em 23/09/2026. O estado e a sequência estão em `PROGRESS.md` e `docs/plano-implementacao-v2.md`. Esta orientação documental não autoriza por si só publicação na base de produção, contratação de serviços ou despesas.
+
+## Ponto de entrada atual
+
+Leia `README.md` para instalação e índice, `PRD-v2.md` e `docs/regras-negocio-v2.md` para produto, os SDDs v2 da fundação, clientes e serviços contextuais para os recortes em desenvolvimento, `ARCHITECTURE.md` para o estado implementado, `ADR.md` para decisões e `PROGRESS.md` para evidências. Os arquivos em `padroes/` continuam sendo a referência por tipo de trabalho; `CLAUDE.md` é um cache curto e não substitui esses contratos. Antes de cada commit de código, aplique o checklist acima e confira links e comportamento afetado.

@@ -1,0 +1,193 @@
+import { useState } from "react";
+import type { FormEvent } from "react";
+import { ApiError, json, message, uncertainMessage, useQuery } from "../api";
+import type { Api } from "../api";
+import { ErrorBox, Spinner } from "../components/UI";
+
+type Company = {
+  id: string;
+  nome: string;
+  proprietarioId: string;
+  limiteEspacos: number;
+  assinaturaAtiva: boolean;
+  acesso: string;
+};
+type Space = { id: string; nome: string; ativo: boolean };
+
+export default function CompaniesPage({ api }: { api: Api }) {
+  const companies = useQuery<Company[]>("companies", (signal) =>
+    api("/api/v2/empresas", { signal }),
+  );
+  const [selectedId, setSelectedId] = useState("");
+  const selected = companies.data?.find((item) => item.id === selectedId);
+  const spaces = useQuery<Space[]>(`spaces:${selectedId}`, (signal) =>
+    selectedId
+      ? api(`/api/v2/empresas/${selectedId}/espacos`, { signal })
+      : Promise.resolve([]),
+  );
+  const [companyName, setCompanyName] = useState("");
+  const [spaceName, setSpaceName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function createCompany(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const created = await api<Company>(
+        "/api/v2/empresas",
+        json("POST", { nome: companyName.trim() }),
+      );
+      setCompanyName("");
+      setSelectedId(created.id);
+      companies.reload();
+      spaces.reload();
+    } catch (cause) {
+      setError(
+        cause instanceof ApiError && cause.uncertain
+          ? uncertainMessage
+          : message(cause),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function createSpace(event: FormEvent) {
+    event.preventDefault();
+    if (!selected) return;
+    setBusy(true);
+    setError("");
+    try {
+      await api(
+        `/api/v2/empresas/${selected.id}/espacos`,
+        json("POST", { nome: spaceName.trim() }),
+      );
+      setSpaceName("");
+      spaces.reload();
+    } catch (cause) {
+      setError(
+        cause instanceof ApiError && cause.uncertain
+          ? uncertainMessage
+          : message(cause),
+      );
+      spaces.reload();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="page">
+      <header className="page-header">
+        <div>
+          <h1>Empresas</h1>
+          <p>
+            Organize seus espaços. Cada empresa tem dados e acessos próprios.
+          </p>
+        </div>
+      </header>
+      <ErrorBox>{error}</ErrorBox>
+      <div className="panel access-panel">
+        <h2>Minhas empresas</h2>
+        {companies.loading ? (
+          <Spinner />
+        ) : companies.error ? (
+          <ErrorBox retry={companies.reload}>{companies.error}</ErrorBox>
+        ) : companies.data?.length ? (
+          <label>
+            Empresa
+            <select
+              value={selectedId}
+              onChange={(event) => setSelectedId(event.target.value)}
+            >
+              <option value="">Selecione uma empresa</option>
+              {companies.data.map((company) => (
+                <option key={company.id} value={company.id}>
+                  {company.nome} · {company.acesso}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <p>Você ainda não tem empresas nesta conta.</p>
+        )}
+        <form className="form-grid" onSubmit={createCompany}>
+          <label>
+            Nova empresa
+            <input
+              required
+              maxLength={150}
+              value={companyName}
+              onChange={(event) => setCompanyName(event.target.value)}
+              placeholder="Nome da empresa"
+            />
+          </label>
+          <button
+            className="button primary"
+            disabled={busy || !companyName.trim()}
+          >
+            Criar rascunho
+          </button>
+        </form>
+      </div>
+      {selected ? (
+        <div className="panel access-panel">
+          <h2>{selected.nome}</h2>
+          <p>
+            {selected.assinaturaAtiva
+              ? "Assinatura ativa"
+              : "Rascunho sem assinatura ativa"}
+            {` · ${spaces.data?.filter((space) => space.ativo).length ?? 0} de ${selected.limiteEspacos} espaços ativos`}
+          </p>
+          <p>
+            Estes espaços pertencem à agenda da empresa na v2. A agenda do MVP
+            continua separada durante a transição.
+          </p>
+          {spaces.loading ? (
+            <Spinner />
+          ) : spaces.error ? (
+            <ErrorBox retry={spaces.reload}>{spaces.error}</ErrorBox>
+          ) : spaces.data?.length ? (
+            <ul>
+              {spaces.data.map((space) => (
+                <li key={space.id}>
+                  {space.nome}
+                  {space.ativo ? "" : " · Inativo"}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>Nenhum espaço cadastrado.</p>
+          )}
+          {selected.acesso === "Proprietario" ? (
+            <form className="form-grid" onSubmit={createSpace}>
+              <label>
+                Novo espaço
+                <input
+                  required
+                  maxLength={150}
+                  value={spaceName}
+                  onChange={(event) => setSpaceName(event.target.value)}
+                  placeholder="Ex.: Cadeira 1 ou Sala 2"
+                />
+              </label>
+              <button
+                className="button primary"
+                disabled={
+                  busy ||
+                  !spaceName.trim() ||
+                  (spaces.data?.filter((space) => space.ativo).length ?? 0) >=
+                    selected.limiteEspacos
+                }
+              >
+                Adicionar espaço
+              </button>
+            </form>
+          ) : null}
+        </div>
+      ) : null}
+    </section>
+  );
+}
