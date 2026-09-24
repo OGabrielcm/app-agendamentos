@@ -588,6 +588,12 @@ async function checkCompanyBooking(page: Page) {
     },
   );
   await page
+    .getByRole("combobox", { name: "Profissional", exact: true })
+    .selectOption(professionalId);
+  await page
+    .getByRole("combobox", { name: "Cadeira ou sala e período acordado" })
+    .selectOption("0");
+  await page
     .getByRole("combobox", { name: "Cliente da empresa" })
     .selectOption(customerId);
   await page
