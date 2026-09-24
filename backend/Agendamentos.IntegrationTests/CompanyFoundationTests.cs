@@ -3,7 +3,6 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Agendamentos.Api.Companies;
-using Agendamentos.Api.Configuration;
 using Agendamentos.Api.Data;
 using Agendamentos.Api.Models;
 using Microsoft.EntityFrameworkCore;
@@ -12,7 +11,6 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Logging;
 using Npgsql;
 
 namespace Agendamentos.IntegrationTests;
@@ -161,7 +159,8 @@ public sealed class CompanyFoundationTests(PostgresFixture fixture) : DatabaseTe
     [Fact]
     public async Task SimultaneousSpaceCreationNeverExceedsPlanCapacity()
     {
-        await using var api = new TestApi(Fixture.ConnectionString);
+        var diagnostics = new SafeApiErrorDiagnostics();
+        await using var api = new TestApi(Fixture.ConnectionString, diagnostics.Register);
         var (owner, _) = await User(api);
         using (owner)
         {
@@ -173,7 +172,7 @@ public sealed class CompanyFoundationTests(PostgresFixture fixture) : DatabaseTe
             var responses = await Task.WhenAll(first, second);
             var outcomes = await Task.WhenAll(responses.Select(async response =>
                 $"{(int)response.StatusCode}: {await response.Content.ReadAsStringAsync()}"));
-            var details = string.Join(" | ", outcomes);
+            var details = string.Join(" | ", outcomes) + " | diagnostics: " + diagnostics.Codes;
             Assert.True(responses.Count(x => x.StatusCode == HttpStatusCode.Created) == 1, details);
             Assert.True(responses.Count(x => x.StatusCode == HttpStatusCode.Conflict) == 1, details);
             await using var db = Fixture.CreateContext();
@@ -209,14 +208,14 @@ public sealed class CompanyFoundationTests(PostgresFixture fixture) : DatabaseTe
     public async Task UnexpectedSpaceDatabaseErrorLogsOnlySafeDiagnostics()
     {
         const string marker = "private-diagnostic-marker";
-        var diagnostics = new SafeErrorLogger();
+        var diagnostics = new SafeApiErrorDiagnostics();
         await using var api = new TestApi(Fixture.ConnectionString, services =>
         {
             services.RemoveAll<IDbContextFactory<AppDbContext>>();
             services.AddSingleton<IDbContextFactory<AppDbContext>>(new PooledDbContextFactory<AppDbContext>(
                 new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(Fixture.ConnectionString)
                     .AddInterceptors(new RejectSpaceCommit("55P03", marker)).Options));
-            services.AddSingleton<ILogger<ApiExceptionHandler>>(diagnostics);
+            diagnostics.Register(services);
         });
         var (owner, _) = await User(api);
         using (owner)
@@ -228,21 +227,12 @@ public sealed class CompanyFoundationTests(PostgresFixture fixture) : DatabaseTe
             var body = await response.Content.ReadAsStringAsync();
             using var payload = JsonDocument.Parse(body);
             Assert.Equal("ERRO_INTERNO", payload.RootElement.GetProperty("codigo").GetString());
-            Assert.Contains("55P03", diagnostics.Message);
-            Assert.DoesNotContain(marker, diagnostics.Message);
+            Assert.Contains("sqlstate=55P03", diagnostics.Codes);
+            Assert.DoesNotContain(marker, diagnostics.Formatted);
             Assert.DoesNotContain(marker, body);
             await using var db = Fixture.CreateContext();
             Assert.False(await db.EspacosEmpresa.AnyAsync(x => x.EmpresaId == company.Id));
         }
-    }
-
-    private sealed class SafeErrorLogger : ILogger<ApiExceptionHandler>
-    {
-        public string Message { get; private set; } = "";
-        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
-        public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Error;
-        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
-            Func<TState, Exception?, string> formatter) => Message = formatter(state, exception);
     }
 
     private sealed class RejectSpaceCommit(string code = PostgresErrorCodes.DeadlockDetected,

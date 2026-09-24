@@ -223,7 +223,8 @@ public sealed class ContextBookingTests(PostgresFixture fixture) : DatabaseTest(
     [Fact]
     public async Task OverlapIsRejectedEvenWhenTwoRequestsRaceAndCancellationReleasesSlot()
     {
-        await using var api = new TestApi(Fixture.ConnectionString);
+        var diagnostics = new SafeApiErrorDiagnostics();
+        await using var api = new TestApi(Fixture.ConnectionString, diagnostics.Register);
         var (client, _) = await User(api);
         using (client)
         {
@@ -235,7 +236,7 @@ public sealed class ContextBookingTests(PostgresFixture fixture) : DatabaseTest(
                 client.PostAsJsonAsync(url, Booking(customer.Id, service.Id, date, "10:00")));
             var outcomes = await Task.WhenAll(responses.Select(async response =>
                 $"{(int)response.StatusCode}: {await response.Content.ReadAsStringAsync()}"));
-            var details = string.Join(" | ", outcomes);
+            var details = string.Join(" | ", outcomes) + " | diagnostics: " + diagnostics.Codes;
             Assert.True(responses.Count(x => x.StatusCode == HttpStatusCode.Created) == 1, details);
             Assert.True(responses.Count(x => x.StatusCode == HttpStatusCode.Conflict) == 1, details);
             var created = (await Assert.Single(responses, x => x.StatusCode == HttpStatusCode.Created)

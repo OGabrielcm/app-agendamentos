@@ -2,6 +2,7 @@
 
 ## Ainda não lançado
 
+- Testes das corridas de espaços e agendamentos particulares incluem tipo do erro e SQLSTATE na falha, sem expor a mensagem bruta da exceção.
 - Falhas internas da API registram tipo da exceção e SQLSTATE do PostgreSQL, quando disponível, sem registrar a mensagem da exceção ou dados pessoais; o cliente continua recebendo erro genérico.
 - Criação de espaço empresarial responde 409 `CONCORRENCIA_REPETIR` quando o PostgreSQL detecta deadlock no commit, sem gravar o espaço; antes essa falha podia chegar como erro interno.
 - Revogação de `ClientesGerir` também passa a impedir novos cadastros pelo atendente; proprietário e profissional mantêm o fluxo autorizado de criação.
