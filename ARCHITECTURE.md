@@ -76,6 +76,10 @@ AccountAdministration executa cada tentativa com Identity/DbContext compartilhad
 
 As classes de domínio e enums anteriormente em `Entities` ficam em `backend/Agendamentos.Api/Models`, namespace `Agendamentos.Api.Models`. Contratos de entrada/saída continuam em `DTOs`. A renomeação não altera o schema nem as regras de negócio.
 
+## Link do atendimento para o cliente — fase 4 em revisão
+
+`CustomerBookingLinkService` valida o escopo do operador ao emitir um token aleatório por atendimento e persiste apenas seu SHA-256 em `AgendamentosContextuais`. A migração `AddCustomerBookingLinks` acrescenta esse hash, a origem do cancelamento e a mensagem opcional, sem alterar registros anteriores. Rotas públicas aceitam o token somente no corpo da requisição, têm limite por IP e devolvem dados mínimos de um único atendimento até seu término. O cancelamento só ocorre antes do início e usa os tokens de concorrência da reserva. A auditoria registra o cliente como ação pública sem `ActorId`; a agenda autorizada mostra a mensagem. A SPA tem página sem login e botão de compartilhamento manual. Não existe ainda transporte de e-mail, lembrete ou central de notificações. Ver [SDD do recorte](docs/sdd-v2-link-cliente.md).
+
 ## Fundação de empresas nesta branch — 23/09/2026
 
 `Companies/CompanyEntities.cs` acrescenta `Empresa`, `EspacoEmpresa`, `VinculoEmpresa` e `PermissaoVinculo`. A empresa nasce com assinatura inativa e limite nominal de cinco espaços para configuração, sem liberar operação paga. `CompanyService` e `CompaniesController` atendem `/api/v2/empresas`; todo acesso passa por proprietário ou vínculo ativo do contexto solicitado. Concessões financeiras só existem por vínculo, são desligadas por padrão e ficam auditadas em `AuditEvents` com `EmpresaId`. A migração `AddCompanyFoundation` adiciona tabelas e coluna opcional, sem atualizar registros anteriores.

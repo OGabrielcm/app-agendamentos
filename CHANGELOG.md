@@ -14,6 +14,7 @@
 - Registro de conclusão ou falta para atendimentos empresariais no calendário, inclusive na visão unificada do profissional, com ações exibidas conforme permissão por atendimento. Pagamento segue independente.
 - Criação de série particular em revisão: frequências com prévia de todas as datas, ajuste de ocorrências, validação de conflito/cota e gravação integral ou nenhuma, identificada por série. Comunicação automática segue pendente.
 - Criação de série empresarial em revisão: cada data é conferida contra acordo, profissional, espaço e cliente; a exceção de cliente simultâneo exige confirmação individual. A série inteira é revalidada e gravada em conjunto. Comunicação automática e edição da sequência seguem pendentes.
+- Primeiro recorte de comunicação em revisão: link individual protegido para consulta e cancelamento pelo cliente sem conta, mensagem opcional e registro do cancelamento na agenda. Compartilhamento pelo WhatsApp é manual; e-mails e avisos automáticos continuam pendentes.
 
 ## Entregas anteriores
 

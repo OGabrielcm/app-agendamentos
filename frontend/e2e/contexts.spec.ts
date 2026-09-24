@@ -9,6 +9,126 @@ const env = JSON.parse(
   ),
 );
 
+test("cliente consulta e cancela pelo próprio link sem criar conta", async ({
+  page,
+}) => {
+  const token = "A".repeat(64);
+  let cancelled = false;
+  await page.route("**/api/v2/cliente/atendimento/consultar", async (route) => {
+    expect(route.request().postDataJSON()).toEqual({ token });
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        customerName: "Marina",
+        serviceName: "Corte",
+        professionalName: "João",
+        companyName: "Barbearia",
+        date: "2030-08-15",
+        startTime: "10:00:00",
+        endTime: "10:30:00",
+        status: cancelled ? "Cancelado" : "Agendado",
+        canCancel: !cancelled,
+        lateIfCancelledNow: true,
+        lateCancellation: cancelled,
+      }),
+    });
+  });
+  await page.route("**/api/v2/cliente/atendimento/cancelar", async (route) => {
+    expect(route.request().postDataJSON()).toEqual({
+      token,
+      note: "Não poderei ir",
+    });
+    cancelled = true;
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: "{}",
+    });
+  });
+  await page.goto(`${env.uiUrl}/#/atendimento/${token}`);
+  await expect(
+    page.getByRole("heading", { name: "Seu atendimento" }),
+  ).toBeVisible();
+  await expect(page.getByText("Com João · Barbearia")).toBeVisible();
+  await page.getByRole("button", { name: "Cancelar atendimento" }).click();
+  await expect(
+    page.getByText(/cancelamento será registrado como tardio/),
+  ).toBeVisible();
+  await page
+    .getByLabel("Mensagem para o profissional (opcional)")
+    .fill("Não poderei ir");
+  await page.getByRole("button", { name: "Confirmar cancelamento" }).click();
+  await expect(page.getByText("Situação: cancelado.")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Cancelar atendimento" }),
+  ).toHaveCount(0);
+});
+
+test("profissional recebe link individual e abre WhatsApp manualmente", async ({
+  page,
+}) => {
+  const date = new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10);
+  const bookingId = "00000000-0000-0000-0000-000000000321";
+  const token = "B".repeat(64);
+  await page.route("**/api/v2/minha-agenda?**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        bookings: [
+          {
+            id: bookingId,
+            companyId: null,
+            companyName: null,
+            customerName: "Marina",
+            serviceName: "Corte",
+            date,
+            startTime: "10:00:00",
+            endTime: "10:30:00",
+            status: "Agendado",
+            cancelledByCustomer: false,
+            cancellationNote: null,
+          },
+        ],
+        contractedBlocks: [],
+      }),
+    }),
+  );
+  await page.route(
+    `**/api/v2/particular/agendamentos/${bookingId}/link-cliente`,
+    (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          token,
+          customerName: "Marina",
+          mobile: "11999999999",
+        }),
+      }),
+  );
+  await page.goto(`${env.uiUrl}/#/agenda-v2`);
+  await page
+    .getByLabel("E-mail", { exact: true })
+    .fill(env.accounts.staff.email);
+  await page
+    .getByLabel("Senha", { exact: true })
+    .fill(env.accounts.staff.password);
+  await page.getByRole("button", { name: "Entrar na agenda" }).click();
+  await page.getByLabel("Data de referência").fill(date);
+  await page.getByRole("button", { name: "Link para o cliente" }).click();
+  await expect(page.getByLabel("Link do atendimento")).toHaveValue(
+    new RegExp(`#/atendimento/${token}$`),
+  );
+  await expect(
+    page.getByRole("link", { name: "Abrir WhatsApp" }),
+  ).toHaveAttribute("href", /wa\.me\/5511999999999\?text=/);
+  await expect(
+    page.getByText("O envio pelo WhatsApp é manual.", { exact: false }),
+  ).toBeVisible();
+});
+
 test("calendário v2 abre sem agenda legada e separa o contexto particular", async ({
   page,
 }) => {

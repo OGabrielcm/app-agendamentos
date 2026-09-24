@@ -5,6 +5,7 @@ import MyAccountPage from "./pages/MyAccountPage";
 import CompaniesPage from "./pages/CompaniesPage";
 import ContextWorkspacePage from "./pages/ContextWorkspacePage";
 import ContextCalendarPage from "./pages/ContextCalendarPage";
+import CustomerBookingPage from "./pages/CustomerBookingPage";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { makeApi, json, message, useQuery } from "./api";
@@ -47,7 +48,10 @@ export default function App() {
     return () => window.removeEventListener("hashchange", changed);
   }, []);
   useEffect(() => {
-    if (window.location.hash.startsWith("#/ativar")) {
+    if (
+      window.location.hash.startsWith("#/ativar") ||
+      window.location.hash.startsWith("#/atendimento/")
+    ) {
       setRestoring(false);
       return;
     }
@@ -79,6 +83,8 @@ export default function App() {
     );
     return () => clearTimeout(timer);
   }, [session, expire]);
+  if (hash.startsWith("#/atendimento/"))
+    return <CustomerBookingPage token={hash.slice("#/atendimento/".length)} />;
   if (hash.startsWith("#/ativar"))
     return (
       <AccountAccessPage

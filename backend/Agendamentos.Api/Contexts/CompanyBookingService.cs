@@ -30,7 +30,7 @@ public sealed record CompanyBookingDto(Guid Id, Guid CompanyId, Guid Professiona
     Guid ServiceId, string ServiceName, int DurationMinutes,
     decimal Price, DateOnly Date, TimeOnly StartTime, TimeOnly EndTime, string Status,
     bool? LateCancellation, bool CustomerOverlapApproved, bool CanManage,
-    Guid? SeriesId, int? SeriesIndex);
+    Guid? SeriesId, int? SeriesIndex, bool CancelledByCustomer, string? CancellationNote);
 public sealed record CompanyPeriodOptionDto(Guid SpaceId, string SpaceName,
     TimeOnly StartsAt, TimeOnly EndsAt);
 public sealed record CompanyProfessionalOptionDto(Guid Id, string Name,
@@ -498,7 +498,7 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
             x.ServiceId, x.ServiceName,
             x.DurationMinutes, x.Price, x.Date, x.StartTime, x.EndTime, x.Status.ToString(),
             x.LateCancellation, x.AllowCustomerOverlap, canManageAny || x.ProfessionalId == actor,
-            x.SeriesId, x.SeriesIndex));
+            x.SeriesId, x.SeriesIndex, x.CancelledByCustomer, x.CancellationNote));
 
     private static BusinessException? DatabaseConflict(Exception error)
     {

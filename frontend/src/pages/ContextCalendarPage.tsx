@@ -5,6 +5,7 @@ import { ErrorBox, Spinner } from "../components/UI";
 import CompanyBookingCreate from "../components/CompanyBookingCreate";
 import PersonalBookingCreate from "../components/PersonalBookingCreate";
 import BookingOutcome from "../components/BookingOutcome";
+import CustomerBookingShare from "../components/CustomerBookingShare";
 import { dateLabel, moveDay, officeStamp, today } from "../time";
 
 type Company = {
@@ -23,6 +24,8 @@ type OwnBooking = {
   startTime: string;
   endTime: string;
   status: string;
+  cancelledByCustomer: boolean;
+  cancellationNote: string | null;
 };
 type ContractedBlock = {
   companyId: string;
@@ -48,6 +51,8 @@ type CompanyBooking = {
   endTime: string;
   status: string;
   canManage: boolean;
+  cancelledByCustomer: boolean;
+  cancellationNote: string | null;
 };
 
 const emptyCalendar: OwnCalendar = { bookings: [], contractedBlocks: [] };
@@ -294,7 +299,33 @@ export default function ContextCalendarPage({ api }: { api: Api }) {
                             ? ((item as OwnBooking).companyName ?? "Particular")
                             : `${(item as CompanyBooking).professionalName} · ${(item as CompanyBooking).spaceName}`}
                         </small>
+                        {item.cancelledByCustomer ? (
+                          <p role="status">
+                            Cancelado pelo cliente
+                            {item.cancellationNote
+                              ? `: ${item.cancellationNote}`
+                              : "."}
+                          </p>
+                        ) : null}
                       </div>
+                      {item.status === "Agendado" &&
+                      zoneId &&
+                      `${item.date}T${time(item.startTime)}` >
+                        officeStamp(zoneId).slice(0, 16) &&
+                      (contextId === "mine" ||
+                        (item as CompanyBooking).canManage) ? (
+                        <CustomerBookingShare
+                          api={api}
+                          basePath={
+                            contextId === "mine"
+                              ? (item as OwnBooking).companyId
+                                ? `/api/v2/empresas/${(item as OwnBooking).companyId}/agendamentos`
+                                : "/api/v2/particular/agendamentos"
+                              : `/api/v2/empresas/${contextId}/agendamentos`
+                          }
+                          bookingId={item.id}
+                        />
+                      ) : null}
                       {contextId === "mine" &&
                       item.status === "Agendado" &&
                       zoneId &&

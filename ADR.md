@@ -365,3 +365,11 @@ A recorrência aprovada exige que a pessoa veja todas as datas antes de assumir 
 A criação empresarial reutiliza a identificação de série da tabela contextual, mas não presume que o período escolhido para a primeira data se repita em todos os dias. Cada ocorrência precisa estar integralmente coberta pelo vínculo e espaço aceitos. A prévia verifica profissional, espaço e cliente sem mostrar detalhes da agenda particular ou de outra empresa; a criação revalida em transação serializável e grava todas as datas ou nenhuma.
 
 A exceção de simultaneidade do cliente continua limitada à política da empresa e à confirmação explícita **por data**. Colisões de profissional ou espaço não admitem essa exceção. A lista de datas é decidida pelo operador, com aviso de conflitos e confirmação da redução; prévia não é reserva. Não há nova migração, envio automático ou mudança do acordo neste recorte. Ver [SDD da série empresarial](docs/sdd-v2-recorrencia-empresa.md).
+
+## ADR-35 · Link do cliente como segredo individual e revogável
+
+**Data:** 2026-09-24. **Estado:** implementação em branch empilhada para revisão.
+
+O cliente não possui conta. Um segredo aleatório por atendimento autoriza somente a consulta resumida e o cancelamento daquele atendimento; o banco guarda apenas o hash. Emitir novo link revoga o anterior, e o atendimento deixa de ser consultável após seu término. O segredo fica no fragmento da URL do navegador e é transmitido à API no corpo do POST, para não aparecer no caminho das requisições. A página não lista outros atendimentos, clientes ou dados financeiros.
+
+O cancelamento admite mensagem opcional e continua possível após o prazo da política, enquanto o atendimento não começou. A política classifica tardio sem criar cobrança. A trilha de auditoria registra a ação sem atribuir ao cliente uma identidade de usuário inexistente. A agenda autorizada mostra a origem e a mensagem. E-mail automático, central de notificações, proposta de troca e tratamento de fechamento permanecem necessários na fase 4. Ver [SDD do link](docs/sdd-v2-link-cliente.md).

@@ -60,6 +60,9 @@ public sealed class ContextBooking
     public bool AllowCustomerOverlap { get; set; }
     public Guid? SeriesId { get; set; }
     public int? SeriesIndex { get; set; }
+    public string? CustomerLinkHash { get; set; }
+    public bool CancelledByCustomer { get; set; }
+    public string? CancellationNote { get; set; }
 }
 
 public sealed class ContextBookingConfiguration : IEntityTypeConfiguration<ContextBooking>
@@ -81,6 +84,9 @@ public sealed class ContextBookingConfiguration : IEntityTypeConfiguration<Conte
         entity.Property(x => x.Price).HasPrecision(12, 2);
         entity.Property(x => x.Status).HasConversion<string>().HasMaxLength(20).IsConcurrencyToken();
         entity.Property(x => x.AllowCustomerOverlap).HasDefaultValue(false);
+        entity.Property(x => x.CustomerLinkHash).HasMaxLength(64).IsConcurrencyToken();
+        entity.Property(x => x.CancelledByCustomer).HasDefaultValue(false);
+        entity.Property(x => x.CancellationNote).HasMaxLength(500);
         entity.Property(x => x.StartsAtUtc).HasColumnType("timestamp with time zone");
         entity.Property(x => x.EndsAtUtc).HasColumnType("timestamp with time zone");
         entity.Property(x => x.TimeRange).HasColumnType("tstzrange")
@@ -89,6 +95,7 @@ public sealed class ContextBookingConfiguration : IEntityTypeConfiguration<Conte
         entity.HasIndex(x => new { x.CompanyId, x.Date });
         entity.HasIndex(x => new { x.CompanyId, x.CustomerId, x.Date });
         entity.HasIndex(x => new { x.SeriesId, x.SeriesIndex }).IsUnique().HasFilter("\"SeriesId\" IS NOT NULL");
+        entity.HasIndex(x => x.CustomerLinkHash).IsUnique().HasFilter("\"CustomerLinkHash\" IS NOT NULL");
         entity.HasOne(x => x.PersonalOwner).WithMany().HasForeignKey(x => x.PersonalOwnerId).OnDelete(DeleteBehavior.Restrict);
         entity.HasOne(x => x.Company).WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
         entity.HasOne(x => x.Professional).WithMany().HasForeignKey(x => x.ProfessionalId).OnDelete(DeleteBehavior.Restrict);

@@ -372,8 +372,17 @@ namespace Agendamentos.Api.Data.Migrations
                         .HasColumnType("boolean")
                         .HasDefaultValue(false);
 
+                    b.Property<string>("CancellationNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<DateTime?>("CancelledAtUtc")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("CancelledByCustomer")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
 
                     b.Property<Guid?>("CompanyId")
                         .HasColumnType("uuid");
@@ -383,6 +392,11 @@ namespace Agendamentos.Api.Data.Migrations
 
                     b.Property<Guid>("CustomerId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("CustomerLinkHash")
+                        .IsConcurrencyToken()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
 
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
@@ -446,6 +460,10 @@ namespace Agendamentos.Api.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CustomerId");
+
+                    b.HasIndex("CustomerLinkHash")
+                        .IsUnique()
+                        .HasFilter("\"CustomerLinkHash\" IS NOT NULL");
 
                     b.HasIndex("ProfessionalId");
 
