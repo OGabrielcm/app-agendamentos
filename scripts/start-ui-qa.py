@@ -69,7 +69,7 @@ service=api('/api/v2/particular/servicos',{'name':'Consulta particular QA','dura
 personalBooking=api('/api/v2/particular/agendamentos',{'customerId':customer['id'],'serviceId':service['id'],'date':date,'startTime':'10:00'},token)
 company=api('/api/v2/empresas',{'nome':'Empresa demonstração QA'},token)
 space=api(f'/api/v2/empresas/{company["id"]}/espacos',{'nome':'Sala de atendimento'},token)
-# Somente o PostgreSQL descartável deste QA recebe assinatura sintética para exercitar a agenda empresarial.
+# Somente o banco descartável deste QA recebe piloto administrativo, sem simular assinatura.
 run(['dotnet',str(dll),'set-company-pilot','--company-id',company['id'],'--enabled','true','--reason','Ambiente isolado de QA'],env)
 invitation=api(f'/api/v2/convites-empresa/empresa/{company["id"]}',{'email':accounts['provider']['email'],'role':'Profissional','periods':[{'spaceId':space['id'],'dayOfWeek':day,'startsAt':'08:00','endsAt':'18:00'}]},token)
 api(f'/api/v2/convites-empresa/{invitation["id"]}/aceitar',None,professionalToken)

@@ -43,7 +43,7 @@ public static class FuncoesEmpresa
     };
 }
 
-// Escopo novo e independente das políticas globais do MVP. Endpoints legados não leem estas tabelas.
+// A propriedade e o vínculo ativo delimitam o acesso a cada empresa.
 public sealed class CompanyService(AppDbContext db, TimeProvider clock)
 {
     public async Task<IReadOnlyList<EmpresaDto>> ListAsync(Guid actor, CancellationToken ct)
