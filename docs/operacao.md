@@ -66,7 +66,7 @@ Os IDs abaixo documentam a primeira publicação do MVP em 08/09/2026. A publica
 
 A imagem usa autenticação de banco por senha na rede privada. Um aviso de biblioteca GSS/Kerberos apareceu no comando administrativo, sem impedir a operação; Kerberos não é utilizado por este projeto. Não desabilitar validação de certificados para contornar configuração de ferramentas locais.
 
-## Piloto empresarial (disponível nesta branch, ainda não publicado)
+## Piloto empresarial publicado para teste interno
 
 Executar no ambiente administrativo da API, com acesso de infraestrutura já autorizado:
 
@@ -74,4 +74,4 @@ Executar no ambiente administrativo da API, com acesso de infraestrutura já aut
 dotnet Agendamentos.Api.dll set-company-pilot --company-id UUID --enabled true --reason "Teste interno autorizado"
 ```
 
-Usar `--enabled false` para desativar. O comando exige empresa existente e motivo de até 500 caracteres; não inserir dados pessoais ou segredos no motivo. Não modifica assinatura, cobrança ou capacidade. Não há endpoint HTTP de ativação. Repetição não gera novo evento. A coluna nova e o motivo da auditoria exigem `AddCompanyPilotAccess`; não executar esse comando contra a base publicada antes da publicação da versão correspondente.
+Usar `--enabled false` para desativar. O comando exige empresa existente e motivo de até 500 caracteres; não inserir dados pessoais ou segredos no motivo. Não modifica assinatura, cobrança ou capacidade. Não há endpoint HTTP de ativação. Repetição não gera novo evento. A coluna nova e o motivo da auditoria exigem `AddCompanyPilotAccess`; a base publicada já recebeu essa migration na versão 5aefd41. Ative somente a empresa interna autorizada e registre o motivo.

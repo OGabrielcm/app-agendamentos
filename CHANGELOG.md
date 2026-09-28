@@ -11,6 +11,10 @@
 - QA local passa a criar atendimentos particulares e empresariais em banco descartável; verificação de backup passa a conferir as constraints v2. A publicação exige ensaio e janela de manutenção, com migration manual após parar a instância antiga.
 - A agenda contextual preserva a data escolhida pela pessoa quando a configuração de fuso termina de carregar depois da interação.
 
+## Piloto interno publicado — 28/09/2026
+
+- Piloto 5aefd41 integrado e publicado na API/interface; jornada em empresa QA, auditoria, capacidade e backup verificados. Vault Obsidian versionado acompanha estados e decisões por recorte.
+
 ## Publicação interna — 28/09/2026
 
 - Base v2 5614a97 publicada na Vercel/Railway; v1 retirada, dados compartilhados preservados, backups e monitor verificados. Detalhes em docs/entrega-v2-interna.md.

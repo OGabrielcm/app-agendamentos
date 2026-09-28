@@ -1,6 +1,6 @@
 # Arquitetura do app-agendamentos
 
-**Estado em 28/09/2026:** base v2 `5614a97` publicada para teste interno; [entrega](docs/entrega-v2-interna.md). Esta branch acrescenta o piloto empresarial (ADR-38), ainda não publicado. O protótipo foi retirado conforme ADR-36/37; sua arquitetura permanece apenas como histórico.
+**Estado em 28/09/2026:** base v2 `5614a97` publicada para teste interno; [entrega](docs/entrega-v2-interna.md). O piloto empresarial 5aefd41 está publicado para teste interno (ADR-38). O recorte atual de gestão empresarial permanece em desenvolvimento. O protótipo foi retirado conforme ADR-36/37; sua arquitetura permanece apenas como histórico.
 
 ## Partes em execução
 

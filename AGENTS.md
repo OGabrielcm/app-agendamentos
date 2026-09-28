@@ -35,3 +35,9 @@ O usuário aprovou as regras v2 e a retomada do código em 23/09/2026. O estado 
 ## Ponto de entrada atual
 
 Leia `README.md` para instalação e índice, `PRD-v2.md` e `docs/regras-negocio-v2.md` para produto, os SDDs v2 da fundação, clientes e serviços contextuais para os recortes em desenvolvimento, `ARCHITECTURE.md` para o estado implementado, `ADR.md` para decisões e `PROGRESS.md` para evidências. Os arquivos em `padroes/` continuam sendo a referência por tipo de trabalho; `CLAUDE.md` é um cache curto e não substitui esses contratos. Antes de cada commit de código, aplique o checklist acima e confira links e comportamento afetado.
+
+## Autonomia autorizada neste projeto — 28/09/2026
+
+Gabriel autorizou continuar o roadmap e efetuar merges autonomamente **somente em emmanuelulb/app-agendamentos**. Esta decisão substitui a exigência anterior de pedir autorização a cada merge deste projeto. Manter branch própria, revisão verificável, CI e testes proporcionais; nunca usar essa autorização em outro repositório. Não contratar serviços, aumentar planos ou consumir IA paga; não apagar dados reais. Decisões indispensáveis de produto/custo continuam sendo perguntadas, avançando nas partes independentes.
+
+E-mails começam em caixa de testes local. A nova IA local deve resumir a agenda e explicar períodos livres a partir dos dados autorizados, sem alterar atendimentos. O vault Obsidian portátil está em `vault-app-agendamentos/` e deve ser atualizado enquanto o projeto cresce. Leia `00 Inicio.md` e `01 Estado atual.md` ao retomar uma tarefa. Antes do commit, reconcilie as notas afetadas com os documentos normativos; marque publicado, em revisão e planejado com commit/PR. Não registre segredos, tokens, dumps nem dados reais de clientes. Estado de execução em docs/roadmap-execucao-v2.md.
