@@ -35,6 +35,10 @@ public sealed class CompaniesController(CompanyService companies) : ControllerBa
         return Created($"/api/v2/empresas/{companyId}/espacos/{result.Id}", result);
     }
 
+    [HttpPut("{companyId:guid}/espacos/{spaceId:guid}")]
+    public Task<EspacoDto> UpdateSpace(Guid companyId, Guid spaceId, AtualizarEspacoInput input, CancellationToken ct) =>
+        companies.UpdateSpaceAsync(Actor, companyId, spaceId, input, ct);
+
     [HttpGet("{companyId:guid}/vinculos")]
     public Task<IReadOnlyList<VinculoDto>> Members(Guid companyId, CancellationToken ct) => companies.MembersAsync(Actor, companyId, ct);
 

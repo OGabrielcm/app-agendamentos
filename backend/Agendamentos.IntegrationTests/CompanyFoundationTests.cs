@@ -61,6 +61,122 @@ public sealed class CompanyFoundationTests(PostgresFixture fixture) : DatabaseTe
     }
 
     [Fact]
+    public async Task SpaceMaintenanceProtectsInvitationsAndCapacityWithoutDeletingHistory()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString);
+        var (owner, ownerId) = await User(api);
+        var (professional, professionalId) = await User(api);
+        var (outsider, _) = await User(api);
+        using var ownerClient = owner;
+        using var professionalClient = professional;
+        using var outsiderClient = outsider;
+        var company = (await (await owner.PostAsJsonAsync("/api/v2/empresas", new { nome = "Espaços" }))
+            .Content.ReadFromJsonAsync<EmpresaDto>())!;
+        var spacesPath = $"/api/v2/empresas/{company.Id}/espacos";
+        var first = (await (await owner.PostAsJsonAsync(spacesPath, new { nome = "Sala 1" }))
+            .Content.ReadFromJsonAsync<EspacoDto>())!;
+        var firstPath = $"{spacesPath}/{first.Id}";
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await outsider.PutAsJsonAsync(firstPath, new { nome = "Invasão", ativo = false })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await owner.PutAsJsonAsync(firstPath, new { nome = "Sala", ativo = (bool?)null })).StatusCode);
+        var renamed = (await (await owner.PutAsJsonAsync(firstPath,
+            new { nome = "Sala principal", ativo = true })).Content.ReadFromJsonAsync<EspacoDto>())!;
+        Assert.Equal("Sala principal", renamed.Nome);
+        for (var i = 0; i < 4; i++)
+            (await owner.PostAsJsonAsync(spacesPath, new { nome = $"Sala extra {i}" })).EnsureSuccessStatusCode();
+
+        await using (var db = Fixture.CreateContext())
+        {
+            var member = new VinculoEmpresa
+            {
+                EmpresaId = company.Id,
+                UsuarioId = professionalId,
+                Papel = PapelVinculo.Atendente,
+                Estado = EstadoVinculo.Ativo
+            };
+            db.VinculosEmpresa.Add(member);
+            await db.SaveChangesAsync();
+        }
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await professional.PutAsJsonAsync(firstPath,
+                new { nome = "Sem permissão", ativo = false })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK,
+            (await owner.PutAsJsonAsync(firstPath,
+                new { nome = "Sala principal", ativo = false })).StatusCode);
+        var sixth = (await (await owner.PostAsJsonAsync(spacesPath, new { nome = "Sala nova" }))
+            .Content.ReadFromJsonAsync<EspacoDto>())!;
+        Assert.Equal(HttpStatusCode.Conflict,
+            (await owner.PutAsJsonAsync(firstPath,
+                new { nome = "Sala principal", ativo = true })).StatusCode);
+        (await owner.PutAsJsonAsync($"{spacesPath}/{sixth.Id}",
+            new { nome = "Sala nova", ativo = false })).EnsureSuccessStatusCode();
+        (await owner.PutAsJsonAsync(firstPath,
+            new { nome = "Sala principal", ativo = true })).EnsureSuccessStatusCode();
+
+        await using (var db = Fixture.CreateContext())
+        {
+            var invitation = new CompanyInvitation
+            {
+                CompanyId = company.Id,
+                InviteeId = professionalId,
+                Role = PapelVinculo.Profissional,
+                CreatedAtUtc = DateTime.UtcNow,
+                ExpiresAtUtc = DateTime.UtcNow.AddDays(7),
+                Periods = [new ContractedPeriod
+                {
+                    SpaceId = first.Id, DayOfWeek = 1,
+                    StartsAt = new TimeOnly(8, 0), EndsAt = new TimeOnly(12, 0)
+                }]
+            };
+            db.CompanyInvitations.Add(invitation);
+            await db.SaveChangesAsync();
+        }
+        Assert.Equal(HttpStatusCode.Conflict,
+            (await owner.PutAsJsonAsync(firstPath,
+                new { nome = "Sala principal", ativo = false })).StatusCode);
+        await using (var db = Fixture.CreateContext())
+        {
+            var invitation = await db.CompanyInvitations.SingleAsync(x => x.CompanyId == company.Id);
+            invitation.Status = InvitationStatus.Revoked;
+            await db.SaveChangesAsync();
+        }
+        Assert.Equal(HttpStatusCode.OK,
+            (await owner.PutAsJsonAsync(firstPath,
+                new { nome = "Sala principal", ativo = false })).StatusCode);
+        await using var evidence = Fixture.CreateContext();
+        Assert.True(await evidence.EspacosEmpresa.AnyAsync(x => x.Id == first.Id && !x.Ativo));
+        Assert.True(await evidence.AuditEvents.AnyAsync(x => x.ActorId == ownerId &&
+            x.ResourceId == first.Id && x.Action == "Espaco.Alterado"));
+    }
+
+    [Fact]
+    public async Task ConcurrentSpaceReactivationAndCreationRespectCapacity()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString);
+        var (owner, _) = await User(api);
+        using var ownerClient = owner;
+        var company = (await (await owner.PostAsJsonAsync("/api/v2/empresas", new { nome = "Capacidade" }))
+            .Content.ReadFromJsonAsync<EmpresaDto>())!;
+        var spacesPath = $"/api/v2/empresas/{company.Id}/espacos";
+        var first = (await (await owner.PostAsJsonAsync(spacesPath, new { nome = "Sala 1" }))
+            .Content.ReadFromJsonAsync<EspacoDto>())!;
+        for (var i = 0; i < 4; i++)
+            (await owner.PostAsJsonAsync(spacesPath, new { nome = $"Sala {i + 2}" }))
+                .EnsureSuccessStatusCode();
+        (await owner.PutAsJsonAsync($"{spacesPath}/{first.Id}",
+            new { nome = first.Nome, ativo = false })).EnsureSuccessStatusCode();
+        var responses = await Task.WhenAll(
+            owner.PutAsJsonAsync($"{spacesPath}/{first.Id}", new { nome = first.Nome, ativo = true }),
+            owner.PostAsJsonAsync(spacesPath, new { nome = "Sala 6" }));
+        Assert.Single(responses, x => x.IsSuccessStatusCode);
+        Assert.Single(responses, x => x.StatusCode == HttpStatusCode.Conflict);
+        await using var db = Fixture.CreateContext();
+        Assert.Equal(company.LimiteEspacos,
+            await db.EspacosEmpresa.CountAsync(x => x.EmpresaId == company.Id && x.Ativo));
+    }
+
+    [Fact]
     public async Task FinancePermissionIsOffByDefaultScopedToOneCompanyAndRevocable()
     {
         await using var api = new TestApi(Fixture.ConnectionString);

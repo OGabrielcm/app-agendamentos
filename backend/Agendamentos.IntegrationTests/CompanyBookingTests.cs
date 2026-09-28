@@ -69,6 +69,52 @@ public sealed class CompanyBookingTests(PostgresFixture fixture) : DatabaseTest(
         };
 
     [Fact]
+    public async Task SpaceCannotBeDisabledWithAcceptedPeriodOrFutureBooking()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString);
+        var (owner, _, _) = await User(api);
+        var (professional, professionalId, email) = await User(api);
+        using var ownerClient = owner;
+        using var professionalClient = professional;
+        var (company, chair, _) = await Company(owner);
+        var date = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(35));
+        await Join(owner, professional, company.Id, email, chair.Id, (int)date.DayOfWeek);
+        var spacePath = $"/api/v2/empresas/{company.Id}/espacos/{chair.Id}";
+        var disable = new { nome = chair.Nome, ativo = false };
+        Assert.Equal(HttpStatusCode.Conflict,
+            (await owner.PutAsJsonAsync(spacePath, disable)).StatusCode);
+
+        var customer = (await (await owner.PostAsJsonAsync($"/api/v2/empresas/{company.Id}/clientes",
+            new { name = "Cliente", email = "booking-space@example.test", mobile = "11977777777" }))
+            .Content.ReadFromJsonAsync<ContextCustomerDto>())!;
+        var service = (await (await owner.PostAsJsonAsync($"/api/v2/empresas/{company.Id}/servicos",
+            new { name = "Corte", durationMinutes = 30, price = 55m }))
+            .Content.ReadFromJsonAsync<ContextServiceDto>())!;
+        var bookingPath = $"/api/v2/empresas/{company.Id}/agendamentos";
+        var booked = (await (await owner.PostAsJsonAsync(bookingPath,
+            Booking(customer.Id, service.Id, professionalId, chair.Id, date, "10:00")))
+            .Content.ReadFromJsonAsync<CompanyBookingDto>())!;
+
+        // Simula o encerramento futuro do vínculo; o atendimento já assumido continua protegido.
+        await using (var db = Fixture.CreateContext())
+        {
+            var member = await db.VinculosEmpresa.SingleAsync(x => x.EmpresaId == company.Id &&
+                x.UsuarioId == professionalId);
+            member.Estado = EstadoVinculo.Encerrado;
+            await db.SaveChangesAsync();
+        }
+        Assert.Equal(HttpStatusCode.Conflict,
+            (await owner.PutAsJsonAsync(spacePath, disable)).StatusCode);
+        (await owner.PutAsync($"{bookingPath}/{booked.Id}/cancelar", null)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.OK,
+            (await owner.PutAsJsonAsync(spacePath, disable)).StatusCode);
+        await using var evidence = Fixture.CreateContext();
+        Assert.True(await evidence.ContextBookings.AnyAsync(x => x.Id == booked.Id &&
+            x.Status == ContextBookingStatus.Cancelado));
+        Assert.True(await evidence.EspacosEmpresa.AnyAsync(x => x.Id == chair.Id && !x.Ativo));
+    }
+
+    [Fact]
     public async Task CompanySeriesShowsEachConflictAndCreatesAllDatesTogether()
     {
         await using var api = new TestApi(Fixture.ConnectionString);

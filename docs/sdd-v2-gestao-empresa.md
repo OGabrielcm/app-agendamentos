@@ -1,6 +1,6 @@
 # Gestão empresarial e atuação do proprietário
 
-Recorte do roadmap aprovado em 23/09, continuidade e merges autônomos autorizados em 28/09/2026. Base: main5aefd41. Problema: o dono ainda não consegue atender na própria empresa e a interface só permite criar espaços, sem manutenção/configuração. Público: proprietário e membros com permissões delegadas. Este recorte reaproveita contratos existentes; não inclui financeiro nem cadastro pelo convite, que terá revisão de segurança separada.
+Recorte do roadmap aprovado em 23/09, continuidade e merges autônomos autorizados em 28/09/2026. Base: main37aa115. Problema: o dono ainda não consegue atender na própria empresa e a interface só permite criar espaços, sem manutenção/configuração. Público: proprietário e membros com permissões delegadas. Este recorte reaproveita contratos existentes; não inclui financeiro nem cadastro pelo convite, que terá revisão de segurança separada.
 
 ## Comportamento e aceite
 

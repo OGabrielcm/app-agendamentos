@@ -3,7 +3,11 @@ import {
   ReceivedCompanyInvitations,
   OwnerCompanyInvitations,
 } from "../components/CompanyInvitations";
-import { useState } from "react";
+import {
+  CompanySpaceEditor,
+  CompanyWorkspaceSettings,
+} from "../components/CompanyWorkspaceSettings";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { ApiError, json, message, uncertainMessage, useQuery } from "../api";
 import type { Api } from "../api";
@@ -19,6 +23,8 @@ type Company = {
   operacaoHabilitada: boolean;
   acesso: string;
   podeGerirEspacos: boolean;
+  podeGerirCatalogo: boolean;
+  modoCatalogo: string;
 };
 type Space = { id: string; nome: string; ativo: boolean };
 
@@ -31,7 +37,14 @@ export default function CompaniesPage({ api }: { api: Api }) {
     (signal) => api("/api/v2/fuso-horario", { signal }),
   );
   const [selectedId, setSelectedId] = useState("");
-  const selected = companies.data?.find((item) => item.id === selectedId);
+  const [receivedRevision, setReceivedRevision] = useState(0);
+  const [lastCompanies, setLastCompanies] = useState<Company[]>([]);
+  useEffect(() => {
+    if (companies.data) setLastCompanies(companies.data);
+  }, [companies.data]);
+  const selected = (
+    companies.data ?? (companies.error ? [] : lastCompanies)
+  ).find((item) => item.id === selectedId);
   const spaces = useQuery<Space[]>(`spaces:${selectedId}`, (signal) =>
     selectedId
       ? api(`/api/v2/empresas/${selectedId}/espacos`, { signal })
@@ -105,6 +118,7 @@ export default function CompaniesPage({ api }: { api: Api }) {
         api={api}
         onAccepted={companies.reload}
         zone={zone.data?.timeZoneId}
+        revision={receivedRevision}
       />
       <div className="panel access-panel">
         <h2>Minhas empresas</h2>
@@ -167,12 +181,22 @@ export default function CompaniesPage({ api }: { api: Api }) {
             <ErrorBox retry={spaces.reload}>{spaces.error}</ErrorBox>
           ) : spaces.data?.length ? (
             <ul>
-              {spaces.data.map((space) => (
-                <li key={space.id}>
-                  {space.nome}
-                  {space.ativo ? "" : " · Inativo"}
-                </li>
-              ))}
+              {spaces.data.map((space) =>
+                selected.podeGerirEspacos ? (
+                  <CompanySpaceEditor
+                    key={space.id}
+                    api={api}
+                    companyId={selected.id}
+                    space={space}
+                    onSaved={spaces.reload}
+                  />
+                ) : (
+                  <li key={space.id}>
+                    {space.nome}
+                    {space.ativo ? "" : " · Inativo"}
+                  </li>
+                ),
+              )}
             </ul>
           ) : (
             <p>Nenhum espaço cadastrado.</p>
@@ -204,6 +228,14 @@ export default function CompaniesPage({ api }: { api: Api }) {
           ) : null}
         </div>
       ) : null}
+      {selected ? (
+        <CompanyWorkspaceSettings
+          key={`settings:${selected.id}`}
+          api={api}
+          company={selected}
+          onCompanyUpdated={companies.reload}
+        />
+      ) : null}
       {selected?.acesso === "Proprietario" ? (
         <>
           <OwnerCompanyInvitations
@@ -212,6 +244,7 @@ export default function CompaniesPage({ api }: { api: Api }) {
             companyId={selected.id}
             spaces={spaces.data || []}
             zone={zone.data?.timeZoneId}
+            onOwnProposal={() => setReceivedRevision((value) => value + 1)}
           />
           <CompanyMembers
             key={`members:${selected.id}`}

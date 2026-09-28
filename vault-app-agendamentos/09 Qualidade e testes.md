@@ -10,6 +10,8 @@ atualizado_em: 2026-09-28
 
 Para novos recortes, testar no nível certo: regra pura em unidade, autorização e persistência por HTTP/PostgreSQL, experiência em navegador e falhas externas com fila/reenvio. Testar concorrência nas exclusões do banco, não só com mocks. Não repetir uma suíte aprovada sem mudança ou preocupação concreta; a CI da PR confirma a ponta final em ambiente limpo.
 
+**Gestão empresarial em revisão local:** build API/interface, formatação, 11 unitários, 104 testes de integração PostgreSQL e oito cenários de navegador aprovados em ambiente isolado. Os testes novos cobrem proposta/aceite do dono, tentativa de forjar papel, conflito particular, restrição por permissão, capacidade, convite/acordo/atendimento futuro e corrida entre ativar/criar espaço. A primeira repetição de QA usou uma conta com acordo semanal anterior; o cenário agora lê acordos existentes e escolhe horário livre. A CI e a publicação ainda não foram verificadas; nenhum resultado publicado é inferido desses testes locais.
+
 **Limites de prova:** captura móvel do Chromium não é teste em aparelho físico. Solicitação de alerta do Mac não era prova de recebimento; Gabriel confirmou depois. Caixa de e-mail local não prova entrega real ao cliente. Modelo de IA simulado não comprova integração real.
 
 Fontes: [CI](https://github.com/emmanuelulb/app-agendamentos/actions), [entrega v2](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/entrega-v2-interna.md), [PROGRESS](https://github.com/emmanuelulb/app-agendamentos/blob/main/PROGRESS.md).

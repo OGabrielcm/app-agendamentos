@@ -40,6 +40,82 @@ public sealed class CompanyInvitationTests(PostgresFixture fixture) : DatabaseTe
     };
 
     [Fact]
+    public async Task OwnerMustExplicitlyAcceptOwnProfessionalPeriodsAndCannotForgeRole()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString);
+        var (owner, ownerId, email) = await User(api);
+        var (outsider, _, _) = await User(api);
+        using var ownerClient = owner;
+        using var outsiderClient = outsider;
+        var company = await Company(owner, "Atuação do dono");
+        var chair = await Space(owner, company.Id, "Cadeira do dono");
+        var date = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(35));
+        var ownPath = $"/api/v2/convites-empresa/empresa/{company.Id}/proprio-profissional";
+        var periods = new[] { new { spaceId = chair.Id, dayOfWeek = (int)date.DayOfWeek,
+            startsAt = "08:00", endsAt = "15:00" } };
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await outsider.PostAsJsonAsync(ownPath, new { periods })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await owner.PostAsJsonAsync(ownPath, new { periods, role = "Atendente" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await owner.PostAsJsonAsync($"/api/v2/convites-empresa/empresa/{company.Id}",
+                Proposal(email, chair.Id, (int)date.DayOfWeek))).StatusCode);
+
+        var proposal = await owner.PostAsJsonAsync(ownPath, new { periods });
+        Assert.Equal(HttpStatusCode.Created, proposal.StatusCode);
+        var invitation = (await proposal.Content.ReadFromJsonAsync<CompanyInvitationDto>())!;
+        Assert.Equal(ownerId, invitation.InviteeId);
+        Assert.Equal("Profissional", invitation.Role);
+        Assert.Equal("Pending", invitation.Status);
+
+        var customer = (await (await owner.PostAsJsonAsync("/api/v2/particular/clientes",
+            new { name = "Cliente particular", email = "proprio@example.test", mobile = "11999999999" }))
+            .Content.ReadFromJsonAsync<ContextCustomerDto>())!;
+        var service = (await (await owner.PostAsJsonAsync("/api/v2/particular/servicos",
+            new { name = "Corte", durationMinutes = 30, price = 50m }))
+            .Content.ReadFromJsonAsync<ContextServiceDto>())!;
+        var personalPath = "/api/v2/particular/agendamentos";
+        var personal = (await (await owner.PostAsJsonAsync(personalPath,
+            new { customerId = customer.Id, serviceId = service.Id, date, startTime = "10:00" }))
+            .Content.ReadFromJsonAsync<ContextBookingDto>())!;
+        Assert.Equal(HttpStatusCode.Conflict,
+            (await owner.PostAsync($"/api/v2/convites-empresa/{invitation.Id}/aceitar", null)).StatusCode);
+        (await owner.PutAsync($"{personalPath}/{personal.Id}/cancelar", null)).EnsureSuccessStatusCode();
+        (await owner.PostAsync($"/api/v2/convites-empresa/{invitation.Id}/aceitar", null)).EnsureSuccessStatusCode();
+
+        await using (var db = Fixture.CreateContext())
+        {
+            var row = await db.Empresas.SingleAsync(x => x.Id == company.Id);
+            row.AssinaturaAtiva = true;
+            await db.SaveChangesAsync();
+        }
+        var options = (await owner.GetFromJsonAsync<CompanyBookingOptionsDto>(
+            $"/api/v2/empresas/{company.Id}/agendamentos/opcoes?date={date:yyyy-MM-dd}"))!;
+        Assert.Equal(ownerId, Assert.Single(options.Professionals).Id);
+        var companyCustomer = (await (await owner.PostAsJsonAsync($"/api/v2/empresas/{company.Id}/clientes",
+            new { name = "Cliente empresa", email = "proprio-empresa@example.test", mobile = "11988888888" }))
+            .Content.ReadFromJsonAsync<ContextCustomerDto>())!;
+        var companyService = (await (await owner.PostAsJsonAsync($"/api/v2/empresas/{company.Id}/servicos",
+            new { name = "Corte empresa", durationMinutes = 30, price = 55m }))
+            .Content.ReadFromJsonAsync<ContextServiceDto>())!;
+        Assert.Equal(HttpStatusCode.Created,
+            (await owner.PostAsJsonAsync($"/api/v2/empresas/{company.Id}/agendamentos", new
+            {
+                customerId = companyCustomer.Id,
+                serviceId = companyService.Id,
+                professionalId = ownerId,
+                spaceId = chair.Id,
+                date,
+                startTime = "10:00"
+            })).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict,
+            (await owner.PostAsJsonAsync(personalPath,
+                new { customerId = customer.Id, serviceId = service.Id, date, startTime = "11:00" })).StatusCode);
+        Assert.Single((await owner.GetFromJsonAsync<EmpresaDto[]>("/api/v2/empresas"))!,
+            x => x.Id == company.Id);
+    }
+
+    [Fact]
     public async Task NullPeriodReturnsBadRequestWithoutCreatingInvitation()
     {
         await using var api = new TestApi(Fixture.ConnectionString);

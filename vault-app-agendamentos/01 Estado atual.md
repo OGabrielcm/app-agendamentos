@@ -8,7 +8,7 @@ atualizado_em: 2026-09-28
 
 **Piloto empresarial publicado e verificado:** a PR #19 foi integrada à `main` em `5aefd41`. API, interface, migração, backup e jornada pública com duas contas QA foram aprovados. A ativação é manual, auditada e não representa pagamento.
 
-**Em implementação:** atuação do próprio dono como profissional, manutenção de espaços e configurações empresariais. Branch `feature/company-workspace-management`; contrato em `docs/sdd-v2-gestao-empresa.md`. Nenhuma dessas mudanças está publicada ainda.
+**Em revisão local:** atuação do próprio dono como profissional, manutenção de espaços e configurações empresariais já estão no código da branch `feature/company-owner-and-spaces`. Build, testes de backend e oito cenários de navegador passaram no QA isolado; revisão final e CI da PR ainda faltam. Contrato em `docs/sdd-v2-gestao-empresa.md`. Nenhuma dessas mudanças está publicada ainda.
 
 **Decisões já tomadas:** merges autônomos permitidos somente neste repositório após revisão e verificações; sem serviços novos contratados, gasto pago de IA ou exclusão de dados reais. E-mails começam em caixa de testes local. A nova IA local deve resumir a agenda e explicar períodos livres, sem gravar atendimentos. O vault deve acompanhar o crescimento do projeto.
 

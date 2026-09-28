@@ -2,7 +2,7 @@
 
 ## Ainda não lançado
 
-- Piloto empresarial administrativo, separado de assinatura, com motivo na auditoria e operação centralizada. Telas de convites recebidos/emitidos, aceite/recusa/revogação e permissões da equipe.
+- Gestão empresarial em revisão: o proprietário propõe períodos para atuar como profissional e precisa aceitá-los; espaços podem ser renomeados e ativados/desativados com proteção de reservas e acordos. A interface passa a expor catálogo e política da agenda conforme permissão. Sem migração de banco.
 
 - Correções da revisão #18: verificação de backup compatível com a versão do esquema; ensaio cria a pasta do relatório no primeiro uso; reversão de `RetireLegacyPrototype` bloqueada explicitamente antes de DDL. Regressões em PostgreSQL verificam cópias v1/coexistência/v2, rejeição de proteção ausente e esquema intacto após tentativa de reversão.
 

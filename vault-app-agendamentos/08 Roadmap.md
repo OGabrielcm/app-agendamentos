@@ -6,7 +6,7 @@ atualizado_em: 2026-09-28
 
 **Feito:** base v2/corte da v1 publicados e verificados. Piloto empresarial publicado e validado em conta QA, com assinatura mantida inativa.
 
-**Em andamento:** proprietário atender na própria empresa, manter espaços com proteção de compromissos e configurar catálogo/políticas pela interface. Contrato: `docs/sdd-v2-gestao-empresa.md`.
+**Em revisão local:** proprietário atender na própria empresa, manter espaços com proteção de compromissos e configurar catálogo/políticas pela interface. Implementação e QA local concluídos na branch `feature/company-owner-and-spaces`; revisão/CI e publicação ainda pendentes. Contrato: `docs/sdd-v2-gestao-empresa.md`.
 
 **Próximos recortes:**
 
