@@ -4,7 +4,7 @@
 
 Frontend estático na Vercel; API .NET em Docker no Railway; PostgreSQL 18.6 em serviço privado com volume persistente. Não há porta pública do banco. Configuração parcial da API em .railway/railway.ts usa o SDK Railway; ela preserva banco/volume existentes. Segredos são configurados no provedor, nunca no repositório.
 
-Este procedimento descreve a aplicação já publicada. A v2 da PR #17 ainda não foi migrada nem publicada; seu merge, migração de produção e deploy têm revisão e decisão separados.
+O domínio publicado ainda usa a aplicação anterior. A `main` recebeu a base v2 pela PR #17; o [corte estrutural da v1](blueprint-cutover-v2.md) está em revisão nesta branch. Aplicar sua migration nova é uma operação destrutiva autorizada para os dados fictícios da v1, mas não apaga contas, sessões e auditoria.
 
 ## Configuração da API
 
@@ -15,20 +15,19 @@ Este procedimento descreve a aplicação já publicada. A v2 da PR #17 ainda nã
 - AllowedHosts: domínio da API e healthcheck.railway.app, além de localhost para diagnóstico interno.
 - PORT: porta exposta pela plataforma. A aplicação a respeita e não depende de porta local fixa.
 - Session__SecureCookie: `true` na publicação HTTPS; `false` apenas em QA local HTTP.
-- Assistant__Enabled: `false` no ambiente publicado enquanto a IA permanecer somente local.
 
 CORS não aceita wildcard, origem HTTP externa ou caminho e só permite credenciais de origens exatas. Na publicação, a Vercel encaminha `/api` ao Railway para que o navegador use a mesma origem. O JWT fica em memória; o cookie `AgendaSession` é HttpOnly, Secure e SameSite=Strict e restaura a sessão após recarga. A Vercel aplica CSP, bloqueio de frames, HSTS, nosniff e Referrer-Policy. Proxies confiáveis e limites devem ser revistos se o tráfego ou a topologia crescerem; o limitador de login usa o endereço da conexão e não confia em cabeçalho enviado diretamente pelo cliente. Ver [contas e sessões](contas-e-sessoes.md).
 
-## Publicar ou atualizar
+## Corte da v1 e publicação da v2
 
-1. Executar build, testes do backend e regressão de interface. Não publicar com falhas obrigatórias.
-2. Na raiz, `npm ci` instala o SDK de infraestrutura. Autenticar a CLI Railway, vincular o projeto correto e revisar `npm run infra:plan` antes de aplicar.
-3. `npm run infra:apply` configura Docker, health check e pre-deploy da API. Nunca confirmar um plano destrutivo sobre banco/volume sem revisão específica.
-4. Enviar a API com `npx @railway/cli@5.49.6 up --service api`. O pre-deploy executa `dotnet Agendamentos.Api.dll migrate`; falha interrompe a publicação. /health/ready precisa responder 200.
-5. No frontend, manter `VITE_API_BASE_URL` ausente ou vazio na Vercel para usar `/api` na mesma origem; conferir o encaminhamento sem cache em `frontend/vercel.json` e publicar com `vercel --prod`. Usar Node 22 e o lockfile. Não colocar token JWT/chave/conexão em variáveis VITE_.
-6. Validar o domínio canônico publicado: login, restauração após recarga, encerramento da sessão, permissões, criação, conflito, cancelamento e agenda. Confirmar que o cookie Secure pertence ao domínio da interface e que `/api` não é armazenado em cache. A URL de preview não substitui a URL de produção no CORS.
+1. Revisar a PR e CI da ponta final. Executar build, testes de backend/PostgreSQL, migration, interface e regressões de sessão e autorização. Confirmar a decisão de publicação da nova IA e da ativação empresarial antes de chamar a v2 de produto completo.
+2. Obter backup atualizado do serviço e comprovar restauração em banco isolado. No Mac configurado, `python3 scripts/rehearse-cutover.py` ensaia a migration `RetireLegacyPrototype` numa cópia descartável do último backup verificado e grava `work/cutover/migration-rehearsal.json`. Conferir remoção das cinco tabelas fictícias, preservação de contas/sessões e reaplicação idempotente. Não executar `Down` como estratégia de retorno: dados eliminados não ressurgem.
+3. Planejar janela de manutenção. Impedir que a API antiga receba novas escritas e aguardar requisições ativas terminarem **antes** da mudança de schema. A configuração versionada da Railway deixa de usar migration automática em *pre-deploy*: ela poderia modificar as tabelas enquanto a instância v1 ainda atende. Revisar `npm run infra:plan` antes de aplicar configuração; não confirmar mudanças em volume/banco não previstas.
+4. Executar `dotnet Agendamentos.Api.dll migrate` a partir da imagem nova em execução controlada na rede privada, com a API antiga parada. Validar o plano exato desse comando no ambiente Railway antes de usá-lo; a ordem importa mais que um comando presumido. Só então liberar a API nova e confirmar `/health/ready` 200.
+5. Publicar a interface com `VITE_API_BASE_URL` ausente ou vazio para usar `/api` na mesma origem; conferir `frontend/vercel.json`. Usar Node 22 e o lockfile. Não colocar JWT, chave ou conexão em variáveis VITE_.
+6. No domínio canônico, validar login, restauração após recarga, logout, permissões por empresa, cadastro particular, agendamentos particular/empresarial, proteção de conflitos, cancelamento por link e inexistência das rotas antigas. Atualizar o agente de backup do Mac para verificar as três constraints v2 antes de depender do monitoramento pós-corte.
 
-Para a v2, parar antes da migração da base publicada: conferir revisão da PR, backup atualizado, reconciliação dos dados legados, proteção de conflito entre agendas e ensaio isolado. O [inventário de integração](revisao-integracao-v2.md) registra as pendências; não usar este roteiro do MVP como autorização de deploy da v2.
+O corte de dados antigos não exige atribuição de clientes ou reservas fictícios a uma pessoa/empresa. A conta do Identity é compartilhada e permanece. O [ADR-36](../ADR.md) registra a decisão do responsável; este guia só é executável depois do ensaio e da revisão da ordem operacional real.
 
 ## Contas
 
@@ -38,7 +37,7 @@ Provisionar e recuperar contas conforme docs/auth.md. No ambiente remoto, execut
 
 /health/live confirma processo; /health/ready confirma conexão e migrations. O health check do Railway é uma barreira de publicação, não um monitor contínuo. Consultar logs com a CLI vinculada ao serviço correto. Nunca habilitar log de dados sensíveis nem publicar tokens, connection strings ou dumps em logs/artefatos de CI.
 
-Na branch de revisão v2, uma falha interna registra apenas o tipo da exceção e o SQLSTATE do PostgreSQL, se houver. Para investigar um 500 de concorrência, compare esses campos com as respostas e o estado do banco; a mensagem bruta da exceção não deve aparecer no log nem na resposta ao cliente. Esta instrumentação ainda não está publicada.
+Uma falha interna registra apenas o tipo da exceção e o SQLSTATE do PostgreSQL, se houver. Para investigar um 500 de concorrência, compare esses campos com as respostas e o estado do banco; a mensagem bruta da exceção não deve aparecer no log nem na resposta ao cliente. Esta instrumentação ainda precisa de validação após publicar o corte.
 
 ## Backup e recuperação
 

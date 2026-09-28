@@ -1,5 +1,7 @@
 # Fluxo de Telas — app-agendamentos
 
+**Documento histórico do protótipo v1.** Rotas e telas referenciadas abaixo foram retiradas no corte v2. Para a navegação atual, consulte [README](../README.md), [contrato HTTP](api.md) e [blueprint](blueprint-cutover-v2.md).
+
 > Referência para prototipação (Figma). Revisão contratual de 2026-09-05 (ADR-10/11), ainda não implementada. Não é o produto final — os nomes de tela abaixo são os pontos que o fluxo precisa cobrir, não um layout. Derivado de `SDD.md` §4–9; qualquer divergência entre este documento e o SDD, o SDD vence (atualizar este arquivo).
 
 **Papéis:**

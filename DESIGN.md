@@ -10,13 +10,13 @@ Tokens: floresta #173d35; ação #285e4c; destaque #d6e8a8; fundo #f5f5ef; borda
 
 ## Comportamento
 
-- Navegação por agenda, clientes, prestadores, serviços e disponibilidade; prestador vê somente Minha agenda.
+- Navegação única por Agenda, Atuação, Empresas e Minha conta; Contas da equipe e Operação aparecem somente para quem gerencia contas do sistema. A atuação particular e a empresarial são escolhidas dentro dos seus painéis.
 - Formulários em diálogos nativos, com foco, Escape e rótulos associados.
-- Agendamento em três etapas visuais que preservam a ordem: cliente → serviço → prestador quando exigido → data → horário → confirmação.
+- Os formulários contextuais guiam a escolha de cliente, serviço, profissional/espaço quando empresarial, data e horário. Séries exigem prévia e confirmação explícitas.
 - Fuso vem do servidor. Data inicial e conclusão respeitam o relógio da unidade.
+- Se a pessoa escolher uma data enquanto o fuso ainda carrega, a chegada da configuração preserva essa escolha.
 - Conflito atualiza horários e pede nova seleção. Resultado de gravação desconhecido orienta conferir os dados antes de repetir.
-- Cadastros têm busca, status, edição e exclusão com mensagens de negócio.
-- Mudança de disponibilidade pede confirmação se puder cancelar reservas e mantém lista de contato/exportação até revisão ou logout.
+- Clientes e serviços por contexto mostram status, edição e erros de autorização sem expor outro contexto.
 - Layout responsivo com navegação horizontal em telas menores; sem funcionalidades fictícias ou dados de demonstração embutidos na interface.
 - No desktop, o menu lateral tem rolagem própria quando os links e o botão Sair ultrapassam a altura da janela. O menu horizontal em telas menores mantém sua rolagem existente.
 

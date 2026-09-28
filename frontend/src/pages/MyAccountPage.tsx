@@ -54,7 +54,8 @@ export default function MyAccountPage({
         <div>
           <h1>Minha conta</h1>
           <p>
-            {user.nome} · {user.papel}
+            {user.nome} ·{" "}
+            {user.gerenciaContas ? "Gestão de contas" : "Conta ativa"}
           </p>
         </div>
       </header>

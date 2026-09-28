@@ -1,27 +1,27 @@
 # app-agendamentos
 
-Sistema de agendamento de serviços. O MVP funcional ainda usa uma operação interna com atendente e prestador; a evolução v2 aprovada amplia o produto para atuação particular e empresas com espaços, vínculos e permissões separados. A transição acontece em etapas, preservando os dados e a proteção de conflitos existentes.
+Sistema de agendamento para atuação particular e empresas com espaços, vínculos e permissões separados. A mesma pessoa usa uma conta para seus diferentes contextos. O protótipo v1 é histórico; a agenda contextual v2 é o modelo ativo desta branch.
 
 ## Status atual
 
-**MVP original concluído; evolução v2 em desenvolvimento.** React/Vite, login, cadastros, disponibilidade e fluxo de agendamento existentes foram integrados à `main` com as regras aprovadas. O [CI da integração](https://github.com/emmanuelulb/app-agendamentos/actions/runs/35917379052) passou. A fundação v2 ainda não é uma experiência completa e não foi publicada. Evidências anteriores em [entrega final](docs/entrega-final.md); estado atual em [PROGRESS.md](PROGRESS.md).
+**Corte estrutural da v1 em revisão.** A [PR #17](https://github.com/emmanuelulb/app-agendamentos/pull/17) integrou a base v2 à `main`. Nesta branch, rotas, telas, modelos e o assistente do protótipo antigo saem do produto; contas, sessões e auditoria permanecem. O [blueprint do corte](docs/blueprint-cutover-v2.md) registra o escopo e os testes. A aplicação hospedada ainda exige publicação coordenada da API, migration e interface. Estado e evidências em [PROGRESS.md](PROGRESS.md).
 
 ## Documentação para continuar o projeto
 
 | Tema | Documento |
 | --- | --- |
 | Produto v2 e regras aprovadas | [PRD v2](PRD-v2.md), [regras](docs/regras-negocio-v2.md), [critérios de aceite](docs/criterios-aceite-v2-fundacao.md) |
-| Ordem de implementação e recortes atuais | [plano v2](docs/plano-implementacao-v2.md), [SDD da fundação](docs/sdd-v2-fundacao.md), [SDD dos clientes por contexto](docs/sdd-v2-clientes-contextuais.md), [SDD dos serviços por contexto](docs/sdd-v2-servicos-contextuais.md), [SDD da agenda particular](docs/sdd-v2-agenda-particular.md), [SDD dos convites](docs/sdd-v2-convites-horarios.md), [SDD da agenda empresarial](docs/sdd-v2-agenda-empresa.md), [SDD do calendário](docs/sdd-v2-calendario.md), [SDD da operação particular](docs/sdd-v2-operacao-particular.md), [SDD das opções empresariais](docs/sdd-v2-opcoes-agenda-empresa.md), [SDD da marcação empresarial](docs/sdd-v2-marcacao-empresa.md), [SDD do resultado empresarial](docs/sdd-v2-resultado-empresa.md), [SDD da série particular](docs/sdd-v2-recorrencia-particular.md), [SDD da série empresarial](docs/sdd-v2-recorrencia-empresa.md), [progresso](PROGRESS.md) |
+| Ordem de implementação e recortes atuais | [blueprint do corte](docs/blueprint-cutover-v2.md), [plano v2](docs/plano-implementacao-v2.md), [SDD da fundação](docs/sdd-v2-fundacao.md), [SDD dos clientes por contexto](docs/sdd-v2-clientes-contextuais.md), [SDD dos serviços por contexto](docs/sdd-v2-servicos-contextuais.md), [SDD da agenda particular](docs/sdd-v2-agenda-particular.md), [SDD dos convites](docs/sdd-v2-convites-horarios.md), [SDD da agenda empresarial](docs/sdd-v2-agenda-empresa.md), [SDD do calendário](docs/sdd-v2-calendario.md), [SDD da operação particular](docs/sdd-v2-operacao-particular.md), [SDD das opções empresariais](docs/sdd-v2-opcoes-agenda-empresa.md), [SDD da marcação empresarial](docs/sdd-v2-marcacao-empresa.md), [SDD do resultado empresarial](docs/sdd-v2-resultado-empresa.md), [SDD da série particular](docs/sdd-v2-recorrencia-particular.md), [SDD da série empresarial](docs/sdd-v2-recorrencia-empresa.md), [progresso](PROGRESS.md) |
 | Estado do código e decisões | [arquitetura](ARCHITECTURE.md), [ADR](ADR.md), [histórico de mudanças](CHANGELOG.md) |
 | Integração das branches v2 à `main` | [revisão de integração](docs/revisao-integracao-v2.md), [progresso](PROGRESS.md) |
 | API e acesso | [contratos HTTP](docs/api.md), [autenticação](docs/auth.md), [contas e sessões](docs/contas-e-sessoes.md) |
 | Instalação, variáveis e problemas | [setup abaixo](#setup-local-macoslinux-bash-ou-zsh), [exemplo de ambiente](.env.example), [operação e recuperação](docs/operacao.md), [falhas de acesso](docs/auth.md#falhas-e-limites) |
 
-As instruções para agentes estão em [AGENTS.md](AGENTS.md); o checklist de documentação anterior aos commits está lá. O [SDD anterior](SDD.md), [requisitos do MVP](REQUISITOS.md) e [RoadMap anterior](RoadMap.md) permanecem como contratos históricos dos fluxos ainda não migrados. A área **Atuação v2** cadastra clientes e serviços por contexto; **Calendário v2** consulta os novos atendimentos, permite criar atendimentos particulares e empresariais nos acordos aceitos, criar séries em ambos os contextos após prévia e registrar conclusão ou falta conforme a permissão. O [primeiro recorte de comunicação](docs/sdd-v2-link-cliente.md) permite compartilhar manualmente um link individual e ao cliente consultar ou cancelar sem conta. E-mail automático e demais avisos seguem pendentes. A agenda anterior permanece separada.
+As instruções para agentes estão em [AGENTS.md](AGENTS.md); o checklist de documentação anterior aos commits está lá. O [SDD anterior](SDD.md), [requisitos do MVP](REQUISITOS.md) e [RoadMap anterior](RoadMap.md) permanecem como histórico do protótipo, sem rotas ativas nesta branch. **Atuação** cadastra clientes e serviços por contexto; **Agenda** consulta, cria e registra resultados nos atendimentos particulares e empresariais. As séries mantêm prévia, e o [link do cliente](docs/sdd-v2-link-cliente.md) permite consulta e cancelamento sem conta. E-mail automático e demais avisos seguem pendentes.
 
 ## Evolução disponível
 
-Contas e sessões, agenda semanal, histórico de clientes e painel de operação pertencem ao MVP publicado. A função de IA existente é experimental e será redesenhada após os fluxos principais da v2. [Entrega técnica e validação anterior](docs/entrega-evolucao.md).
+Contas, sessões e painel de operação foram reaproveitados na v2. O assistente antigo foi retirado porque criava um segundo caminho para a agenda; a nova função de IA aguarda definição do produto. A [entrega anterior](docs/entrega-evolucao.md) permanece como histórico, sem afirmar que suas rotas antigas ainda existem.
 
 ## Acesso publicado
 
@@ -58,7 +58,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-O script cria banco e contas isolados, mantém manifesto privado em work/ui-qa e imprime as URLs efetivas. Reutiliza o ambiente apenas se estiver saudável; nunca limpa o banco de desenvolvimento. Evidências ficam em work/qa, ignoradas pelo Git. Ver docs/operacao.md para publicação e recuperação.
+O script cria banco, contas e atendimentos v2 isolados. Somente no QA, prepara uma empresa com assinatura sintética para exercitar a agenda empresarial, sem contratar serviço. Mantém manifesto privado em work/ui-qa e imprime as URLs efetivas. Reutiliza o ambiente apenas se estiver saudável; nunca limpa o banco de desenvolvimento. Evidências ficam em work/qa, ignoradas pelo Git. Ver docs/operacao.md para publicação e recuperação.
 
 ## Setup local (macOS/Linux, Bash ou Zsh)
 
@@ -121,13 +121,14 @@ Agendamentos.slnx
 backend/
   Agendamentos.Api/
     Configuration/    # JWT, erros, serialização e comandos administrativos
-    Controllers/      # Rotas autenticadas
-    DTOs/             # Entradas e respostas
-    Interfaces/       # Contratos de serviços e persistência
-    Services/         # Autenticação, cadastros e agenda de leitura
-    Repositories/     # Consultas e unidade de trabalho transacional
+    Controllers/      # Rotas autenticadas e link público do atendimento
+    Accounts/         # Identity, convites de conta e sessão
+    Companies/        # Empresa, vínculos, convites e funções
+    Contexts/         # Clientes, serviços e agenda contextual
+    DTOs/             # Contratos compartilhados de autenticação/erro
+    Services/         # Apoio de autenticação, fuso e validações
     Data/             # DbContext, mapeamentos e migrations
-    Models/           # Entidades e enums; Usuario usa Identity
+    Models/           # Usuario do ASP.NET Core Identity
     Health/           # Disponibilidade do banco/schema
     Program.cs
   Agendamentos.UnitTests/
@@ -137,15 +138,15 @@ infra/postgres/       # Inicialização idempotente de btree_gist
 .github/workflows/    # CI de backend e frontend
 ```
 
-Services/Repositories/Controllers desta fase já existem; toda escrita de cadastro usa a unidade transacional com contexto novo por tentativa. O frontend do MVP existe em `frontend/`; a fundação v2 ainda não foi publicada. O núcleo de reservas reutiliza a unidade transacional; operação em [docs/agendamentos.md](docs/agendamentos.md). Validação operacional da autenticação e instruções administrativas estão em [docs/auth.md](docs/auth.md).
+Controladores encaminham as operações para os serviços do contexto particular ou empresarial; o EF Core grava as reservas contextuais com validação transacional e constraints do PostgreSQL. O frontend contém somente a navegação contextual. A autenticação e as instruções administrativas estão em [docs/auth.md](docs/auth.md); a publicação coordenada da v2 está em [docs/operacao.md](docs/operacao.md).
 
 ## Atualização de uma instalação anterior
 
-Recarregue o .env com JWT configurado, restaure as dependências, compile e aplique `database update` pelos comandos acima. A migration UniqueUserEmail exige e-mails normalizados únicos: se houver duplicados criados manualmente, resolva-os antes; a migration não apaga contas automaticamente. PreventBookingOverlap também exige que não existam reservas não canceladas sobrepostas no mesmo grupo; ela não corrige registros automaticamente.
+Em banco local descartável, a cadeia de migrations cria o esquema anterior e depois o retira, deixando a v2 como modelo final. Em uma instalação existente, `RetireLegacyPrototype` apaga os cadastros e reservas fictícios do protótipo e conserva as contas/sessões. Antes de aplicá-la fora de QA, seguir o [ensaio e a janela de manutenção](docs/operacao.md); executar `database update` automaticamente durante a publicação antiga não é seguro.
 
 ## Stack
 
-- **Backend:** C# / .NET 10 (LTS) + ASP.NET Core Web API (Controller → Service → Repository) + Entity Framework Core (Npgsql)
+- **Backend:** C# / .NET 10 (LTS) + ASP.NET Core Web API (Controller → serviços por contexto → EF Core/Npgsql)
 - **Banco:** PostgreSQL, com a extensão `btree_gist` para a constraint de concorrência (SDD §6)
 - **Auth:** ASP.NET Core Identity + JWT
 - **Testes:** xUnit + Testcontainers

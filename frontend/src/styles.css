@@ -2009,63 +2009,6 @@ svg {
   }
 }
 
-.booking-assistant {
-  margin-bottom: 1.5rem;
-  padding: 1rem;
-  background: var(--bg, #f5f5ef);
-  border: 1px solid var(--border, #e2e6dc);
-  border-radius: 12px;
-}
-.booking-assistant summary {
-  cursor: pointer;
-  font-weight: 700;
-  color: #285e4c;
-}
-.assistant-content {
-  display: grid;
-  gap: 0.75rem;
-  padding-top: 1rem;
-}
-.assistant-content p {
-  margin: 0;
-  line-height: 1.6;
-}
-.assistant-content textarea {
-  width: 100%;
-  min-height: 6rem;
-  resize: vertical;
-  font: inherit;
-  padding: 0.75rem;
-  border: 1px solid #86938a;
-  border-radius: 8px;
-  background: white;
-  color: #173d35;
-}
-.assistant-content textarea::placeholder {
-  color: #526259;
-}
-.assistant-actions {
-  display: flex;
-  gap: 1rem;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-}
-.assistant-actions small {
-  color: #526259;
-}
-.assistant-result {
-  padding-top: 1rem;
-}
-.assistant-result ul {
-  padding-left: 1.25rem;
-  line-height: 1.6;
-}
-
-.booking-fields > .notice {
-  margin-bottom: 1rem;
-}
-
 .access-page {
   min-height: 100vh;
   padding: 2rem 1rem;

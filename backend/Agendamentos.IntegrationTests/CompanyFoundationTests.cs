@@ -322,44 +322,43 @@ public sealed class CompanyFoundationTests(PostgresFixture fixture) : DatabaseTe
     }
 
     [Fact]
-    public async Task MigrationKeepsLegacyUsersClientsAndBookingsUnassigned()
+    public async Task RetirementRemovesFictitiousPrototypeRowsButKeepsIdentity()
     {
         var connection = await Fixture.CreateEmptyDatabaseAsync();
         var options = new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connection).Options;
         await using var db = new AppDbContext(options);
         await db.GetService<IMigrator>().MigrateAsync("20260909023653_AddOperationsState");
-        var user = new Usuario
-        {
-            Id = Guid.NewGuid(),
-            Nome = "Gestor antigo",
-            Papel = PapelUsuario.Atendente,
-            UserName = "old@example.test",
-            NormalizedUserName = "OLD@EXAMPLE.TEST",
-            Email = "old@example.test",
-            NormalizedEmail = "OLD@EXAMPLE.TEST"
-        };
-        var client = new Cliente { Nome = "Cliente antigo", Telefone = "999999999" };
-        var service = new Servico { Nome = "Serviço antigo", DuracaoMinutos = 30 };
-        db.AddRange(user, client, service);
-        await db.SaveChangesAsync();
-        var booking = new Agendamento
-        {
-            ClienteId = client.Id,
-            ServicoId = service.Id,
-            Data = new DateOnly(2030, 1, 7),
-            HoraInicio = new(8, 0),
-            HoraFim = new(8, 30)
-        };
-        db.Agendamentos.Add(booking);
-        await db.SaveChangesAsync();
-        db.ChangeTracker.Clear();
+        var userId = Guid.NewGuid();
+        var customerId = Guid.NewGuid();
+        var serviceId = Guid.NewGuid();
+        var bookingId = Guid.NewGuid();
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO "AspNetUsers" ("Id", "Nome", "Papel", "UserName", "NormalizedUserName",
+              "Email", "NormalizedEmail", "EmailConfirmed", "PhoneNumberConfirmed",
+              "TwoFactorEnabled", "LockoutEnabled", "AccessFailedCount")
+            VALUES ({userId}, 'Conta QA anterior', 'Atendente', 'old@example.test', 'OLD@EXAMPLE.TEST',
+              'old@example.test', 'OLD@EXAMPLE.TEST', false, false, false, true, 0)
+            """);
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO "Clientes" ("Id", "Nome", "Telefone")
+            VALUES ({customerId}, 'Cliente QA antigo', '00000000000')
+            """);
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO "Servicos" ("Id", "Nome", "DuracaoMinutos", "RequerPrestador")
+            VALUES ({serviceId}, 'Consulta QA antiga', 30, false)
+            """);
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO "Agendamentos" ("Id", "ClienteId", "ServicoId", "Data", "HoraInicio", "HoraFim", "Status")
+            VALUES ({bookingId}, {customerId}, {serviceId}, DATE '2030-01-07', TIME '08:00', TIME '08:30', 'Agendado')
+            """);
 
         await db.Database.MigrateAsync();
 
-        Assert.True(await db.Users.AnyAsync(x => x.Id == user.Id));
-        Assert.True(await db.Clientes.AnyAsync(x => x.Id == client.Id));
-        Assert.True(await db.Servicos.AnyAsync(x => x.Id == service.Id));
-        Assert.True(await db.Agendamentos.AnyAsync(x => x.Id == booking.Id));
+        Assert.True(await db.Users.AsNoTracking().AnyAsync(x => x.Id == userId && x.Email == "old@example.test"));
+        Assert.Equal(0, await db.Database.SqlQueryRaw<int>("""
+            SELECT COUNT(*)::int AS "Value" FROM information_schema.tables
+            WHERE table_schema = 'public' AND table_name IN ('Agendamentos', 'Clientes', 'Prestadores', 'Servicos', 'ServicoDisponibilidades')
+            """).SingleAsync());
         Assert.Empty(await db.Empresas.ToListAsync());
         Assert.Empty(await db.VinculosEmpresa.ToListAsync());
         Assert.Empty(await db.ContextCustomers.ToListAsync());

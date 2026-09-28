@@ -6,30 +6,27 @@ using Microsoft.AspNetCore.Identity;
 
 namespace Agendamentos.Api.Services;
 
-public sealed class AccountProvisioner(UserManager<Usuario> users, IUnitOfWork unit)
+public sealed class AccountProvisioner(UserManager<Usuario> users)
 {
-    public async Task<(UserDto User, bool Created)> CreateAsync(string email, string name, PapelUsuario role, Guid? provider, Func<Task<string>> readPassword, CancellationToken ct)
+    public async Task<(UserDto User, bool Created)> CreateAsync(string email, string name, Func<Task<string>> readPassword, CancellationToken ct)
     {
-        email = CatalogService.Text(email, 256);
-        name = CatalogService.Text(name, 150);
-        if (!new EmailAddressAttribute().IsValid(email) || !Enum.IsDefined(role) || (role == PapelUsuario.Prestador) != provider.HasValue)
-            throw BusinessException.Invalid();
+        email = InputText.Required(email, 256);
+        name = InputText.Required(name, 150);
+        if (!new EmailAddressAttribute().IsValid(email)) throw BusinessException.Invalid();
         var existing = await users.FindByEmailAsync(email);
         if (existing is not null)
         {
-            if (existing.Nome != name || existing.Papel != role || existing.PrestadorId != provider)
+            if (existing.Nome != name)
                 throw new BusinessException(409, "CONTA_EXISTENTE_DIVERGENTE", "Conta existente tem dados diferentes. Nenhuma alteração foi aplicada.");
-            return (new(existing.Id, existing.Nome, existing.Papel.ToString(), existing.PrestadorId), false);
+            return (new(existing.Id, existing.Nome, existing.CanManageUsers), false);
         }
-        if (provider.HasValue && !await unit.ReadAsync(async (r, c) => await r.FindAsync<Prestador>(provider.Value, c) is not null, ct))
-            throw BusinessException.NotFound();
-        var user = new Usuario { Id = Guid.NewGuid(), UserName = email, Email = email, Nome = name, Papel = role, PrestadorId = provider, LockoutEnabled = true };
+        var user = new Usuario { Id = Guid.NewGuid(), UserName = email, Email = email, Nome = name, LockoutEnabled = true };
         Ensure(await users.CreateAsync(user, await readPassword()));
-        return (new(user.Id, user.Nome, role.ToString(), provider), true);
+        return (new(user.Id, user.Nome, user.CanManageUsers), true);
     }
     public async Task ResetPasswordAsync(string email, Func<Task<string>> readPassword)
     {
-        var user = await users.FindByEmailAsync(CatalogService.Text(email, 256)) ?? throw BusinessException.NotFound();
+        var user = await users.FindByEmailAsync(InputText.Required(email, 256)) ?? throw BusinessException.NotFound();
         var token = await users.GeneratePasswordResetTokenAsync(user);
         Ensure(await users.ResetPasswordAsync(user, token, await readPassword()));
         Ensure(await users.SetLockoutEndDateAsync(user, null));

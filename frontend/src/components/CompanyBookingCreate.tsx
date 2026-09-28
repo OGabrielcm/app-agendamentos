@@ -805,8 +805,8 @@ export default function CompanyBookingCreate({
       options.data?.canCreate &&
       (!activeCustomers.length || (professional && !activeServices.length)) ? (
         <p>
-          Cadastre um cliente e um serviço desse contexto na área Atuação v2
-          antes de marcar.
+          Cadastre um cliente e um serviço desse contexto na área Atuação antes
+          de marcar.
         </p>
       ) : null}
       <ErrorBox>{error}</ErrorBox>

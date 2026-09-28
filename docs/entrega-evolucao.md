@@ -1,5 +1,7 @@
 # Entrega técnica da evolução E1–E5
 
+**Histórico de 09/09/2026.** O assistente e as rotas de agendamento desta entrega pertencem ao protótipo retirado em 28/09; a decisão atual está no [ADR-36](../ADR.md). Contas, sessões e operação foram aproveitadas no código v2.
+
 Atualizada em 09/09/2026. Aplicação publicada 2424497; branch feat/gabriel-evolucao-ia. Verificação publicada versionada em 86bbaf2 e CI aprovado: https://github.com/emmanuelulb/app-agendamentos/actions/runs/34305490266.
 
 ## O que está disponível

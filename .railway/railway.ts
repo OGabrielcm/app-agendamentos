@@ -8,7 +8,6 @@ export default defineRailway(() => {
   const api = service("api", {
     healthcheck: "/health/ready",
     healthcheckTimeout: 180,
-    preDeploy: "dotnet Agendamentos.Api.dll migrate",
     build: { builder: "DOCKERFILE", dockerfilePath: "Dockerfile" },
     deploy: { restartPolicyType: "ON_FAILURE", restartPolicyMaxRetries: 3 }
   });

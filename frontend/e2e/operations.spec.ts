@@ -33,14 +33,24 @@ test("E4 — operação protegida e autoria de alterações", async ({
     .click();
   const auth = await (await login).json();
   await expect(
-    page.getByRole("heading", { name: "Agenda do dia", exact: true }),
+    page.getByRole("heading", {
+      name: "Calendário de atendimentos",
+      exact: true,
+    }),
   ).toBeVisible();
   const headers = { Authorization: "Bearer " + auth.accessToken };
   const name = "Cliente auditoria " + Date.now().toString(36);
-  const created = await request.post(env.apiUrl + "/api/clientes", {
-    headers,
-    data: { nome: name, telefone: "000000000" },
-  });
+  const created = await request.post(
+    env.apiUrl + "/api/v2/particular/clientes",
+    {
+      headers,
+      data: {
+        name,
+        email: `audit-${Date.now()}@example.test`,
+        mobile: "00000000000",
+      },
+    },
+  );
   expect(created.status()).toBe(201);
   const customer = await created.json();
   expect(customer.id).toMatch(/^[a-f0-9-]{36}$/);
@@ -74,7 +84,7 @@ test("E4 — operação protegida e autoria de alterações", async ({
       "-d",
       "agendamentos",
       "-Atc",
-      `SELECT "ActorId" FROM "AuditEvents" WHERE "ResourceId"='${customer.id}' AND "Action"='Cliente.Criado'`,
+      `SELECT "ActorId" FROM "AuditEvents" WHERE "ResourceId"='${customer.id}' AND "Action"='ClienteContextual.Criado'`,
     ],
     { encoding: "utf8" },
   ).trim();
@@ -102,7 +112,7 @@ test("E4 — operação protegida e autoria de alterações", async ({
       {
         customerId: customer.id,
         auditActorId: actor,
-        auditAction: "Cliente.Criado",
+        auditAction: "ClienteContextual.Criado",
         persisted: true,
         residual: "Cliente sintético e auditoria preservados.",
       },

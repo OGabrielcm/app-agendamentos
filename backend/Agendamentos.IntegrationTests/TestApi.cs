@@ -3,7 +3,6 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Agendamentos.Api.DTOs;
-using Agendamentos.Api.Models;
 using Agendamentos.Api.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -28,13 +27,13 @@ public sealed class TestApi(string connectionString, Action<IServiceCollection>?
         builder.UseSetting("Jwt:Audience", Audience);
         if (configure is not null) builder.ConfigureServices(configure);
     }
-    public async Task<(UserDto User, string Email, string Password)> AccountAsync(PapelUsuario role = PapelUsuario.Atendente, Guid? provider = null)
+    public async Task<(UserDto User, string Email, string Password)> AccountAsync()
     {
         await using var scope = Services.CreateAsyncScope();
         var email = Guid.NewGuid().ToString("N") + "@example.test";
         var password = Password();
         var result = await scope.ServiceProvider.GetRequiredService<AccountProvisioner>()
-            .CreateAsync(email, "Conta teste", role, provider, () => Task.FromResult(password), CancellationToken.None);
+            .CreateAsync(email, "Conta teste", () => Task.FromResult(password), CancellationToken.None);
         return (result.User, email, password);
     }
     public async Task<string> LoginAsync(HttpClient client, string email, string password)

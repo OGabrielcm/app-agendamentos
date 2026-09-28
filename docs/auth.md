@@ -1,6 +1,6 @@
-# Autenticação e contas — fase 3
+# Autenticação e contas
 
-MVP implementado em 08/09/2026 com Identity/JWT. A evolução E2 acrescenta gestão de contas e sessão de navegador; detalhes atuais em [contas-e-sessoes.md](contas-e-sessoes.md). Os procedimentos CLI abaixo continuam disponíveis para bootstrap/recuperação operacional. Não há cadastro público livre ou refresh token armazenado no navegador.
+Identity/JWT continuam depois do corte do protótipo v1. A evolução E2 acrescentou gestão de contas e sessão de navegador; detalhes atuais em [contas-e-sessoes.md](contas-e-sessoes.md). Os procedimentos CLI abaixo continuam disponíveis para bootstrap/recuperação operacional. Não há cadastro público livre ou refresh token armazenado no navegador.
 
 ## Como funciona
 
@@ -8,9 +8,9 @@ O operador cria uma conta pelo procedimento administrativo. A senha é processad
 
 JWT assinado não é um documento criptografado: seu conteúdo pode ser lido. A assinatura impede alterar claims sem invalidar o token. Quem obtiver o token pode utilizá-lo até expirar ou ser revogado; não colocar senha/hash no payload nem registrar o token em logs.
 
-Claims: `sub` identifica a conta; `papel` é Atendente/Prestador; `prestadorId` vincula o profissional quando houver; `iss`/`aud` identificam emissor/destino; `nbf`/`exp` delimitam validade; `iat` registra emissão; `jti` diferencia tokens; `sst` permite comparar a versão da credencial com o SecurityStamp atual do Identity. A API verifica assinatura, HS256, emissor, audiência, validade, existência da conta, papel e versão de credencial. Reset de senha revoga tokens anteriores.
+Claims: `sub` identifica a pessoa; `manageUsers` marca o gestor de contas do sistema; `iss`/`aud` identificam emissor/destino; `nbf`/`exp` delimitam validade; `iat` registra emissão; `jti` diferencia tokens; `sst` permite comparar a versão da credencial com o SecurityStamp atual do Identity. A API verifica assinatura, HS256, emissor, audiência, validade, existência da conta, acesso e versão de credencial. Uma pessoa só ganha funções de empresa por propriedade/vínculo e permissão conferidos no banco. Reset de senha revoga tokens anteriores.
 
-`Authorization: Bearer <token>` acompanha chamadas protegidas. Atendente administra cadastros; Prestador lê somente sua agenda. As permissões são aplicadas no servidor; esconder botões não substitui autorização. A matriz está em [api.md](api.md).
+`Authorization: Bearer <token>` acompanha chamadas protegidas. Cada pessoa administra sua atuação particular; a empresa é autorizada pelas funções do vínculo ativo. Gestão global de contas usa `CanManageUsers` e não dá acesso automático à agenda de outras empresas. As permissões são aplicadas no servidor; esconder botões não substitui autorização. Ver [api.md](api.md).
 
 ## Configuração
 
@@ -18,27 +18,19 @@ Carregar o `.env` local conforme README. `Jwt__Key` deve ser aleatória, com pel
 
 JWT permanece em memória. Na E2, uma sessão opaca em cookie HttpOnly permite restaurá-lo após recarga, sem estender a validade absoluta. Ver ADR-19.
 
-## Criar o primeiro atendente
+## Criar a primeira conta
 
 Depois de aplicar as migrations, com as variáveis carregadas e build Release atualizado:
 
 ```bash
-dotnet run --project backend/Agendamentos.Api -c Release --no-build -- provision-user --email atendente@example.test --nome "Atendente local" --papel Atendente
+dotnet run --project backend/Agendamentos.Api -c Release --no-build -- provision-user --email pessoa@example.test --nome "Pessoa local"
 ```
 
 Endereço/nome acima são exemplos: substitua pelos dados da conta pretendida. O terminal solicita senha com entrada oculta; não passe a senha por argumento de comando. A política do Identity exige pelo menos 12 caracteres, com maiúscula, minúscula, número e caractere especial. O comando retorna o ID, sem senha ou hash, e não inicia o servidor HTTP.
 
-Repetir com o mesmo e-mail, nome, papel e vínculo preserva a conta e não solicita nova senha. Se os dados divergirem, o comando falha sem alterar a conta. O e-mail normalizado é único no banco. Nenhuma conta é criada automaticamente ao iniciar a API.
+Repetir com o mesmo e-mail e nome preserva a conta e não solicita nova senha. Se os dados divergirem, o comando falha sem alterar a conta. O e-mail normalizado é único no banco. Nenhuma conta é criada automaticamente ao iniciar a API. O responsável concede a gestão global com `grant-account-admin --email EMAIL` depois de confirmar o primeiro acesso.
 
-## Criar conta de prestador
-
-Primeiro, o atendente cadastra o prestador pela API e obtém seu ID. Depois, o operador do ambiente executa:
-
-```bash
-dotnet run --project backend/Agendamentos.Api -c Release --no-build -- provision-user --email prestador@example.test --nome "Prestador local" --papel Prestador --prestador-id UUID_DO_CADASTRO
-```
-
-Substitua os exemplos e UUID. Cliente não possui conta. A evolução E2 oferece convites por interface/API somente ao gestor autorizado. O procedimento CLI continua válido.
+Uma pessoa pode atuar como profissional em uma empresa mediante convite e aceite de vínculo empresarial. A conta não precisa de um cadastro `Prestador` ou papel global. Cliente não possui conta. Convites de acesso à conta continuam disponíveis na interface/API somente ao gestor autorizado.
 
 ## Recuperar acesso
 

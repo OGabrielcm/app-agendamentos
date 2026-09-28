@@ -29,12 +29,12 @@ public sealed class AccountManagementTests(PostgresFixture fixture) : DatabaseTe
     }
 
     [Fact]
-    public async Task ExistingAttendantCannotAdministerAccountsWithoutExplicitPermission()
+    public async Task PersonCannotAdministerAccountsWithoutExplicitPermission()
     {
         await using var api = new TestApi(Fixture.ConnectionString);
         using var client = await api.AttendantAsync();
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/contas")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync("/api/contas/convites", new { email = "new@example.test", nome = "Nova", papel = "Atendente", gerenciaContas = false })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync("/api/contas/convites", new { email = "new@example.test", nome = "Nova", gerenciaContas = false })).StatusCode);
         await using var db = Fixture.CreateContext();
         Assert.Equal(1, await db.Users.CountAsync());
         Assert.Empty(await db.AccountLinks.ToListAsync());
@@ -47,7 +47,7 @@ public sealed class AccountManagementTests(PostgresFixture fixture) : DatabaseTe
         var (client, _, _) = await Manager(api);
         using (client)
         {
-            var response = await client.PostAsJsonAsync("/api/contas/convites", new { email = "invite@example.test", nome = "Convidada", papel = "Atendente", gerenciaContas = false });
+            var response = await client.PostAsJsonAsync("/api/contas/convites", new { email = "invite@example.test", nome = "Convidada", gerenciaContas = false });
             response.EnsureSuccessStatusCode();
             var link = (await response.Content.ReadFromJsonAsync<AccountLinkDto>())!;
             await using var db = Fixture.CreateContext();
@@ -101,12 +101,12 @@ public sealed class AccountManagementTests(PostgresFixture fixture) : DatabaseTe
             using var member = api.CreateClient();
             member.DefaultRequestHeaders.Authorization = new("Bearer", await api.LoginAsync(member, email, password));
             Assert.Equal(HttpStatusCode.OK, (await manager.PutAsJsonAsync($"/api/contas/{user.Id}", new { habilitada = false, gerenciaContas = false })).StatusCode);
-            Assert.Equal(HttpStatusCode.Unauthorized, (await member.GetAsync("/api/clientes")).StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await member.GetAsync("/api/v2/particular/clientes")).StatusCode);
             Assert.Equal(HttpStatusCode.Unauthorized, (await member.PostAsJsonAsync("/api/auth/login", new { email, senha = password })).StatusCode);
             Assert.Equal(HttpStatusCode.OK, (await manager.PutAsJsonAsync($"/api/contas/{user.Id}", new { habilitada = true, gerenciaContas = false })).StatusCode);
-            Assert.Equal(HttpStatusCode.Unauthorized, (await member.GetAsync("/api/clientes")).StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await member.GetAsync("/api/v2/particular/clientes")).StatusCode);
             member.DefaultRequestHeaders.Authorization = new("Bearer", await api.LoginAsync(member, email, password));
-            Assert.Equal(HttpStatusCode.OK, (await member.GetAsync("/api/clientes")).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await member.GetAsync("/api/v2/particular/clientes")).StatusCode);
         }
     }
 
@@ -119,24 +119,10 @@ public sealed class AccountManagementTests(PostgresFixture fixture) : DatabaseTe
         {
             Assert.Equal(HttpStatusCode.Conflict, (await client.PutAsJsonAsync($"/api/contas/{manager.Id}", new { habilitada = false, gerenciaContas = false })).StatusCode);
             Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync($"/api/contas/{manager.Id}", new { })).StatusCode);
-            Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/contas/convites", new { nome = "Sem papel", email = "missing@example.test" })).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/contas/convites", new { nome = "Sem e-mail" })).StatusCode);
             await using var db = Fixture.CreateContext();
             Assert.True(await db.Users.AnyAsync(x => x.Id == manager.Id && x.CanManageUsers && x.AccessEnabled));
         }
-    }
-
-    [Fact]
-    public async Task ProviderAccountCanReadHistoryWhileProfessionalIsInactive()
-    {
-        var data = await BookingSetup.Create(Fixture, true);
-        await using var db = Fixture.CreateContext();
-        await db.Prestadores.Where(x => x.Id == data.Provider.Id).ExecuteUpdateAsync(set => set.SetProperty(x => x.Ativo, false));
-        await using var api = new TestApi(Fixture.ConnectionString);
-        var (_, email, password) = await api.AccountAsync(PapelUsuario.Prestador, data.Provider.Id);
-        using var client = api.CreateClient();
-        client.DefaultRequestHeaders.Authorization = new("Bearer", await api.LoginAsync(client, email, password));
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/api/agendamentos?data={data.Date:yyyy-MM-dd}")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/contas")).StatusCode);
     }
 
     [Fact]
@@ -183,7 +169,7 @@ public sealed class AccountManagementTests(PostgresFixture fixture) : DatabaseTe
     }
 
     [Fact]
-    public async Task MigrationPreservesExistingAccountEnabledWithoutGrantingManagement()
+    public async Task RetirementPreservesExistingAccountEnabledWithoutGrantingManagement()
     {
         var connection = await Fixture.CreateEmptyDatabaseAsync();
         await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connection).Options);
@@ -198,6 +184,10 @@ public sealed class AccountManagementTests(PostgresFixture fixture) : DatabaseTe
         Assert.True(existing.AccessEnabled);
         Assert.False(existing.CanManageUsers);
         Assert.False(existing.PendingInvitation);
+        Assert.Equal(0, await db.Database.SqlQueryRaw<int>("""
+            SELECT COUNT(*)::int AS "Value" FROM information_schema.tables
+            WHERE table_schema = 'public' AND table_name = 'Agendamentos'
+            """).SingleAsync());
     }
 
     private TestApi WithBarrier(TwoReads barrier) => new(Fixture.ConnectionString, services =>

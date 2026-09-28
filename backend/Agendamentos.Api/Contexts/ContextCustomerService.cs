@@ -133,10 +133,10 @@ public sealed class ContextCustomerService(AppDbContext db, CompanyService compa
 
     private static (string Name, string Email, string Mobile) Validate(string name, string email, string mobile)
     {
-        var cleanName = CatalogService.Text(name, 150);
-        var cleanEmail = CatalogService.Text(email, 256).ToLowerInvariant();
+        var cleanName = InputText.Required(name, 150);
+        var cleanEmail = InputText.Required(email, 256).ToLowerInvariant();
         if (!new EmailAddressAttribute().IsValid(cleanEmail)) throw BusinessException.Invalid();
-        return (cleanName, cleanEmail, CatalogService.Text(mobile, 30));
+        return (cleanName, cleanEmail, InputText.Required(mobile, 30));
     }
 
     private static void Apply(ContextCustomer customer, (string Name, string Email, string Mobile) data, bool active)

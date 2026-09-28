@@ -125,10 +125,10 @@ def verify_restore(config, package, expected_sha=None):
             inventory = json.loads(run([docker, 'exec', '-i', name, 'psql', '-X', '-qAt', '-v', 'ON_ERROR_STOP=1', '-U', 'agendamentos', '-d', 'agendamentos'], input=("SET TIME ZONE 'UTC';\n" + INVENTORY_SQL).encode()))
             if expected != inventory:
                 raise ValueError('Inventário restaurado diverge do snapshot')
-            constraints = run([docker, 'exec', name, 'psql', '-X', '-qAt', '-U', 'agendamentos', '-d', 'agendamentos', '-c', "SELECT count(*) FROM pg_constraint WHERE conname IN ('excl_overlap_por_prestador','excl_overlap_global')"]).decode().strip()
-            if constraints != '2':
+            constraints = run([docker, 'exec', name, 'psql', '-X', '-qAt', '-U', 'agendamentos', '-d', 'agendamentos', '-c', "SELECT count(*) FROM pg_constraint WHERE conname IN ('excl_v2_profissional','excl_v2_espaco','excl_v2_cliente_empresa')"]).decode().strip()
+            if constraints != '3':
                 raise ValueError('Constraints de agendamento ausentes')
-            return {'verified': True, 'verifiedAt': dt.datetime.now(dt.timezone.utc).isoformat(), 'tables': len(inventory), 'inventory': inventory, 'constraints': 2, 'elapsedSeconds': round(time.monotonic() - start, 2), 'isolatedRestore': True}
+            return {'verified': True, 'verifiedAt': dt.datetime.now(dt.timezone.utc).isoformat(), 'tables': len(inventory), 'inventory': inventory, 'constraints': 3, 'elapsedSeconds': round(time.monotonic() - start, 2), 'isolatedRestore': True}
         finally:
             if created:
                 run([docker, 'rm', '-f', '-v', name], timeout=30)

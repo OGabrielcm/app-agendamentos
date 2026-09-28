@@ -67,7 +67,7 @@ public sealed class ContextServiceTests(PostgresFixture fixture) : DatabaseTest(
     }
 
     [Fact]
-    public async Task PersonalAndCentralCompanyCatalogsStaySeparateFromEachOtherAndLegacy()
+    public async Task PersonalAndCentralCompanyCatalogsStaySeparate()
     {
         await using var api = new TestApi(Fixture.ConnectionString);
         var (owner, ownerId) = await User(api);
@@ -111,7 +111,7 @@ public sealed class ContextServiceTests(PostgresFixture fixture) : DatabaseTest(
             Assert.Equal(HttpStatusCode.NotFound, (await attendant.PostAsJsonAsync(companyUrl, Service("Revogado"))).StatusCode);
             Assert.Equal(personal.Id, Assert.Single((await owner.GetFromJsonAsync<ContextServiceDto[]>("/api/v2/particular/servicos"))!).Id);
             Assert.Equal(2, (await owner.GetFromJsonAsync<ContextServiceDto[]>(companyUrl))!.Length);
-            Assert.Empty((await owner.GetFromJsonAsync<ContextServiceDto[]>("/api/servicos"))!);
+            Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync("/api/servicos")).StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync($"/api/v2/particular/servicos/{business.Id}")).StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync($"{companyUrl}/{personal.Id}")).StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, (await outsider.GetAsync($"{companyUrl}/{business.Id}")).StatusCode);

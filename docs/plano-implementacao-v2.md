@@ -1,6 +1,6 @@
 # Plano de implementação do produto v2
 
-Estado: plano técnico de execução, iniciado após a aprovação das [regras de negócio](regras-negocio-v2.md) em 23/09/2026. A `main` contém a aplicação funcional e a descoberta aprovada; o MVP antigo continua sendo a linha de base. Este plano não representa funcionalidades já entregues nem autorização para migrar a base publicada.
+Estado: plano histórico das fases aditivas aprovado em 23/09/2026. As funcionalidades v2 já foram integradas à `main` pela PR #17. Gabriel decidiu em 28/09/2026 que todos os registros de domínio do MVP antigo são fictícios e autorizou seu corte total; a sequência atual, os dados compartilhados a preservar e os limites de publicação estão no [blueprint do corte](blueprint-cutover-v2.md) e no ADR-36. Este plano conserva as decisões históricas sem autorizar migração ou deploy da base publicada por si só.
 
 ## Problema, resultado e medida
 

@@ -52,7 +52,7 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
             .Where(x => x.EmpresaId == companyId && x.Papel == PapelVinculo.Profissional &&
                 x.Estado == EstadoVinculo.Ativo && x.AcceptedInvitationId != null &&
                 x.Usuario.AccessEnabled && !x.Usuario.PendingInvitation &&
-                x.Usuario.PrestadorId == null && (canManageAny || x.UsuarioId == actor))
+                (canManageAny || x.UsuarioId == actor))
             .Select(x => new { x.UsuarioId, Name = x.Usuario.Nome, x.AcceptedInvitationId })
             .OrderBy(x => x.Name).ThenBy(x => x.UsuarioId).ToListAsync(ct);
         var invitationIds = professionals.Select(x => x.AcceptedInvitationId!.Value).ToArray();
@@ -414,8 +414,7 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
         CancellationToken ct) =>
         await db.VinculosEmpresa.SingleOrDefaultAsync(x => x.EmpresaId == companyId &&
             x.UsuarioId == professionalId && x.Papel == PapelVinculo.Profissional &&
-            x.Estado == EstadoVinculo.Ativo && x.Usuario.AccessEnabled && !x.Usuario.PendingInvitation &&
-            x.Usuario.PrestadorId == null, ct)
+            x.Estado == EstadoVinculo.Ativo && x.Usuario.AccessEnabled && !x.Usuario.PendingInvitation, ct)
             ?? throw new BusinessException(409, "PROFISSIONAL_INDISPONIVEL", "O profissional não possui vínculo ativo disponível.");
 
     private async Task<ContextCustomer> Customer(Guid actor, Guid companyId, Guid customerId, CancellationToken ct)

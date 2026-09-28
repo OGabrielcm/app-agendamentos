@@ -2,6 +2,13 @@
 
 ## Ainda não lançado
 
+- Corte estrutural autorizado da v1: a agenda contextual passa a ser a única agenda de negócio; controladores, telas, serviços, modelos e testes do protótipo são retirados. Migration nova elimina cinco tabelas fictícias e os campos globais de papel/prestador, preservando Identity, sessões, auditoria e dados v2.
+- Contas deixam de exigir papel global ou cadastro `Prestador`. O mesmo usuário acessa a atuação particular e recebe funções de empresa por vínculo. O assistente antigo e seus indicadores saem do produto; a nova IA v2 aguarda definição.
+- QA local passa a criar atendimentos particulares e empresariais em banco descartável; verificação de backup passa a conferir as constraints v2. A publicação exige ensaio e janela de manutenção, com migration manual após parar a instância antiga.
+- A agenda contextual preserva a data escolhida pela pessoa quando a configuração de fuso termina de carregar depois da interação.
+
+## Revisões anteriores preservadas no histórico
+
 - Revisão Astra: cancelamento pelo cliente e registro de resultado não sobrescrevem uma remarcação concorrente. Remarcar invalida o link anterior; é necessário gerar outro. A migration de concorrência acrescenta somente metadados do EF, sem alterar tabelas.
 - Convite empresarial com período nulo recebe 400, em vez de erro interno.
 - Menu lateral permite rolagem em notebooks com pouca altura, mantendo a navegação e o botão Sair acessíveis.

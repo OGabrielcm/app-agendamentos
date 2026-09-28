@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Api } from "../api";
 import { useQuery } from "../api";
 import { ErrorBox, Spinner } from "../components/UI";
@@ -73,13 +73,14 @@ export default function ContextCalendarPage({ api }: { api: Api }) {
   const [contextId, setContextId] = useState("mine");
   const [view, setView] = useState<"dia" | "semana">("semana");
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const dateChosen = useRef(false);
   const [professionalId, setProfessionalId] = useState("");
   const zone = useQuery<{ timeZoneId: string }>("v2-calendar-zone", (signal) =>
     api("/api/v2/fuso-horario", { signal }),
   );
   const zoneId = zone.data?.timeZoneId;
   useEffect(() => {
-    if (zoneId) setDate(today(zoneId));
+    if (zoneId && !dateChosen.current) setDate(today(zoneId));
   }, [zoneId]);
   const companies = useQuery<Company[]>("v2-calendar-companies", (signal) =>
     api("/api/v2/empresas", { signal }),
@@ -188,7 +189,10 @@ export default function ContextCalendarPage({ api }: { api: Api }) {
               type="date"
               value={date}
               onChange={(event) => {
-                if (event.target.value) setDate(event.target.value);
+                if (event.target.value) {
+                  dateChosen.current = true;
+                  setDate(event.target.value);
+                }
               }}
             />
           </label>
@@ -200,7 +204,10 @@ export default function ContextCalendarPage({ api }: { api: Api }) {
           <button
             className="button"
             type="button"
-            onClick={() => setDate(moveDay(date, view === "semana" ? -7 : -1))}
+            onClick={() => {
+              dateChosen.current = true;
+              setDate(moveDay(date, view === "semana" ? -7 : -1));
+            }}
           >
             Anterior
           </button>
@@ -211,7 +218,10 @@ export default function ContextCalendarPage({ api }: { api: Api }) {
           <button
             className="button"
             type="button"
-            onClick={() => setDate(moveDay(date, view === "semana" ? 7 : 1))}
+            onClick={() => {
+              dateChosen.current = true;
+              setDate(moveDay(date, view === "semana" ? 7 : 1));
+            }}
           >
             Próximo
           </button>
@@ -375,6 +385,7 @@ export default function ContextCalendarPage({ api }: { api: Api }) {
           api={api}
           initialDate={date < today(zoneId) ? today(zoneId) : date}
           onCreated={(createdDate) => {
+            dateChosen.current = true;
             setDate(createdDate);
             own.reload();
           }}
@@ -390,6 +401,7 @@ export default function ContextCalendarPage({ api }: { api: Api }) {
           initialDate={date < today(zoneId) ? today(zoneId) : date}
           zoneId={zoneId}
           onCreated={(createdDate) => {
+            dateChosen.current = true;
             setDate(createdDate);
             companyBookings.reload();
           }}

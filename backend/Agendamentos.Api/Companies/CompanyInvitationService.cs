@@ -39,7 +39,7 @@ public sealed class CompanyInvitationService(AppDbContext db, TimeProvider clock
     public async Task<CompanyInvitationDto> CreateAsync(Guid actor, Guid companyId,
         CreateCompanyInvitationInput input, CancellationToken ct)
     {
-        var email = CatalogService.Text(input.Email, 256);
+        var email = InputText.Required(input.Email, 256);
         if (!new EmailAddressAttribute().IsValid(email) || input.Role is not { } role ||
             !Enum.IsDefined(role) || input.Periods is null ||
             (role == PapelVinculo.Profissional && input.Periods.Count is < 1 or > 70) ||
@@ -56,8 +56,6 @@ public sealed class CompanyInvitationService(AppDbContext db, TimeProvider clock
             var invitee = await db.Users.SingleOrDefaultAsync(x => x.NormalizedEmail == normalizedEmail &&
                 x.AccessEnabled && !x.PendingInvitation, ct) ?? throw BusinessException.NotFound();
             if (invitee.Id == actor) throw BusinessException.Invalid();
-            if (role == PapelVinculo.Profissional && invitee.PrestadorId is not null)
-                throw new BusinessException(409, "RECONCILIACAO_LEGADO", "A agenda antiga precisa ser conciliada antes de aceitar horários de empresa.");
             var now = clock.GetUtcNow().UtcDateTime;
             if (await db.VinculosEmpresa.AnyAsync(x => x.EmpresaId == companyId && x.UsuarioId == invitee.Id &&
                 x.Estado != EstadoVinculo.Encerrado, ct) ||

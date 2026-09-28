@@ -24,6 +24,6 @@ public sealed class TokenIssuer(IOptions<JwtOptions> options, TimeProvider time)
         var token = new JwtSecurityToken(options.Value.Issuer, options.Value.Audience, claims, now, expires,
             new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(options.Value.Key)), SecurityAlgorithms.HmacSha256));
         return new(new JwtSecurityTokenHandler().WriteToken(token), "Bearer", expires,
-            new(user.Id, user.Nome, user.Papel.ToString(), user.PrestadorId, user.CanManageUsers));
+            new(user.Id, user.Nome, user.CanManageUsers));
     }
 }

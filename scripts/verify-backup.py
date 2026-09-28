@@ -7,7 +7,7 @@ backup=DIR/('agendamentos-'+datetime.datetime.now(datetime.timezone.utc).strftim
 with backup.open('wb') as output:
  result=subprocess.run(SSH+['pg_dump -U agendamentos -d agendamentos -Fc'],stdout=output,stderr=subprocess.PIPE,timeout=120)
 assert result.returncode==0,'pg_dump remoto falhou';backup.chmod(0o600);assert backup.read_bytes().startswith(b'PGDMP'),'Formato de backup inválido'
-tables=['AspNetUsers','Clientes','Prestadores','Servicos','ServicoDisponibilidades','Agendamentos','__EFMigrationsHistory']
+tables=['AspNetUsers','Empresas','EspacosEmpresa','VinculosEmpresa','ClientesContextuais','ServicosContextuais','AgendamentosContextuais','__EFMigrationsHistory']
 def query(table):return f'''SELECT count(*)::text || ':' || COALESCE(md5(string_agg(row_to_json(t)::text, '' ORDER BY row_to_json(t)::text)), 'empty') FROM "{table}" t;'''
 def remote_sql(sql):return subprocess.check_output(SSH+['psql -U agendamentos -d agendamentos -At'],input=sql.encode(),timeout=45).decode().strip()
 before={table:remote_sql(query(table)) for table in tables}
@@ -23,7 +23,7 @@ with backup.open('rb') as source:
 assert result.returncode==0,'pg_restore falhou'
 after={table:subprocess.check_output(['docker','exec',name,'psql','-U','agendamentos','-d','agendamentos','-Atc',query(table)],text=True).strip() for table in tables}
 assert before==after,'Inventário restaurado diverge do original'
-constraints=subprocess.check_output(['docker','exec',name,'psql','-U','agendamentos','-d','agendamentos','-Atc',"SELECT count(*) FROM pg_constraint WHERE conname IN ('excl_overlap_por_prestador','excl_overlap_global')"],text=True).strip();assert constraints=='2'
+constraints=subprocess.check_output(['docker','exec',name,'psql','-U','agendamentos','-d','agendamentos','-Atc',"SELECT count(*) FROM pg_constraint WHERE conname IN ('excl_v2_profissional','excl_v2_espaco','excl_v2_cliente_empresa')"],text=True).strip();assert constraints=='3'
 subprocess.run(['docker','stop',name],check=True,stdout=subprocess.DEVNULL)
-record={'status':'APROVADO','backup':str(backup),'sha256':hashlib.sha256(backup.read_bytes()).hexdigest(),'bytes':backup.stat().st_size,'original':before,'restored':after,'constraints':2,'restoreContainer':name,'restoreContainerStatus':'stopped','productionModified':False}
+record={'status':'APROVADO','backup':str(backup),'sha256':hashlib.sha256(backup.read_bytes()).hexdigest(),'bytes':backup.stat().st_size,'original':before,'restored':after,'constraints':3,'restoreContainer':name,'restoreContainerStatus':'stopped','productionModified':False}
 (DIR/'backup-verification.json').write_text(json.dumps(record,indent=2));print(json.dumps(record))

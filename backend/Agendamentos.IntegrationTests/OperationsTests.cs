@@ -18,33 +18,45 @@ public sealed class OperationsTests(PostgresFixture fixture) : DatabaseTest(fixt
         var (user, email, password) = await api.AccountAsync();
         using var client = api.CreateClient();
         client.DefaultRequestHeaders.Authorization = new("Bearer", await api.LoginAsync(client, email, password));
-        var response = await client.PostAsJsonAsync("/api/clientes", new { nome = "Nome privado de teste", telefone = "000000000" });
+        var response = await client.PostAsJsonAsync("/api/v2/particular/clientes",
+            new { name = "Nome privado de teste", email = "cliente@auditoria.test", mobile = "00000000000" });
         response.EnsureSuccessStatusCode();
         var id = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
         await using var db = Fixture.CreateContext();
         var audit = await db.AuditEvents.SingleAsync(x => x.ResourceId == id);
         Assert.Equal(user.Id, audit.ActorId);
-        Assert.Equal("Cliente.Criado", audit.Action);
+        Assert.Equal("ClienteContextual.Criado", audit.Action);
         Assert.DoesNotContain("privado", audit.Action);
         Assert.DoesNotContain("000000000", audit.Action);
     }
     [Fact]
-    public async Task RescheduleRecordsBothFlushAndReplacementAndConflictDoesNotAddAudit()
+    public async Task RescheduleRecordsOneTransitionAndConflictDoesNotAddAudit()
     {
-        var data = await BookingSetup.Create(Fixture, true);
         await using var api = new TestApi(Fixture.ConnectionString);
         using var client = await api.AttendantAsync();
-        var created = await client.PostAsJsonAsync("/api/agendamentos", data.Input());
+        var customer = await client.PostAsJsonAsync("/api/v2/particular/clientes",
+            new { name = "Cliente QA", email = "booking@auditoria.test", mobile = "00000000000" });
+        customer.EnsureSuccessStatusCode();
+        var customerId = (await customer.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        var service = await client.PostAsJsonAsync("/api/v2/particular/servicos",
+            new { name = "Consulta QA", durationMinutes = 30, price = 25 });
+        service.EnsureSuccessStatusCode();
+        var serviceId = (await service.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        var date = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(4));
+        var url = "/api/v2/particular/agendamentos";
+        var created = await client.PostAsJsonAsync(url,
+            new { customerId, serviceId, date, startTime = "10:00" });
         created.EnsureSuccessStatusCode();
         var id = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
-        var changed = await client.PutAsJsonAsync($"/api/agendamentos/{id}/reagendar", new { data = data.Date, horaInicio = "09:00", prestadorId = data.Provider.Id });
+        var changed = await client.PutAsJsonAsync($"{url}/{id}/reagendar",
+            new { date, startTime = "11:00" });
         changed.EnsureSuccessStatusCode();
-        var replacement = (await changed.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("novoAgendamento").GetProperty("id").GetGuid();
         await using var db = Fixture.CreateContext();
-        Assert.True(await db.AuditEvents.AnyAsync(x => x.ResourceId == id && x.Action == "Agendamento.Cancelado"));
-        Assert.True(await db.AuditEvents.AnyAsync(x => x.ResourceId == replacement && x.Action == "Agendamento.Criado"));
+        Assert.Equal(id, (await changed.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid());
+        Assert.True(await db.AuditEvents.AnyAsync(x => x.ResourceId == id && x.Action == "AgendamentoContextual.Remarcado"));
         var before = await db.AuditEvents.CountAsync();
-        Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync("/api/agendamentos", data.Input("09:00"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync(url,
+            new { customerId, serviceId, date, startTime = "11:00" })).StatusCode);
         Assert.Equal(before, await db.AuditEvents.CountAsync());
     }
     [Fact]
@@ -63,8 +75,7 @@ public sealed class OperationsTests(PostgresFixture fixture) : DatabaseTest(fixt
         response.EnsureSuccessStatusCode();
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.True(body.GetProperty("bancoBytes").GetInt64() > 0);
-        Assert.Equal(0, body.GetProperty("consumoApiIaPago").GetInt32());
-        Assert.False(body.GetProperty("iaLocalHabilitada").GetBoolean());
+        Assert.False(body.TryGetProperty("iaLocalHabilitada", out _));
         Assert.Contains("no-store", response.Headers.CacheControl!.ToString());
     }
     [Fact]

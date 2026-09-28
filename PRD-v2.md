@@ -1,6 +1,6 @@
 # PRD — evolução do app de agendamentos
 
-Estado: regras de produto aprovadas em 23/09/2026; implementação por fases. O [MVP anterior](REQUISITOS.md) permanece como contrato histórico dos endpoints ainda não migrados.
+Estado: regras de produto aprovadas em 23/09/2026; implementação por fases. O [MVP anterior](REQUISITOS.md) permanece como histórico do protótipo. A decisão posterior de Gabriel no [ADR-36](ADR.md) classifica seus dados de domínio como fictícios e autoriza a retirada integral do modelo antigo; a v2 passa a ser o único contrato ativo após o corte.
 
 ## Problema e objetivo
 
@@ -30,7 +30,7 @@ Detalhes normativos, exemplos e exceções aprovadas estão em [regras-negocio-v
 
 - Autorização validada pelo servidor e pelo recurso solicitado; negar acesso cruzado mesmo com identificador conhecido.
 - Concorrência garantida no banco para profissional e espaço; reservas e séries mantêm integridade sob corrida.
-- Migrações preservam dados antigos, com ensaio, inventário e caminho de retorno antes de produção.
+- Migrações preservam contas, sessões, auditoria e dados contextuais. Os cadastros e agendamentos fictícios do protótipo antigo são removidos pela decisão ADR-36, após backup e ensaio isolado; não há atribuição presumida de dados antigos à v2.
 - Auditoria registra autor, empresa, ação, recurso e data sem expor dados particulares a terceiros.
 - E-mails falhos geram pendência e reenvio; falha de comunicação não apaga atendimento confirmado.
 

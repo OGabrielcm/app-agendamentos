@@ -1,10 +1,10 @@
 """Start isolated local QA services; preserve data/evidence until explicitly cleaned up."""
 from pathlib import Path
 import argparse,datetime,json,os,re,secrets,socket,subprocess,time,urllib.request,urllib.error
+from zoneinfo import ZoneInfo
 ROOT=Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--session',default='default')
-parser.add_argument('--with-local-ai',action='store_true')
 args=parser.parse_args()
 if not re.fullmatch(r'[a-z0-9-]{1,40}',args.session):parser.error('Nome de sessão inválido')
 STATE=ROOT/'work'/('ui-qa' if args.session=='default' else 'ui-qa-'+args.session);STATE.mkdir(parents=True,exist_ok=True)
@@ -40,11 +40,11 @@ apiurl=f'http://127.0.0.1:{apiport}';uiurl=f'http://127.0.0.1:{uiport}'
 env=os.environ.copy();env.pop('PORT',None)
 env.update({'ConnectionStrings__Default':f'Host=127.0.0.1;Port={pgport};Database=agendamentos;Username=agendamentos;Password={password}',
  'Session__SecureCookie':'false','Agenda__TimeZoneId':'America/Fortaleza','Jwt__Key':jwt,'Jwt__Issuer':'qa-local','Jwt__Audience':'qa-local','Cors__AllowedOrigins__0':uiurl,'ASPNETCORE_URLS':apiurl})
-env['Assistant__Enabled']='true' if args.with_local_ai else 'false'
 dll=ROOT/'backend/Agendamentos.Api/bin/Release/net10.0/Agendamentos.Api.dll'
 run(['dotnet',str(dll),'migrate'],env)
-accounts={'staff':{'email':'atendente-qa@example.test','password':'Qa!9'+secrets.token_hex(16),'name':'Atendente QA'},'provider':{'email':'prestador-qa@example.test','password':'Qa!9'+secrets.token_hex(16),'name':'Prestador QA'}}
-run(['dotnet',str(dll),'provision-user','--email',accounts['staff']['email'],'--nome',accounts['staff']['name'],'--papel','Atendente'],env,accounts['staff']['password']+'\n')
+accounts={'staff':{'email':'gestor-qa@example.test','password':'Qa!9'+secrets.token_hex(16),'name':'Gestor QA'},'provider':{'email':'profissional-qa@example.test','password':'Qa!9'+secrets.token_hex(16),'name':'Profissional QA'}}
+run(['dotnet',str(dll),'provision-user','--email',accounts['staff']['email'],'--nome',accounts['staff']['name']],env,accounts['staff']['password']+'\n')
+run(['dotnet',str(dll),'provision-user','--email',accounts['provider']['email'],'--nome',accounts['provider']['name']],env,accounts['provider']['password']+'\n')
 run(['dotnet',str(dll),'grant-account-admin','--email',accounts['staff']['email']],env)
 backend=subprocess.Popen(['dotnet',str(dll)],cwd=ROOT,env=env,stdout=(STATE/'api.log').open('w'),stderr=subprocess.STDOUT,start_new_session=True)
 config.update({'apiUrl':apiurl,'uiUrl':uiurl,'apiPid':backend.pid,'accounts':accounts,'pgPort':pgport});save()
@@ -54,23 +54,31 @@ for _ in range(120):
  except (OSError,urllib.error.URLError):pass
  time.sleep(.5)
 else:raise RuntimeError('API QA não iniciou')
-def api(path,body,token=None,method='POST'):
+def api(path,body=None,token=None,method='POST'):
  headers={'Content-Type':'application/json'}
  if token:headers['Authorization']='Bearer '+token
- with urllib.request.urlopen(urllib.request.Request(apiurl+path,data=json.dumps(body).encode(),headers=headers,method=method),timeout=30) as res:return json.load(res)
+ data=json.dumps(body).encode() if body is not None else None
+ with urllib.request.urlopen(urllib.request.Request(apiurl+path,data=data,headers=headers,method=method),timeout=30) as res:return json.load(res)
 token=api('/api/auth/login',{'email':accounts['staff']['email'],'senha':accounts['staff']['password']})['accessToken']
-provider=api('/api/prestadores',{'nome':'Profissional QA'},token)
-other=api('/api/prestadores',{'nome':'Outro profissional QA'},token)
-run(['dotnet',str(dll),'provision-user','--email',accounts['provider']['email'],'--nome',accounts['provider']['name'],'--papel','Prestador','--prestador-id',provider['id']],env,accounts['provider']['password']+'\n')
-service=api('/api/servicos',{'nome':'Atendimento de referência','duracaoMinutos':30,'requerPrestador':True},token)
-date=(datetime.date.today()+datetime.timedelta(days=1)).isoformat();day=['Segunda','Terca','Quarta','Quinta','Sexta','Sabado','Domingo'][datetime.date.fromisoformat(date).weekday()]
-api(f'/api/servicos/{service["id"]}/disponibilidades/{day}',{'horarioAbertura':'08:00','horarioFechamento':'18:00','ativo':True},token,'PUT')
-for name,professional in [('Cliente reservado QA',provider),('Cliente de outro profissional',other)]:
- customer=api('/api/clientes',{'nome':name,'telefone':'000000000'},token)
- api('/api/agendamentos',{'clienteId':customer['id'],'servicoId':service['id'],'prestadorId':professional['id'],'data':date,'horaInicio':'09:00'},token)
+professionalLogin=api('/api/auth/login',{'email':accounts['provider']['email'],'senha':accounts['provider']['password']})
+professionalToken=professionalLogin['accessToken'];professionalId=professionalLogin['usuario']['id']
+date=(datetime.datetime.now(ZoneInfo('America/Fortaleza')).date()+datetime.timedelta(days=1)).isoformat()
+day=(datetime.date.fromisoformat(date).weekday()+1)%7
+customer=api('/api/v2/particular/clientes',{'name':'Cliente particular QA','email':'cliente-particular-qa@example.test','mobile':'00000000000'},token)
+service=api('/api/v2/particular/servicos',{'name':'Consulta particular QA','durationMinutes':30,'price':50},token)
+personalBooking=api('/api/v2/particular/agendamentos',{'customerId':customer['id'],'serviceId':service['id'],'date':date,'startTime':'10:00'},token)
+company=api('/api/v2/empresas',{'nome':'Empresa demonstração QA'},token)
+space=api(f'/api/v2/empresas/{company["id"]}/espacos',{'nome':'Sala de atendimento'},token)
+# Somente o PostgreSQL descartável deste QA recebe assinatura sintética para exercitar a agenda empresarial.
+run(['docker','exec','-i',container,'psql','-X','-v','ON_ERROR_STOP=1','-U','agendamentos','-d','agendamentos'],input=f'UPDATE "Empresas" SET "AssinaturaAtiva"=true WHERE "Id"=\'{company["id"]}\';\n')
+invitation=api(f'/api/v2/convites-empresa/empresa/{company["id"]}',{'email':accounts['provider']['email'],'role':'Profissional','periods':[{'spaceId':space['id'],'dayOfWeek':day,'startsAt':'08:00','endsAt':'18:00'}]},token)
+api(f'/api/v2/convites-empresa/{invitation["id"]}/aceitar',None,professionalToken)
+companyCustomer=api(f'/api/v2/empresas/{company["id"]}/clientes',{'name':'Cliente empresa QA','email':'cliente-empresa-qa@example.test','mobile':'00000000001'},token)
+companyService=api(f'/api/v2/empresas/{company["id"]}/servicos',{'name':'Consulta empresa QA','durationMinutes':30,'price':60},token)
+companyBooking=api(f'/api/v2/empresas/{company["id"]}/agendamentos',{'customerId':companyCustomer['id'],'serviceId':companyService['id'],'professionalId':professionalId,'spaceId':space['id'],'date':date,'startTime':'11:00'},token)
 frontenv=os.environ.copy();frontenv['VITE_API_BASE_URL']=apiurl
 frontend=subprocess.Popen(['npm','run','dev','--','--port',str(uiport)],cwd=ROOT/'frontend',env=frontenv,stdout=(STATE/'frontend.log').open('w'),stderr=subprocess.STDOUT,start_new_session=True)
-config.update({'uiPid':frontend.pid,'seedDate':date,'providerId':provider['id'],'otherProviderId':other['id'],'status':'running'});save()
+config.update({'uiPid':frontend.pid,'seedDate':date,'personalBookingId':personalBooking['id'],'companyId':company['id'],'companyBookingId':companyBooking['id'],'professionalId':professionalId,'status':'running'});save()
 for _ in range(120):
  try:
   if get(uiurl)==200:break

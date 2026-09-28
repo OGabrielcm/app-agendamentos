@@ -318,10 +318,8 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
 
     private async Task EnsurePersonalActor(Guid actor, CancellationToken ct)
     {
-        var user = await db.Users.AsNoTracking().SingleOrDefaultAsync(x => x.Id == actor && x.AccessEnabled && !x.PendingInvitation, ct)
-            ?? throw BusinessException.Forbidden();
-        if (user.PrestadorId is not null)
-            throw new BusinessException(409, "RECONCILIACAO_LEGADO", "Esta conta ainda precisa conciliar sua agenda antiga antes de criar atendimentos particulares v2.");
+        if (!await db.Users.AsNoTracking().AnyAsync(x => x.Id == actor && x.AccessEnabled && !x.PendingInvitation, ct))
+            throw BusinessException.Forbidden();
     }
 
     private async Task EnsureQuota(Guid actor, DateOnly date, Guid? ignore, CancellationToken ct)
