@@ -105,10 +105,13 @@ Para parar: Ctrl+C na API e `docker compose stop`. O volume preserva os dados. N
 ```bash
 dotnet format Agendamentos.slnx --verify-no-changes --no-restore
 dotnet test Agendamentos.slnx -c Release --no-build --logger trx --results-directory TestResults
+python3 -m unittest discover -s scripts/tests -v
 dotnet ef migrations has-pending-model-changes --project backend/Agendamentos.Api --configuration Release --no-build
 ```
 
 Os testes de integração criam e removem seus próprios bancos/containers com senha aleatória; não usam `.env` nem apagam o banco de desenvolvimento. Os unitários verificam configuração e cálculo temporal; integração cobre schema, autenticação, CRUD, reserva, transições, rollback, constraints e disputas de gravação em PostgreSQL real. Cada cenário limpa apenas seu banco efêmero. As classes de integração são executadas uma por vez para evitar disputa de recursos entre containers; as requisições concorrentes dentro de cada teste continuam simultâneas. Os [critérios da fundação v2](docs/criterios-aceite-v2-fundacao.md) delimitam o recorte atual; a [matriz do MVP](docs/criterios-aceite.md) permanece como referência histórica.
+
+A suíte Python cria bancos descartáveis a partir das migrations reais e verifica backup/restauração na v1, coexistência e após o corte, além de rejeitar um snapshot sem constraint obrigatória. A reversão de `RetireLegacyPrototype` é bloqueada explicitamente; recuperação exige backup validado em ambiente separado.
 
 CI em `.github/workflows/ci.yml`: restore com lockfiles, formatação, build Release, testes e comparação modelo/migration. Sem deploy automático nesta fase. O workflow roda nas alterações publicadas no GitHub; os comandos também podem ser verificados localmente.
 

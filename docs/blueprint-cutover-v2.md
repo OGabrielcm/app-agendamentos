@@ -28,7 +28,7 @@ O modelo v2 já possui exclusões GiST para profissional e espaço dentro de `Ag
 ## Verificações obrigatórias antes de um commit ou PR
 
 - Build Release e formatação sem diferenças; frontend compila e não contém import/rota v1.
-- Migration gerada em nova revisão, SQL `Up`/`Down` inspecionado, modelo EF sem drift, aplicação em PostgreSQL descartável e em cópia de backup com contas/sessões preservadas. Não alterar migrations já aplicadas.
+- Migration gerada em nova revisão, SQL `Up` inspecionado e `Down` explicitamente bloqueado conforme ADR-37, modelo EF sem drift, aplicação em PostgreSQL descartável e em cópia de backup com contas/sessões preservadas. Não alterar migrations já aplicadas.
 - Testes HTTP mostram 404 para rotas de negócio v1 e demonstram criação, isolamento, concorrência, série, cancelamento e link do cliente na v2. Testes de autenticação preservam bloqueio, recuperação de senha e revogação de sessão sem depender de `PrestadorId`.
 - Navegação real exercita login, calendário particular/empresa, cadastro contextual e operação. O fluxo antigo de IA não aparece.
 - Verificação dos scripts locais e do CI com dados contextuais; nenhuma semente ou smoke envia reservas às rotas retiradas.

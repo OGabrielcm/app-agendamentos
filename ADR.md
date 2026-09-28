@@ -383,3 +383,11 @@ As decisões aditivas anteriores protegeram dados legados enquanto sua natureza 
 Retirar do código ativo os controladores, serviços, telas, modelos e rotas de negócio da v1. Uma nova migration remove suas tabelas e os campos de conta que prendem a identidade ao prestador/papel global antigo. Preservar ASP.NET Identity, contas, sessões, links de acesso, auditoria, saúde e operação; a pessoa continua identificada por uma conta, enquanto a autorização empresarial vem do vínculo e função atuais. Conservar as migrations históricas no repositório para que bancos vazios possam ser criados pela cadeia completa.
 
 A migration de remoção destrói as linhas fictícias antigas. Ela não é instrução para apagar contas nem substitui a exigência de backup e ensaio antes de aplicar no serviço hospedado. O *pre-deploy* atual do Railway migra antes de trocar a instância; a publicação precisa parar a aplicação antiga antes de alterar o schema. Ver [blueprint do corte](docs/blueprint-cutover-v2.md). Uma nova função de IA para a v2 e a política de ativação empresarial aguardam definição de produto; não manter o fluxo de IA antigo apenas para aparentar que a nova função existe.
+
+## ADR-37 · Corte sem reversão por Down e backups por versão
+
+**Data:** 2026-09-28. **Estado:** recomendação aceita por Gabriel após revisão da PR #18.
+
+`RetireLegacyPrototype` descarta linhas fictícias por autorização explícita. Recriar tabelas vazias não representa recuperação; por isso seu `Down` passa a lançar `NotSupportedException` antes de produzir operações de schema. O `Up` permanece idêntico. A migration ainda não foi publicada nem integrada à main; essa correção afeta apenas sua reversão em revisão, sem editar migrations históricas lançadas. Recuperação exige correção para frente ou backup restaurado e validado em ambiente separado.
+
+A rotina de backup identifica as migrations da cópia restaurada e valida as constraints correspondentes. Isso preserva a verificação da cópia pré-corte e das cópias posteriores sem enfraquecer a proteção contra ausência de constraints. O procedimento avulso usa a mesma exportação consistente e verificação do monitor do Mac.

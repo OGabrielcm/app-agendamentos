@@ -102,3 +102,7 @@ Após criar um atendimento, o calendário pode mudar a data inicial do formulár
 O `dotnet-ef` local gerou uma migration com BOM UTF-8; o `dotnet format` da CI Linux recusou o arquivo por `.editorconfig` exigir UTF-8 sem BOM. Após gerar migrations no Windows, remover o BOM e verificar a formatação do arquivo antes do push. O `dotnet format` integral do checkout Windows reporta finais CRLF em arquivos antigos por `core.autocrlf`; verificar os arquivos alterados localmente e usar a CI Linux para o gate completo.
 
 O teste visual adicional de compartilhamento fez login real e levou a suíte a exceder o limite por IP de tentativas, causando 429 em um teste posterior sem falha do fluxo de negócio. Para cenários visuais com dados inteiramente simulados, simular também a sessão e as leituras da página, sem consumir login real; manter os testes HTTP separados para validar autenticação e autorização no servidor.
+
+## 2026-09-28 — prontidão de PostgreSQL nos ensaios de backup
+
+O entrypoint de `postgres:18.6` inicia um servidor temporário com `listen_addresses=''` antes do servidor definitivo. `pg_isready` por socket pode retornar sucesso nesse intervalo e o `pg_restore` seguinte falhar porque o socket desaparece na troca. Nos restauradores descartáveis, verificar `pg_isready -h 127.0.0.1` antes de restaurar. A falha foi reproduzida com snapshots sintéticos v1/v2 durante a correção da PR #18; não usar retries de restauração para escondê-la.

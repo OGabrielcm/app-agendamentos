@@ -1,9 +1,31 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace Agendamentos.IntegrationTests;
 
 public sealed class SchemaTests(PostgresFixture fixture) : DatabaseTest(fixture), IClassFixture<PostgresFixture>
 {
+    [Theory]
+    [InlineData("20260924224030_TrackBookingScheduleConcurrency")]
+    [InlineData("0")]
+    public async Task RetirementCannotBeReversedAndLeavesDatabaseUntouched(string target)
+    {
+        await using var db = Fixture.CreateContext();
+        var migrations = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
+        var error = await Assert.ThrowsAsync<NotSupportedException>(() => db.GetService<IMigrator>().MigrateAsync(target));
+        Assert.Contains("não permite reversão", error.Message);
+        Assert.Equal(migrations, (await db.Database.GetAppliedMigrationsAsync()).ToArray());
+        Assert.Equal(0, await db.Database.SqlQueryRaw<int>("""
+            SELECT COUNT(*)::int AS "Value" FROM information_schema.tables
+            WHERE table_schema = 'public' AND table_name = 'Agendamentos'
+            """).SingleAsync());
+        Assert.Equal(3, await db.Database.SqlQueryRaw<int>("""
+            SELECT COUNT(*)::int AS "Value" FROM pg_constraint
+            WHERE conname IN ('excl_v2_profissional', 'excl_v2_espaco', 'excl_v2_cliente_empresa')
+            """).SingleAsync());
+    }
+
     [Fact]
     public async Task MigrationsAreIdempotentAndMatchTheCurrentModel()
     {

@@ -59,6 +59,7 @@ jobs:
       - run: dotnet restore Agendamentos.slnx --locked-mode
       - run: dotnet format Agendamentos.slnx --verify-no-changes --no-restore
       - run: dotnet build Agendamentos.slnx -c Release --no-restore
+      - run: python3 -m unittest discover -s scripts/tests -v
       - run: dotnet test Agendamentos.slnx -c Release --no-build --logger trx --results-directory TestResults
       - run: dotnet ef migrations has-pending-model-changes --project backend/Agendamentos.Api --configuration Release --no-build
       - uses: actions/upload-artifact@v4

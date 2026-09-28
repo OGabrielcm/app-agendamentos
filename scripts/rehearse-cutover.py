@@ -44,9 +44,10 @@ with tempfile.TemporaryDirectory(prefix='agenda-cutover-rehearsal-') as temporar
     env_file.write_text('POSTGRES_DB=agendamentos\nPOSTGRES_USER=agendamentos\nPOSTGRES_PASSWORD=' + password + '\n')
     env_file.chmod(0o600)
     try:
+        # TCP exclui o servidor temporário de inicialização, que atende só por socket.
         run(['docker', 'run', '-d', '--name', container, '--label', 'agenda.cutover.rehearsal=true',
              '--env-file', str(env_file), '-p', '127.0.0.1::5432',
-             '--health-cmd', 'pg_isready -U agendamentos -d agendamentos',
+             '--health-cmd', 'pg_isready -h 127.0.0.1 -U agendamentos -d agendamentos',
              '--health-interval', '1s', 'postgres:18.6'])
         created = True
         for _ in range(60):
@@ -111,6 +112,7 @@ with tempfile.TemporaryDirectory(prefix='agenda-cutover-rehearsal-') as temporar
                   'secondMigrationRunIdempotent': True,
                   'productionModified': False}
         out = root / 'work/cutover/migration-rehearsal.json'
+        out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(result, indent=2))
         print(json.dumps(result))
     finally:

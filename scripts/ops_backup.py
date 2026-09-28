@@ -87,6 +87,32 @@ def sha256(path):
             digest.update(chunk)
     return digest.hexdigest()
 
+def verify_booking_constraints(sql):
+    migrations = set(json.loads(sql('SELECT COALESCE(json_agg("MigrationId"), \'[]\'::json) FROM "__EFMigrationsHistory";')))
+    legacy = '20260908135612_PreventBookingOverlap'
+    personal = '20260923224701_AddContextBookings'
+    company = '20260923233804_AddCompanyBookings'
+    retirement = '20260928152848_RetireLegacyPrototype'
+    if legacy not in migrations or (retirement in migrations and not {personal, company}.issubset(migrations)):
+        raise ValueError('Histórico de migrations de agendamento não reconhecido')
+    expected = []
+    if retirement not in migrations:
+        expected.extend([('Agendamentos', 'excl_overlap_por_prestador'), ('Agendamentos', 'excl_overlap_global')])
+    if personal in migrations:
+        expected.extend([('AgendamentosContextuais', 'excl_v2_profissional'), ('AgendamentosContextuais', 'excl_v2_espaco')])
+    if company in migrations:
+        expected.append(('AgendamentosContextuais', 'excl_v2_cliente_empresa'))
+    # Conferir também tabela, schema, tipo e validação evita aceitar apenas um nome coincidente.
+    actual = {tuple(item) for item in json.loads(sql("""
+        SELECT COALESCE(json_agg(json_build_array(t.relname, c.conname)), '[]'::json)
+        FROM pg_constraint c JOIN pg_class t ON t.oid = c.conrelid
+        JOIN pg_namespace n ON n.oid = t.relnamespace
+        WHERE n.nspname = 'public' AND c.contype = 'x' AND c.convalidated;
+        """))}
+    if not set(expected).issubset(actual):
+        raise ValueError('Constraints de agendamento ausentes para a versão do backup')
+    return len(expected)
+
 def verify_restore(config, package, expected_sha=None):
     package = Path(package)
     if expected_sha is not None and sha256(package) != expected_sha:
@@ -110,7 +136,8 @@ def verify_restore(config, package, expected_sha=None):
         env_file.write_text('POSTGRES_USER=agendamentos\nPOSTGRES_DB=agendamentos\nPOSTGRES_PASSWORD=' + secrets.token_hex(32) + '\n')
         env_file.chmod(0o600)
         try:
-            run([docker, 'run', '-d', '--name', name, '--label', 'agenda.ops.restore=true', '--env-file', str(env_file), '--health-cmd', 'pg_isready -U agendamentos -d agendamentos', '--health-interval', '1s', 'postgres:18.6'])
+            # TCP exclui o servidor temporário de inicialização, que atende só por socket.
+            run([docker, 'run', '-d', '--name', name, '--label', 'agenda.ops.restore=true', '--env-file', str(env_file), '--health-cmd', 'pg_isready -h 127.0.0.1 -U agendamentos -d agendamentos', '--health-interval', '1s', 'postgres:18.6'])
             created = True
             for _ in range(60):
                 if run([docker, 'inspect', name, '--format', '{{.State.Health.Status}}'], timeout=10).decode().strip() == 'healthy':
@@ -125,10 +152,10 @@ def verify_restore(config, package, expected_sha=None):
             inventory = json.loads(run([docker, 'exec', '-i', name, 'psql', '-X', '-qAt', '-v', 'ON_ERROR_STOP=1', '-U', 'agendamentos', '-d', 'agendamentos'], input=("SET TIME ZONE 'UTC';\n" + INVENTORY_SQL).encode()))
             if expected != inventory:
                 raise ValueError('Inventário restaurado diverge do snapshot')
-            constraints = run([docker, 'exec', name, 'psql', '-X', '-qAt', '-U', 'agendamentos', '-d', 'agendamentos', '-c', "SELECT count(*) FROM pg_constraint WHERE conname IN ('excl_v2_profissional','excl_v2_espaco','excl_v2_cliente_empresa')"]).decode().strip()
-            if constraints != '3':
-                raise ValueError('Constraints de agendamento ausentes')
-            return {'verified': True, 'verifiedAt': dt.datetime.now(dt.timezone.utc).isoformat(), 'tables': len(inventory), 'inventory': inventory, 'constraints': 3, 'elapsedSeconds': round(time.monotonic() - start, 2), 'isolatedRestore': True}
+            def sql(statement):
+                return run([docker, 'exec', '-i', name, 'psql', '-X', '-qAt', '-v', 'ON_ERROR_STOP=1', '-U', 'agendamentos', '-d', 'agendamentos'], input=statement.encode()).decode().strip()
+            constraints = verify_booking_constraints(sql)
+            return {'verified': True, 'verifiedAt': dt.datetime.now(dt.timezone.utc).isoformat(), 'tables': len(inventory), 'inventory': inventory, 'constraints': constraints, 'elapsedSeconds': round(time.monotonic() - start, 2), 'isolatedRestore': True}
         finally:
             if created:
                 run([docker, 'rm', '-f', '-v', name], timeout=30)
