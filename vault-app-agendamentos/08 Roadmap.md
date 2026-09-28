@@ -4,9 +4,9 @@ atualizado_em: 2026-09-28
 ---
 # Roadmap de entrega
 
-**Feito:** base v2/corte da v1 publicados e verificados. Piloto empresarial publicado e validado em conta QA, com assinatura mantida inativa.
+**Feito:** base v2/corte da v1, piloto e gestão empresarial publicados e verificados em contas QA, sem simular assinatura.
 
-**Em revisão local:** proprietário atender na própria empresa, manter espaços com proteção de compromissos e configurar catálogo/políticas pela interface. Implementação e QA local concluídos na branch `feature/company-owner-and-spaces`; revisão/CI e publicação ainda pendentes. Contrato: `docs/sdd-v2-gestao-empresa.md`.
+**Próximo pacote:** entrada de pessoa sem conta pelo convite, com link de uso único e aceite sem poder redefinir senha de conta existente. A gestão empresarial está registrada em [entrega publicada](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/entrega-gestao-empresarial.md).
 
 **Próximos recortes:**
 

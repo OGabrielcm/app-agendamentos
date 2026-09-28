@@ -1,6 +1,6 @@
 # Arquitetura do app-agendamentos
 
-**Estado em 28/09/2026:** base v2 `5614a97` publicada para teste interno; [entrega](docs/entrega-v2-interna.md). O piloto empresarial 5aefd41 está publicado para teste interno (ADR-38). O recorte atual de gestão empresarial permanece em desenvolvimento. O protótipo foi retirado conforme ADR-36/37; sua arquitetura permanece apenas como histórico.
+**Estado em 28/09/2026:** base v2 `5614a97` publicada para teste interno; [entrega](docs/entrega-v2-interna.md). O piloto empresarial `5aefd41` e a [gestão empresarial](docs/entrega-gestao-empresarial.md) `a705e08` também estão publicados para teste interno (ADR-38/40). O protótipo foi retirado conforme ADR-36/37; sua arquitetura permanece apenas como histórico.
 
 ## Partes em execução
 
@@ -38,7 +38,7 @@ A migration `RetireLegacyPrototype` remove `Agendamentos`, `Clientes`, `Servicos
 
 O assistente local ligado às rotas antigas foi retirado. A nova função de IA foi definida como resumo da agenda e explicação de períodos livres por modelo local, somente de leitura; ainda não foi implementada nem publicada. O formulário manual contextual continua disponível.
 
-No recorte empresarial em revisão, o dono pode propor e aceitar seus próprios períodos profissionais sem alterar a propriedade da empresa. A manutenção de espaços usa transação serializável e protege atendimentos futuros e acordos; a UI apenas apresenta permissões, enquanto o serviço decide cada escrita. Não há alteração de esquema neste recorte.
+Na gestão empresarial publicada, o dono pode propor e aceitar seus próprios períodos profissionais sem alterar a propriedade da empresa. A manutenção de espaços usa transação serializável e protege atendimentos futuros e acordos; a UI apenas apresenta permissões, enquanto o serviço decide cada escrita. Não houve alteração de esquema neste recorte.
 
 ## Interface e operação
 

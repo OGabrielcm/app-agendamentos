@@ -60,7 +60,7 @@ DTO de empresa acrescenta `pilotoAtivo`, `operacaoHabilitada` e `podeGerirEspaco
 
 Convites incluem `spaceName` nos períodos para explicar o acordo antes do vínculo; listagem/alteração de vínculo inclui `nome`. Auditoria operacional acrescenta `motivo` opcional, visível somente ao gestor global existente. Rotas e verificações de autorização permanecem as mesmas.
 
-## Gestão empresarial em revisão (ainda não publicada)
+## Gestão empresarial publicada para teste interno
 
 - `POST /api/v2/convites-empresa/empresa/{companyId}/proprio-profissional` recebe apenas `periods`. O servidor fixa pessoa e papel `Profissional`; o proprietário precisa aceitar o convite em `/meus` antes de atuar. A rota comum continua recusando autoatribuição.
 - `PUT /api/v2/empresas/{companyId}/espacos/{spaceId}` recebe `{nome,ativo}`. Exige `EspacosGerir`, respeita a capacidade ao ativar e responde 409 ao tentar desativar espaço com atendimento futuro, convite vigente ou período aceito ativo. Nenhum atendimento é cancelado automaticamente.
