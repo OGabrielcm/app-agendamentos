@@ -4,7 +4,7 @@ Sistema de agendamento para atuação particular e empresas com espaços, víncu
 
 ## Status atual
 
-**V2 publicada para teste interno em 28/09/2026**, no commit `5614a97`, após merge e correções da PR #18. A v1 e o assistente antigo foram retirados. Contas, sessões e auditoria foram preservadas; backup e monitoramento pós-corte foram verificados. [Entrega e demonstração](docs/entrega-v2-interna.md). O [piloto empresarial](docs/sdd-v2-piloto-empresarial.md) também foi integrado e publicado em `5aefd41`, com fluxo QA e backup verificados. Esta branch prepara a manutenção de espaços, configurações e a atuação do próprio dono como profissional.
+**V2 publicada para teste interno em 28/09/2026**, no commit `5614a97`, após merge e correções da PR #18. A v1 e o assistente antigo foram retirados. Contas, sessões e auditoria foram preservadas; backup e monitoramento pós-corte foram verificados. [Entrega e demonstração](docs/entrega-v2-interna.md). O [piloto empresarial](docs/sdd-v2-piloto-empresarial.md) também foi integrado e publicado em `5aefd41`, com fluxo QA e backup verificados. A manutenção de espaços, as configurações e a atuação do próprio dono como profissional estão no recorte seguinte; confira o estado de revisão e publicação no roadmap.
 
 ## Documentação para continuar o projeto
 
@@ -12,6 +12,7 @@ Sistema de agendamento para atuação particular e empresas com espaços, víncu
 | --- | --- |
 | Produto v2 e regras aprovadas | [PRD v2](PRD-v2.md), [regras](docs/regras-negocio-v2.md), [critérios de aceite](docs/criterios-aceite-v2-fundacao.md) |
 | Ordem de implementação e recortes atuais | [blueprint do corte](docs/blueprint-cutover-v2.md), [plano v2](docs/plano-implementacao-v2.md), [SDD da fundação](docs/sdd-v2-fundacao.md), [SDD dos clientes por contexto](docs/sdd-v2-clientes-contextuais.md), [SDD dos serviços por contexto](docs/sdd-v2-servicos-contextuais.md), [SDD da agenda particular](docs/sdd-v2-agenda-particular.md), [SDD dos convites](docs/sdd-v2-convites-horarios.md), [SDD da agenda empresarial](docs/sdd-v2-agenda-empresa.md), [SDD do calendário](docs/sdd-v2-calendario.md), [SDD da operação particular](docs/sdd-v2-operacao-particular.md), [SDD das opções empresariais](docs/sdd-v2-opcoes-agenda-empresa.md), [SDD da marcação empresarial](docs/sdd-v2-marcacao-empresa.md), [SDD do resultado empresarial](docs/sdd-v2-resultado-empresa.md), [SDD da série particular](docs/sdd-v2-recorrencia-particular.md), [SDD da série empresarial](docs/sdd-v2-recorrencia-empresa.md), [progresso](PROGRESS.md) |
+| Recorte empresarial atual | [Gestão da empresa](docs/sdd-v2-gestao-empresa.md), [roadmap de execução](docs/roadmap-execucao-v2.md) |
 | Vault Obsidian portátil | [Abrir o mapa do projeto](vault-app-agendamentos/00%20Inicio.md), com notas atualizadas a cada entrega e sem segredos |
 | Estado do código e decisões | [arquitetura](ARCHITECTURE.md), [ADR](ADR.md), [histórico de mudanças](CHANGELOG.md) |
 | Integração das branches v2 à `main` | [revisão de integração](docs/revisao-integracao-v2.md), [progresso](PROGRESS.md) |
@@ -22,7 +23,7 @@ As instruções para agentes estão em [AGENTS.md](AGENTS.md); o checklist de do
 
 ## Evolução disponível
 
-Contas, sessões e painel de operação foram reaproveitados na v2. O assistente antigo foi retirado porque criava um segundo caminho para a agenda; a nova função de IA aguarda definição do produto. A [entrega anterior](docs/entrega-evolucao.md) permanece como histórico, sem afirmar que suas rotas antigas ainda existem.
+Contas, sessões e painel de operação foram reaproveitados na v2. O assistente antigo foi retirado porque criava um segundo caminho para a agenda. A nova função de IA está definida como resumo da agenda e explicação dos períodos livres por modelo local, somente de leitura; ainda não foi implementada. A [entrega anterior](docs/entrega-evolucao.md) permanece como histórico, sem afirmar que suas rotas antigas ainda existem.
 
 ## Acesso publicado
 

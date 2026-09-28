@@ -59,3 +59,9 @@ Criação particular: `{customerId,serviceId,date,startTime}`. Criação empresa
 DTO de empresa acrescenta `pilotoAtivo`, `operacaoHabilitada` e `podeGerirEspacos`; opções de agendamento acrescentam `pilotActive` e `operationEnabled`. Campos de assinatura preservam seu significado. Criação de empresa não aceita ativação pelo payload. A ativação é exclusivamente administrativa pela CLI descrita em operação.
 
 Convites incluem `spaceName` nos períodos para explicar o acordo antes do vínculo; listagem/alteração de vínculo inclui `nome`. Auditoria operacional acrescenta `motivo` opcional, visível somente ao gestor global existente. Rotas e verificações de autorização permanecem as mesmas.
+
+## Gestão empresarial em revisão (ainda não publicada)
+
+- `POST /api/v2/convites-empresa/empresa/{companyId}/proprio-profissional` recebe apenas `periods`. O servidor fixa pessoa e papel `Profissional`; o proprietário precisa aceitar o convite em `/meus` antes de atuar. A rota comum continua recusando autoatribuição.
+- `PUT /api/v2/empresas/{companyId}/espacos/{spaceId}` recebe `{nome,ativo}`. Exige `EspacosGerir`, respeita a capacidade ao ativar e responde 409 ao tentar desativar espaço com atendimento futuro, convite vigente ou período aceito ativo. Nenhum atendimento é cancelado automaticamente.
+- DTO de empresa acrescenta `podeGerirCatalogo`. A interface usa esse indicador para `PUT .../catalogo/configuracao`; `GET/PUT .../agenda/configuracao` mantém alteração exclusiva do proprietário. O servidor revalida as permissões.

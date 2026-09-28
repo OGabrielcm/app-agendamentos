@@ -197,13 +197,15 @@ export function ReceivedCompanyInvitations({
   api,
   onAccepted,
   zone,
+  revision = 0,
 }: {
   api: Api;
   onAccepted: () => void;
   zone?: string;
+  revision?: number;
 }) {
   const invitations = useQuery<Invitation[]>(
-    "received-company-invitations",
+    `received-company-invitations:${revision}`,
     (signal) => api("/api/v2/convites-empresa/meus", { signal }),
   );
   return (
@@ -243,11 +245,13 @@ export function OwnerCompanyInvitations({
   companyId,
   spaces,
   zone,
+  onOwnProposal,
 }: {
   api: Api;
   companyId: string;
   spaces: Space[];
   zone?: string;
+  onOwnProposal: () => void;
 }) {
   const invitations = useQuery<Invitation[]>(
     `company-invitations:${companyId}`,
@@ -256,6 +260,7 @@ export function OwnerCompanyInvitations({
   );
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("Profissional");
+  const [ownProposal, setOwnProposal] = useState(false);
   const [periods, setPeriods] = useState<Period[]>([
     { spaceId: "", dayOfWeek: 1, startsAt: "08:00", endsAt: "17:00" },
   ]);
@@ -276,27 +281,35 @@ export function OwnerCompanyInvitations({
     setError("");
     setNotice("");
     try {
-      await api(
-        `/api/v2/convites-empresa/empresa/${companyId}`,
-        json("POST", {
-          email: email.trim(),
-          role,
-          periods:
-            role === "Profissional"
-              ? periods.map(({ spaceId, dayOfWeek, startsAt, endsAt }) => ({
-                  spaceId,
-                  dayOfWeek,
-                  startsAt,
-                  endsAt,
-                }))
-              : [],
+      const proposedPeriods = periods.map(
+        ({ spaceId, dayOfWeek, startsAt, endsAt }) => ({
+          spaceId,
+          dayOfWeek,
+          startsAt,
+          endsAt,
         }),
+      );
+      await api(
+        `/api/v2/convites-empresa/empresa/${companyId}${ownProposal ? "/proprio-profissional" : ""}`,
+        json(
+          "POST",
+          ownProposal
+            ? { periods: proposedPeriods }
+            : {
+                email: email.trim(),
+                role,
+                periods: role === "Profissional" ? proposedPeriods : [],
+              },
+        ),
       );
       setEmail("");
       setNotice(
-        "Convite criado. A pessoa pode responder em Empresas → Convites recebidos.",
+        ownProposal
+          ? "Proposta criada. Confira e aceite em Convites recebidos antes de atender."
+          : "Convite criado. A pessoa pode responder em Empresas → Convites recebidos.",
       );
       invitations.reload();
+      if (ownProposal) onOwnProposal();
     } catch (cause) {
       setError(failure(cause));
       invitations.reload();
@@ -312,27 +325,44 @@ export function OwnerCompanyInvitations({
         aparece no aplicativo; não há envio automático de e-mail.
       </p>
       <form onSubmit={(event) => void submit(event)} className="form-grid">
-        <label>
-          E-mail da pessoa
+        <label className="checkbox-row">
           <input
-            type="email"
-            maxLength={256}
-            required
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            type="checkbox"
+            checked={ownProposal}
+            onChange={(event) => setOwnProposal(event.target.checked)}
           />
+          Quero atender nesta empresa como profissional
         </label>
-        <label>
-          Função do convite
-          <select
-            value={role}
-            onChange={(event) => setRole(event.target.value)}
-          >
-            <option value="Profissional">Profissional</option>
-            <option value="Atendente">Atendente</option>
-          </select>
-        </label>
-        {role === "Profissional" ? (
+        {ownProposal ? (
+          <p>
+            Defina seus períodos. A proposta só terá efeito depois do seu aceite
+            em Convites recebidos.
+          </p>
+        ) : (
+          <>
+            <label>
+              E-mail da pessoa
+              <input
+                type="email"
+                maxLength={256}
+                required
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+              />
+            </label>
+            <label>
+              Função do convite
+              <select
+                value={role}
+                onChange={(event) => setRole(event.target.value)}
+              >
+                <option value="Profissional">Profissional</option>
+                <option value="Atendente">Atendente</option>
+              </select>
+            </label>
+          </>
+        )}
+        {ownProposal || role === "Profissional" ? (
           <div className="invitation-periods">
             <p className="hint">Horários no fuso {zone || "da agenda"}.</p>
             {periods.map((period, index) => (
@@ -426,7 +456,9 @@ export function OwnerCompanyInvitations({
               Adicionar período
             </button>
             {!activeSpaces.length ? (
-              <p>Cadastre um espaço ativo para convidar um profissional.</p>
+              <p>
+                Cadastre um espaço ativo para definir períodos profissionais.
+              </p>
             ) : null}
           </div>
         ) : null}
@@ -435,11 +467,15 @@ export function OwnerCompanyInvitations({
           className="button primary"
           disabled={
             busy ||
-            !email.trim() ||
-            (role === "Profissional" && !activeSpaces.length)
+            (!ownProposal && !email.trim()) ||
+            ((ownProposal || role === "Profissional") && !activeSpaces.length)
           }
         >
-          {busy ? "Criando…" : "Criar convite da empresa"}
+          {busy
+            ? "Criando…"
+            : ownProposal
+              ? "Propor minha atuação"
+              : "Criar convite da empresa"}
         </button>
         {notice ? <p role="status">{notice}</p> : null}
       </form>

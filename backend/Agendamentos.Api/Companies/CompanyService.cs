@@ -1,5 +1,6 @@
 using System.Data;
 using Agendamentos.Api.Accounts;
+using Agendamentos.Api.Contexts;
 using Agendamentos.Api.Data;
 using Agendamentos.Api.Services;
 using Microsoft.EntityFrameworkCore;
@@ -8,12 +9,13 @@ using Npgsql;
 namespace Agendamentos.Api.Companies;
 
 public sealed record CriarEmpresaInput(string Nome);
-public sealed record EmpresaDto(Guid Id, string Nome, Guid ProprietarioId, int LimiteEspacos, bool AssinaturaAtiva, string Acesso, string ModoCatalogo, bool PilotoAtivo = false, bool PodeGerirEspacos = false)
+public sealed record EmpresaDto(Guid Id, string Nome, Guid ProprietarioId, int LimiteEspacos, bool AssinaturaAtiva, string Acesso, string ModoCatalogo, bool PilotoAtivo = false, bool PodeGerirEspacos = false, bool PodeGerirCatalogo = false)
 {
     public bool OperacaoHabilitada => CompanyAccess.Enabled(AssinaturaAtiva, PilotoAtivo);
 }
 public sealed record EspacoDto(Guid Id, string Nome, bool Ativo);
 public sealed record CriarEspacoInput(string Nome);
+public sealed record AtualizarEspacoInput(string Nome, bool? Ativo);
 public sealed record VinculoDto(Guid Id, Guid UsuarioId, string Papel, string Estado, IReadOnlyList<string> Funcoes, string Nome);
 public sealed record AlterarPermissaoInput(bool? Conceder);
 public sealed record AlterarModoCatalogoInput(string ModoCatalogo);
@@ -49,12 +51,13 @@ public sealed class CompanyService(AppDbContext db, TimeProvider clock)
     public async Task<IReadOnlyList<EmpresaDto>> ListAsync(Guid actor, CancellationToken ct)
     {
         var owned = await db.Empresas.AsNoTracking().Where(x => x.ProprietarioId == actor)
-            .Select(x => new EmpresaDto(x.Id, x.Nome, x.ProprietarioId, x.LimiteEspacos, x.AssinaturaAtiva, "Proprietario", x.ModoCatalogo.ToString(), x.PilotoAtivo, true))
+            .Select(x => new EmpresaDto(x.Id, x.Nome, x.ProprietarioId, x.LimiteEspacos, x.AssinaturaAtiva, "Proprietario", x.ModoCatalogo.ToString(), x.PilotoAtivo, true, true))
             .ToListAsync(ct);
         var linked = await db.VinculosEmpresa.AsNoTracking().Where(x => x.UsuarioId == actor && x.Estado == EstadoVinculo.Ativo && x.Empresa.ProprietarioId != actor)
             .Select(x => new EmpresaDto(x.EmpresaId, x.Empresa.Nome, x.Empresa.ProprietarioId, x.Empresa.LimiteEspacos,
                 x.Empresa.AssinaturaAtiva, x.Papel.ToString(), x.Empresa.ModoCatalogo.ToString(), x.Empresa.PilotoAtivo,
-                db.PermissoesVinculo.Any(p => p.VinculoId == x.Id && p.Funcao == FuncoesEmpresa.EspacosGerir && p.Permitida)))
+                db.PermissoesVinculo.Any(p => p.VinculoId == x.Id && p.Funcao == FuncoesEmpresa.EspacosGerir && p.Permitida),
+                db.PermissoesVinculo.Any(p => p.VinculoId == x.Id && p.Funcao == FuncoesEmpresa.CatalogoGerir && p.Permitida)))
             .ToListAsync(ct);
         return [.. owned, .. linked];
     }
@@ -68,7 +71,7 @@ public sealed class CompanyService(AppDbContext db, TimeProvider clock)
         db.Empresas.Add(company);
         Audit(actor, company.Id, "Empresa.Criada", company.Id);
         await db.SaveChangesAsync(ct);
-        return new(company.Id, company.Nome, actor, company.LimiteEspacos, company.AssinaturaAtiva, "Proprietario", company.ModoCatalogo.ToString(), company.PilotoAtivo, true);
+        return new(company.Id, company.Nome, actor, company.LimiteEspacos, company.AssinaturaAtiva, "Proprietario", company.ModoCatalogo.ToString(), company.PilotoAtivo, true, true);
     }
 
     public async Task<EmpresaDto> GetAsync(Guid actor, Guid companyId, CancellationToken ct)
@@ -79,7 +82,8 @@ public sealed class CompanyService(AppDbContext db, TimeProvider clock)
             (await db.VinculosEmpresa.AsNoTracking().Where(x => x.EmpresaId == companyId && x.UsuarioId == actor)
                 .Select(x => x.Papel).SingleAsync(ct)).ToString();
         return new(company.Id, company.Nome, company.ProprietarioId, company.LimiteEspacos, company.AssinaturaAtiva, access, company.ModoCatalogo.ToString(), company.PilotoAtivo,
-            await HasPermissionAsync(actor, companyId, FuncoesEmpresa.EspacosGerir, ct));
+            await HasPermissionAsync(actor, companyId, FuncoesEmpresa.EspacosGerir, ct),
+            await HasPermissionAsync(actor, companyId, FuncoesEmpresa.CatalogoGerir, ct));
     }
 
     public async Task<IReadOnlyList<EspacoDto>> SpacesAsync(Guid actor, Guid companyId, CancellationToken ct)
@@ -111,6 +115,57 @@ public sealed class CompanyService(AppDbContext db, TimeProvider clock)
         catch (Exception error) when (Postgres(error)?.SqlState is PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.DeadlockDetected)
         {
             throw new BusinessException(409, "CONCORRENCIA_REPETIR", "A capacidade mudou ao mesmo tempo. Atualize e tente novamente.");
+        }
+    }
+
+    public async Task<EspacoDto> UpdateSpaceAsync(Guid actor, Guid companyId, Guid spaceId,
+        AtualizarEspacoInput input, CancellationToken ct)
+    {
+        var name = InputText.Required(input.Nome, 150);
+        var active = input.Ativo ?? throw BusinessException.Invalid();
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        try
+        {
+            var company = await db.Empresas.SingleOrDefaultAsync(x => x.Id == companyId, ct)
+                ?? throw BusinessException.NotFound();
+            if (!await HasPermissionAsync(actor, companyId, FuncoesEmpresa.EspacosGerir, ct))
+                throw BusinessException.NotFound();
+            var space = await db.EspacosEmpresa.SingleOrDefaultAsync(x => x.Id == spaceId && x.EmpresaId == companyId, ct)
+                ?? throw BusinessException.NotFound();
+            if (space.Ativo != active)
+            {
+                if (active)
+                {
+                    if (await db.EspacosEmpresa.CountAsync(x => x.EmpresaId == companyId && x.Ativo, ct) >= company.LimiteEspacos)
+                        throw new BusinessException(409, "LIMITE_ESPACOS", "O plano atual não permite mais espaços ativos.");
+                }
+                else
+                {
+                    var now = clock.GetUtcNow().UtcDateTime;
+                    if (await db.ContextBookings.AnyAsync(x => x.CompanyId == companyId && x.SpaceId == spaceId &&
+                        x.Status == ContextBookingStatus.Agendado && x.EndsAtUtc > now, ct) ||
+                        await db.ContractedPeriods.AnyAsync(x => x.SpaceId == spaceId &&
+                            (x.Invitation.Status == InvitationStatus.Pending && x.Invitation.ExpiresAtUtc > now ||
+                             x.Invitation.Status == InvitationStatus.Accepted &&
+                             db.VinculosEmpresa.Any(v => v.AcceptedInvitationId == x.InvitationId &&
+                                 v.Estado == EstadoVinculo.Ativo)), ct))
+                        throw new BusinessException(409, "ESPACO_COMPROMETIDO",
+                            "Este espaço possui atendimento futuro, convite vigente ou período contratado ativo.");
+                }
+            }
+            if (space.Nome != name || space.Ativo != active)
+            {
+                space.Nome = name;
+                space.Ativo = active;
+                Audit(actor, companyId, "Espaco.Alterado", spaceId);
+                await db.SaveChangesAsync(ct);
+            }
+            await tx.CommitAsync(ct);
+            return new(space.Id, space.Nome, space.Ativo);
+        }
+        catch (Exception error) when (Postgres(error)?.SqlState is PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.DeadlockDetected)
+        {
+            throw new BusinessException(409, "CONCORRENCIA_REPETIR", "O espaço mudou ao mesmo tempo. Atualize e tente novamente.");
         }
     }
 

@@ -28,6 +28,14 @@ public sealed class CompanyInvitationsController(CompanyInvitationService invita
         return Created($"/api/v2/convites-empresa/empresa/{companyId}", result);
     }
 
+    [HttpPost("empresa/{companyId:guid}/proprio-profissional")]
+    public async Task<IActionResult> ProposeOwnProfessional(Guid companyId,
+        OwnProfessionalProposalInput input, CancellationToken ct)
+    {
+        var result = await invitations.ProposeOwnProfessionalAsync(Actor, companyId, input, ct);
+        return Created($"/api/v2/convites-empresa/empresa/{companyId}", result);
+    }
+
     [HttpPost("{id:guid}/aceitar")]
     public Task<CompanyInvitationDto> Accept(Guid id, CancellationToken ct) =>
         invitations.AcceptAsync(Actor, id, ct);

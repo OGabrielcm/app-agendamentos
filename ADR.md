@@ -405,3 +405,11 @@ Desativar o piloto bloqueia novas operações que exigem acesso ativo, sem apaga
 **Data:** 2026-09-28. **Estado:** pedido de Gabriel aprovado durante a continuidade do roadmap.
 
 Em vez de aguardar o fim de todas as funcionalidades, manter `vault-app-agendamentos/` dentro deste repositório e atualizá-lo quando produto, arquitetura, publicação, teste ou decisão mudar. O vault é portátil entre Mac e Windows via Git; contém sínteses, ligações internas e referências às fontes normativas. PRD, ADR, SDD, código e PROGRESS permanecem a autoridade; as notas não inventam estado de entrega nem carregam segredos, tokens ou dados reais. `AGENTS.md` inclui o procedimento de leitura e atualização para futuros chats.
+
+## ADR-40 · Proprietário atende mediante acordo explícito e espaço preserva compromissos
+
+**Data:** 2026-09-28. **Estado:** implementação em revisão, sem publicação.
+
+Propriedade da empresa não cria automaticamente um vínculo profissional: o dono propõe períodos em rota que fixa sua identidade e o papel no servidor, depois aceita o próprio acordo pelo fluxo comum. O aceite revalida espaços e conflitos pessoais; o vínculo aceito torna o dono candidato a atendimentos, mantendo a empresa única na lista e sua atuação particular separada. A rota comum continua recusando convite para si mesmo.
+
+Espaço pode ser renomeado, ativado ou desativado por quem possui `EspacosGerir`. Ativação respeita capacidade; desativação não apaga nem cancela e é bloqueada por atendimento futuro, convite vigente ou período aceito com vínculo ativo. A transação serializável torna a decisão compatível com criações concorrentes. A interface usa permissões recebidas para mostrar ações, e o serviço revalida cada escrita. Ver [contrato do recorte](docs/sdd-v2-gestao-empresa.md).
