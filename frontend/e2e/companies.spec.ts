@@ -21,7 +21,7 @@ test("empresa em rascunho e espaço aparecem apenas na configuração", async ({
     .fill(env.accounts.staff.password);
   await page.getByRole("button", { name: "Entrar na agenda" }).click();
   await expect(
-    page.getByRole("heading", { name: "Agenda do dia" }),
+    page.getByRole("heading", { name: "Calendário de atendimentos" }),
   ).toBeVisible();
 
   await page.getByRole("link", { name: "Empresas", exact: true }).click();

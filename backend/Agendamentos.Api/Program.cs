@@ -2,14 +2,12 @@ using Agendamentos.Api.Operations;
 using Agendamentos.Api.Accounts;
 using Agendamentos.Api.Companies;
 using Agendamentos.Api.Contexts;
-using Agendamentos.Api.AI;
 using System.Text.Json.Serialization;
 using Agendamentos.Api.Configuration;
 using Agendamentos.Api.Data;
 using Agendamentos.Api.DTOs;
 using Agendamentos.Api.Health;
 using Agendamentos.Api.Interfaces;
-using Agendamentos.Api.Repositories;
 using Agendamentos.Api.Services;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Mvc;
@@ -38,9 +36,7 @@ builder.Services.AddCors(options => options.AddPolicy("Frontend", policy =>
 }));
 
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddSingleton<DomainAuditInterceptor>();
-builder.Services.AddDbContextFactory<AppDbContext>((services, options) => options.UseNpgsql(connectionString)
-    .AddInterceptors(services.GetRequiredService<DomainAuditInterceptor>()));
+builder.Services.AddDbContextFactory<AppDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddControllers().AddJsonOptions(options =>
 {
     options.JsonSerializerOptions.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow;
@@ -53,10 +49,6 @@ builder.Services.AddOptions<AgendaOptions>().BindConfiguration(AgendaOptions.Sec
 builder.Services.AddSingleton<IValidateOptions<AgendaOptions>, AgendaOptionsValidator>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<AgendaClock>();
-builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
-builder.Services.AddScoped<ICatalogService, CatalogService>();
-builder.Services.AddScoped<IAgendaService, AgendaService>();
-builder.Services.AddScoped<IBookingService, BookingService>();
 builder.Services.AddScoped<AccountProvisioner>();
 builder.Services.AddScoped<CompanyService>();
 builder.Services.AddScoped<CompanyInvitationService>();
@@ -71,12 +63,6 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<ApiCounters>();
 builder.Services.AddScoped<OperationsService>();
 builder.Services.AddApplicationAuthentication();
-builder.Services.AddOptions<AssistantOptions>().BindConfiguration("Assistant").ValidateOnStart();
-builder.Services.AddSingleton<IValidateOptions<AssistantOptions>, AssistantOptionsValidator>();
-builder.Services.AddSingleton<AssistantQuota>();
-builder.Services.AddScoped<AssistantService>();
-builder.Services.AddHttpClient<IIntentInterpreter, OllamaInterpreter>(client => client.Timeout = Timeout.InfiniteTimeSpan)
-    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false });
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database", tags: ["ready"]);

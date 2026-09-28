@@ -4,7 +4,6 @@ import argparse,hashlib,json,os,secrets,signal,subprocess,time,urllib.request
 ROOT=Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('manifest',type=Path)
-parser.add_argument('--with-local-ai',action='store_true')
 parser.add_argument('--migrate',action='store_true')
 parser.add_argument('--grant-manager',action='store_true')
 args=parser.parse_args()
@@ -21,7 +20,7 @@ password=dict(line.split('=',1) for line in (manifest.parent/'postgres.env').rea
 env=os.environ.copy();env.pop('PORT',None)
 env.update({'ConnectionStrings__Default':f'Host=127.0.0.1;Port={config["pgPort"]};Database=agendamentos;Username=agendamentos;Password={password}',
  'Session__SecureCookie':'false','Agenda__TimeZoneId':'America/Fortaleza','Jwt__Key':secrets.token_hex(32),'Jwt__Issuer':'qa-local','Jwt__Audience':'qa-local',
- 'Cors__AllowedOrigins__0':config['uiUrl'],'ASPNETCORE_URLS':url,'Assistant__Enabled':str(args.with_local_ai).lower()})
+ 'Cors__AllowedOrigins__0':config['uiUrl'],'ASPNETCORE_URLS':url})
 if args.migrate:
  result=subprocess.run(['dotnet',str(dll),'migrate'],cwd=ROOT,env=env,capture_output=True,text=True)
  if result.returncode:raise SystemExit('Migration QA falhou; API anterior preservada. Inspecione as migrations antes de repetir.')
@@ -36,7 +35,7 @@ for _ in range(50):
 else:raise SystemExit('API anterior não encerrou; não foi forçado término')
 with (manifest.parent/'api.log').open('a') as log:
  proc=subprocess.Popen(['dotnet',str(dll)],cwd=ROOT,env=env,stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
-config.update(apiPid=proc.pid,assemblySha256=hashlib.sha256(dll.read_bytes()).hexdigest(),assistantEnabled=args.with_local_ai)
+config.update(apiPid=proc.pid,assemblySha256=hashlib.sha256(dll.read_bytes()).hexdigest())
 manifest.write_text(json.dumps(config,indent=2));manifest.chmod(0o600)
 for _ in range(100):
  try:

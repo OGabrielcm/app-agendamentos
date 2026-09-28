@@ -15,7 +15,7 @@ public static class AdminCommands
             {
                 if (i + 1 >= args.Length || !values.TryAdd(args[i], args[i + 1])) throw BusinessException.Invalid();
             }
-            var allowed = args[0] == "reset-password" ? new[] { "--email" } : ["--email", "--nome", "--papel", "--prestador-id"];
+            var allowed = args[0] == "reset-password" ? new[] { "--email" } : ["--email", "--nome"];
             if (values.Keys.Except(allowed).Any() || !values.TryGetValue("--email", out var email)) throw BusinessException.Invalid();
             if (args[0] == "reset-password")
             {
@@ -24,11 +24,8 @@ public static class AdminCommands
             }
             else
             {
-                if (!values.TryGetValue("--nome", out var name) || !values.TryGetValue("--papel", out var rawRole) ||
-                    !Enum.TryParse<PapelUsuario>(rawRole, out var role) || !Enum.IsDefined(role) || role.ToString() != rawRole) throw BusinessException.Invalid();
-                Guid? provider = null;
-                if (values.TryGetValue("--prestador-id", out var rawProvider)) provider = Guid.TryParse(rawProvider, out var id) ? id : throw BusinessException.Invalid();
-                var result = await service.CreateAsync(email, name, role, provider, ReadPasswordAsync, CancellationToken.None);
+                if (!values.TryGetValue("--nome", out var name)) throw BusinessException.Invalid();
+                var result = await service.CreateAsync(email, name, ReadPasswordAsync, CancellationToken.None);
                 Console.WriteLine($"Conta {(result.Created ? "criada" : "já existente, preservada")}. ID: {result.User.Id}");
             }
             return 0;

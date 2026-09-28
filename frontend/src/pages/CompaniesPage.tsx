@@ -141,10 +141,7 @@ export default function CompaniesPage({ api }: { api: Api }) {
               : "Rascunho sem assinatura ativa"}
             {` · ${spaces.data?.filter((space) => space.ativo).length ?? 0} de ${selected.limiteEspacos} espaços ativos`}
           </p>
-          <p>
-            Estes espaços pertencem à agenda da empresa na v2. A agenda do MVP
-            continua separada durante a transição.
-          </p>
+          <p>Estes espaços pertencem à agenda desta empresa.</p>
           {spaces.loading ? (
             <Spinner />
           ) : spaces.error ? (

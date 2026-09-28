@@ -181,7 +181,7 @@ export default function ContextWorkspacePage({ api }: { api: Api }) {
     <section className="page">
       <header className="page-header">
         <div>
-          <h1>Atuação v2</h1>
+          <h1>Atuação</h1>
           <p>Escolha onde o cliente será atendido antes de cadastrá-lo.</p>
         </div>
       </header>
@@ -436,9 +436,8 @@ export default function ContextWorkspacePage({ api }: { api: Api }) {
         )}
       </div>
       <p>
-        A agenda do MVP continua separada. O Calendário v2 mostra os
-        atendimentos criados nos novos contextos; os avisos ao cliente ainda não
-        estão ativos.
+        A agenda mostra os atendimentos de cada contexto; os avisos ao cliente
+        ainda não estão ativos.
       </p>
     </section>
   );

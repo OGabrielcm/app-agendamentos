@@ -2,9 +2,9 @@
 
 Estas orientações valem para todo o projeto, inclusive em novos chats. Leia `CLAUDE.md` para o contexto existente, `PROGRESS.md` para continuidade e os arquivos aplicáveis em `padroes/`. Preserve as instruções e decisões existentes; não reinicie etapas concluídas.
 
-## Próxima alteração de código: organizar a documentação
+## Organização documental
 
-Pedido de Gabriel registrado em 18/09/2026: junto da próxima implementação ou refatoração autorizada, concluir a organização documental abaixo. Esta tarefa documental está autorizada; não é necessário pedir novamente autorização apenas para executá-la. Uma consulta ou revisão sem mudança de código não dispara essa tarefa.
+Pedido de Gabriel registrado em 18/09/2026 e concluído no primeiro recorte v2: este arquivo concentra a entrada para agentes, o changelog existe e o README indexa instalação, ambiente e diagnóstico. O checklist abaixo continua valendo antes de cada commit.
 
 - Consolidar neste `AGENTS.md` o ponto de entrada para agentes, referenciando os padrões existentes sem duplicar ou contradizer regras de `CLAUDE.md`.
 - Criar `CHANGELOG.md`, com seção de mudanças ainda não lançadas e registros sustentados pelo Git e pela documentação. Não inventar versões, datas de publicação ou entregas concluídas.

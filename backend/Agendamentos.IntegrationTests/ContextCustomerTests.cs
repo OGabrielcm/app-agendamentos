@@ -44,7 +44,7 @@ public sealed class ContextCustomerTests(PostgresFixture fixture) : DatabaseTest
 
             Assert.Equal(personal.Id, Assert.Single((await owner.GetFromJsonAsync<ContextCustomerDto[]>("/api/v2/particular/clientes"))!).Id);
             Assert.Equal(business.Id, Assert.Single((await owner.GetFromJsonAsync<ContextCustomerDto[]>($"/api/v2/empresas/{company.Id}/clientes"))!).Id);
-            Assert.Empty((await owner.GetFromJsonAsync<ContextCustomerDto[]>("/api/clientes"))!);
+            Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync("/api/clientes")).StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync($"/api/v2/particular/clientes/{business.Id}")).StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync($"/api/v2/empresas/{company.Id}/clientes/{personal.Id}")).StatusCode);
             Assert.Empty((await outsider.GetFromJsonAsync<ContextCustomerDto[]>("/api/v2/particular/clientes"))!);

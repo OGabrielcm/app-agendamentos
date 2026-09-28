@@ -85,7 +85,7 @@ public sealed class BrowserSessionHandler(IOptionsMonitor<AuthenticationSchemeOp
         if (session is null) return AuthenticateResult.NoResult();
         var claims = AccountIdentity.Claims(session.User);
         claims.Add(new("sid", session.Id.ToString()));
-        return AuthenticateResult.Success(new(new ClaimsPrincipal(new ClaimsIdentity(claims, Scheme.Name, "sub", "papel")), Scheme.Name));
+        return AuthenticateResult.Success(new(new ClaimsPrincipal(new ClaimsIdentity(claims, Scheme.Name, "sub", ClaimTypes.Role)), Scheme.Name));
     }
     protected override Task HandleChallengeAsync(AuthenticationProperties properties)
     {
@@ -106,10 +106,9 @@ public static class AccountIdentity
     {
         var claims = new List<Claim>
         {
-            new("sub", user.Id.ToString()), new("papel", user.Papel.ToString()), new("sst", user.SecurityStamp!),
+            new("sub", user.Id.ToString()), new("sst", user.SecurityStamp!),
             new("manageUsers", user.CanManageUsers ? "true" : "false")
         };
-        if (user.PrestadorId is Guid provider) claims.Add(new("prestadorId", provider.ToString()));
         return claims;
     }
 }

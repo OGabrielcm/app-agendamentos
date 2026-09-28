@@ -2,14 +2,12 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { ApiError, json, message, uncertainMessage, useQuery } from "../api";
 import type { Api } from "../api";
-import type { Catalog, Role } from "../types";
 import { ErrorBox, Modal, Spinner } from "../components/UI";
 
 type Account = {
   id: string;
   nome: string;
   email: string;
-  papel: Role;
   habilitada: boolean;
   gerenciaContas: boolean;
   convitePendente: boolean;
@@ -88,8 +86,9 @@ export default function AccountsPage({ api }: { api: Api }) {
                   <h2>{account.nome}</h2>
                   <p>{account.email}</p>
                   <p>
-                    {account.papel}
-                    {account.gerenciaContas ? " · Gerencia contas" : ""}
+                    {account.gerenciaContas
+                      ? "Gerencia contas do sistema"
+                      : "Acessos definidos por atuação"}
                   </p>
                 </div>
                 <span
@@ -230,20 +229,11 @@ function AccountForm({
 }) {
   const [name, setName] = useState(account?.nome || "");
   const [email, setEmail] = useState(account?.email || "");
-  const [role, setRole] = useState<Role>(account?.papel || "Atendente");
-  const [provider, setProvider] = useState("");
   const [enabled, setEnabled] = useState(account?.habilitada ?? true);
   const [manager, setManager] = useState(account?.gerenciaContas ?? false);
   const [busy, setBusy] = useState(false);
   const [unknown, setUnknown] = useState(false);
   const [error, setError] = useState("");
-  const providers = useQuery<Catalog[]>(
-    `account-providers:${role}:${Boolean(account)}`,
-    (signal) =>
-      !account && role === "Prestador"
-        ? api("/api/prestadores", { signal })
-        : Promise.resolve([]),
-  );
   async function submit(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
@@ -261,9 +251,7 @@ function AccountForm({
           json("POST", {
             nome: name,
             email,
-            papel: role,
-            prestadorId: role === "Prestador" ? provider : null,
-            gerenciaContas: role === "Atendente" && manager,
+            gerenciaContas: manager,
           }),
         );
         saved(checkedLink(result));
@@ -316,41 +304,6 @@ function AccountForm({
                   onChange={(e) => setEmail(e.target.value)}
                 />
               </label>
-              <label>
-                Perfil
-                <select
-                  value={role}
-                  onChange={(e) => {
-                    setRole(e.target.value as Role);
-                    setManager(false);
-                  }}
-                >
-                  <option value="Atendente">Atendente</option>
-                  <option value="Prestador">Prestador</option>
-                </select>
-              </label>
-              {role === "Prestador" ? (
-                <label>
-                  Profissional vinculado
-                  <select
-                    required
-                    value={provider}
-                    onChange={(e) => setProvider(e.target.value)}
-                  >
-                    <option value="">Selecione o profissional</option>
-                    {providers.data?.map((x) => (
-                      <option key={x.id} value={x.id}>
-                        {x.nome}
-                        {x.ativo ? "" : " (inativo)"}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              ) : null}
-              <ErrorBox retry={providers.reload}>{providers.error}</ErrorBox>
-              {role === "Prestador" && providers.data?.length === 0 ? (
-                <p>Cadastre um profissional antes de criar este convite.</p>
-              ) : null}
             </>
           )}
           {account ? (
@@ -363,16 +316,14 @@ function AccountForm({
               Conta habilitada
             </label>
           ) : null}
-          {role === "Atendente" ? (
-            <label className="checkbox-row">
-              <input
-                type="checkbox"
-                checked={manager}
-                onChange={(e) => setManager(e.target.checked)}
-              />
-              Pode gerenciar contas da equipe
-            </label>
-          ) : null}
+          <label className="checkbox-row">
+            <input
+              type="checkbox"
+              checked={manager}
+              onChange={(e) => setManager(e.target.checked)}
+            />
+            Pode gerenciar contas do sistema
+          </label>
           <ErrorBox>{error}</ErrorBox>
         </div>
         <footer className="modal-footer">
@@ -384,12 +335,7 @@ function AccountForm({
           >
             Voltar
           </button>
-          <button
-            className="button primary"
-            disabled={
-              busy || unknown || (!account && role === "Prestador" && !provider)
-            }
-          >
+          <button className="button primary" disabled={busy || unknown}>
             {busy ? "Salvando…" : account ? "Salvar acesso" : "Criar convite"}
           </button>
         </footer>

@@ -13,7 +13,7 @@ public sealed class CorsTests(PostgresFixture fixture) : DatabaseTest(fixture), 
     {
         await using var api = new TestApi(Fixture.ConnectionString).WithWebHostBuilder(builder => builder.UseSetting("Cors:AllowedOrigins:0", Origin));
         using var client = api.CreateClient();
-        using var request = new HttpRequestMessage(HttpMethod.Options, "/api/clientes");
+        using var request = new HttpRequestMessage(HttpMethod.Options, "/api/v2/particular/clientes");
         request.Headers.Add("Origin", trusted ? Origin : "https://untrusted.example.test");
         request.Headers.Add("Access-Control-Request-Method", "POST");
         request.Headers.Add("Access-Control-Request-Headers", "authorization,content-type,x-agenda-request");
@@ -33,7 +33,7 @@ public sealed class CorsTests(PostgresFixture fixture) : DatabaseTest(fixture), 
     {
         await using var api = new TestApi(Fixture.ConnectionString).WithWebHostBuilder(builder => builder.UseSetting("Cors:AllowedOrigins:0", Origin));
         using var client = api.CreateClient();
-        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/clientes");
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v2/particular/clientes");
         request.Headers.Add("Origin", Origin);
         var response = await client.SendAsync(request);
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);

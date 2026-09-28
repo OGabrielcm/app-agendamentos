@@ -6,17 +6,17 @@
 
 ## Sobre este projeto
 
-**app-agendamentos.** O MVP original é uma operação interna de agendamento. O produto v2 aprovado acrescenta atuação particular, empresas e permissões por contexto, por etapas. Fonte de produto: `PRD-v2.md` e `docs/regras-negocio-v2.md`; estado: `PROGRESS.md`. Não tratar fluxos v2 planejados como já publicados.
+**app-agendamentos.** A v2 contém atuação particular, empresas e permissões por contexto. Gabriel autorizou em 28/09/2026 retirar o protótipo v1 e seus dados fictícios, mantendo contas e operação compartilhadas; ADR-36 e `docs/blueprint-cutover-v2.md` registram o corte. Fonte de produto: `PRD-v2.md` e `docs/regras-negocio-v2.md`; estado: `PROGRESS.md`. Código em revisão não equivale a publicação.
 
-**Stack curta:** C# / .NET 10 (LTS) + ASP.NET Core Web API (camadas Controller→Service→Repository) + Entity Framework Core (Npgsql) + PostgreSQL + JWT (ASP.NET Core Identity) + xUnit/Testcontainers. Backend + Postgres no Railway. Frontend React + Vite + TypeScript, hospedado na Vercel. Monorepo (`/backend`, `/frontend`).
+**Stack curta:** C# / .NET 10 (LTS) + ASP.NET Core Web API (Controller→serviços por contexto→EF Core/Npgsql) + PostgreSQL + JWT/cookie (ASP.NET Core Identity) + xUnit/Testcontainers. Backend + Postgres no Railway. Frontend React + Vite + TypeScript na Vercel. Monorepo (`/backend`, `/frontend`).
 
 ---
 
 ## Áreas sensíveis (peça-assinatura deste projeto)
 
-- **Constraint de concorrência** (`EXCLUDE USING gist`, SDD §6, RoadMap fase 4) — é o motivo do projeto existir. Qualquer mudança aqui exige teste de concorrência real (`Task.WhenAll`) antes e depois.
-- **Fluxo de criação/cancelamento de Agendamento** (SDD §7, RoadMap fase 4) — onde todas as regras de negócio convergem.
-- **Autenticação JWT** (SDD §8, RoadMap fase 3) — segurança tolera pouco erro; ninguém do time trabalhou com JWT antes.
+- **Constraints contextuais de concorrência** (`EXCLUDE USING gist`, ADR-25/27) — qualquer mudança exige testes de PostgreSQL e concorrência real.
+- **Criação/cancelamento de `ContextBooking`** — cota, vínculo, espaço, cliente e status convergem no serviço do contexto.
+- **Autenticação JWT/sessão e permissões empresariais** — usuário único, `CanManageUsers` global e funções do vínculo consultadas no servidor.
 
 Mudanças nessas três áreas passam pelo gate de review (`/code-review` ou `/security-review`) antes de fechar.
 
@@ -28,12 +28,13 @@ Mudanças nessas três áreas passam pelo gate de review (`/code-review` ou `/se
 |---|---|---|
 | PRD original (externo, não versionado) | Fonte original de produto | Não presumir acesso; usar REQUISITOS.md + decisões aprovadas do ADR como base disponível |
 | `REQUISITOS.md` | Levantamento formal de Requisitos Funcionais (RF) e Não Funcionais (RNF) | Entrega acadêmica de requisitos; conferir cobertura antes de implementar |
-| `SDD.md` | Contrato técnico — schema, endpoints, regras de negócio, estratégia de concorrência | Implementar/revisar código de qualquer feature |
+| `SDD.md` | Contrato técnico histórico do protótipo v1 | Comparar decisões antigas; não usar como API atual |
 | `ADR.md` | Log append-only de decisões arquiteturais | Antes de propor mudança que contraria decisão existente |
 | `ARCHITECTURE.md` | Snapshot de como o sistema É hoje | Entender o estado atual sem inferir do código |
 | `KNOWLEDGE.md` | HD append-only — histórico, glossário, tentativas que falharam | Antes de propor solução parecida com algo já tentado |
 | `RoadMap.md` | Plano de entregas por resultado e dependência | Localizar em qual etapa estamos |
-| `PROGRESS.md` | Plano ativo da rodada atual | Ao iniciar/retomar/fechar qualquer task da rodada |
+| `PROGRESS.md` | Estado ativo da rodada atual | Ao iniciar/retomar/fechar qualquer task da rodada |
+| `docs/blueprint-cutover-v2.md` | Escopo, riscos e verificação do corte v1 | Antes de editar domínio, esquema ou deploy |
 | `docs/auth.md` | Notas de auth (JWT, claims, decisões) | Mexer em autenticação (fase 3) |
 | `docs/fluxo-telas.md` | Mapa de navegação e fluxos de decisão das telas | Base para prototipação no Figma (fase 5) ou ao discutir UX de qualquer tela |
 | `docs/smoke-test.md` | Procedimento de smoke test | Verificar produção após deploy (fase 7) |
@@ -80,9 +81,9 @@ Ver `skills/INDEX.md` para as skills globais relevantes já instaladas nesta má
 
 ---
 
-## Onde o projeto está (2026-09-23)
+## Onde o projeto está (2026-09-28)
 
-MVP original e evolução E1–E5 integrados à `main` com as regras v2 aprovadas. Fundação 1A e recortes 1B de clientes e serviços por contexto em branches empilhadas de revisão. Ver `docs/plano-implementacao-v2.md`, os SDDs v2 e `PROGRESS.md`. A agenda v2 ainda não existe. A IA atual não serve de referência para o fluxo futuro e será redesenhada depois dos fluxos principais.
+A PR #17 integrou a agenda contextual à `main`. A branch `refactor/retire-legacy-v1` retira rotas, dados fictícios, papéis globais e assistente antigos. A nova IA e a ativação empresarial aguardam decisões de Gabriel; a publicação hospedada exige ensaio da migration e janela de manutenção. Ver blueprint, ADR-36 e PROGRESS.
 
 ### Continuidade
 
@@ -90,7 +91,7 @@ Não reiniciar fases concluídas. A `main` já contém o aplicativo e a descober
 
 ### Atenção na continuidade
 
-Repositories/Services atuais implementam transação compartilhada e tradução de erros; reutilizá-los. Reconhecer SQLSTATE em toda a cadeia de exceções do provider. Templates históricos não substituem o código atual. Usar manifesto local dotnet-ef e `--configuration Release` (a opção `-c` do EF seleciona DbContext).
+Os serviços contextuais usam transações serializáveis e traduzem conflitos conhecidos; a verificação no banco continua obrigatória. Reconhecer SQLSTATE em toda a cadeia de exceções do provider. O repositório do protótipo foi retirado. Usar manifesto local dotnet-ef e `--configuration Release` (a opção `-c` do EF seleciona DbContext).
 
 ---
 

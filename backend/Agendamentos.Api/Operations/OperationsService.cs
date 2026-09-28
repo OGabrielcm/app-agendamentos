@@ -1,12 +1,10 @@
-using Agendamentos.Api.AI;
 using Agendamentos.Api.Data;
 using Agendamentos.Api.Services;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 
 namespace Agendamentos.Api.Operations;
 
-public sealed class OperationsService(AppDbContext db, TimeProvider clock, ApiCounters counters, IOptions<AssistantOptions> assistant)
+public sealed class OperationsService(AppDbContext db, TimeProvider clock, ApiCounters counters)
 {
     public async Task<object> ReadAsync(CancellationToken ct)
     {
@@ -19,8 +17,6 @@ public sealed class OperationsService(AppDbContext db, TimeProvider clock, ApiCo
             desde = counters.Since,
             requisicoes = counters.Requests,
             falhasServidor = counters.Failures,
-            iaLocalHabilitada = assistant.Value.Enabled,
-            consumoApiIaPago = 0,
             execucao = "Mac do responsável; depende de computador ligado e conectado",
             rotinas = states
         };

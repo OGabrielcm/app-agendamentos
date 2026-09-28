@@ -1,4 +1,6 @@
-# Agendamentos — operação da API da fase 4
+# Agendamentos — operação histórica da API v1
+
+As rotas e entidades deste documento foram retiradas do código ativo no corte v2 autorizado em 28/09/2026. Ver [contrato HTTP atual](api.md) e [blueprint](blueprint-cutover-v2.md). Os passos abaixo são registro da implementação antiga.
 
 A API oferece consulta de horários, criação, consulta de detalhe, cancelamento, reagendamento e conclusão. Não há interface visual nesta fase. Autenticação e contas: [auth.md](auth.md); DTOs completos: [api.md](api.md).
 

@@ -19,29 +19,24 @@ public sealed class AccountAdministration(IServiceScopeFactory scopes, TimeProvi
         var query = db.Users.AsNoTracking().OrderBy(x => x.Nome).ThenBy(x => x.Id);
         var total = await query.CountAsync(ct);
         var records = await query.Skip((page - 1) * 25).Take(25).Select(x =>
-            new AccountDto(x.Id, x.Nome, x.Email!, x.Papel.ToString(), x.PrestadorId, x.AccessEnabled, x.CanManageUsers, x.PendingInvitation)).ToListAsync(ct);
+            new AccountDto(x.Id, x.Nome, x.Email!, x.AccessEnabled, x.CanManageUsers, x.PendingInvitation)).ToListAsync(ct);
         return new AccountPage(records, total, page);
     }, ct);
 
     public Task<AccountLinkDto> InviteAsync(Guid actor, InviteAccountInput input, CancellationToken ct) => Execute(async (db, users) =>
     {
         await Manager(db, actor, ct);
-        var email = CatalogService.Text(input.Email, 256);
-        var name = CatalogService.Text(input.Nome, 150);
-        if (!new EmailAddressAttribute().IsValid(email) || input.Papel is null || !Enum.IsDefined(input.Papel.Value) ||
-            (input.Papel == PapelUsuario.Prestador) != input.PrestadorId.HasValue || input.Papel == PapelUsuario.Prestador && input.GerenciaContas)
-            throw BusinessException.Invalid();
+        var email = InputText.Required(input.Email, 256);
+        var name = InputText.Required(input.Nome, 150);
+        if (!new EmailAddressAttribute().IsValid(email)) throw BusinessException.Invalid();
         if (await users.FindByEmailAsync(email) is not null)
             throw new BusinessException(409, "CONTA_EXISTENTE", "Já existe uma conta com esse e-mail. Gere um novo link na conta existente.");
-        if (input.PrestadorId.HasValue && !await db.Prestadores.AnyAsync(x => x.Id == input.PrestadorId, ct)) throw BusinessException.NotFound();
         var user = new Usuario
         {
             Id = Guid.NewGuid(),
             UserName = email,
             Email = email,
             Nome = name,
-            Papel = input.Papel.Value,
-            PrestadorId = input.PrestadorId,
             CanManageUsers = input.GerenciaContas,
             AccessEnabled = true,
             PendingInvitation = true,
@@ -57,7 +52,6 @@ public sealed class AccountAdministration(IServiceScopeFactory scopes, TimeProvi
         await Manager(db, actor, ct);
         var user = await db.Users.SingleOrDefaultAsync(x => x.Id == id, ct) ?? throw BusinessException.NotFound();
         if (input.Habilitada is null || input.GerenciaContas is null) throw BusinessException.Invalid();
-        if (user.Papel == PapelUsuario.Prestador && input.GerenciaContas.Value) throw BusinessException.Invalid();
         if (user.CanManageUsers && user.AccessEnabled && !user.PendingInvitation && (!input.Habilitada.Value || !input.GerenciaContas.Value) &&
             await db.Users.CountAsync(x => x.CanManageUsers && x.AccessEnabled && !x.PendingInvitation, ct) <= 1)
             throw new BusinessException(409, "ULTIMO_GESTOR", "Mantenha pelo menos um gestor habilitado com acesso confirmado.");
@@ -110,8 +104,8 @@ public sealed class AccountAdministration(IServiceScopeFactory scopes, TimeProvi
 
     public Task<bool> GrantManagerAsync(string email, CancellationToken ct) => Execute(async (db, users) =>
     {
-        var user = await users.FindByEmailAsync(CatalogService.Text(email, 256)) ?? throw BusinessException.NotFound();
-        if (user.Papel != PapelUsuario.Atendente || !user.AccessEnabled || user.PendingInvitation) throw BusinessException.Invalid();
+        var user = await users.FindByEmailAsync(InputText.Required(email, 256)) ?? throw BusinessException.NotFound();
+        if (!user.AccessEnabled || user.PendingInvitation) throw BusinessException.Invalid();
         if (user.CanManageUsers) return true;
         user.CanManageUsers = true;
         Ensure(await users.UpdateSecurityStampAsync(user));
@@ -133,7 +127,7 @@ public sealed class AccountAdministration(IServiceScopeFactory scopes, TimeProvi
     {
         if (!await db.Users.AnyAsync(x => x.Id == actor && x.CanManageUsers && x.AccessEnabled && !x.PendingInvitation, ct)) throw BusinessException.Forbidden();
     }
-    private static AccountDto Dto(Usuario x) => new(x.Id, x.Nome, x.Email!, x.Papel.ToString(), x.PrestadorId, x.AccessEnabled, x.CanManageUsers, x.PendingInvitation);
+    private static AccountDto Dto(Usuario x) => new(x.Id, x.Nome, x.Email!, x.AccessEnabled, x.CanManageUsers, x.PendingInvitation);
     private static BusinessException InvalidLink() => new(400, "LINK_INVALIDO", "Link inválido, usado ou expirado. Solicite outro ao responsável.");
     private static void Ensure(IdentityResult result)
     {

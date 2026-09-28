@@ -1,5 +1,4 @@
 using Agendamentos.Api.Data;
-using Agendamentos.Api.Models;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Testcontainers.PostgreSql;
@@ -29,7 +28,7 @@ public sealed class PostgresFixture : IAsyncLifetime
     {
         // Somente o banco efêmero pertencente a este fixture; nunca o banco de desenvolvimento.
         await using var db = CreateContext();
-        await db.Database.ExecuteSqlRawAsync("""TRUNCATE "OperationStates", "AuditEvents", "Agendamentos", "ServicoDisponibilidades", "AspNetUsers", "AspNetRoles", "Clientes", "Prestadores", "Servicos" CASCADE""");
+        await db.Database.ExecuteSqlRawAsync("""TRUNCATE "OperationStates", "AuditEvents", "AspNetUsers", "AspNetRoles", "Empresas" CASCADE""");
     }
 
     public async Task DisposeAsync() => await _container.DisposeAsync();
@@ -44,14 +43,4 @@ public sealed class PostgresFixture : IAsyncLifetime
         return new NpgsqlConnectionStringBuilder(ConnectionString) { Database = database }.ConnectionString;
     }
 
-    public async Task<(Cliente Cliente, Servico Servico, Prestador Prestador)> SeedAsync()
-    {
-        await using var db = CreateContext();
-        var cliente = new Cliente { Nome = "Cliente de teste", Telefone = "000000000" };
-        var servico = new Servico { Nome = "Serviço de teste", DuracaoMinutos = 30 };
-        var prestador = new Prestador { Nome = "Prestador de teste" };
-        db.AddRange(cliente, servico, prestador);
-        await db.SaveChangesAsync();
-        return (cliente, servico, prestador);
-    }
 }

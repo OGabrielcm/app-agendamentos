@@ -15,7 +15,7 @@ public sealed class HealthTests(PostgresFixture fixture) : DatabaseTest(fixture)
         using var client = api.CreateClient();
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/health/live")).StatusCode);
         Assert.Equal("Healthy", await client.GetStringAsync("/health/ready"));
-        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/agendamentos")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v2/particular/agendamentos")).StatusCode);
     }
 
     [Fact]

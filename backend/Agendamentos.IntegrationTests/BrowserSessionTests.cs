@@ -35,7 +35,7 @@ public sealed class BrowserSessionTests(PostgresFixture fixture) : DatabaseTest(
             var restored = (await restoredResponse.Content.ReadFromJsonAsync<LoginDto>())!;
             Assert.Equal(login.Usuario.Id, restored.Usuario.Id);
             Assert.True(Math.Abs((restored.ExpiresAt - login.ExpiresAt).TotalMilliseconds) < 1);
-            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/clientes")).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/v2/particular/clientes")).StatusCode);
             await using var db = Fixture.CreateContext();
             var stored = await db.BrowserSessions.SingleAsync();
             Assert.Equal(AccountSecrets.Hash(cookie.Split('=')[1]), stored.TokenHash);
@@ -73,7 +73,7 @@ public sealed class BrowserSessionTests(PostgresFixture fixture) : DatabaseTest(
             replay.DefaultRequestHeaders.Add("Cookie", cookie);
             Assert.Equal(HttpStatusCode.Unauthorized, (await replay.GetAsync("/api/auth/session")).StatusCode);
             replay.DefaultRequestHeaders.Authorization = new("Bearer", login.AccessToken);
-            Assert.Equal(HttpStatusCode.Unauthorized, (await replay.GetAsync("/api/clientes")).StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await replay.GetAsync("/api/v2/particular/clientes")).StatusCode);
             await using var db = Fixture.CreateContext();
             Assert.NotNull((await db.BrowserSessions.SingleAsync()).RevokedAt);
         }
@@ -90,7 +90,7 @@ public sealed class BrowserSessionTests(PostgresFixture fixture) : DatabaseTest(
             await db.BrowserSessions.ExecuteUpdateAsync(set => set.SetProperty(x => x.ExpiresAt, DateTime.UtcNow.AddMinutes(-1)));
             Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/auth/session")).StatusCode);
             client.DefaultRequestHeaders.Authorization = new("Bearer", login.AccessToken);
-            Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/clientes")).StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v2/particular/clientes")).StatusCode);
         }
     }
 
@@ -102,19 +102,19 @@ public sealed class BrowserSessionTests(PostgresFixture fixture) : DatabaseTest(
         using (client)
         {
             client.DefaultRequestHeaders.Remove("X-Agenda-Request");
-            var input = new { nome = "CSRF controlado", telefone = "000000000" };
-            Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync("/api/clientes", input)).StatusCode);
+            var input = new { name = "CSRF controlado", email = "csrf@example.test", mobile = "00000000000" };
+            Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync("/api/v2/particular/clientes", input)).StatusCode);
             Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsync("/api/auth/logout", null)).StatusCode);
             client.DefaultRequestHeaders.Add("X-Agenda-Request", "1");
             client.DefaultRequestHeaders.Add("Origin", "https://outro.example");
-            Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync("/api/clientes", input)).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync("/api/v2/particular/clientes", input)).StatusCode);
             await using var db = Fixture.CreateContext();
-            Assert.Equal(0, await db.Clientes.CountAsync());
+            Assert.Equal(0, await db.ContextCustomers.CountAsync());
             Assert.Null((await db.BrowserSessions.SingleAsync()).RevokedAt);
             client.DefaultRequestHeaders.Remove("Origin");
             client.DefaultRequestHeaders.Add("Origin", "http://localhost");
-            Assert.Equal(HttpStatusCode.Created, (await client.PostAsJsonAsync("/api/clientes", input)).StatusCode);
-            Assert.Equal(1, await db.Clientes.CountAsync());
+            Assert.Equal(HttpStatusCode.Created, (await client.PostAsJsonAsync("/api/v2/particular/clientes", input)).StatusCode);
+            Assert.Equal(1, await db.ContextCustomers.CountAsync());
         }
     }
 
@@ -132,7 +132,7 @@ public sealed class BrowserSessionTests(PostgresFixture fixture) : DatabaseTest(
             replay.DefaultRequestHeaders.Add("Cookie", cookie);
             Assert.Equal(HttpStatusCode.Unauthorized, (await replay.GetAsync("/api/auth/session")).StatusCode);
             replay.DefaultRequestHeaders.Authorization = new("Bearer", login.AccessToken);
-            Assert.Equal(HttpStatusCode.Unauthorized, (await replay.GetAsync("/api/clientes")).StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await replay.GetAsync("/api/v2/particular/clientes")).StatusCode);
             using var anonymous = api.CreateClient();
             Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.PostAsJsonAsync("/api/auth/login", new { email, senha = oldPassword })).StatusCode);
             Assert.Equal(HttpStatusCode.OK, (await anonymous.PostAsJsonAsync("/api/auth/login", new { email, senha = password })).StatusCode);

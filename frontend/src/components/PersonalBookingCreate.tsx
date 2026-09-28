@@ -525,7 +525,7 @@ export default function PersonalBookingCreate({
       ) : null}
       {catalogs.data && (!activeCustomers.length || !activeServices.length) ? (
         <p>
-          Cadastre um cliente e um serviço particular na área Atuação v2 para
+          Cadastre um cliente e um serviço particular na área Atuação para
           começar.
         </p>
       ) : null}

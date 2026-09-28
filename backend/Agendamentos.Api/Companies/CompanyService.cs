@@ -57,7 +57,7 @@ public sealed class CompanyService(AppDbContext db, TimeProvider clock)
 
     public async Task<EmpresaDto> CreateAsync(Guid actor, CriarEmpresaInput input, CancellationToken ct)
     {
-        var name = CatalogService.Text(input.Nome, 150);
+        var name = InputText.Required(input.Nome, 150);
         if (!await db.Users.AnyAsync(x => x.Id == actor && x.AccessEnabled && !x.PendingInvitation, ct))
             throw BusinessException.Forbidden();
         var company = new Empresa { Nome = name, ProprietarioId = actor };
@@ -86,7 +86,7 @@ public sealed class CompanyService(AppDbContext db, TimeProvider clock)
 
     public async Task<EspacoDto> AddSpaceAsync(Guid actor, Guid companyId, CriarEspacoInput input, CancellationToken ct)
     {
-        var name = CatalogService.Text(input.Nome, 150);
+        var name = InputText.Required(input.Nome, 150);
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         try
         {

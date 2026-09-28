@@ -8,32 +8,28 @@ import ContextCalendarPage from "./pages/ContextCalendarPage";
 import CustomerBookingPage from "./pages/CustomerBookingPage";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
-import { makeApi, json, message, useQuery } from "./api";
-import type { Agenda, Booking, Session } from "./types";
-import { today } from "./time";
+import { makeApi, json, message } from "./api";
+import type { Session } from "./types";
 import { Brand, ErrorBox, Icon, Spinner } from "./components/UI";
-import AgendaPage from "./pages/AgendaPage";
-import CatalogPage from "./pages/CatalogPage";
-import AvailabilityPage from "./pages/AvailabilityPage";
 const navigation = [
   { id: "agenda", label: "Agenda", icon: "calendar" },
-  { id: "clientes", label: "Clientes", icon: "users" },
-  { id: "prestadores", label: "Prestadores", icon: "work" },
-  { id: "servicos", label: "Serviços", icon: "service" },
-  { id: "disponibilidade", label: "Disponibilidade", icon: "clock" },
+  { id: "atuacao", label: "Atuação", icon: "users" },
+  { id: "empresas", label: "Empresas", icon: "work" },
   { id: "contas", label: "Contas da equipe", icon: "users" },
   { id: "conta", label: "Minha conta", icon: "users" },
-  { id: "empresas", label: "Empresas", icon: "work" },
-  { id: "atuacao", label: "Atuação v2", icon: "users" },
-  { id: "agenda-v2", label: "Calendário v2", icon: "calendar" },
   { id: "operacao", label: "Operação", icon: "clock" },
 ] as const;
+function currentRoute() {
+  const route = window.location.hash.replace("#/", "");
+  return route === "agenda-v2" ? "agenda" : route || "agenda";
+}
 const publicApi = makeApi(null);
 function validSession(value: Session) {
   return (
     typeof value?.accessToken === "string" &&
     value.accessToken.length > 0 &&
-    ["Atendente", "Prestador"].includes(value.usuario?.papel) &&
+    typeof value.usuario?.id === "string" &&
+    typeof value.usuario?.nome === "string" &&
     Number.isFinite(Date.parse(value.expiresAt))
   );
 }
@@ -209,7 +205,7 @@ function Login({
             Vamos organizar
             <br />o seu dia?
           </h2>
-          <p>Entre com sua conta da equipe.</p>
+          <p>Entre com sua conta.</p>
           {reason ? (
             <div className="notice" role="status">
               {reason}
@@ -253,7 +249,7 @@ function Login({
           </p>
         </div>
         <p className="login-footnote">
-          Acesso exclusivo para a equipe de atendimento.
+          Sua agenda particular e suas empresas em uma conta.
         </p>
       </section>
     </main>
@@ -272,14 +268,10 @@ function Workspace({
     () => makeApi(session.accessToken, expire),
     [session.accessToken, expire],
   );
-  const [route, setRoute] = useState(
-    window.location.hash.replace("#/", "") || "agenda",
-  );
+  const [route, setRoute] = useState(() => currentRoute());
   const [toast, setToast] = useState("");
-  const [cancelled, setCancelled] = useState<Booking[]>([]);
   useEffect(() => {
-    const listener = () =>
-      setRoute(window.location.hash.replace("#/", "") || "agenda");
+    const listener = () => setRoute(currentRoute());
     window.addEventListener("hashchange", listener);
     return () => window.removeEventListener("hashchange", listener);
   }, []);
@@ -288,40 +280,14 @@ function Workspace({
     const timer = setTimeout(() => setToast(""), 5000);
     return () => clearTimeout(timer);
   }, [toast]);
-  const v2Route = ["empresas", "atuacao", "agenda-v2"].includes(route);
-  const office = useQuery<Agenda>(`office:${v2Route}`, async (signal) => {
-    if (v2Route) return { data: "", fusoHorario: "Etc/UTC", agendamentos: [] };
-    const preliminary = await api<Agenda>(
-      `/api/agendamentos?data=${new Date().toISOString().slice(0, 10)}`,
-      { signal },
-    );
-    const day = today(preliminary.fusoHorario);
-    return preliminary.data === day
-      ? preliminary
-      : api(`/api/agendamentos?data=${day}`, { signal });
-  });
   const visibleNavigation = navigation.filter(
     (item) =>
-      item.id === "conta" ||
-      item.id === "empresas" ||
-      item.id === "atuacao" ||
-      item.id === "agenda-v2" ||
-      (item.id === "contas" || item.id === "operacao"
-        ? session.usuario.gerenciaContas === true
-        : session.usuario.papel === "Atendente" || item.id === "agenda"),
+      (item.id !== "contas" && item.id !== "operacao") ||
+      session.usuario.gerenciaContas === true,
   );
   const active = visibleNavigation.some((item) => item.id === route)
     ? route
     : "agenda";
-  function receiveCancelled(items: Booking[]) {
-    setCancelled((previous) =>
-      items.length
-        ? Array.from(
-            new Map([...previous, ...items].map((x) => [x.id, x])).values(),
-          )
-        : [],
-    );
-  }
   return (
     <div className="app-shell">
       <a
@@ -346,12 +312,7 @@ function Workspace({
               aria-current={active === item.id ? "page" : undefined}
             >
               <Icon name={item.icon} />
-              {session.usuario.papel === "Prestador" && item.id === "agenda"
-                ? "Minha agenda"
-                : item.label}
-              {item.id === "disponibilidade" && cancelled.length ? (
-                <span className="nav-count">{cancelled.length}</span>
-              ) : null}
+              {item.label}
             </a>
           ))}
         </nav>
@@ -369,7 +330,11 @@ function Workspace({
           </span>
           <div>
             <strong>{session.usuario.nome}</strong>
-            <small>{session.usuario.papel}</small>
+            <small>
+              {session.usuario.gerenciaContas
+                ? "Gestão de contas"
+                : "Minha atuação"}
+            </small>
           </div>
           <button
             className="icon-button"
@@ -389,61 +354,22 @@ function Workspace({
             <span className="status-dot" />
             Organização que acompanha você
           </span>
-          <span className="topbar-account">
-            {session.usuario.papel === "Atendente"
-              ? "Painel de atendimento"
-              : "Área do prestador"}
-          </span>
+          <span className="topbar-account">Atuação particular e empresas</span>
         </header>
         <main id="main-content" tabIndex={-1}>
-          {office.loading ? (
-            <Spinner label="Preparando sua agenda…" />
-          ) : office.error ? (
-            <div className="page">
-              <ErrorBox retry={office.reload}>{office.error}</ErrorBox>
-            </div>
-          ) : office.data ? (
-            <>
-              {active === "operacao" ? (
-                <OperationsPage api={api} />
-              ) : active === "contas" ? (
-                <AccountsPage api={api} />
-              ) : active === "conta" ? (
-                <MyAccountPage
-                  api={api}
-                  user={session.usuario}
-                  logout={logout}
-                />
-              ) : active === "empresas" ? (
-                <CompaniesPage api={api} />
-              ) : active === "atuacao" ? (
-                <ContextWorkspacePage api={api} />
-              ) : active === "agenda-v2" ? (
-                <ContextCalendarPage api={api} />
-              ) : active === "agenda" ? (
-                <AgendaPage
-                  api={api}
-                  zone={office.data.fusoHorario}
-                  user={session.usuario}
-                  notify={setToast}
-                />
-              ) : active === "disponibilidade" ? (
-                <AvailabilityPage
-                  api={api}
-                  notify={setToast}
-                  cancelled={cancelled}
-                  onCancelled={receiveCancelled}
-                />
-              ) : (
-                <CatalogPage
-                  key={active}
-                  kind={active as "clientes" | "prestadores" | "servicos"}
-                  api={api}
-                  notify={setToast}
-                />
-              )}
-            </>
-          ) : null}
+          {active === "operacao" ? (
+            <OperationsPage api={api} />
+          ) : active === "contas" ? (
+            <AccountsPage api={api} />
+          ) : active === "conta" ? (
+            <MyAccountPage api={api} user={session.usuario} logout={logout} />
+          ) : active === "empresas" ? (
+            <CompaniesPage api={api} />
+          ) : active === "atuacao" ? (
+            <ContextWorkspacePage api={api} />
+          ) : (
+            <ContextCalendarPage api={api} />
+          )}
         </main>
         <footer className="app-footer">
           <span>Agenda · cada atendimento no seu lugar.</span>

@@ -66,13 +66,13 @@ test("E2 — convite, sessão, bloqueio, recuperação e troca de senha", async 
     page,
     env.accounts.staff.email,
     env.accounts.staff.password,
-    "Agenda do dia",
+    "Calendário de atendimentos",
   );
   expect(admin.usuario.gerenciaContas).toBe(true);
   const headers = { Authorization: "Bearer " + admin.accessToken };
   const run = Date.now().toString(36);
   const email = `prestador-e2-${run}@example.test`;
-  const name = `Prestador Evolução ${run}`;
+  const name = `Profissional evolução ${run}`;
   const password = `Qa!9-primeira-${run}`;
   const recoveredPassword = `Qa!9-recuperada-${run}`;
   const finalPassword = `Qa!9-propria-${run}`;
@@ -90,12 +90,6 @@ test("E2 — convite, sessão, bloqueio, recuperação e troca de senha", async 
     .getByRole("dialog")
     .getByLabel("E-mail", { exact: true })
     .fill(email);
-  await page
-    .getByRole("combobox", { name: "Perfil", exact: true })
-    .selectOption("Prestador");
-  await page
-    .getByRole("combobox", { name: "Profissional vinculado", exact: true })
-    .selectOption(env.providerId);
   const invited = page.waitForResponse(
     (r) => r.url() === env.apiUrl + "/api/contas/convites",
   );
@@ -151,8 +145,13 @@ test("E2 — convite, sessão, bloqueio, recuperação e troca de senha", async 
     .getByRole("button", { name: "Ir para o login", exact: true })
     .click();
   await expect(member.getByLabel("E-mail", { exact: true })).toBeVisible();
-  const memberLogin = await login(member, email, password, "Minha agenda");
-  expect(memberLogin.usuario.prestadorId).toBe(env.providerId);
+  const memberLogin = await login(
+    member,
+    email,
+    password,
+    "Calendário de atendimentos",
+  );
+  expect(memberLogin.usuario.gerenciaContas).toBe(false);
   await expect(
     member.getByRole("link", { name: "Contas da equipe", exact: true }),
   ).toHaveCount(0);
@@ -163,7 +162,10 @@ test("E2 — convite, sessão, bloqueio, recuperação e troca de senha", async 
   expect((await denied.json()).codigo).toBe("ACESSO_NEGADO");
   await member.reload();
   await expect(
-    member.getByRole("heading", { name: "Minha agenda", exact: true }),
+    member.getByRole("heading", {
+      name: "Calendário de atendimentos",
+      exact: true,
+    }),
   ).toBeVisible();
   expect(
     await member.evaluate(() => ({
@@ -194,7 +196,7 @@ test("E2 — convite, sessão, bloqueio, recuperação e troca de senha", async 
   await expect(member.getByLabel("E-mail", { exact: true })).toBeVisible();
   expect(
     (
-      await request.get(env.apiUrl + "/api/agendamentos?data=" + env.seedDate, {
+      await request.get(env.apiUrl + "/api/v2/particular/clientes", {
         headers: { Authorization: "Bearer " + memberLogin.accessToken },
       })
     ).status(),
@@ -246,7 +248,7 @@ test("E2 — convite, sessão, bloqueio, recuperação e troca de senha", async 
     .getByRole("button", { name: "Ir para o login", exact: true })
     .click();
   await expect(member.getByLabel("E-mail", { exact: true })).toBeVisible();
-  await login(member, email, recoveredPassword, "Minha agenda");
+  await login(member, email, recoveredPassword, "Calendário de atendimentos");
   await member.getByRole("link", { name: "Minha conta", exact: true }).click();
   await expect(
     member.getByRole("heading", { name: "Minha conta", exact: true }),
@@ -265,7 +267,7 @@ test("E2 — convite, sessão, bloqueio, recuperação e troca de senha", async 
     })
     .click();
   await expect(member.getByLabel("E-mail", { exact: true })).toBeVisible();
-  await login(member, email, finalPassword, "Minha agenda");
+  await login(member, email, finalPassword, "Calendário de atendimentos");
   await member.getByRole("button", { name: "Sair", exact: true }).click();
   await expect(
     member.getByText("Você saiu com segurança.", { exact: true }),
@@ -321,7 +323,7 @@ test("E2 — convite, sessão, bloqueio, recuperação e troca de senha", async 
     JSON.stringify(
       {
         accountId: id,
-        role: "Prestador",
+        context: "conta com atuação particular",
         invitationConsumed: true,
         replayRejected: true,
         reloadRestored: true,

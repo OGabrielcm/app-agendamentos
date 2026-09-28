@@ -1,5 +1,7 @@
 # Assistente de agendamento com IA local
 
+**Documento histórico.** O assistente abaixo dependia do catálogo e da agenda do protótipo v1. Gabriel autorizou sua retirada em 28/09/2026; os comandos, rotas e o avaliador descritos aqui não pertencem mais ao código ativo. A função de IA que ajudará o usuário da v2 será definida separadamente. Não executar este roteiro como procedimento atual.
+
 E1 da evolução. Backend interpreta pedidos com Ollama/qwen3:4b e resolve cadastros na aplicação. IA remota foi adiada por Gabriel; não há chave de provedor, chamada paga ou fallback cloud nesta versão.
 
 ## Iniciar para testes

@@ -16,7 +16,6 @@ type Status = {
   desde: string;
   requisicoes: number;
   falhasServidor: number;
-  iaLocalHabilitada: boolean;
   execucao: string;
   rotinas: Routine[];
 };
@@ -40,11 +39,14 @@ function actionLabel(action: string) {
   if (actions[action]) return actions[action];
   const [entity, verb] = action.split(".");
   const entities: Record<string, string> = {
-    Cliente: "Cliente",
-    Prestador: "Profissional",
-    Servico: "Serviço",
-    ServicoDisponibilidade: "Disponibilidade",
-    Agendamento: "Agendamento",
+    ClienteContextual: "Cliente",
+    ServicoContextual: "Serviço",
+    AgendamentoContextual: "Atendimento particular",
+    AgendamentoEmpresa: "Atendimento da empresa",
+    AgendamentoCliente: "Atendimento do cliente",
+    Empresa: "Empresa",
+    Espaco: "Espaço",
+    ConviteEmpresa: "Convite da empresa",
   };
   const verbs: Record<string, string> = {
     Criado: "criado",
@@ -54,6 +56,10 @@ function actionLabel(action: string) {
     Reativado: "reativado",
     Cancelado: "cancelado",
     Concluido: "concluído",
+    Remarcado: "remarcado",
+    NaoCompareceu: "sem comparecimento",
+    Criada: "criada",
+    LinkGerado: "com link gerado",
   };
   return entities[entity] && verbs[verb]
     ? `${entities[entity]} ${verbs[verb]}`
@@ -153,19 +159,10 @@ export default function OperationsPage({ api }: { api: Api }) {
                 <dt>Falhas de servidor nesta inicialização</dt>
                 <dd>{status.data.falhasServidor}</dd>
               </div>
-              <div>
-                <dt>Assistente</dt>
-                <dd>
-                  {status.data.iaLocalHabilitada
-                    ? "IA local habilitada"
-                    : "IA local desativada"}
-                </dd>
-              </div>
             </dl>
             <p className="hint">
-              Contadores desde {when(status.data.desde)}. Não há integração paga
-              de IA configurada. O tamanho do banco não inclui todo o espaço do
-              volume da hospedagem.
+              Contadores desde {when(status.data.desde)}. O tamanho do banco não
+              inclui todo o espaço do volume da hospedagem.
             </p>
           </div>
         </>

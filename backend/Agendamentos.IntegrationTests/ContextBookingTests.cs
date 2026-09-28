@@ -308,7 +308,7 @@ public sealed class ContextBookingTests(PostgresFixture fixture) : DatabaseTest(
     }
 
     [Fact]
-    public async Task PersonalCancellationWindowIsConfigurableAndLegacyProviderMustBeReconciled()
+    public async Task PersonalCancellationWindowIsConfigurable()
     {
         await using var api = new TestApi(Fixture.ConnectionString);
         var (client, _) = await User(api);
@@ -328,17 +328,6 @@ public sealed class ContextBookingTests(PostgresFixture fixture) : DatabaseTest(
             Assert.True(cancelled.LateCancellation);
         }
 
-        var (_, _, provider) = await Fixture.SeedAsync();
-        var (legacyUser, email, password) = await api.AccountAsync(PapelUsuario.Prestador, provider.Id);
-        using var legacy = api.CreateClient();
-        legacy.DefaultRequestHeaders.Authorization = new("Bearer", await api.LoginAsync(legacy, email, password));
-        var (legacyCustomer, legacyService) = await Catalog(legacy);
-        var legacyDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(4));
-        Assert.Equal(HttpStatusCode.Conflict,
-            (await legacy.PostAsJsonAsync("/api/v2/particular/agendamentos",
-                Booking(legacyCustomer.Id, legacyService.Id, legacyDate, "10:00"))).StatusCode);
-        await using var db = Fixture.CreateContext();
-        Assert.False(await db.ContextBookings.AnyAsync(x => x.PersonalOwnerId == legacyUser.Id));
     }
 
     [Fact]

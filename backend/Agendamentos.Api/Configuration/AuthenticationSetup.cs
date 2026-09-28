@@ -54,7 +54,7 @@ public static class AuthenticationSetup
                     ClockSkew = TimeSpan.Zero,
                     ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
                     NameClaimType = "sub",
-                    RoleClaimType = "papel"
+                    RoleClaimType = ClaimTypes.Role
                 };
                 bearer.Events = new JwtBearerEvents
                 {
@@ -75,10 +75,8 @@ public static class AuthenticationSetup
                         var principal = context.Principal!;
                         var manager = context.HttpContext.RequestServices.GetRequiredService<UserManager<Usuario>>();
                         var user = Guid.TryParse(principal.FindFirstValue("sub"), out var id) ? await manager.FindByIdAsync(id.ToString()) : null;
-                        if (user is null || !user.AccessEnabled || user.PendingInvitation || user.CanManageUsers != (principal.FindFirstValue("manageUsers") == "true") || user.SecurityStamp != principal.FindFirstValue("sst") || user.Papel.ToString() != principal.FindFirstValue("papel"))
+                        if (user is null || !user.AccessEnabled || user.PendingInvitation || user.CanManageUsers != (principal.FindFirstValue("manageUsers") == "true") || user.SecurityStamp != principal.FindFirstValue("sst"))
                             context.Fail("Credencial inválida.");
-                        else if (principal.FindFirstValue("prestadorId") is string provider && provider != user.PrestadorId?.ToString())
-                            context.Fail("Vínculo inválido.");
                         else if (principal.FindFirstValue("sid") is string rawSession)
                         {
                             var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
@@ -92,17 +90,12 @@ public static class AuthenticationSetup
             });
         services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
-            .AddPolicy("Atendente", policy => policy.RequireRole("Atendente"))
-            .AddPolicy("Agenda", policy => policy.RequireRole("Atendente", "Prestador"))
-            .AddPolicy("AccountManager", policy => policy.RequireRole("Atendente").RequireClaim("manageUsers", "true"));
+            .AddPolicy("AccountManager", policy => policy.RequireClaim("manageUsers", "true"));
         services.AddRateLimiter(options =>
         {
             options.AddPolicy("login", context => RateLimitPartition.GetFixedWindowLimiter(
                 context.Connection.RemoteIpAddress?.ToString() ?? "local",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
-            options.AddPolicy("assistant", context => RateLimitPartition.GetFixedWindowLimiter(
-                context.User.FindFirstValue("sub") ?? "anonymous",
-                _ => new FixedWindowRateLimiterOptions { PermitLimit = 6, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
             options.AddPolicy("client-link", context => RateLimitPartition.GetFixedWindowLimiter(
                 context.Connection.RemoteIpAddress?.ToString() ?? "local",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));

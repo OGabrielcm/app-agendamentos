@@ -84,8 +84,7 @@ test("profissional recebe link individual e abre WhatsApp manualmente", async ({
         usuario: {
           id: "00000000-0000-0000-0000-000000000111",
           nome: "Profissional",
-          papel: "Prestador",
-          prestadorId: null,
+          gerenciaContas: false,
         },
       }),
     }),
@@ -169,13 +168,15 @@ test("profissional recebe link individual e abre WhatsApp manualmente", async ({
   ).toBeVisible();
 });
 
-test("calendário v2 abre sem agenda legada e separa o contexto particular", async ({
+test("agenda abre sem protótipo e separa o contexto particular", async ({
   page,
 }) => {
-  await page.route("**/api/agendamentos?**", (route) =>
-    route.fulfill({ status: 403, body: "{}" }),
-  );
-  await page.goto(`${env.uiUrl}/#/agenda-v2`);
+  let legacyReads = 0;
+  await page.route("**/api/agendamentos?**", (route) => {
+    legacyReads++;
+    return route.fulfill({ status: 403, body: "{}" });
+  });
+  await page.goto(`${env.uiUrl}/#/agenda`);
   await page
     .getByLabel("E-mail", { exact: true })
     .fill(env.accounts.staff.email);
@@ -190,8 +191,8 @@ test("calendário v2 abre sem agenda legada e separa o contexto particular", asy
     page.getByRole("combobox", { name: "Agenda", exact: true }),
   ).toHaveValue("mine");
 
-  await page.getByRole("link", { name: "Atuação v2" }).click();
-  await expect(page.getByRole("heading", { name: "Atuação v2" })).toBeVisible();
+  await page.getByRole("link", { name: "Atuação" }).click();
+  await expect(page.getByRole("heading", { name: "Atuação" })).toBeVisible();
   const customerName = `Cliente particular ${Date.now()}`;
   await page.getByLabel("Nome do cliente").fill(customerName);
   await page.getByLabel("E-mail do cliente").fill("particular@example.test");
@@ -215,7 +216,7 @@ test("calendário v2 abre sem agenda legada e separa o contexto particular", asy
   await page.getByRole("button", { name: "Criar rascunho" }).click();
   await expect(page.getByRole("heading", { name: companyName })).toBeVisible();
 
-  await page.getByRole("link", { name: "Atuação v2" }).click();
+  await page.getByRole("link", { name: "Atuação" }).click();
   await page
     .getByRole("combobox", { name: "Atuação", exact: true })
     .selectOption({ label: companyName });
@@ -259,7 +260,7 @@ test("calendário v2 abre sem agenda legada e separa o contexto particular", asy
       body: JSON.stringify({ id: "00000000-0000-0000-0000-000000000001" }),
     });
   });
-  await page.getByRole("link", { name: "Calendário v2" }).click();
+  await page.getByRole("link", { name: "Agenda", exact: true }).click();
   await page
     .getByRole("combobox", { name: "Cliente", exact: true })
     .selectOption({
@@ -322,6 +323,7 @@ test("calendário v2 abre sem agenda legada e separa o contexto particular", asy
   await expect(page.getByText("Não compareceu")).toBeVisible();
   expect(recorded).toBe(true);
   await checkCompanyBooking(page);
+  expect(legacyReads).toBe(0);
 });
 
 async function checkPersonalSeries(

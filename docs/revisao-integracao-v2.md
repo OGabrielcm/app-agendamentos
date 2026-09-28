@@ -1,5 +1,7 @@
 # Revisão de integração da v2 inicial — PR #17
 
+**Registro histórico de 24/09/2026.** A PR #17 foi integrada à `main` no commit `016444f`. A decisão posterior de retirar o protótipo v1 e seus dados fictícios está no [blueprint do corte](blueprint-cutover-v2.md); os estados “aberta” e “pendente” abaixo descrevem o momento desta revisão, não a situação atual.
+
 Revisão técnica executada em 24/09/2026 conforme `astra-review-prompt.md`. Base examinada: `main` em `1d93d4a`; ponta inicial da revisão: `4aea516`, na branch `feat/gabriel-v2-integracao-main`. As correções abaixo integram esta branch. A [PR #17](https://github.com/emmanuelulb/app-agendamentos/pull/17) permanece aberta até a decisão explícita de Gabriel. Esta revisão não publica a v2 nem autoriza migração na base real.
 
 ## Escopo e método

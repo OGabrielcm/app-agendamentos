@@ -41,7 +41,8 @@ public sealed class AuthTests(PostgresFixture fixture) : DatabaseTest(fixture), 
         var token = new JwtSecurityTokenHandler().ReadJwtToken(json.GetProperty("accessToken").GetString());
         Assert.Equal(user.Id.ToString(), token.Subject);
         Assert.Equal(TimeSpan.FromHours(4), token.ValidTo - token.ValidFrom);
-        Assert.Equal("Atendente", token.Claims.Single(x => x.Type == "papel").Value);
+        Assert.DoesNotContain(token.Claims, x => x.Type is "papel" or "prestadorId");
+        Assert.Equal(user.Id.ToString(), json.GetProperty("usuario").GetProperty("id").GetString());
     }
     [Fact]
     public async Task InvalidAndUnknownCredentialsHaveSameResponseAndLockoutWorks()
@@ -88,7 +89,7 @@ public sealed class AuthTests(PostgresFixture fixture) : DatabaseTest(fixture), 
             encoded = string.Join('.', parts);
         }
         client.DefaultRequestHeaders.Authorization = new("Bearer", encoded);
-        var response = await client.GetAsync("/api/clientes");
+        var response = await client.GetAsync("/api/v2/particular/clientes");
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Equal("Bearer", response.Headers.WwwAuthenticate.Single().Scheme);
         Assert.Equal("NAO_AUTENTICADO", (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("codigo").GetString());
@@ -103,7 +104,7 @@ public sealed class AuthTests(PostgresFixture fixture) : DatabaseTest(fixture), 
         await using (var scope = api.Services.CreateAsyncScope())
         {
             var provisioner = scope.ServiceProvider.GetRequiredService<AccountProvisioner>();
-            var existing = await provisioner.CreateAsync(email, "Conta teste", PapelUsuario.Atendente, null,
+            var existing = await provisioner.CreateAsync(email, "Conta teste",
                 () => throw new InvalidOperationException("Não deveria solicitar senha"), CancellationToken.None);
             Assert.False(existing.Created);
             Assert.Equal(user.Id, existing.User.Id);
@@ -114,18 +115,18 @@ public sealed class AuthTests(PostgresFixture fixture) : DatabaseTest(fixture), 
             await api.LoginAsync(client, email, newPassword);
         }
         client.DefaultRequestHeaders.Authorization = new("Bearer", oldToken);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/clientes")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/v2/particular/clientes")).StatusCode);
     }
     [Fact]
-    public async Task ProviderProvisioningRequiresExistingLinkAndRejectsDivergentAccount()
+    public async Task ProvisioningRejectsInvalidEmailAndDivergentAccount()
     {
         await using var api = new TestApi(Fixture.ConnectionString);
         await using var scope = api.Services.CreateAsyncScope();
         var service = scope.ServiceProvider.GetRequiredService<AccountProvisioner>();
-        await Assert.ThrowsAsync<BusinessException>(() => service.CreateAsync("new@example.test", "Teste", PapelUsuario.Prestador, Guid.NewGuid(),
+        await Assert.ThrowsAsync<BusinessException>(() => service.CreateAsync("email-invalido", "Teste",
             () => Task.FromResult(TestApi.Password()), CancellationToken.None));
         var (_, email, _) = await api.AccountAsync();
-        await Assert.ThrowsAsync<BusinessException>(() => service.CreateAsync(email, "Nome diferente", PapelUsuario.Atendente, null,
+        await Assert.ThrowsAsync<BusinessException>(() => service.CreateAsync(email, "Nome diferente",
             () => Task.FromResult(TestApi.Password()), CancellationToken.None));
     }
 }

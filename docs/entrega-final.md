@@ -1,5 +1,7 @@
 # Entrega final do MVP - 08/09/2026
 
+**Registro histórico.** O MVP foi substituído pelo corte v2 autorizado em 28/09/2026; as rotas de agendamento citadas abaixo não pertencem ao código ativo. Ver [blueprint atual](blueprint-cutover-v2.md).
+
 As sete fases foram concluídas. Aplicação f245898, branch feat/gabriel-interface-entrega. O commit efe2d73 foi aprovado no [GitHub Actions](https://github.com/emmanuelulb/app-agendamentos/actions/runs/34271598080); suas diferenças posteriores à aplicação são operacionais/documentais. O fechamento seguinte altera somente Markdown, excluído do gatilho de CI.
 
 ## Publicação verificada
@@ -18,7 +20,7 @@ Fluxo público: login, agendamento pela UI, conflito 409 sem duplicação, cance
 
 Backup SHA256: 76622bf8ad259eb4c6202168a06af6e9afb5bbca7631b968bfd6888cd1e113d1.
 
-Relatório PDF de cinco páginas, JSON normalizado, descrição de QA, imagens e inventário foram entregues no diretório privado outputs/entrega-final da tarefa Codex. Credenciais e dump ficam separados e fora do Git. Scripts reproduzíveis: scripts/start-ui-qa.py, scripts/verify-published.mjs e scripts/verify-backup.py; procedimentos em docs/operacao.md.
+Relatório PDF de cinco páginas, JSON normalizado, descrição de QA, imagens e inventário foram entregues no diretório privado outputs/entrega-final da tarefa Codex. Credenciais e dump ficam separados e fora do Git. A versão entregue naquela data continha scripts de QA e publicação do protótipo; o código atual retirou `scripts/verify-published.mjs` e adaptou `scripts/start-ui-qa.py` para a v2. Procedimento atual em [operação](operacao.md).
 
 ## Limites e estado preservado
 

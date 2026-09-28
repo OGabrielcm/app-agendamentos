@@ -26,11 +26,6 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<ContextService> ContextServices => Set<ContextService>();
     public DbSet<ContextBooking> ContextBookings => Set<ContextBooking>();
     public DbSet<ContextBookingSettings> ContextBookingSettings => Set<ContextBookingSettings>();
-    public DbSet<Prestador> Prestadores => Set<Prestador>();
-    public DbSet<Cliente> Clientes => Set<Cliente>();
-    public DbSet<Servico> Servicos => Set<Servico>();
-    public DbSet<ServicoDisponibilidade> ServicoDisponibilidades => Set<ServicoDisponibilidade>();
-    public DbSet<Agendamento> Agendamentos => Set<Agendamento>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {

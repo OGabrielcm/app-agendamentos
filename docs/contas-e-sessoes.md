@@ -2,7 +2,7 @@
 
 ## Quem administra
 
-Atendente e Prestador continuam sendo os papéis do sistema. A permissão de gerenciar contas é separada e restrita a atendentes explicitamente autorizados. Para o responsável inicial, executar no ambiente correto:
+Cada pessoa tem uma conta única. A permissão global de gerenciar contas pertence somente a quem recebeu `CanManageUsers`; os papéis de empresa dependem do vínculo ativo. Para o responsável inicial, executar no ambiente correto:
 
 ```sh
 dotnet Agendamentos.Api.dll grant-account-admin --email EMAIL_DO_RESPONSAVEL
@@ -12,9 +12,9 @@ O comando não define senha e é idempotente quando a permissão já existe. As 
 
 ## Convite e recuperação
 
-Em Contas da equipe, convidar pessoa, escolher papel e, para Prestador, selecionar um profissional já cadastrado. A resposta contém link de uso único por 24 horas. O gestor copia e compartilha diretamente; o sistema não envia e-mail nem conhece a senha escolhida pela pessoa.
+Em Contas da equipe, convidar a pessoa por nome e e-mail; a gestão de contas pode ser concedida separadamente. A resposta contém link de uso único por 24 horas. O gestor copia e compartilha diretamente; o sistema não envia e-mail nem conhece a senha escolhida pela pessoa. O vínculo profissional com empresa é tratado por convite da empresa, não pela conta global.
 
-Gerar link em uma conta habilitada produz novo convite, se ainda pendente, ou recuperação por 30 minutos. O novo link expira os anteriores. A troca efetiva de senha revoga acessos anteriores. Bloquear uma conta não inativa o profissional e não apaga histórico; desbloquear não restaura tokens antigos.
+Gerar link em uma conta habilitada produz novo convite, se ainda pendente, ou recuperação por 30 minutos. O novo link expira os anteriores. A troca efetiva de senha revoga acessos anteriores. Bloquear uma conta impede o acesso sem apagar o histórico; desbloquear não restaura tokens antigos.
 
 O segredo do link fica no fragmento da URL e no corpo do POST de definição, nunca na query enviada ao servidor. O banco guarda somente hash SHA256 de segredo aleatório de 256 bits, data de expiração, finalidade e controle de uso. A definição é atômica sob Serializable. Link inválido, usado ou expirado recebe a mesma mensagem. Não marcar e-mail como confirmado sem verificação real.
 
@@ -30,7 +30,7 @@ Requisições mutáveis de navegador com cookie exigem X-Agenda-Request:1 e, hav
 
 ## Publicação e configuração
 
-frontend/vercel.json encaminha /api/:path* para a API Railway, sem cache. Na Vercel, VITE_API_BASE_URL deve ficar vazio para o navegador usar a mesma origem. No Railway, Session__SecureCookie=true e Assistant__Enabled=false nesta rodada. HTTP local de QA usa Session__SecureCookie=false explicitamente.
+frontend/vercel.json encaminha /api/:path* para a API Railway, sem cache. Na Vercel, VITE_API_BASE_URL deve ficar vazio para o navegador usar a mesma origem. No Railway, Session__SecureCookie=true. HTTP local de QA usa Session__SecureCookie=false explicitamente. O assistente antigo não pertence a este contrato.
 
 O encaminhamento e os cookies precisam ser medidos no domínio real após publicar. Os testes locais não substituem essa prova.
 

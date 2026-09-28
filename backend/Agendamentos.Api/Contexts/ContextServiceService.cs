@@ -170,7 +170,7 @@ public sealed class ContextServiceService(AppDbContext db, CompanyService compan
 
     private static (string Name, int DurationMinutes, decimal Price) Validate(string name, int? duration, decimal? price)
     {
-        var cleanName = CatalogService.Text(name, 150);
+        var cleanName = InputText.Required(name, 150);
         if (duration is null or < 1 or > 1439 || price is null or < 0 or > 9999999999.99m ||
             decimal.Round(price.Value, 2) != price.Value)
             throw BusinessException.Invalid();
