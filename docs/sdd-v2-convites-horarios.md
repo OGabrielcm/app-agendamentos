@@ -1,6 +1,6 @@
 # Recorte v2: convites e horários contratados
 
-Estado: implementação inicial em branch empilhada sobre a agenda particular v2. Não houve migração nem publicação em produção.
+Estado: contrato inicial da API publicado na base v2 5614a97. A branch do piloto acrescenta telas de convites/permissões e nomes dos espaços na resposta; ver sdd-v2-piloto-empresarial.md.
 
 ## Comportamento entregue
 
@@ -29,4 +29,4 @@ Exemplo de período: `{"spaceId":"<uuid>","dayOfWeek":1,"startsAt":"08:00","ends
 
 ## Limites deste recorte
 
-Não há envio de e-mail, criação de conta pelo link, tela de convites, termos financeiros no acordo, alteração de períodos, encerramento do vínculo, alocação do próprio dono como profissional nem criação de atendimento empresarial. A rota atual usa a caixa de convites da conta autenticada; o fluxo completo aprovado exigirá entrega por e-mail e primeiro acesso antes de ser considerado pronto. Horários contratados ainda não são protegidos contra inserções diretas no banco fora desta API; antes da agenda empresarial, adicionar proteção/ensaios para escrita concorrente entre todos os fluxos e reconciliação da agenda antiga. A empresa continua em rascunho sem assinatura ativa até existir cobrança.
+Não há envio de e-mail, criação de conta pelo link, termos financeiros no acordo, alteração de períodos, encerramento do vínculo, alocação do próprio dono como profissional nem criação de atendimento empresarial. A rota atual usa a caixa de convites da conta autenticada; o fluxo completo aprovado exigirá entrega por e-mail e primeiro acesso antes de ser considerado pronto. Horários contratados ainda não são protegidos contra inserções diretas no banco fora desta API; antes da agenda empresarial, adicionar proteção/ensaios para escrita concorrente entre todos os fluxos e reconciliação da agenda antiga. A empresa continua em rascunho sem assinatura ativa até existir cobrança.

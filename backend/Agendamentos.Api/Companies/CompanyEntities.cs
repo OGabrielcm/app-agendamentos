@@ -13,6 +13,8 @@ public sealed class Empresa
     public int LimiteEspacos { get; set; } = 5;
     // A empresa pode ser configurada antes da integração de cobrança, mas não operar sem assinatura.
     public bool AssinaturaAtiva { get; set; }
+    public bool PilotoAtivo { get; set; }
+    public bool OperacaoHabilitada => CompanyAccess.Enabled(AssinaturaAtiva, PilotoAtivo);
     public ModoCatalogo ModoCatalogo { get; set; } = ModoCatalogo.Centralizado;
     public bool AllowCustomerOverlap { get; set; }
     public int CancellationNoticeHours { get; set; } = 12;
@@ -69,6 +71,8 @@ public sealed class EmpresaConfiguration : IEntityTypeConfiguration<Empresa>
         entity.Property(x => x.Nome).HasMaxLength(150).IsRequired();
         entity.Property(x => x.LimiteEspacos).HasDefaultValue(5);
         entity.Property(x => x.AssinaturaAtiva).HasDefaultValue(false);
+        entity.Property(x => x.PilotoAtivo).HasDefaultValue(false);
+        entity.Ignore(x => x.OperacaoHabilitada);
         entity.Property(x => x.ModoCatalogo).HasConversion<string>().HasMaxLength(30).HasDefaultValue(ModoCatalogo.Centralizado);
         entity.Property(x => x.AllowCustomerOverlap).HasDefaultValue(false);
         entity.Property(x => x.CancellationNoticeHours).HasDefaultValue(12);

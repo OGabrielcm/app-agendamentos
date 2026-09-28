@@ -31,6 +31,7 @@ public sealed class AuditEvent
     public Guid? ActorId { get; set; }
     public Guid? EmpresaId { get; set; }
     public required string Action { get; set; }
+    public string? Reason { get; set; }
     public Guid? ResourceId { get; set; }
     public DateTime OccurredAt { get; set; }
 }
@@ -65,6 +66,7 @@ public sealed class AuditEventConfiguration : IEntityTypeConfiguration<AuditEven
     {
         entity.HasKey(x => x.Id);
         entity.Property(x => x.Action).HasMaxLength(80);
+        entity.Property(x => x.Reason).HasMaxLength(500);
         entity.HasIndex(x => x.OccurredAt);
         entity.HasIndex(x => x.ResourceId);
         entity.HasIndex(x => new { x.EmpresaId, x.OccurredAt });

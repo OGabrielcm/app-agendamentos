@@ -12,7 +12,7 @@ namespace Agendamentos.Api.Companies;
 public sealed record ProposedPeriodInput(Guid SpaceId, int DayOfWeek, TimeOnly StartsAt, TimeOnly EndsAt);
 public sealed record CreateCompanyInvitationInput([Required, EmailAddress] string Email,
     [Required] PapelVinculo? Role, [Required] IReadOnlyList<ProposedPeriodInput> Periods);
-public sealed record ContractedPeriodDto(Guid SpaceId, int DayOfWeek, TimeOnly StartsAt, TimeOnly EndsAt);
+public sealed record ContractedPeriodDto(Guid SpaceId, int DayOfWeek, TimeOnly StartsAt, TimeOnly EndsAt, string SpaceName);
 public sealed record CompanyInvitationDto(Guid Id, Guid CompanyId, string CompanyName, Guid InviteeId,
     string InviteeName, string Email, string Role, string Status, DateTime ExpiresAtUtc,
     IReadOnlyList<ContractedPeriodDto> Periods);
@@ -23,7 +23,7 @@ public sealed class CompanyInvitationService(AppDbContext db, TimeProvider clock
     {
         await Owner(actor, companyId, ct);
         var invitations = await db.CompanyInvitations.AsNoTracking()
-            .Include(x => x.Company).Include(x => x.Invitee).Include(x => x.Periods)
+            .Include(x => x.Company).Include(x => x.Invitee).Include(x => x.Periods).ThenInclude(x => x.Space)
             .Where(x => x.CompanyId == companyId).OrderByDescending(x => x.CreatedAtUtc).ToListAsync(ct);
         return invitations.Select(Map).ToArray();
     }
@@ -31,7 +31,7 @@ public sealed class CompanyInvitationService(AppDbContext db, TimeProvider clock
     public async Task<IReadOnlyList<CompanyInvitationDto>> MineAsync(Guid actor, CancellationToken ct)
     {
         var invitations = await db.CompanyInvitations.AsNoTracking()
-            .Include(x => x.Company).Include(x => x.Invitee).Include(x => x.Periods)
+            .Include(x => x.Company).Include(x => x.Invitee).Include(x => x.Periods).ThenInclude(x => x.Space)
             .Where(x => x.InviteeId == actor).OrderByDescending(x => x.CreatedAtUtc).ToListAsync(ct);
         return invitations.Select(Map).ToArray();
     }
@@ -65,7 +65,7 @@ public sealed class CompanyInvitationService(AppDbContext db, TimeProvider clock
 
             var spaceIds = input.Periods.Select(x => x.SpaceId).Distinct().ToArray();
             var spaces = await db.EspacosEmpresa.Where(x => x.EmpresaId == companyId && x.Ativo &&
-                spaceIds.Contains(x.Id)).Select(x => x.Id).ToArrayAsync(ct);
+                spaceIds.Contains(x.Id)).ToArrayAsync(ct);
             if (spaces.Length != spaceIds.Length) throw BusinessException.NotFound();
             EnsureNoInternalOverlap(input.Periods);
             await EnsurePeriodsAvailable(input.Periods, invitee.Id, now, ct);
@@ -82,6 +82,7 @@ public sealed class CompanyInvitationService(AppDbContext db, TimeProvider clock
                 Periods = input.Periods.Select(x => new ContractedPeriod
                 {
                     SpaceId = x.SpaceId,
+                    Space = spaces.Single(space => space.Id == x.SpaceId),
                     DayOfWeek = x.DayOfWeek,
                     StartsAt = x.StartsAt,
                     EndsAt = x.EndsAt
@@ -114,7 +115,7 @@ public sealed class CompanyInvitationService(AppDbContext db, TimeProvider clock
         try
         {
             var invitation = await db.CompanyInvitations.Include(x => x.Company).Include(x => x.Invitee)
-                .Include(x => x.Periods).SingleOrDefaultAsync(x => x.Id == id, ct) ?? throw BusinessException.NotFound();
+                .Include(x => x.Periods).ThenInclude(x => x.Space).SingleOrDefaultAsync(x => x.Id == id, ct) ?? throw BusinessException.NotFound();
             if (decision == InvitationStatus.Revoked ? invitation.Company.ProprietarioId != actor : invitation.InviteeId != actor)
                 throw BusinessException.NotFound();
             var now = clock.GetUtcNow().UtcDateTime;
@@ -241,7 +242,7 @@ public sealed class CompanyInvitationService(AppDbContext db, TimeProvider clock
             invitation.Status == InvitationStatus.Pending && invitation.ExpiresAtUtc <= clock.GetUtcNow().UtcDateTime
                 ? "Expired" : invitation.Status.ToString(), invitation.ExpiresAtUtc,
             invitation.Periods.OrderBy(x => x.DayOfWeek).ThenBy(x => x.StartsAt)
-                .Select(x => new ContractedPeriodDto(x.SpaceId, x.DayOfWeek, x.StartsAt, x.EndsAt)).ToArray());
+                .Select(x => new ContractedPeriodDto(x.SpaceId, x.DayOfWeek, x.StartsAt, x.EndsAt, x.Space.Nome)).ToArray());
 
     private static bool Concurrent(Exception error)
     {

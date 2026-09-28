@@ -8,10 +8,13 @@ using Npgsql;
 namespace Agendamentos.Api.Companies;
 
 public sealed record CriarEmpresaInput(string Nome);
-public sealed record EmpresaDto(Guid Id, string Nome, Guid ProprietarioId, int LimiteEspacos, bool AssinaturaAtiva, string Acesso, string ModoCatalogo);
+public sealed record EmpresaDto(Guid Id, string Nome, Guid ProprietarioId, int LimiteEspacos, bool AssinaturaAtiva, string Acesso, string ModoCatalogo, bool PilotoAtivo = false, bool PodeGerirEspacos = false)
+{
+    public bool OperacaoHabilitada => CompanyAccess.Enabled(AssinaturaAtiva, PilotoAtivo);
+}
 public sealed record EspacoDto(Guid Id, string Nome, bool Ativo);
 public sealed record CriarEspacoInput(string Nome);
-public sealed record VinculoDto(Guid Id, Guid UsuarioId, string Papel, string Estado, IReadOnlyList<string> Funcoes);
+public sealed record VinculoDto(Guid Id, Guid UsuarioId, string Papel, string Estado, IReadOnlyList<string> Funcoes, string Nome);
 public sealed record AlterarPermissaoInput(bool? Conceder);
 public sealed record AlterarModoCatalogoInput(string ModoCatalogo);
 public sealed record CompanyBookingSettingsDto(bool AllowCustomerOverlap, int CancellationNoticeHours);
@@ -46,11 +49,12 @@ public sealed class CompanyService(AppDbContext db, TimeProvider clock)
     public async Task<IReadOnlyList<EmpresaDto>> ListAsync(Guid actor, CancellationToken ct)
     {
         var owned = await db.Empresas.AsNoTracking().Where(x => x.ProprietarioId == actor)
-            .Select(x => new EmpresaDto(x.Id, x.Nome, x.ProprietarioId, x.LimiteEspacos, x.AssinaturaAtiva, "Proprietario", x.ModoCatalogo.ToString()))
+            .Select(x => new EmpresaDto(x.Id, x.Nome, x.ProprietarioId, x.LimiteEspacos, x.AssinaturaAtiva, "Proprietario", x.ModoCatalogo.ToString(), x.PilotoAtivo, true))
             .ToListAsync(ct);
         var linked = await db.VinculosEmpresa.AsNoTracking().Where(x => x.UsuarioId == actor && x.Estado == EstadoVinculo.Ativo && x.Empresa.ProprietarioId != actor)
             .Select(x => new EmpresaDto(x.EmpresaId, x.Empresa.Nome, x.Empresa.ProprietarioId, x.Empresa.LimiteEspacos,
-                x.Empresa.AssinaturaAtiva, x.Papel.ToString(), x.Empresa.ModoCatalogo.ToString()))
+                x.Empresa.AssinaturaAtiva, x.Papel.ToString(), x.Empresa.ModoCatalogo.ToString(), x.Empresa.PilotoAtivo,
+                db.PermissoesVinculo.Any(p => p.VinculoId == x.Id && p.Funcao == FuncoesEmpresa.EspacosGerir && p.Permitida)))
             .ToListAsync(ct);
         return [.. owned, .. linked];
     }
@@ -64,7 +68,7 @@ public sealed class CompanyService(AppDbContext db, TimeProvider clock)
         db.Empresas.Add(company);
         Audit(actor, company.Id, "Empresa.Criada", company.Id);
         await db.SaveChangesAsync(ct);
-        return new(company.Id, company.Nome, actor, company.LimiteEspacos, company.AssinaturaAtiva, "Proprietario", company.ModoCatalogo.ToString());
+        return new(company.Id, company.Nome, actor, company.LimiteEspacos, company.AssinaturaAtiva, "Proprietario", company.ModoCatalogo.ToString(), company.PilotoAtivo, true);
     }
 
     public async Task<EmpresaDto> GetAsync(Guid actor, Guid companyId, CancellationToken ct)
@@ -74,7 +78,8 @@ public sealed class CompanyService(AppDbContext db, TimeProvider clock)
         var access = company.ProprietarioId == actor ? "Proprietario" :
             (await db.VinculosEmpresa.AsNoTracking().Where(x => x.EmpresaId == companyId && x.UsuarioId == actor)
                 .Select(x => x.Papel).SingleAsync(ct)).ToString();
-        return new(company.Id, company.Nome, company.ProprietarioId, company.LimiteEspacos, company.AssinaturaAtiva, access, company.ModoCatalogo.ToString());
+        return new(company.Id, company.Nome, company.ProprietarioId, company.LimiteEspacos, company.AssinaturaAtiva, access, company.ModoCatalogo.ToString(), company.PilotoAtivo,
+            await HasPermissionAsync(actor, companyId, FuncoesEmpresa.EspacosGerir, ct));
     }
 
     public async Task<IReadOnlyList<EspacoDto>> SpacesAsync(Guid actor, Guid companyId, CancellationToken ct)
@@ -112,14 +117,14 @@ public sealed class CompanyService(AppDbContext db, TimeProvider clock)
     public async Task<IReadOnlyList<VinculoDto>> MembersAsync(Guid actor, Guid companyId, CancellationToken ct)
     {
         await Owner(companyId, actor, ct);
-        var members = await db.VinculosEmpresa.AsNoTracking().Where(x => x.EmpresaId == companyId)
+        var members = await db.VinculosEmpresa.AsNoTracking().Include(x => x.Usuario).Where(x => x.EmpresaId == companyId)
             .OrderBy(x => x.Usuario.Nome).ToListAsync(ct);
         var ids = members.Select(x => x.Id).ToArray();
         var grants = await db.PermissoesVinculo.AsNoTracking().Where(x => ids.Contains(x.VinculoId)).ToListAsync(ct);
         return members.Select(x => new VinculoDto(x.Id, x.UsuarioId, x.Papel.ToString(), x.Estado.ToString(),
             x.Estado == EstadoVinculo.Ativo
                 ? EffectiveFunctions(x.Papel, grants.Where(g => g.VinculoId == x.Id))
-                : [])).ToArray();
+                : [], x.Usuario.Nome)).ToArray();
     }
 
     public async Task<VinculoDto> SetPermissionAsync(Guid actor, Guid companyId, Guid membershipId, string function, bool grant, CancellationToken ct)
@@ -129,7 +134,7 @@ public sealed class CompanyService(AppDbContext db, TimeProvider clock)
         try
         {
             await Owner(companyId, actor, ct);
-            var member = await db.VinculosEmpresa.SingleOrDefaultAsync(x => x.Id == membershipId && x.EmpresaId == companyId && x.Estado == EstadoVinculo.Ativo, ct)
+            var member = await db.VinculosEmpresa.Include(x => x.Usuario).SingleOrDefaultAsync(x => x.Id == membershipId && x.EmpresaId == companyId && x.Estado == EstadoVinculo.Ativo, ct)
                 ?? throw BusinessException.NotFound();
             var existing = await db.PermissoesVinculo.SingleOrDefaultAsync(x => x.VinculoId == membershipId && x.Funcao == function, ct);
             var defaultGrant = member.Papel == PapelVinculo.Atendente &&
@@ -163,7 +168,7 @@ public sealed class CompanyService(AppDbContext db, TimeProvider clock)
             var overrides = await db.PermissoesVinculo.AsNoTracking()
                 .Where(x => x.VinculoId == membershipId).ToArrayAsync(ct);
             return new(member.Id, member.UsuarioId, member.Papel.ToString(), member.Estado.ToString(),
-                EffectiveFunctions(member.Papel, overrides));
+                EffectiveFunctions(member.Papel, overrides), member.Usuario.Nome);
         }
         catch (Exception error) when (Postgres(error)?.SqlState is PostgresErrorCodes.SerializationFailure or
             PostgresErrorCodes.DeadlockDetected or PostgresErrorCodes.UniqueViolation)

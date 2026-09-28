@@ -1,5 +1,7 @@
 # Blueprint: v2 como arquitetura única
 
+> Corte concluído e publicado em 28/09/2026 no commit 5614a97. Registro de execução em entrega-v2-interna.md; este blueprint preserva o plano usado.
+
 **Decisão de Gabriel em 28/09/2026:** todos os dados de domínio da v1 eram fictícios. Não migrar suas linhas. Retirar o assistente de IA antigo e fazer o corte total da v1; a v2 passa a ser o modelo do aplicativo.
 
 **Base técnica:** `main` em `016444f8b9dba9898c00ac87331a7fa179624a13`, com CI anterior aprovado (37 testes unitários, 193 de integração e 13 de interface; o teste de IA real antigo era ignorado). A validação desse corte exigirá testes novos dos contratos mantidos. Não usar a aprovação anterior como prova da implementação nova.
@@ -42,4 +44,4 @@ O modelo v2 já possui exclusões GiST para profissional e espaço dentro de `Ag
 4. Ajustar testes, scripts de QA e documentação; validar em PostgreSQL descartável e navegador real. Enviar a branch para revisão por PR. Não fazer merge automático em `main`.
 5. A publicação hospedada requer janela de manutenção: o Railway hoje executa `migrate` em *pre-deploy*, quando a versão antiga pode ainda estar atendendo. Parar a escrita/instância antiga antes da migration destrutiva, migrar em ambiente controlado, subir a API e a UI novas, conferir `/health/ready` e smoke de autenticação/agenda. A ordem será revisada antes de qualquer comando na base publicada.
 
-**Limites:** a decisão sobre qual nova função de IA ajudará na v2 e o modo de ativar empresas sem cobrança estão pendentes de Gabriel. Essas escolhas não alteram a retirada da v1. Enquanto estiverem pendentes, não apresentar IA ou operação empresarial ampla como entregas completas.
+**Limites:** a decisão sobre qual nova função de IA ajudará na v2 continua pendente. O piloto manual sem cobrança foi aprovado depois deste corte e está no ADR-38. Essas escolhas não alteram a retirada da v1. Enquanto estiverem pendentes, não apresentar IA ou operação empresarial ampla como entregas completas.

@@ -4,7 +4,7 @@ Sistema de agendamento para atuação particular e empresas com espaços, víncu
 
 ## Status atual
 
-**Corte estrutural da v1 em revisão.** A [PR #17](https://github.com/emmanuelulb/app-agendamentos/pull/17) integrou a base v2 à `main`. Nesta branch, rotas, telas, modelos e o assistente do protótipo antigo saem do produto; contas, sessões e auditoria permanecem. O [blueprint do corte](docs/blueprint-cutover-v2.md) registra o escopo e os testes. A aplicação hospedada ainda exige publicação coordenada da API, migration e interface. Estado e evidências em [PROGRESS.md](PROGRESS.md).
+**V2 publicada para teste interno em 28/09/2026**, no commit `5614a97`, após merge e correções da PR #18. A v1 e o assistente antigo foram retirados. Contas, sessões e auditoria foram preservadas; backup e monitoramento pós-corte foram verificados. [Entrega e demonstração](docs/entrega-v2-interna.md). Nesta branch, o [piloto empresarial](docs/sdd-v2-piloto-empresarial.md) acrescenta ativação administrativa e telas de convites/permissões, ainda sem publicação nem merge.
 
 ## Documentação para continuar o projeto
 
@@ -58,7 +58,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-O script cria banco, contas e atendimentos v2 isolados. Somente no QA, prepara uma empresa com assinatura sintética para exercitar a agenda empresarial, sem contratar serviço. Mantém manifesto privado em work/ui-qa e imprime as URLs efetivas. Reutiliza o ambiente apenas se estiver saudável; nunca limpa o banco de desenvolvimento. Evidências ficam em work/qa, ignoradas pelo Git. Ver docs/operacao.md para publicação e recuperação.
+O script cria banco, contas e atendimentos v2 isolados. Somente no QA, ativa uma empresa pelo comando administrativo de piloto para exercitar a agenda empresarial, sem simular assinatura nem contratar serviço. Mantém manifesto privado em work/ui-qa e imprime as URLs efetivas. Reutiliza o ambiente apenas se estiver saudável; nunca limpa o banco de desenvolvimento. Evidências ficam em work/qa, ignoradas pelo Git. Ver docs/operacao.md para publicação e recuperação.
 
 ## Setup local (macOS/Linux, Bash ou Zsh)
 

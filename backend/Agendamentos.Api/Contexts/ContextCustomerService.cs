@@ -76,8 +76,8 @@ public sealed class ContextCustomerService(AppDbContext db, CompanyService compa
             !await db.VinculosEmpresa.AnyAsync(x => x.EmpresaId == companyId && x.UsuarioId == actor &&
                 x.Papel == PapelVinculo.Profissional && x.Estado == EstadoVinculo.Ativo, ct))
             throw BusinessException.NotFound();
-        if (!company.AssinaturaAtiva)
-            throw new BusinessException(409, "ASSINATURA_INATIVA", "Ative a assinatura da empresa antes de cadastrar clientes.");
+        if (!company.OperacaoHabilitada)
+            throw new BusinessException(409, "ASSINATURA_INATIVA", "A empresa precisa de assinatura ou piloto ativo para cadastrar clientes.");
         var data = Validate(input.Name, input.Email, input.Mobile);
         var customer = new ContextCustomer
         {
@@ -98,8 +98,8 @@ public sealed class ContextCustomerService(AppDbContext db, CompanyService compa
         var company = await companies.GetAsync(actor, companyId, ct);
         if (!await companies.HasPermissionAsync(actor, companyId, FuncoesEmpresa.ClientesGerir, ct))
             throw BusinessException.NotFound();
-        if (!company.AssinaturaAtiva)
-            throw new BusinessException(409, "ASSINATURA_INATIVA", "Ative a assinatura da empresa antes de alterar clientes.");
+        if (!company.OperacaoHabilitada)
+            throw new BusinessException(409, "ASSINATURA_INATIVA", "A empresa precisa de assinatura ou piloto ativo para alterar clientes.");
         var data = Validate(input.Name, input.Email, input.Mobile);
         var customer = await db.ContextCustomers.SingleOrDefaultAsync(x => x.Id == id && x.CompanyId == companyId, ct)
             ?? throw BusinessException.NotFound();

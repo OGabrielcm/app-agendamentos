@@ -52,6 +52,7 @@ public sealed class OperationsService(AppDbContext db, TimeProvider clock, ApiCo
             autorId = item.ActorId,
             autor = user == null ? "Procedimento do sistema" : user.Nome,
             acao = item.Action,
+            motivo = item.Reason,
             recursoId = item.ResourceId,
             ocorridoEm = item.OccurredAt
         }).Take(100).ToListAsync(ct);

@@ -4,7 +4,7 @@
 
 Frontend estático na Vercel; API .NET em Docker no Railway; PostgreSQL 18.6 em serviço privado com volume persistente. Não há porta pública do banco. Configuração parcial da API em .railway/railway.ts usa o SDK Railway; ela preserva banco/volume existentes. Segredos são configurados no provedor, nunca no repositório.
 
-O domínio publicado ainda usa a aplicação anterior. A `main` recebeu a base v2 pela PR #17; o [corte estrutural da v1](blueprint-cutover-v2.md) está em revisão nesta branch. Aplicar sua migration nova é uma operação destrutiva autorizada para os dados fictícios da v1, mas não apaga contas, sessões e auditoria.
+A base v2 `5614a97` foi publicada para teste interno em 28/09/2026. A implantação foi conferida por UI, API, SQL e restauração de backup; ver [relatório de entrega](entrega-v2-interna.md). O roteiro de corte abaixo permanece como histórico operacional. Novas migrations seguem revisão própria e não devem reativar migração automática indiscriminadamente.
 
 ## Configuração da API
 
@@ -54,7 +54,7 @@ Evidências de publicação, backup e restauração serão registradas no relat�
 
 ## Instalação verificada
 
-Os IDs abaixo documentam a primeira publicação do MVP em 08/09/2026. A publicação posterior da evolução E1–E4, no commit de aplicação `2424497`, e seus IDs de deploy estão em [entrega da evolução](entrega-evolucao.md). Nenhuma implantação v2 foi registrada.
+Os IDs abaixo documentam a primeira publicação do MVP em 08/09/2026. A publicação posterior da evolução E1–E4, no commit de aplicação `2424497`, e seus IDs de deploy estão em [entrega da evolução](entrega-evolucao.md). A implantação v2 posterior está registrada no relatório de entrega citado acima.
 
 - Interface: https://app-agendamentos-alpha.vercel.app
 - API: https://api-production-ef992.up.railway.app
@@ -65,3 +65,13 @@ Os IDs abaixo documentam a primeira publicação do MVP em 08/09/2026. A publica
 - Registros de publicação com prefixo QA foram preservados para auditoria; reservas finais canceladas e catálogos do fluxo final inativos. Uma conta de prestador QA também foi mantida. A lista de IDs está no relatório privado de execução.
 
 A imagem usa autenticação de banco por senha na rede privada. Um aviso de biblioteca GSS/Kerberos apareceu no comando administrativo, sem impedir a operação; Kerberos não é utilizado por este projeto. Não desabilitar validação de certificados para contornar configuração de ferramentas locais.
+
+## Piloto empresarial (disponível nesta branch, ainda não publicado)
+
+Executar no ambiente administrativo da API, com acesso de infraestrutura já autorizado:
+
+```bash
+dotnet Agendamentos.Api.dll set-company-pilot --company-id UUID --enabled true --reason "Teste interno autorizado"
+```
+
+Usar `--enabled false` para desativar. O comando exige empresa existente e motivo de até 500 caracteres; não inserir dados pessoais ou segredos no motivo. Não modifica assinatura, cobrança ou capacidade. Não há endpoint HTTP de ativação. Repetição não gera novo evento. A coluna nova e o motivo da auditoria exigem `AddCompanyPilotAccess`; não executar esse comando contra a base publicada antes da publicação da versão correspondente.

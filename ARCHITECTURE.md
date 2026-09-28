@@ -1,6 +1,6 @@
 # Arquitetura do app-agendamentos
 
-**Snapshot do código em 28/09/2026:** a PR #17 levou o modelo v2 à `main`. A branch `refactor/retire-legacy-v1` retira o protótipo por decisão de Gabriel (ADR-36), sem mover seus dados fictícios. Esta estrutura ainda depende de review, CI e publicação coordenada; o serviço publicado anteriormente continua descrito em [operação](docs/operacao.md). A [arquitetura antiga](docs/arquitetura-historica-v1.md) foi arquivada.
+**Estado em 28/09/2026:** base v2 `5614a97` publicada para teste interno; [entrega](docs/entrega-v2-interna.md). Esta branch acrescenta o piloto empresarial (ADR-38), ainda não publicado. O protótipo foi retirado conforme ADR-36/37; sua arquitetura permanece apenas como histórico.
 
 ## Partes em execução
 
@@ -40,6 +40,6 @@ O assistente local ligado às rotas antigas foi retirado. A função de IA do pr
 
 ## Interface e operação
 
-A SPA tem Agenda, Atuação, Empresas, Minha conta e, para gestor global, Contas da equipe/Operação. `#/agenda-v2` continua como alias de leitura para `#/agenda`; links públicos do atendimento usam rota própria sem login. A conta autenticada não carrega agenda antiga antes de abrir a v2. Empresa criada pela API começa em rascunho com `AssinaturaAtiva=false`; o modo de ativação empresarial ainda será definido.
+A SPA tem Agenda, Atuação, Empresas, Minha conta e, para gestor global, Contas da equipe/Operação. `#/agenda-v2` continua como alias de leitura para `#/agenda`; links públicos do atendimento usam rota própria sem login. A conta autenticada não carrega agenda antiga antes de abrir a v2. Empresa criada pela API começa em rascunho com `AssinaturaAtiva=false`; nesta branch, a CLI pode habilitar `PilotoAtivo` sem simular assinatura. `CompanyAccess` centraliza a operação por assinatura ou piloto; a auditoria guarda o motivo do procedimento.
 
 Backend e PostgreSQL rodam no Railway; frontend estático na Vercel com encaminhamento `/api`. A publicação atual é anterior a este corte. `migrate` é comando administrativo: `Program` não altera schema no startup HTTP. O *pre-deploy* automático foi retirado da configuração versionada da API para que a migration destrutiva seja executada somente depois de parar a instância antiga. Saúde, backup, restauração e monitoramento continuam separados; o agente operacional no Mac depende de computador ligado e conectado. Validação real e limites em [operação](docs/operacao.md).

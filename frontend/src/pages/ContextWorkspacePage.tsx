@@ -8,6 +8,8 @@ type Company = {
   id: string;
   nome: string;
   assinaturaAtiva: boolean;
+  pilotoAtivo: boolean;
+  operacaoHabilitada: boolean;
   modoCatalogo: string;
 };
 type Customer = {
@@ -219,10 +221,10 @@ export default function ContextWorkspacePage({ api }: { api: Api }) {
             ? "Estes contatos pertencem apenas à sua atuação particular."
             : `Estes contatos pertencem à empresa ${selected?.nome ?? "selecionada"}. Você vê apenas os que sua função permite.`}
         </p>
-        {selected && !selected.assinaturaAtiva ? (
+        {selected && !selected.operacaoHabilitada ? (
           <div className="notice" role="status">
             Esta empresa está em rascunho. O cadastro empresarial será liberado
-            quando a assinatura estiver ativa.
+            com assinatura ou piloto interno ativo.
           </div>
         ) : (
           <form className="form-grid" onSubmit={(event) => void create(event)}>
@@ -389,7 +391,7 @@ export default function ContextWorkspacePage({ api }: { api: Api }) {
               </button>
             ) : null}
           </form>
-        ) : selected?.assinaturaAtiva ? (
+        ) : selected?.operacaoHabilitada ? (
           <p>
             Você pode consultar o catálogo, mas sua função não permite cadastrar
             serviços.

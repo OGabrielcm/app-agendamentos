@@ -28,6 +28,8 @@ type Professional = { id: string; name: string; periods: Period[] };
 type Options = {
   canCreate: boolean;
   subscriptionActive: boolean;
+  pilotActive: boolean;
+  operationEnabled: boolean;
   professionals: Professional[];
 };
 type SeriesOccurrence = {
@@ -391,12 +393,13 @@ export default function CompanyBookingCreate({
       {catalogs.error ? (
         <ErrorBox retry={catalogs.reload}>{catalogs.error}</ErrorBox>
       ) : null}
-      {options.data && !options.data.subscriptionActive ? (
+      {options.data && !options.data.operationEnabled ? (
         <p role="status">
-          A assinatura da empresa precisa estar ativa para novas marcações.
+          A empresa precisa de assinatura ou piloto interno ativo para novas
+          marcações.
         </p>
       ) : null}
-      {options.data?.subscriptionActive && !options.data.canCreate ? (
+      {options.data?.operationEnabled && !options.data.canCreate ? (
         <p role="status">
           Nenhum período contratado está disponível para você em{" "}
           {dateLabel(date)}.
