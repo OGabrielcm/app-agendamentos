@@ -4,7 +4,7 @@
 
 Frontend estático na Vercel; API .NET em Docker no Railway; PostgreSQL 18.6 em serviço privado com volume persistente. Não há porta pública do banco. Configuração parcial da API em .railway/railway.ts usa o SDK Railway; ela preserva banco/volume existentes. Segredos são configurados no provedor, nunca no repositório.
 
-A base v2 `5614a97` foi publicada para teste interno em 28/09/2026. A implantação foi conferida por UI, API, SQL e restauração de backup; ver [relatório de entrega](entrega-v2-interna.md). O roteiro de corte abaixo permanece como histórico operacional. Novas migrations seguem revisão própria e não devem reativar migração automática indiscriminadamente.
+A base v2 `5614a97` foi publicada para teste interno em 28/09/2026. A implantação foi conferida por UI, API, SQL e restauração de backup; ver [relatório de entrega](entrega-v2-interna.md). O piloto e a [gestão empresarial](entrega-gestao-empresarial.md) foram publicados depois, sem alterar o procedimento de recuperação. O roteiro de corte abaixo permanece como histórico operacional. Novas migrations seguem revisão própria e não devem reativar migração automática indiscriminadamente.
 
 ## Configuração da API
 
@@ -67,6 +67,8 @@ Os IDs abaixo documentam a primeira publicação do MVP em 08/09/2026. A publica
 A imagem usa autenticação de banco por senha na rede privada. Um aviso de biblioteca GSS/Kerberos apareceu no comando administrativo, sem impedir a operação; Kerberos não é utilizado por este projeto. Não desabilitar validação de certificados para contornar configuração de ferramentas locais.
 
 ## Piloto empresarial publicado para teste interno
+
+A gestão empresarial da PR #21 foi publicada no mesmo serviço: API Railway `ecd8de18-aca1-49f3-a8a5-98bc591c9414` e interface Vercel `dpl_EqaoYdeaH3779jmDWrNiC92YdHFF`. Não houve migration. O backup anterior `agenda-20260928T231323Z-bebdd036.tar` e o posterior `agenda-20260928T232051Z-a06e7e40.tar` foram restaurados e verificados; o monitor ficou sem falhas. A [entrega](entrega-gestao-empresarial.md) registra a jornada pública sintética e as limitações.
 
 Executar no ambiente administrativo da API, com acesso de infraestrutura já autorizado:
 

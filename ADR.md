@@ -408,7 +408,7 @@ Em vez de aguardar o fim de todas as funcionalidades, manter `vault-app-agendame
 
 ## ADR-40 · Proprietário atende mediante acordo explícito e espaço preserva compromissos
 
-**Data:** 2026-09-28. **Estado:** implementação em revisão, sem publicação.
+**Data:** 2026-09-28. **Estado:** publicado para teste interno em `a705e08`.
 
 Propriedade da empresa não cria automaticamente um vínculo profissional: o dono propõe períodos em rota que fixa sua identidade e o papel no servidor, depois aceita o próprio acordo pelo fluxo comum. O aceite revalida espaços e conflitos pessoais; o vínculo aceito torna o dono candidato a atendimentos, mantendo a empresa única na lista e sua atuação particular separada. A rota comum continua recusando convite para si mesmo.
 

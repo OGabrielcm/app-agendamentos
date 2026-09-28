@@ -8,10 +8,10 @@ atualizado_em: 2026-09-28
 
 **Piloto empresarial publicado e verificado:** a PR #19 foi integrada à `main` em `5aefd41`. API, interface, migração, backup e jornada pública com duas contas QA foram aprovados. A ativação é manual, auditada e não representa pagamento.
 
-**Em revisão local:** atuação do próprio dono como profissional, manutenção de espaços e configurações empresariais já estão no código da branch `feature/company-owner-and-spaces`. Build, testes de backend e oito cenários de navegador passaram no QA isolado; revisão final e CI da PR ainda faltam. Contrato em `docs/sdd-v2-gestao-empresa.md`. Nenhuma dessas mudanças está publicada ainda.
+**Gestão empresarial publicada e verificada:** PR #21 integrada em `a705e08`. O dono propõe e aceita sua própria atuação profissional; espaços e configurações são mantidos com permissões e proteção de compromissos. CI, jornada pública com conta sintética e backups pré/pós-publicação passaram. [Entrega e demonstração](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/entrega-gestao-empresarial.md).
 
 **Decisões já tomadas:** merges autônomos permitidos somente neste repositório após revisão e verificações; sem serviços novos contratados, gasto pago de IA ou exclusão de dados reais. E-mails começam em caixa de testes local. A nova IA local deve resumir a agenda e explicar períodos livres, sem gravar atendimentos. O vault deve acompanhar o crescimento do projeto.
 
 **Aceite humano:** Gabriel confirmou o alerta do Mac. Uso em aparelho físico ainda não foi confirmado, apesar da verificação automatizada de layout móvel.
 
-**Próximo passo:** concluir o recorte de gestão empresarial; depois, cadastro pelo convite e comunicação local. Ver [[08 Roadmap]] e [estado detalhado](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/roadmap-execucao-v2.md).
+**Próximo passo:** cadastro pelo convite com revisão de segurança; depois, comunicação em caixa local. Ver [[08 Roadmap]] e [estado detalhado](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/roadmap-execucao-v2.md).
