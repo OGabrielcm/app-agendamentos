@@ -36,6 +36,8 @@ test("empresa em rascunho e espaço aparecem apenas na configuração", async ({
 
   await page.getByLabel("Novo espaço").fill("Cadeira 1");
   await page.getByRole("button", { name: "Adicionar espaço" }).click();
-  await expect(page.getByText("Cadeira 1", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("listitem").filter({ hasText: "Cadeira 1" }),
+  ).toBeVisible();
   await expect(page.getByText("1 de 5 espaços ativos")).toBeVisible();
 });

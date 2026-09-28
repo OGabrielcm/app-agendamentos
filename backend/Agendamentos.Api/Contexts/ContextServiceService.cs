@@ -70,7 +70,7 @@ public sealed class ContextServiceService(AppDbContext db, CompanyService compan
     {
         var company = await companies.GetAsync(actor, companyId, ct);
         var canManage = await companies.HasPermissionAsync(actor, companyId, FuncoesEmpresa.CatalogoGerir, ct);
-        var canCreate = company.AssinaturaAtiva &&
+        var canCreate = company.OperacaoHabilitada &&
             (company.ModoCatalogo == nameof(ModoCatalogo.Centralizado) && canManage ||
              company.ModoCatalogo == nameof(ModoCatalogo.PorProfissional) &&
              await IsProfessional(actor, companyId, company.ProprietarioId, ct));
@@ -91,7 +91,7 @@ public sealed class ContextServiceService(AppDbContext db, CompanyService compan
         try
         {
             var company = await companies.GetAsync(actor, companyId, ct);
-            if (!company.AssinaturaAtiva) throw InactiveSubscription();
+            if (!company.OperacaoHabilitada) throw InactiveSubscription();
             Guid? professional = null;
             if (company.ModoCatalogo == nameof(ModoCatalogo.Centralizado))
             {
@@ -129,7 +129,7 @@ public sealed class ContextServiceService(AppDbContext db, CompanyService compan
     {
         var data = Validate(input.Name, input.DurationMinutes, input.Price);
         var company = await companies.GetAsync(actor, companyId, ct);
-        if (!company.AssinaturaAtiva) throw InactiveSubscription();
+        if (!company.OperacaoHabilitada) throw InactiveSubscription();
         var service = await db.ContextServices.SingleOrDefaultAsync(x => x.Id == id && x.CompanyId == companyId, ct)
             ?? throw BusinessException.NotFound();
         var canManage = await companies.HasPermissionAsync(actor, companyId, FuncoesEmpresa.CatalogoGerir, ct);
@@ -186,7 +186,7 @@ public sealed class ContextServiceService(AppDbContext db, CompanyService compan
     }
 
     private static BusinessException InactiveSubscription() =>
-        new(409, "ASSINATURA_INATIVA", "Ative a assinatura da empresa antes de alterar serviços.");
+        new(409, "ASSINATURA_INATIVA", "A empresa precisa de assinatura ou piloto ativo para alterar serviços.");
 
     private static PostgresException? Postgres(Exception error)
     {

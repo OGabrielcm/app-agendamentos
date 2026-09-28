@@ -391,3 +391,11 @@ A migration de remoção destrói as linhas fictícias antigas. Ela não é inst
 `RetireLegacyPrototype` descarta linhas fictícias por autorização explícita. Recriar tabelas vazias não representa recuperação; por isso seu `Down` passa a lançar `NotSupportedException` antes de produzir operações de schema. O `Up` permanece idêntico. A migration ainda não foi publicada nem integrada à main; essa correção afeta apenas sua reversão em revisão, sem editar migrations históricas lançadas. Recuperação exige correção para frente ou backup restaurado e validado em ambiente separado.
 
 A rotina de backup identifica as migrations da cópia restaurada e valida as constraints correspondentes. Isso preserva a verificação da cópia pré-corte e das cópias posteriores sem enfraquecer a proteção contra ausência de constraints. O procedimento avulso usa a mesma exportação consistente e verificação do monitor do Mac.
+
+## ADR-38 · Piloto interno não representa assinatura paga
+
+**Data:** 2026-09-28. **Estado:** aprovado no plano de publicação e transição; implementação em branch própria.
+
+Publicar primeiro a base v2 para teste interno. Depois, permitir operação empresarial mediante `PilotoAtivo`, separado de `AssinaturaAtiva`. A regra central combina assinatura ou piloto; não altera capacidade nem cria cobrança. A ativação exige comando administrativo com motivo, auditado com autor de sistema. Repetir o mesmo estado não duplica eventos. Não criar endpoint público de ativação nem conceder esse poder a gestores de contas.
+
+Desativar o piloto bloqueia novas operações que exigem acesso ativo, sem apagar cadastros, vínculos, compromissos ou histórico. Consulta, cancelamento e registro de resultado continuam autorizados pelas funções existentes. Convites e permissões ganham interface; cadastro pelo convite, atuação do próprio dono e financeiro permanecem fora deste recorte.

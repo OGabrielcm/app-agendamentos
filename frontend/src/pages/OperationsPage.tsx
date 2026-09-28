@@ -23,6 +23,7 @@ type Event = {
   id: string;
   autor: string;
   acao: string;
+  motivo?: string | null;
   recursoId: string | null;
   ocorridoEm: string;
 };
@@ -60,6 +61,8 @@ function actionLabel(action: string) {
     NaoCompareceu: "sem comparecimento",
     Criada: "criada",
     LinkGerado: "com link gerado",
+    PilotoAtivado: "com piloto ativado",
+    PilotoDesativado: "com piloto desativado",
   };
   return entities[entity] && verbs[verb]
     ? `${entities[entity]} ${verbs[verb]}`
@@ -192,6 +195,7 @@ export default function OperationsPage({ api }: { api: Api }) {
                     {item.autor} · {when(item.ocorridoEm)}
                   </p>
                 </div>
+                {item.motivo ? <p>{item.motivo}</p> : null}
                 {item.recursoId ? (
                   <small>Referência {item.recursoId.slice(0, 8)}</small>
                 ) : null}

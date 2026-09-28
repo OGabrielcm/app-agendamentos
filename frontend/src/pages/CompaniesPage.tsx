@@ -1,3 +1,8 @@
+import CompanyMembers from "../components/CompanyMembers";
+import {
+  ReceivedCompanyInvitations,
+  OwnerCompanyInvitations,
+} from "../components/CompanyInvitations";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { ApiError, json, message, uncertainMessage, useQuery } from "../api";
@@ -10,13 +15,20 @@ type Company = {
   proprietarioId: string;
   limiteEspacos: number;
   assinaturaAtiva: boolean;
+  pilotoAtivo: boolean;
+  operacaoHabilitada: boolean;
   acesso: string;
+  podeGerirEspacos: boolean;
 };
 type Space = { id: string; nome: string; ativo: boolean };
 
 export default function CompaniesPage({ api }: { api: Api }) {
   const companies = useQuery<Company[]>("companies", (signal) =>
     api("/api/v2/empresas", { signal }),
+  );
+  const zone = useQuery<{ timeZoneId: string }>(
+    "company-invitation-zone",
+    (signal) => api("/api/v2/fuso-horario", { signal }),
   );
   const [selectedId, setSelectedId] = useState("");
   const selected = companies.data?.find((item) => item.id === selectedId);
@@ -89,6 +101,11 @@ export default function CompaniesPage({ api }: { api: Api }) {
         </div>
       </header>
       <ErrorBox>{error}</ErrorBox>
+      <ReceivedCompanyInvitations
+        api={api}
+        onAccepted={companies.reload}
+        zone={zone.data?.timeZoneId}
+      />
       <div className="panel access-panel">
         <h2>Minhas empresas</h2>
         {companies.loading ? (
@@ -136,9 +153,11 @@ export default function CompaniesPage({ api }: { api: Api }) {
         <div className="panel access-panel">
           <h2>{selected.nome}</h2>
           <p>
-            {selected.assinaturaAtiva
-              ? "Assinatura ativa"
-              : "Rascunho sem assinatura ativa"}
+            {selected.pilotoAtivo
+              ? "Piloto interno"
+              : selected.assinaturaAtiva
+                ? "Assinatura ativa"
+                : "Rascunho sem assinatura ativa"}
             {` · ${spaces.data?.filter((space) => space.ativo).length ?? 0} de ${selected.limiteEspacos} espaços ativos`}
           </p>
           <p>Estes espaços pertencem à agenda desta empresa.</p>
@@ -158,7 +177,7 @@ export default function CompaniesPage({ api }: { api: Api }) {
           ) : (
             <p>Nenhum espaço cadastrado.</p>
           )}
-          {selected.acesso === "Proprietario" ? (
+          {selected.podeGerirEspacos ? (
             <form className="form-grid" onSubmit={createSpace}>
               <label>
                 Novo espaço
@@ -184,6 +203,22 @@ export default function CompaniesPage({ api }: { api: Api }) {
             </form>
           ) : null}
         </div>
+      ) : null}
+      {selected?.acesso === "Proprietario" ? (
+        <>
+          <OwnerCompanyInvitations
+            key={`invites:${selected.id}`}
+            api={api}
+            companyId={selected.id}
+            spaces={spaces.data || []}
+            zone={zone.data?.timeZoneId}
+          />
+          <CompanyMembers
+            key={`members:${selected.id}`}
+            api={api}
+            companyId={selected.id}
+          />
+        </>
       ) : null}
     </section>
   );

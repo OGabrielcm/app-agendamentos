@@ -1,6 +1,6 @@
 # Contrato HTTP do app-agendamentos
 
-Estado do código nesta branch em 28/09/2026: uma conta por pessoa, dados de negócio por atuação particular ou empresa e reservas em `AgendamentosContextuais`. O protótipo v1 não possui controladores HTTP. A aplicação hospedada ainda usa a versão anterior até publicação coordenada; consultar [operação](operacao.md) antes de tocar a base publicada.
+Estado do código nesta branch em 28/09/2026: uma conta por pessoa, dados de negócio por atuação particular ou empresa e reservas em `AgendamentosContextuais`. O protótipo v1 não possui controladores HTTP. A base v2 está publicada no commit 5614a97; o piloto desta branch ainda aguarda revisão/publicação; consultar [operação](operacao.md) antes de tocar a base publicada.
 
 ## Convenções
 
@@ -53,3 +53,9 @@ Criação particular: `{customerId,serviceId,date,startTime}`. Criação empresa
 ## Rotas retiradas no corte
 
 `/api/agendamentos`, `/api/clientes`, `/api/servicos`, `/api/prestadores`, a disponibilidade do protótipo e `/api/assistente` deixam de estar mapeadas. Seus dados fictícios são retirados pela migration `RetireLegacyPrototype` após o corte operacional seguro. Autenticação, contas e operação continuam nas rotas compartilhadas acima. Código e documentação histórica da v1 permanecem no Git/ADR, sem servir como contrato da API atual.
+
+## Acréscimos do piloto empresarial
+
+DTO de empresa acrescenta `pilotoAtivo`, `operacaoHabilitada` e `podeGerirEspacos`; opções de agendamento acrescentam `pilotActive` e `operationEnabled`. Campos de assinatura preservam seu significado. Criação de empresa não aceita ativação pelo payload. A ativação é exclusivamente administrativa pela CLI descrita em operação.
+
+Convites incluem `spaceName` nos períodos para explicar o acordo antes do vínculo; listagem/alteração de vínculo inclui `nome`. Auditoria operacional acrescenta `motivo` opcional, visível somente ao gestor global existente. Rotas e verificações de autorização permanecem as mesmas.

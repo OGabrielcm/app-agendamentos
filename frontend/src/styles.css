@@ -2371,3 +2371,45 @@ svg {
     grid-template-columns: 1fr;
   }
 }
+
+.invitation-card {
+  border-top: 1px solid var(--line, #d8e0d7);
+  padding: 1.25rem 0;
+  margin-top: 1rem;
+  overflow-wrap: anywhere;
+}
+.invitation-card h3 {
+  margin-bottom: 0.5rem;
+}
+.invitation-periods {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.invitation-period {
+  border: 1px solid var(--line, #d8e0d7);
+  border-radius: 12px;
+  padding: 1rem;
+  margin: 1rem 0;
+  min-width: 0;
+}
+.invitation-period legend {
+  padding: 0 0.4rem;
+  font-weight: 700;
+}
+.invitation-period .checkbox-row {
+  margin: 0.75rem 0;
+}
+.access-panel .invitation-period {
+  padding: 1rem;
+}
+.invitation-period .checkbox-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.75rem;
+}
+.invitation-card .form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}

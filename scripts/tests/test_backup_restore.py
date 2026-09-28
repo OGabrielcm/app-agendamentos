@@ -51,6 +51,7 @@ class BackupRestoreTests(unittest.TestCase):
                     ('legacy', '20260909023653_AddOperationsState', 2),
                     ('coexistence', '20260924224030_TrackBookingScheduleConcurrency', 5),
                     ('retired', '20260928152848_RetireLegacyPrototype', 3),
+                    ('pilot', '20260928185229_AddCompanyPilotAccess', 3),
                 ]:
                     with self.subTest(phase=phase):
                         script = folder / (phase + '.sql')

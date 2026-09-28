@@ -83,7 +83,7 @@ Ver `skills/INDEX.md` para as skills globais relevantes já instaladas nesta má
 
 ## Onde o projeto está (2026-09-28)
 
-A PR #17 integrou a agenda contextual à `main`. A branch `refactor/retire-legacy-v1` retira rotas, dados fictícios, papéis globais e assistente antigos. A nova IA e a ativação empresarial aguardam decisões de Gabriel; a publicação hospedada exige ensaio da migration e janela de manutenção. Ver blueprint, ADR-36 e PROGRESS.
+A base v2 main5614a97 foi publicada em 28/09/2026 após corte verificado. A branch `feature/company-pilot` acrescenta piloto administrativo e UI de convites/permissões, ainda sem merge/publicação. A nova IA permanece pendente. Ver entrega-v2-interna, ADR-38, SDD do piloto e PROGRESS.
 
 ### Continuidade
 

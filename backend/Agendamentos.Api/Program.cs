@@ -15,7 +15,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 var migrate = args.FirstOrDefault() == "migrate";
-var admin = args.FirstOrDefault() is "provision-user" or "reset-password" or "grant-account-admin" or "record-operation";
+var admin = args.FirstOrDefault() is "provision-user" or "reset-password" or "grant-account-admin" or "record-operation" or "set-company-pilot";
 var builder = WebApplication.CreateBuilder(admin || migrate ? [] : args);
 var connectionString = builder.Configuration.GetConnectionString("Default");
 if (string.IsNullOrWhiteSpace(connectionString))
@@ -51,6 +51,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<AgendaClock>();
 builder.Services.AddScoped<AccountProvisioner>();
 builder.Services.AddScoped<CompanyService>();
+builder.Services.AddScoped<CompanyPilotAdministration>();
 builder.Services.AddScoped<CompanyInvitationService>();
 builder.Services.AddScoped<ContextCustomerService>();
 builder.Services.AddScoped<ContextServiceService>();
@@ -77,7 +78,9 @@ if (migrate)
 if (admin)
 {
     await using var scope = app.Services.CreateAsyncScope();
-    Environment.ExitCode = args[0] == "record-operation"
+    Environment.ExitCode = args[0] == "set-company-pilot"
+        ? await CompanyPilotCommand.RunAsync(args, scope.ServiceProvider.GetRequiredService<CompanyPilotAdministration>())
+        : args[0] == "record-operation"
         ? await OperationCommand.RunAsync(scope.ServiceProvider.GetRequiredService<OperationsService>())
         : args[0] == "grant-account-admin"
         ? await GrantAccountAdmin.RunAsync(args, scope.ServiceProvider.GetRequiredService<AccountAdministration>())
