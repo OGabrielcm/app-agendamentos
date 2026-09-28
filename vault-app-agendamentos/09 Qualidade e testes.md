@@ -1,0 +1,15 @@
+---
+tags: [agenda, testes, qa]
+atualizado_em: 2026-09-28
+---
+# Qualidade e testes
+
+**Base publicada:** PR #18 e CI da `main` aprovadas. Smoke no domínio cobriu sessão existente, cliente/serviço/reserva particular, 409 de conflito, série, link do cliente, cancelamento, conclusão/falta, isolamento e remoção da v1. Escritas foram conferidas no PostgreSQL. Backup pré/pós-corte restaurado e inventário comparado.
+
+**Piloto:** PR #19 aprovada e integrada; CI da ponta teve 11 testes unitários, 100 de integração/PostgreSQL, oito cenários de interface, build, formatação, modelo EF e restauração de backup. Caso completo local: ativação administrativa, convite, aceite, delegação/revogação, cadastro/atendimento e desativação sem perda de histórico. Jornada pública validada em Chromium: a API e a interface do piloto foram publicadas, a permissão delegada funcionou pela UI, e a desativação preservou reserva/vínculo. SQL confirmou assinatura inativa, auditoria idempotente e cancelamento. Backup pós-publicação restaurado; o teste físico em celular continua pendente.
+
+Para novos recortes, testar no nível certo: regra pura em unidade, autorização e persistência por HTTP/PostgreSQL, experiência em navegador e falhas externas com fila/reenvio. Testar concorrência nas exclusões do banco, não só com mocks. Não repetir uma suíte aprovada sem mudança ou preocupação concreta; a CI da PR confirma a ponta final em ambiente limpo.
+
+**Limites de prova:** captura móvel do Chromium não é teste em aparelho físico. Solicitação de alerta do Mac não era prova de recebimento; Gabriel confirmou depois. Caixa de e-mail local não prova entrega real ao cliente. Modelo de IA simulado não comprova integração real.
+
+Fontes: [CI](https://github.com/emmanuelulb/app-agendamentos/actions), [entrega v2](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/entrega-v2-interna.md), [PROGRESS](https://github.com/emmanuelulb/app-agendamentos/blob/main/PROGRESS.md).

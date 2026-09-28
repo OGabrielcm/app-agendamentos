@@ -1,6 +1,6 @@
 # Piloto empresarial interno
 
-Base publicada: main 5614a97 em 28/09/2026. Implementação autorizada no plano de publicação e transição; nova branch feature/company-pilot, sem autorização de merge automático.
+Base publicada: main 5aefd41 em 28/09/2026. A PR #19 foi integrada e publicada para teste interno. Gabriel autorizou merges autônomos posteriores somente neste repositório, após revisão e verificações.
 
 - Empresa nasce com PilotoAtivo=false. Opera quando AssinaturaAtiva OU PilotoAtivo; assinatura não é simulada e a capacidade existente de cinco espaços permanece.
 - Somente CLI administrativa set-company-pilot --company-id <uuid> --enabled true|false --reason <motivo> altera o piloto. Motivo obrigatório, máximo 500 caracteres, sem segredos/dados de clientes. Auditoria registra empresa, horário, motivo e autor nulo (procedimento administrativo). Repetir o mesmo estado não duplica evento. Não há endpoint de ativação nem controle exposto ao proprietário.

@@ -1,0 +1,23 @@
+---
+tags: [agenda, arquitetura]
+atualizado_em: 2026-09-28
+---
+# Arquitetura
+
+```mermaid
+flowchart LR
+  Navegador[React + Vite] -->|/api mesma origem| Vercel
+  Vercel -->|rewrite HTTPS| API[ASP.NET Core no Railway]
+  API -->|rede privada| Banco[(PostgreSQL)]
+  Mac[Monitor e backup no Mac] -->|saúde/relatórios| API
+  Mac -->|snapshot por SSH| Banco
+```
+
+- **Interface:** agenda, atuação por contexto, empresas, contas e operação. O link individual do cliente abre uma página sem login e acessa apenas seu atendimento.
+- **API:** Controllers finos chamam serviços de contas, empresas, clientes, catálogo e agenda contextual. Identidade usa ASP.NET Core Identity com sessão HttpOnly e JWT.
+- **Banco:** EF Core/Npgsql, transações e exclusões GiST defendem profissional, espaço e, conforme política, cliente contra reservas sobrepostas. A tabela `AgendamentosContextuais` é a agenda de negócio ativa.
+- **Operação:** Railway hospeda API e banco privado; Vercel hospeda a interface; o Mac mantém monitor e backup. O monitor depende de o computador estar ligado e conectado.
+
+A v1 foi retirada em ADR-36/37. As migrations antigas permanecem no Git apenas para reconstruir a história de um banco novo. O `Down` do corte é bloqueado; recuperar dados descartados exige backup validado, não tabelas vazias.
+
+Fontes: [arquitetura atual](https://github.com/emmanuelulb/app-agendamentos/blob/main/ARCHITECTURE.md), [contratos HTTP](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/api.md), [operação](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/operacao.md) e [[06 Publicação e operação]].

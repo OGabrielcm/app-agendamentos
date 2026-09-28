@@ -35,6 +35,7 @@ Mudanças nessas três áreas passam pelo gate de review (`/code-review` ou `/se
 | `RoadMap.md` | Plano de entregas por resultado e dependência | Localizar em qual etapa estamos |
 | `PROGRESS.md` | Estado ativo da rodada atual | Ao iniciar/retomar/fechar qualquer task da rodada |
 | `docs/blueprint-cutover-v2.md` | Escopo, riscos e verificação do corte v1 | Antes de editar domínio, esquema ou deploy |
+| `vault-app-agendamentos/00 Inicio.md` | Memória Obsidian com estado, fontes e próximos recortes | Ao retomar ou fechar mudança relevante |
 | `docs/auth.md` | Notas de auth (JWT, claims, decisões) | Mexer em autenticação (fase 3) |
 | `docs/fluxo-telas.md` | Mapa de navegação e fluxos de decisão das telas | Base para prototipação no Figma (fase 5) ou ao discutir UX de qualquer tela |
 | `docs/smoke-test.md` | Procedimento de smoke test | Verificar produção após deploy (fase 7) |
@@ -83,7 +84,7 @@ Ver `skills/INDEX.md` para as skills globais relevantes já instaladas nesta má
 
 ## Onde o projeto está (2026-09-28)
 
-A base v2 main5614a97 foi publicada em 28/09/2026 após corte verificado. A branch `feature/company-pilot` acrescenta piloto administrativo e UI de convites/permissões, ainda sem merge/publicação. A nova IA permanece pendente. Ver entrega-v2-interna, ADR-38, SDD do piloto e PROGRESS.
+A base v2 main5614a97 foi publicada em 28/09/2026 após corte verificado. O piloto administrativo 5aefd41 e as telas de convites/permissões foram integrados e publicados. A branch `feature/company-workspace-management` desenvolve o próximo recorte. A nova IA permanece pendente. Ver entrega-v2-interna, ADR-38, SDD do piloto e PROGRESS.
 
 ### Continuidade
 

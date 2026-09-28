@@ -34,3 +34,9 @@ E-mails, financeiro, assinaturas e nova IA não estão entregues. A IA antiga fo
 Foram preservadas duas contas QA sem gerência global, um cliente e serviço contextuais, uma empresa em rascunho e seis atendimentos de demonstração (incluindo série, cancelados e resultados). Não houve exclusão de dados reais. Identificadores, credenciais de QA, inventários e backups permanecem somente nos arquivos privados de operação.
 
 Evidências privadas da rodada: `work/release-v2-20260928/`, com manifesto das implantações, comparações de schema, backups, resultados e inventário das capturas. Backups permanecem em `~/Library/Application Support/AgendaOperations/backups/`. Imagem Docker local `app-agendamentos:v2-5614a97` disponível para reprodução. Nenhuma restauração foi feita sobre o banco ativo.
+
+## Piloto empresarial publicado na mesma data
+
+A entrega subsequente `5aefd41` acrescentou acesso por piloto, separado de assinatura, e telas de convites/permissões. A API Railway `ef4a0d3a-7292-457d-ac15-f99a8d7492bf` e a interface Vercel `dpl_BCxddwS2fWSqubnTgi1XTFXJsQsL` foram promovidas. Migração aditiva 16→17 ensaiada em backup, comando temporário retirado e backup posterior restaurado.
+
+No domínio público, uma empresa e duas contas QA concluíram a jornada: ativação idempotente por CLI, convite/aceite, concessão e revogação de espaço, cadastro, reserva e desativação com cancelamento autorizado. SQL confirmou `AssinaturaAtiva=false`, `PilotoAtivo=false` ao final, capacidade cinco, vínculo ativo e um evento por transição de piloto. O atendimento QA permaneceu registrado como cancelado. O piloto não foi liberado indiscriminadamente às empresas existentes; ativação continua por comando administrativo para uma empresa específica. A experiência em celular físico ainda aguarda confirmação humana.

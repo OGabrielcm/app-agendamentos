@@ -1,0 +1,15 @@
+---
+tags: [agenda, dominio, seguranca]
+atualizado_em: 2026-09-28
+---
+# Domínio e autorização
+
+`Usuario` identifica a pessoa. Sua atuação particular usa `PersonalOwnerId`. Uma empresa usa `EmpresaId`, possui `ProprietarioId`, espaços e vínculos. O vínculo define papel empresarial, estado e funções delegadas. A API lê esses dados **no servidor em toda operação**; esconder botões não substitui autorização.
+
+O proprietário vê sua empresa e pode administrar vínculos e espaços. O profissional vinculado organiza prioritariamente os próprios atendimentos; acesso aos dados de colegas exige função correspondente. `CanManageUsers` é uma permissão global para **contas do sistema**, não concede propriedade ou função empresarial. Tokens antigos com papel global não definem acesso v2.
+
+Empresa pode operar com assinatura ativa ou, no piloto interno, `PilotoAtivo`. Os dois estados são distintos. Somente a CLI administrativa altera o piloto e grava motivo na auditoria; o dono não recebe um botão de autoativação. Desativar preserva histórico e bloqueia novas escritas operacionais, mantendo consulta e cancelamento autorizados.
+
+Convite profissional contém espaço e períodos semanais. Pendente reserva espaço; aceite revalida conflitos e ativa vínculo. Links de atendimento do cliente usam segredo individual: somente hash no banco, um novo link revoga o anterior. Não colocar links ou tokens nas notas.
+
+Fontes: [regras aprovadas](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/regras-negocio-v2.md), [API](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/api.md), [piloto](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/sdd-v2-piloto-empresarial.md) e [[07 Decisões]].

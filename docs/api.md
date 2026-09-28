@@ -1,6 +1,6 @@
 # Contrato HTTP do app-agendamentos
 
-Estado do código nesta branch em 28/09/2026: uma conta por pessoa, dados de negócio por atuação particular ou empresa e reservas em `AgendamentosContextuais`. O protótipo v1 não possui controladores HTTP. A base v2 está publicada no commit 5614a97; o piloto desta branch ainda aguarda revisão/publicação; consultar [operação](operacao.md) antes de tocar a base publicada.
+Estado do código nesta branch em 28/09/2026: uma conta por pessoa, dados de negócio por atuação particular ou empresa e reservas em `AgendamentosContextuais`. O protótipo v1 não possui controladores HTTP. A base v2 está publicada no commit 5614a97; o piloto 5aefd41 está publicado para teste interno; consultar [operação](operacao.md) antes de tocar a base publicada.
 
 ## Convenções
 

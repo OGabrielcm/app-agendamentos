@@ -399,3 +399,9 @@ A rotina de backup identifica as migrations da cópia restaurada e valida as con
 Publicar primeiro a base v2 para teste interno. Depois, permitir operação empresarial mediante `PilotoAtivo`, separado de `AssinaturaAtiva`. A regra central combina assinatura ou piloto; não altera capacidade nem cria cobrança. A ativação exige comando administrativo com motivo, auditado com autor de sistema. Repetir o mesmo estado não duplica eventos. Não criar endpoint público de ativação nem conceder esse poder a gestores de contas.
 
 Desativar o piloto bloqueia novas operações que exigem acesso ativo, sem apagar cadastros, vínculos, compromissos ou histórico. Consulta, cancelamento e registro de resultado continuam autorizados pelas funções existentes. Convites e permissões ganham interface; cadastro pelo convite, atuação do próprio dono e financeiro permanecem fora deste recorte.
+
+## ADR-39 · Vault Obsidian vivo e portátil
+
+**Data:** 2026-09-28. **Estado:** pedido de Gabriel aprovado durante a continuidade do roadmap.
+
+Em vez de aguardar o fim de todas as funcionalidades, manter `vault-app-agendamentos/` dentro deste repositório e atualizá-lo quando produto, arquitetura, publicação, teste ou decisão mudar. O vault é portátil entre Mac e Windows via Git; contém sínteses, ligações internas e referências às fontes normativas. PRD, ADR, SDD, código e PROGRESS permanecem a autoridade; as notas não inventam estado de entrega nem carregam segredos, tokens ou dados reais. `AGENTS.md` inclui o procedimento de leitura e atualização para futuros chats.

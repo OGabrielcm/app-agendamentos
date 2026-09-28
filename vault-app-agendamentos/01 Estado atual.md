@@ -1,0 +1,17 @@
+---
+tags: [agenda, estado]
+atualizado_em: 2026-09-28
+---
+# Estado atual
+
+**No ar:** a agenda contextual v2. O protótipo v1 e seu assistente foram retirados. A migração preservou contas, sessões, auditoria e dados contextuais; eliminou somente os dados fictícios do protótipo. [Entrega da base](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/entrega-v2-interna.md).
+
+**Piloto empresarial publicado e verificado:** a PR #19 foi integrada à `main` em `5aefd41`. API, interface, migração, backup e jornada pública com duas contas QA foram aprovados. A ativação é manual, auditada e não representa pagamento.
+
+**Em implementação:** atuação do próprio dono como profissional, manutenção de espaços e configurações empresariais. Branch `feature/company-workspace-management`; contrato em `docs/sdd-v2-gestao-empresa.md`. Nenhuma dessas mudanças está publicada ainda.
+
+**Decisões já tomadas:** merges autônomos permitidos somente neste repositório após revisão e verificações; sem serviços novos contratados, gasto pago de IA ou exclusão de dados reais. E-mails começam em caixa de testes local. A nova IA local deve resumir a agenda e explicar períodos livres, sem gravar atendimentos. O vault deve acompanhar o crescimento do projeto.
+
+**Aceite humano:** Gabriel confirmou o alerta do Mac. Uso em aparelho físico ainda não foi confirmado, apesar da verificação automatizada de layout móvel.
+
+**Próximo passo:** concluir o recorte de gestão empresarial; depois, cadastro pelo convite e comunicação local. Ver [[08 Roadmap]] e [estado detalhado](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/roadmap-execucao-v2.md).
