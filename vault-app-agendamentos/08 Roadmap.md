@@ -6,9 +6,9 @@ atualizado_em: 2026-09-29
 
 **Feito:** base v2/corte da v1, piloto, gestão empresarial, cadastro por convite e comunicação em caixa local publicados e verificados em contas QA, sem simular assinatura ou entrega de e-mail.
 
-**Último pacote publicado:** [comunicação em caixa de testes local](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/entrega-comunicacao-local.md), sem provedor externo ou alegação de entrega real.
+**Último pacote completo publicado:** [comunicação em caixa de testes local](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/entrega-comunicacao-local.md), sem provedor externo ou alegação de entrega real.
 
-**PR rascunho #27, ainda não publicada:** primeiro recorte de propostas de horário com aceite do cliente, rota direta bloqueada e aviso na caixa local. Ainda não fecha “Mudanças e resolução”: transferência, acordos, saídas, ausências e fechamento permanecem pendentes.
+**Primeira fatia de mudanças publicada:** [proposta de horário com aceite](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/entrega-propostas-atendimento.md), rota direta bloqueada e aviso na caixa local. Ainda não fecha “Mudanças e resolução”: transferência, acordos, saídas, ausências e fechamento permanecem pendentes.
 
 **Próximos recortes:**
 

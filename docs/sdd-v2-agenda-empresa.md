@@ -1,6 +1,6 @@
 # Recorte v2: agenda da empresa
 
-Estado: API e migração em branch de revisão empilhada sobre convites e horários contratados. Não houve migração nem publicação em produção.
+**Documento histórico do primeiro recorte empresarial.** Foi integrado e publicado depois; suas referências à ausência de piloto/comunicação, à v1 e à remarcação direta não descrevem o contrato atual. Ver [API](api.md), [proposta com aceite](sdd-v2-propostas-atendimento.md) e [arquitetura](../ARCHITECTURE.md).
 
 ## Comportamento implementado
 

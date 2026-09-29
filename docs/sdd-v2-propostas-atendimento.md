@@ -1,6 +1,6 @@
 # Propostas de mudança de atendimento — primeiro recorte de resolução v2
 
-**Estado:** contrato em desenvolvimento na branch `feature/customer-booking-proposals`; não integrado nem publicado. Fonte de negócio: [regras aprovadas](regras-negocio-v2.md) §§7, 9 e 10.1. Este recorte trata uma ocorrência futura por vez, mantendo cliente, serviço, profissional e espaço; transferência de profissional, alteração de acordo, saída, ausência e fechamento são fatias posteriores do mesmo pacote.
+**Estado:** primeira fatia publicada para teste interno em `07e4298`; [entrega e evidências](entrega-propostas-atendimento.md). Fonte de negócio: [regras aprovadas](regras-negocio-v2.md) §§7, 9 e 10.1. Este recorte trata uma ocorrência futura por vez, mantendo cliente, serviço, profissional e espaço; transferência de profissional, alteração de acordo, saída, ausência e fechamento são fatias posteriores do mesmo pacote.
 
 ## Resultado observável
 

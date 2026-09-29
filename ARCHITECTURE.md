@@ -1,6 +1,6 @@
 # Arquitetura do app-agendamentos
 
-**Estado em 29/09/2026:** base v2 `5614a97`, piloto `5aefd41`, gestão empresarial `a705e08`, cadastro por convite `681e9e5` e [comunicação local](docs/entrega-comunicacao-local.md) `bb28b1f` publicados para teste interno. O protótipo foi retirado conforme ADR-36/37; sua arquitetura permanece apenas como histórico.
+**Estado em 29/09/2026:** base v2 `5614a97`, piloto `5aefd41`, gestão empresarial `a705e08`, cadastro por convite `681e9e5`, [comunicação local](docs/entrega-comunicacao-local.md) `bb28b1f` e [proposta de horário](docs/entrega-propostas-atendimento.md) `07e4298` publicados para teste interno. O protótipo foi retirado conforme ADR-36/37; sua arquitetura permanece apenas como histórico.
 
 ## Partes em execução
 
@@ -37,7 +37,7 @@ Autorização empresarial depende de `Empresa.ProprietarioId` ou `VinculoEmpresa
 
 Na comunicação publicada, `NotificationPlanner` acrescenta jobs na mesma gravação da agenda; `LocalNotificationWorker` captura apenas jobs vencidos em `LocalInboxEntries`, após revalidar o atendimento. A captura usa bloqueio de linha, estado concorrente e chave única por job. `NotificationManagementService` filtra a caixa por atuação e permissões e audita reenvio/correção. O esquema aditivo foi aplicado; o `Down` é bloqueado para preservar histórico. Não há transporte de e-mail. [Contrato e limites](docs/sdd-v2-comunicacao-local.md), ADR-42.
 
-**Em branch, não publicado:** `BookingChangeProposal` reserva tecnicamente uma alternativa sem criar outro atendimento confirmado. Exclusões GiST protegem propostas entre si; reservas comuns e propostas consultam a outra tabela em transações serializáveis para proteger a disputa entre elas. Aceite do cliente revalida regras e move o mesmo `ContextBooking`; recusa, revogação, expiração ou cancelamento liberam a alternativa. A comunicação local registra a proposta sem link secreto e a cancela quando ela deixa de estar pendente. A antiga rota de remarcação direta responde 409 sem escrita; o contrato anterior deixa de valer quando esta branch for publicada. [SDD](docs/sdd-v2-propostas-atendimento.md), ADR-43.
+**Primeira fatia de mudanças publicada:** `BookingChangeProposal` reserva tecnicamente uma alternativa sem criar outro atendimento confirmado. Exclusões GiST protegem propostas entre si; reservas comuns e propostas consultam a outra tabela em transações serializáveis para proteger a disputa entre elas. Aceite do cliente revalida regras e move o mesmo `ContextBooking`; recusa, revogação, expiração ou cancelamento liberam a alternativa. A comunicação local registra a proposta sem link secreto e a cancela quando ela deixa de estar pendente. A antiga rota de remarcação direta responde 409 sem escrita; o contrato anterior foi substituído. [Entrega](docs/entrega-propostas-atendimento.md), ADR-43.
 
 ## Retirada do protótipo
 

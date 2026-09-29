@@ -436,10 +436,10 @@ Cada job pertence a uma atuação e cliente; leitura e reenvio exigem direito de
 
 ## ADR-43 · Proposta conserva o atendimento e reserva a alternativa separadamente
 
-**Data:** 2026-09-29. **Estado:** implementação em `feature/customer-booking-proposals`; ainda não integrado ou publicado.
+**Data:** 2026-09-29. **Estado:** publicado para teste interno em `07e4298` como primeira fatia de mudanças.
 
 O atendimento confirmado mantém seu ID, status e horário enquanto o cliente decide. `BookingChangeProposal` é uma linha distinta com contexto, cliente, intervalo alternativo, expiração e decisão auditada. A proposta pendente reserva temporariamente a alternativa, mas não aparece como atendimento confirmado nem consome cota. Índice único parcial impede duas propostas pendentes para o mesmo atendimento; três exclusões GiST parciais protegem profissional, espaço e cliente empresarial entre propostas. As migrations são aditivas e bloqueiam `Down` para não apagar decisões ou o vínculo com avisos.
 
 Reservas normais e propostas leem a outra tabela em transações serializáveis antes da escrita. Uma disputa detectada pelo PostgreSQL retorna 409; testes reais de duas conexões são obrigatórios porque as exclusões de uma tabela não cobrem a outra. O worker encerra prazos vencidos e cada escrita relevante invalida a proposta do atendimento original. Aceite revalida regras atuais antes de mover a mesma reserva; recusa/revogação/expiração não a alteram. [Contrato e limites](docs/sdd-v2-propostas-atendimento.md).
 
-O contrato antigo `PUT .../reagendar` passa a responder 409 `PROPOSTA_OBRIGATORIA`, sem escrita: uma mudança de horário confirmado exige aceite do cliente. O aviso da proposta entra apenas na caixa local e é ligado à proposta para interromper capturas obsoletas; não há envio externo nem token no texto. Essa mudança de contrato exige atualizar clientes da API quando a branch for publicada.
+O contrato antigo `PUT .../reagendar` responde 409 `PROPOSTA_OBRIGATORIA`, sem escrita: uma mudança de horário confirmado exige aceite do cliente. O aviso da proposta entra apenas na caixa local e é ligado à proposta para interromper capturas obsoletas; não há envio externo nem token no texto. Clientes da API que usam a rota antiga precisam migrar para proposta e aceite.

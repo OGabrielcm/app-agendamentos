@@ -1,6 +1,6 @@
 # Recorte v2: resultado de atendimento empresarial
 
-Estado: implementação em branch empilhada para revisão. Não houve publicação.
+**Documento histórico do primeiro recorte de resultado empresarial.** O fluxo foi publicado e depois ganhou comunicação local e proposta de horário. Para o contrato atual, ver [API](api.md) e [entrega de propostas](entrega-propostas-atendimento.md).
 
 ## Comportamento
 

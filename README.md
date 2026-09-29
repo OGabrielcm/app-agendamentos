@@ -4,7 +4,7 @@ Sistema de agendamento para atuação particular e empresas com espaços, víncu
 
 ## Status atual
 
-**V2 publicada para teste interno em 28/09/2026**, no commit `5614a97`, após merge e correções da PR #18. A v1 e o assistente antigo foram retirados. Contas, sessões e auditoria foram preservados; backup e monitoramento pós-corte foram verificados. [Entrega da base](docs/entrega-v2-interna.md). O piloto empresarial foi publicado em `5aefd41`; a [gestão empresarial](docs/entrega-gestao-empresarial.md) em `a705e08` e o [cadastro por convite](docs/entrega-cadastro-pelo-convite.md) em `681e9e5`. A [comunicação em caixa local](docs/entrega-comunicacao-local.md) foi publicada em `bb28b1f`: captura confirmações e lembretes para teste, **sem enviar e-mail**. O [roadmap](docs/roadmap-execucao-v2.md) distingue as próximas entregas.
+**V2 publicada para teste interno em 28/09/2026**, no commit `5614a97`, após merge e correções da PR #18. A v1 e o assistente antigo foram retirados. Contas, sessões e auditoria foram preservados; backup e monitoramento pós-corte foram verificados. [Entrega da base](docs/entrega-v2-interna.md). O piloto empresarial foi publicado em `5aefd41`; a [gestão empresarial](docs/entrega-gestao-empresarial.md) em `a705e08` e o [cadastro por convite](docs/entrega-cadastro-pelo-convite.md) em `681e9e5`. A [comunicação em caixa local](docs/entrega-comunicacao-local.md) foi publicada em `bb28b1f`: captura confirmações e lembretes para teste, **sem enviar e-mail**. A [proposta de horário com aceite](docs/entrega-propostas-atendimento.md) foi publicada em `07e4298` como primeira fatia de mudanças; a rota de remarcação direta agora responde 409. O [roadmap](docs/roadmap-execucao-v2.md) distingue as próximas entregas.
 
 ## Documentação para continuar o projeto
 
@@ -16,7 +16,7 @@ Sistema de agendamento para atuação particular e empresas com espaços, víncu
 | Cadastro pelo convite | [Contrato e segurança](docs/sdd-v2-cadastro-pelo-convite.md) |
 | Cadastro por convite publicado | [Versão, testes e demonstração](docs/entrega-cadastro-pelo-convite.md) |
 | Comunicação local publicada | [Contrato da fila e caixa de testes](docs/sdd-v2-comunicacao-local.md), [entrega e limites](docs/entrega-comunicacao-local.md), [definição de pronto](docs/roadmap-execucao-v2.md#definição-de-pronto-dod-e-verificação) |
-| Propostas de mudança em desenvolvimento | [Primeiro recorte e limites](docs/sdd-v2-propostas-atendimento.md); não publicado |
+| Proposta de horário publicada | [Contrato](docs/sdd-v2-propostas-atendimento.md), [entrega e limites](docs/entrega-propostas-atendimento.md) |
 | Publicação da gestão empresarial | [Versão, testes e demonstração](docs/entrega-gestao-empresarial.md) |
 | Vault Obsidian portátil | [Abrir o mapa do projeto](vault-app-agendamentos/00%20Inicio.md), com notas atualizadas a cada entrega e sem segredos |
 | Estado do código e decisões | [arquitetura](ARCHITECTURE.md), [ADR](ADR.md), [histórico de mudanças](CHANGELOG.md) |
@@ -26,11 +26,13 @@ Sistema de agendamento para atuação particular e empresas com espaços, víncu
 
 As instruções para agentes estão em [AGENTS.md](AGENTS.md); o checklist de documentação anterior aos commits está lá. O [SDD anterior](SDD.md), [requisitos do MVP](REQUISITOS.md) e [RoadMap anterior](RoadMap.md) permanecem como histórico do protótipo, sem rotas ativas. **Atuação** cadastra clientes e serviços por contexto; **Agenda** consulta, cria e registra resultados nos atendimentos particulares e empresariais. As séries mantêm prévia, e o [link do cliente](docs/sdd-v2-link-cliente.md) permite consulta e cancelamento sem conta. **Comunicação** guarda confirmações e lembretes em caixa de testes local; e-mail real ainda não é enviado.
 
+Os SDDs dos primeiros recortes v2 preservam o contexto da implementação; quando descrevem uma branch empilhada ou rota antiga, consulte o [contrato HTTP vigente](docs/api.md) e o [SDD de propostas](docs/sdd-v2-propostas-atendimento.md) para o comportamento publicado.
+
 ## Evolução disponível
 
 Contas, sessões e painel de operação foram reaproveitados na v2. O assistente antigo foi retirado porque criava um segundo caminho para a agenda. A nova função de IA está definida como resumo da agenda e explicação dos períodos livres por modelo local, somente de leitura; ainda não foi implementada. A [entrega anterior](docs/entrega-evolucao.md) permanece como histórico, sem afirmar que suas rotas antigas ainda existem.
 
-Na branch `feature/customer-booking-proposals`, a equipe pode propor horário alternativo para uma ocorrência e o cliente decidir pelo link individual. O atendimento original permanece confirmado até o aceite. A proposta gera aviso apenas na caixa local; a antiga rota de remarcação direta passa a responder 409, exigindo migração de clientes da API. Esta fatia ainda não está na versão publicada, e as demais mudanças do pacote continuam pendentes. [Contrato](docs/sdd-v2-propostas-atendimento.md).
+A proposta de horário já permite à equipe oferecer alternativa para uma ocorrência e ao cliente decidir pelo link individual. O atendimento original permanece confirmado até o aceite. A proposta gera aviso apenas na caixa local; a antiga rota de remarcação direta responde 409, exigindo migração de clientes da API. Transferências, acordos, saídas, ausências e fechamento continuam pendentes. [Entrega e demonstração](docs/entrega-propostas-atendimento.md).
 
 ## Acesso publicado
 
