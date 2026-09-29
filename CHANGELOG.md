@@ -2,13 +2,16 @@
 
 ## Ainda não lançado
 
-- Primeiro recorte de propostas de mudança em branch: alternativa temporariamente reservada, aceite/recusa pelo link do cliente, revogação/expiração, aviso na caixa local e proteção de corridas com reservas comuns. O original fica confirmado até o aceite. **Mudança de contrato:** `PUT .../reagendar` passa a responder 409 sem escrita; usar a proposta e o aceite do cliente. As demais mudanças do pacote continuam pendentes; nada foi publicado desta fatia.
 - Correções da revisão #18: verificação de backup compatível com a versão do esquema; ensaio cria a pasta do relatório no primeiro uso; reversão de `RetireLegacyPrototype` bloqueada explicitamente antes de DDL. Regressões em PostgreSQL verificam cópias v1/coexistência/v2, rejeição de proteção ausente e esquema intacto após tentativa de reversão.
 
 - Corte estrutural autorizado da v1: a agenda contextual passa a ser a única agenda de negócio; controladores, telas, serviços, modelos e testes do protótipo são retirados. Migration nova elimina cinco tabelas fictícias e os campos globais de papel/prestador, preservando Identity, sessões, auditoria e dados v2.
 - Contas deixam de exigir papel global ou cadastro `Prestador`. O mesmo usuário acessa a atuação particular e recebe funções de empresa por vínculo. O assistente antigo e seus indicadores saem do produto; a nova IA v2 aguarda definição.
 - QA local passa a criar atendimentos particulares e empresariais em banco descartável; verificação de backup passa a conferir as constraints v2. A publicação exige ensaio e janela de manutenção, com migration manual após parar a instância antiga.
 - A agenda contextual preserva a data escolhida pela pessoa quando a configuração de fuso termina de carregar depois da interação.
+
+## Proposta de horário publicada para teste interno — 29/09/2026
+
+- Código `07e4298`: alternativa reservada temporariamente, aceite/recusa pelo link do cliente, revogação/expiração, aviso na caixa local e proteção de corridas com reservas comuns. O original fica confirmado até o aceite. **Mudança de contrato:** `PUT .../reagendar` responde 409 sem escrita; usar proposta e aceite. As demais mudanças do pacote permanecem pendentes. [Entrega](docs/entrega-propostas-atendimento.md).
 
 ## Comunicação local publicada para teste interno — 29/09/2026
 

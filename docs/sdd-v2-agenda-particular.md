@@ -1,6 +1,6 @@
 # SDD — agenda particular contextual, terceiro recorte 1B
 
-Estado: implementação em branch empilhada sobre [serviços contextuais](sdd-v2-servicos-contextuais.md). Não foi integrada à `main` nem publicada. A área empresarial, os horários contratados, a comunicação ao cliente e a reconciliação dos dados do MVP continuam fora deste recorte.
+**Documento histórico do primeiro recorte particular.** Foi integrado e publicado depois; suas referências à v1, à ausência de comunicação e ao `PUT .../reagendar` não descrevem a API atual. Contrato vigente: [API](api.md), [proposta com aceite](sdd-v2-propostas-atendimento.md) e [arquitetura](../ARCHITECTURE.md).
 
 ## Propriedade, histórico e concorrência
 

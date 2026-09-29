@@ -1,6 +1,6 @@
 # Recorte v2: operação inicial da agenda particular na interface
 
-Estado: implementação em branch de revisão empilhada sobre o calendário v2. Não há ativação no ambiente publicado.
+**Documento histórico da primeira interface particular.** O fluxo foi publicado e depois ganhou link do cliente, comunicação local e propostas com aceite. Limites de e-mail e rotas atuais: [API](api.md) e [entrega de propostas](entrega-propostas-atendimento.md).
 
 ## Resultado
 

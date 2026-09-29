@@ -4,7 +4,7 @@
 
 Frontend estático na Vercel; API .NET em Docker no Railway; PostgreSQL 18.6 em serviço privado com volume persistente. Não há porta pública do banco. Configuração parcial da API em .railway/railway.ts usa o SDK Railway; ela preserva banco/volume existentes. Segredos são configurados no provedor, nunca no repositório.
 
-A base v2 `5614a97` foi publicada para teste interno em 28/09/2026. A implantação foi conferida por UI, API, SQL e restauração de backup; ver [relatório de entrega](entrega-v2-interna.md). O piloto, a [gestão empresarial](entrega-gestao-empresarial.md), o [cadastro por convite](entrega-cadastro-pelo-convite.md) e a [comunicação local](entrega-comunicacao-local.md) foram publicados depois. As migrations de links e comunicação bloqueiam `Down` para preservar autorização e histórico. O roteiro de corte abaixo permanece como histórico operacional. Novas migrations seguem revisão própria e não devem reativar migração automática indiscriminadamente.
+A base v2 `5614a97` foi publicada para teste interno em 28/09/2026. A implantação foi conferida por UI, API, SQL e restauração de backup; ver [relatório de entrega](entrega-v2-interna.md). O piloto, a [gestão empresarial](entrega-gestao-empresarial.md), o [cadastro por convite](entrega-cadastro-pelo-convite.md), a [comunicação local](entrega-comunicacao-local.md) e a [proposta de horário](entrega-propostas-atendimento.md) foram publicados depois. As migrations de links, comunicação e propostas bloqueiam `Down` para preservar autorização e histórico. O roteiro de corte abaixo permanece como histórico operacional. Novas migrations seguem revisão própria e não devem reativar migração automática indiscriminadamente.
 
 ## Configuração da API
 
@@ -40,6 +40,8 @@ Provisionar e recuperar contas conforme docs/auth.md. No ambiente remoto, execut
 Uma falha interna registra apenas o tipo da exceção e o SQLSTATE do PostgreSQL, se houver. Para investigar um 500 de concorrência, compare esses campos com as respostas e o estado do banco; a mensagem bruta da exceção não deve aparecer no log nem na resposta ao cliente. Esta instrumentação ainda precisa de validação após publicar o corte.
 
 **Comunicação local publicada:** `AddLocalCommunicationOutbox` foi aplicada em 29/09/2026. O worker da API busca jobs vencidos a cada 30 segundos e os captura somente em `LocalInboxEntries`. Não há variável de provedor nem envio externo. Se a captura falhar três vezes, o job permanece `Failed` para reenvio ou correção pela tela autorizada; o log contém só o tipo de falha do lote. Monitorar a contagem de pendências pela interface/API do contexto, sem consultar ou imprimir e-mail/corpo em logs. O `Down` da migration é bloqueado para preservar histórico. A publicação ensaiou 18→19 no backup restaurado, retirou a API antiga, verificou captura no domínio e restaurou o backup posterior. [Entrega e IDs](entrega-comunicacao-local.md).
+
+**Proposta de horário publicada:** as migrations 19→21 criaram histórico de propostas e vínculo opcional do aviso local, com `Down` bloqueado. O worker expira propostas vencidas; a equipe pode revogar pendência pela interface. O antigo `PUT .../reagendar` responde 409, sem escrita: integrações externas precisam usar proposta e aceite pelo link. A API antiga foi retirada antes da migration; o preDeploy temporário já está vazio. Backup, smoke público, operação no Mac e limites estão em [entrega](entrega-propostas-atendimento.md).
 
 ## Backup e recuperação
 

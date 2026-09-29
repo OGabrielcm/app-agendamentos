@@ -1,6 +1,6 @@
 # Recorte v2: link individual do atendimento
 
-Estado: implementação em branch empilhada para revisão. Não publicado. Este é o primeiro recorte da fase 4; o envio automático de e-mail, a central de avisos e as propostas de troca ainda dependem de recortes próprios.
+Estado: link individual publicado na base v2. A [proposta de horário com aceite](entrega-propostas-atendimento.md) foi publicada depois, em `07e4298`; este documento descreve a base do link. Envio real de e-mail e demais mudanças ainda dependem de recortes próprios.
 
 ## Revisão de arquitetura da fase 3
 
@@ -16,6 +16,6 @@ O cliente pode cancelar até o início do atendimento, inclusive depois do prazo
 
 ## Limites e verificação
 
-Ainda não há envio automático por e-mail, lembretes, aviso imediato fora da agenda, proposta de remarcação, confirmação de entrega nem WhatsApp automático. A tela da equipe gera um link para compartilhamento manual; não deve ser confundida com a confirmação automática prevista para a fase 4. Os dados da agenda antiga continuam fora deste fluxo.
+Não há envio real por e-mail nem WhatsApp automático. Confirmações/lembretes existem somente na caixa de testes local; a proposta de outro horário já aparece neste link, com aceite/recusa, conforme [SDD próprio](sdd-v2-propostas-atendimento.md). A tela da equipe ainda compartilha o link manualmente, e a mudança aceita invalida o link anterior. Isso não comprova entrega ao cliente. Os dados da agenda antiga continuam fora deste fluxo.
 
 Testes HTTP/PostgreSQL devem verificar escopo pessoal/empresarial, segredo em hash, rotação, cancelamento regular e tardio, auditoria e visibilidade restrita da mensagem. A navegação deve verificar a página sem login e a confirmação explícita antes do cancelamento. Build, formatação, migração e modelo EF são gates da PR.
