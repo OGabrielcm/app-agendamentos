@@ -18,7 +18,7 @@ Sistema de agendamento para atuação particular e empresas com espaços, víncu
 | Comunicação local publicada | [Contrato da fila e caixa de testes](docs/sdd-v2-comunicacao-local.md), [entrega e limites](docs/entrega-comunicacao-local.md), [definição de pronto](docs/roadmap-execucao-v2.md#definição-de-pronto-dod-e-verificação) |
 | Proposta de horário publicada | [Contrato](docs/sdd-v2-propostas-atendimento.md), [entrega e limites](docs/entrega-propostas-atendimento.md) |
 | Transferência empresarial publicada | [Contrato da fatia](docs/sdd-v2-transferencia-atendimento.md), [versão, testes e demonstração](docs/entrega-transferencia-atendimento.md) |
-| Alteração dos horários do acordo em revisão | [Contrato da fatia](docs/sdd-v2-alteracao-acordo-horarios.md); ainda não publicada |
+| Alteração dos horários do acordo integrada; publicação pendente | [Contrato da fatia](docs/sdd-v2-alteracao-acordo-horarios.md), [estado da publicação e recuperação](docs/publicacao-acordo-horarios-pendente.md) |
 | Publicação da gestão empresarial | [Versão, testes e demonstração](docs/entrega-gestao-empresarial.md) |
 | Vault Obsidian portátil | [Abrir o mapa do projeto](vault-app-agendamentos/00%20Inicio.md), com notas atualizadas a cada entrega e sem segredos |
 | Estado do código e decisões | [arquitetura](ARCHITECTURE.md), [ADR](ADR.md), [histórico de mudanças](CHANGELOG.md) |
@@ -38,7 +38,7 @@ A proposta de horário permite à equipe oferecer alternativa para uma ocorrênc
 
 A proposta também pode escolher outro profissional/espaço da mesma empresa, com histórico da origem e aceite do cliente. Trocar profissional exige catálogo centralizado e permissão de gerir a agenda; catálogo por profissional requer um recorte que apresente novo serviço/preço. Esta fatia está publicada para teste interno. [Entrega](docs/entrega-transferencia-atendimento.md).
 
-Na branch `feature/change-company-agreements`, o dono pode propor a substituição completa dos períodos semanais de um profissional. O acordo atual permanece até o aceite; atendimentos empresariais futuros que não cabem na nova escala precisam ser resolvidos explicitamente antes. Essa fatia ainda não está publicada e não inclui condições financeiras. [SDD](docs/sdd-v2-alteracao-acordo-horarios.md).
+Na `main c4f7328`, o código permite ao dono propor a substituição completa dos períodos semanais de um profissional. O acordo atual permanece até o aceite; atendimentos empresariais futuros que não cabem na nova escala precisam ser resolvidos explicitamente antes. **Esta fatia ainda não está publicada**: o Railway recusou novos deploys e a API anterior foi recuperada, sem alterar o banco. Condições financeiras também ficam para outro pacote. [Estado exato e retomada](docs/publicacao-acordo-horarios-pendente.md).
 
 ## Acesso publicado
 

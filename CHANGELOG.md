@@ -2,7 +2,7 @@
 
 ## Ainda não lançado
 
-- Alteração dos horários do acordo em branch: proprietário propõe nova escala semanal completa; profissional compara e aceita, com versão anterior efetiva até lá. Reservas futuras incompatíveis aparecem como pendências e bloqueiam o aceite sem movimentação automática. Condições financeiras ficam para pacote próprio. Ainda não publicado.
+- Alteração dos horários do acordo integrada em `c4f7328`: proprietário propõe nova escala semanal completa; profissional compara e aceita, com versão anterior efetiva até lá. Reservas futuras incompatíveis aparecem como pendências e bloqueiam o aceite sem movimentação automática. Condições financeiras ficam para pacote próprio. **Ainda não publicado** por pausa de deploys do Railway; a versão anterior foi restaurada sem migrar produção. [Checkpoint](docs/publicacao-acordo-horarios-pendente.md).
 - Transferência empresarial publicada para teste interno em `7fad2e3`: proposta pode reservar outro profissional/espaço da mesma empresa; cliente vê origem/destino e aceita pelo link. O atendimento preserva ID, preço/duração e origem histórica. Trocar profissional requer catálogo centralizado e `AgendaGerir`; mudança de espaço com o mesmo profissional respeita seu acordo. [Entrega e limites](docs/entrega-transferencia-atendimento.md).
 - Correções da revisão #18: verificação de backup compatível com a versão do esquema; ensaio cria a pasta do relatório no primeiro uso; reversão de `RetireLegacyPrototype` bloqueada explicitamente antes de DDL. Regressões em PostgreSQL verificam cópias v1/coexistência/v2, rejeição de proteção ausente e esquema intacto após tentativa de reversão.
 

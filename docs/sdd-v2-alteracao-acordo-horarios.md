@@ -1,6 +1,6 @@
 # Alteração dos horários do acordo empresarial — recorte v2
 
-**Estado:** contrato e implementação em `feature/change-company-agreements`, ainda não integrado ou publicado. Fonte: [regras aprovadas](regras-negocio-v2.md) §§5 e 17.3. Acordos financeiros entram no pacote financeiro, sem inventar preço, comissão ou vigência retroativa.
+**Estado:** código integrado na `main c4f7328`, ainda não publicado após [pausa de deploys do Railway](publicacao-acordo-horarios-pendente.md). Fonte: [regras aprovadas](regras-negocio-v2.md) §§5 e 17.3. Acordos financeiros entram no pacote financeiro, sem inventar preço, comissão ou vigência retroativa.
 
 ## Resultado e limites
 
