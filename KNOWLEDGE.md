@@ -11,6 +11,11 @@
 3. Tentativas que falharam (e por quê)
 4. Referências externas úteis
 5. Revisão contratual de 2026-09-05
+6. Fase 2 — exclusão restrita
+7. Fase 3 — exceções transitórias do provider
+8. Fase 4 — agenda global e testes isolados
+9. Interface e publicação
+10. QA reutilizado e agenda futura
 
 ---
 
@@ -106,3 +111,7 @@ O teste visual adicional de compartilhamento fez login real e levou a suíte a e
 ## 2026-09-28 — prontidão de PostgreSQL nos ensaios de backup
 
 O entrypoint de `postgres:18.6` inicia um servidor temporário com `listen_addresses=''` antes do servidor definitivo. `pg_isready` por socket pode retornar sucesso nesse intervalo e o `pg_restore` seguinte falhar porque o socket desaparece na troca. Nos restauradores descartáveis, verificar `pg_isready -h 127.0.0.1` antes de restaurar. A falha foi reproduzida com snapshots sintéticos v1/v2 durante a correção da PR #18; não usar retries de restauração para escondê-la.
+
+## 10. QA reutilizado e agenda futura (29/09/2026)
+
+O ambiente de navegador pode ser reutilizado por várias suítes e conservar atendimentos sintéticos futuros. Escolher um período de convite apenas comparando convites aceitos/pendentes não garante que a pessoa esteja livre: uma reserva já confirmada no mesmo dia/horário impede o aceite. `companies.spec.ts` falhou assim após os cenários de propostas e transferência, embora a API estivesse aplicando corretamente o conflito. Para selecionar período QA, cruzar os convites com os compromissos futuros da agenda unificada (em janelas de até 31 dias pela API); não afrouxar a regra de conflito nem presumir banco vazio. O cenário afetado passou após incluir os compromissos na escolha.

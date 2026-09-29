@@ -454,4 +454,178 @@ public sealed class BookingChangeProposalTests(PostgresFixture fixture) : Databa
         Assert.Contains(decision, new[] { BookingProposalStatus.Accepted,
             BookingProposalStatus.Invalidated });
     }
+
+    [Fact]
+    public async Task CompanyTransferKeepsOriginalUntilCustomerAcceptsNewProfessionalAndSpace()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString);
+        using var owner = await User(api);
+        var (firstUser, firstEmail, firstPassword) = await api.AccountAsync();
+        var (secondUser, secondEmail, secondPassword) = await api.AccountAsync();
+        using var first = api.CreateClient();
+        using var second = api.CreateClient();
+        using var customerBrowser = api.CreateClient();
+        first.DefaultRequestHeaders.Authorization = new("Bearer",
+            await api.LoginAsync(first, firstEmail, firstPassword));
+        second.DefaultRequestHeaders.Authorization = new("Bearer",
+            await api.LoginAsync(second, secondEmail, secondPassword));
+        var company = (await (await owner.PostAsJsonAsync("/api/v2/empresas",
+            new { nome = "Transferência QA" })).Content.ReadFromJsonAsync<EmpresaDto>())!;
+        var firstSpace = (await (await owner.PostAsJsonAsync($"/api/v2/empresas/{company.Id}/espacos",
+            new { nome = "Sala original" })).Content.ReadFromJsonAsync<EspacoDto>())!;
+        var secondSpace = (await (await owner.PostAsJsonAsync($"/api/v2/empresas/{company.Id}/espacos",
+            new { nome = "Sala alternativa" })).Content.ReadFromJsonAsync<EspacoDto>())!;
+        await using (var db = Fixture.CreateContext())
+        {
+            var row = await db.Empresas.SingleAsync(x => x.Id == company.Id);
+            row.PilotoAtivo = true;
+            await db.SaveChangesAsync();
+        }
+        var date = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(4));
+        foreach (var (member, email, space) in new[]
+        {
+            (first, firstEmail, firstSpace.Id),
+            (second, secondEmail, secondSpace.Id)
+        })
+        {
+            var invite = (await (await owner.PostAsJsonAsync(
+                $"/api/v2/convites-empresa/empresa/{company.Id}", new
+                {
+                    email,
+                    role = "Profissional",
+                    periods = new[] { new { spaceId = space,
+                        dayOfWeek = (int)date.DayOfWeek, startsAt = "08:00", endsAt = "16:00" } }
+                })).Content.ReadFromJsonAsync<CompanyInvitationDto>())!;
+            (await member.PostAsync($"/api/v2/convites-empresa/{invite.Id}/aceitar", null))
+                .EnsureSuccessStatusCode();
+        }
+        var customer = (await (await owner.PostAsJsonAsync($"/api/v2/empresas/{company.Id}/clientes",
+            new
+            {
+                name = "Cliente transferência",
+                email = "transferencia@example.test",
+                mobile = "11999999999"
+            })).Content.ReadFromJsonAsync<ContextCustomerDto>())!;
+        var service = (await (await owner.PostAsJsonAsync($"/api/v2/empresas/{company.Id}/servicos",
+            new { name = "Consulta central", durationMinutes = 30, price = 85m }))
+            .Content.ReadFromJsonAsync<ContextServiceDto>())!;
+        var basePath = $"/api/v2/empresas/{company.Id}/agendamentos";
+        var booking = (await (await owner.PostAsJsonAsync(basePath, new
+        {
+            customerId = customer.Id,
+            serviceId = service.Id,
+            professionalId = firstUser.Id,
+            spaceId = firstSpace.Id,
+            date,
+            startTime = "10:00"
+        })).Content.ReadFromJsonAsync<CompanyBookingDto>())!;
+        var proposalPath = $"{basePath}/{booking.Id}/propostas";
+        var change = new
+        {
+            date,
+            startTime = "10:00",
+            professionalId = secondUser.Id,
+            spaceId = secondSpace.Id
+        };
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await first.PostAsJsonAsync(proposalPath, change)).StatusCode);
+        var response = await owner.PostAsJsonAsync(proposalPath, change);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var proposal = (await response.Content.ReadFromJsonAsync<BookingChangeProposalDto>())!;
+        Assert.Equal(firstUser.Id, proposal.OriginalProfessionalId);
+        Assert.Equal(firstSpace.Id, proposal.OriginalSpaceId);
+        Assert.Equal(secondUser.Id, proposal.ProfessionalId);
+        Assert.Equal(secondSpace.Id, proposal.SpaceId);
+        var otherCustomer = (await (await owner.PostAsJsonAsync(
+            $"/api/v2/empresas/{company.Id}/clientes", new
+            {
+                name = "Outro cliente transferência",
+                email = "outro-transferencia@example.test",
+                mobile = "11999999999"
+            })).Content.ReadFromJsonAsync<ContextCustomerDto>())!;
+        Assert.Equal(HttpStatusCode.Conflict, (await owner.PostAsJsonAsync(basePath, new
+        {
+            customerId = otherCustomer.Id,
+            serviceId = service.Id,
+            professionalId = secondUser.Id,
+            spaceId = secondSpace.Id,
+            date,
+            startTime = "10:00"
+        })).StatusCode);
+        await using (var before = Fixture.CreateContext())
+        {
+            var original = await before.ContextBookings.SingleAsync(x => x.Id == booking.Id);
+            Assert.Equal(firstUser.Id, original.ProfessionalId);
+            Assert.Equal(firstSpace.Id, original.SpaceId);
+        }
+        var link = (await (await owner.PostAsync($"{basePath}/{booking.Id}/link-cliente", null))
+            .Content.ReadFromJsonAsync<CustomerBookingLinkDto>())!;
+        var details = (await (await customerBrowser.PostAsJsonAsync(
+            "/api/v2/cliente/atendimento/consultar", new { link.Token }))
+            .Content.ReadFromJsonAsync<CustomerBookingViewDto>())!;
+        Assert.Equal(firstUser.Nome, details.ProfessionalName);
+        Assert.Equal(firstSpace.Nome, details.SpaceName);
+        Assert.Equal(secondUser.Nome, details.Proposal!.ProfessionalName);
+        Assert.Equal(secondSpace.Nome, details.Proposal.SpaceName);
+        await using (var changedPolicy = Fixture.CreateContext())
+        {
+            var row = await changedPolicy.Empresas.SingleAsync(x => x.Id == company.Id);
+            row.ModoCatalogo = ModoCatalogo.PorProfissional;
+            await changedPolicy.SaveChangesAsync();
+        }
+        Assert.Equal(HttpStatusCode.Conflict, (await customerBrowser.PostAsJsonAsync(
+            "/api/v2/cliente/atendimento/proposta/aceitar", new { link.Token })).StatusCode);
+        await using (var restoredPolicy = Fixture.CreateContext())
+        {
+            var row = await restoredPolicy.Empresas.SingleAsync(x => x.Id == company.Id);
+            row.ModoCatalogo = ModoCatalogo.Centralizado;
+            await restoredPolicy.SaveChangesAsync();
+        }
+        await using (var unavailableTarget = Fixture.CreateContext())
+        {
+            var row = await unavailableTarget.Users.SingleAsync(x => x.Id == secondUser.Id);
+            row.AccessEnabled = false;
+            await unavailableTarget.SaveChangesAsync();
+        }
+        Assert.Equal(HttpStatusCode.Conflict, (await customerBrowser.PostAsJsonAsync(
+            "/api/v2/cliente/atendimento/proposta/aceitar", new { link.Token })).StatusCode);
+        await using (var restoredTarget = Fixture.CreateContext())
+        {
+            var row = await restoredTarget.Users.SingleAsync(x => x.Id == secondUser.Id);
+            row.AccessEnabled = true;
+            await restoredTarget.SaveChangesAsync();
+        }
+        Assert.Equal(HttpStatusCode.OK, (await customerBrowser.PostAsJsonAsync(
+            "/api/v2/cliente/atendimento/proposta/aceitar", new { link.Token })).StatusCode);
+        await using var after = Fixture.CreateContext();
+        var transferred = await after.ContextBookings.SingleAsync(x => x.Id == booking.Id);
+        Assert.Equal(secondUser.Id, transferred.ProfessionalId);
+        Assert.Equal(secondSpace.Id, transferred.SpaceId);
+        Assert.Equal(HttpStatusCode.NotFound, (await first.GetAsync($"{basePath}/{booking.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await second.GetAsync($"{basePath}/{booking.Id}")).StatusCode);
+        Assert.Equal(booking.Price, transferred.Price);
+        Assert.Equal(booking.DurationMinutes, transferred.DurationMinutes);
+        Assert.True(await after.AuditEvents.AnyAsync(x => x.ResourceId == booking.Id &&
+            x.Action == "AgendamentoEmpresa.Transferido"));
+        Assert.True(await after.NotificationJobs.AnyAsync(x => x.BookingId == booking.Id &&
+            x.Subject == "Atendimento alterado" && x.Body.Contains(secondUser.Nome) &&
+            x.Body.Contains(secondSpace.Nome)));
+        Assert.Equal(HttpStatusCode.Conflict, (await owner.PostAsJsonAsync(proposalPath, new
+        {
+            date,
+            startTime = "11:00",
+            professionalId = firstUser.Id,
+            spaceId = secondSpace.Id
+        })).StatusCode);
+        var companyRow = await after.Empresas.SingleAsync(x => x.Id == company.Id);
+        companyRow.ModoCatalogo = ModoCatalogo.PorProfissional;
+        await after.SaveChangesAsync();
+        Assert.Equal(HttpStatusCode.Conflict, (await owner.PostAsJsonAsync(proposalPath, new
+        {
+            date,
+            startTime = "11:00",
+            professionalId = firstUser.Id,
+            spaceId = firstSpace.Id
+        })).StatusCode);
+    }
 }

@@ -14,14 +14,30 @@ type Proposal = {
   proposedEndTime: string;
   expiresAtUtc: string;
   status: string;
+  professionalId: string;
+  spaceId: string | null;
+  professionalName: string;
+  spaceName: string | null;
 };
 type Lookup = { proposal: Proposal | null };
+type CompanyOptions = {
+  professionals: {
+    id: string;
+    name: string;
+    periods: { spaceId: string; spaceName: string }[];
+  }[];
+};
 type Props = {
   api: Api;
   basePath: string;
   bookingId: string;
   originalDate: string;
   originalStartTime: string;
+  companyId?: string;
+  currentProfessionalId?: string;
+  currentSpaceId?: string;
+  canTransfer?: boolean;
+  catalogMode?: string;
 };
 const statusText: Record<string, string> = {
   Pending: "Aguardando resposta do cliente",
@@ -37,6 +53,11 @@ function ProposalPanel({
   bookingId,
   originalDate,
   originalStartTime,
+  companyId,
+  currentProfessionalId,
+  currentSpaceId,
+  canTransfer = false,
+  catalogMode,
 }: Props) {
   const endpoint = `${basePath}/${bookingId}/propostas`;
   const lookup = useQuery<Lookup>(`proposal:${endpoint}`, (signal) =>
@@ -46,10 +67,38 @@ function ProposalPanel({
   const [revoking, setRevoking] = useState(false);
   const [date, setDate] = useState(originalDate);
   const [startTime, setStartTime] = useState(originalStartTime.slice(0, 5));
+  const [professionalId, setProfessionalId] = useState(
+    currentProfessionalId || "",
+  );
+  const [spaceId, setSpaceId] = useState(currentSpaceId || "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [uncertain, setUncertain] = useState(false);
   const proposal = lookup.data?.proposal;
+  const options = useQuery<CompanyOptions>(
+    `proposal-options:${companyId || "personal"}:${date}`,
+    (signal) =>
+      canTransfer && companyId
+        ? api(
+            `/api/v2/empresas/${companyId}/agendamentos/opcoes?date=${date}`,
+            {
+              signal,
+            },
+          )
+        : Promise.resolve({ professionals: [] }),
+  );
+  const professionals = options.data?.professionals.filter(
+    (item) =>
+      catalogMode !== "PorProfissional" || item.id === currentProfessionalId,
+  );
+  const professional = professionals?.find(
+    (item) => item.id === professionalId,
+  );
+  const spaces = Array.from(
+    new Map(
+      professional?.periods.map((period) => [period.spaceId, period]) || [],
+    ).values(),
+  );
   const pending =
     proposal?.status === "Pending" &&
     new Date(proposal.expiresAtUtc).getTime() > Date.now();
@@ -60,7 +109,14 @@ function ProposalPanel({
     setBusy(true);
     setError("");
     try {
-      await api(endpoint, json("POST", { date, startTime }));
+      await api(
+        endpoint,
+        json("POST", {
+          date,
+          startTime,
+          ...(canTransfer ? { professionalId, spaceId } : {}),
+        }),
+      );
       setOpen(false);
       lookup.reload();
     } catch (cause) {
@@ -100,6 +156,9 @@ function ProposalPanel({
           Proposta: {statusText[proposal.status] || proposal.status} ·{" "}
           {dateLabel(proposal.proposedDate)} às{" "}
           {proposal.proposedStartTime.slice(0, 5)}.
+          {companyId
+            ? ` Com ${proposal.professionalName}${proposal.spaceName ? ` · ${proposal.spaceName}` : ""}.`
+            : ""}
         </p>
       ) : null}
       {pending ? (
@@ -157,7 +216,13 @@ function ProposalPanel({
               type="date"
               value={date}
               required
-              onChange={(event) => setDate(event.target.value)}
+              onChange={(event) => {
+                setDate(event.target.value);
+                if (canTransfer) {
+                  setProfessionalId("");
+                  setSpaceId("");
+                }
+              }}
             />
           </label>
           <label>
@@ -169,6 +234,52 @@ function ProposalPanel({
               onChange={(event) => setStartTime(event.target.value)}
             />
           </label>
+          {canTransfer ? (
+            <>
+              <ErrorBox retry={options.reload}>{options.error}</ErrorBox>
+              {options.loading ? <Spinner /> : null}
+              {catalogMode === "PorProfissional" ? (
+                <p className="hint">
+                  Neste catálogo, a proposta mantém o profissional atual; você
+                  pode mudar o espaço ou o horário.
+                </p>
+              ) : null}
+              <label>
+                Profissional da alternativa
+                <select
+                  required
+                  value={professionalId}
+                  onChange={(event) => {
+                    setProfessionalId(event.target.value);
+                    setSpaceId("");
+                  }}
+                >
+                  <option value="">Escolha um profissional</option>
+                  {professionals?.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Espaço da alternativa
+                <select
+                  required
+                  value={spaceId}
+                  disabled={!professionalId}
+                  onChange={(event) => setSpaceId(event.target.value)}
+                >
+                  <option value="">Escolha um espaço</option>
+                  {spaces.map((item) => (
+                    <option key={item.spaceId} value={item.spaceId}>
+                      {item.spaceName}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </>
+          ) : null}
           <ErrorBox>{error}</ErrorBox>
           <div className="form-actions">
             <button className="button primary" disabled={busy || uncertain}>

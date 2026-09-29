@@ -544,6 +544,12 @@ namespace Agendamentos.Api.Data.Migrations
                     b.Property<DateTime>("OriginalEndsAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid>("OriginalProfessionalId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("OriginalSpaceId")
+                        .HasColumnType("uuid");
+
                     b.Property<TimeOnly>("OriginalStartTime")
                         .HasColumnType("time without time zone");
 
@@ -584,6 +590,10 @@ namespace Agendamentos.Api.Data.Migrations
 
                     b.HasIndex("CustomerId");
 
+                    b.HasIndex("OriginalProfessionalId");
+
+                    b.HasIndex("OriginalSpaceId");
+
                     b.HasIndex("ProfessionalId");
 
                     b.HasIndex("SpaceId");
@@ -599,6 +609,8 @@ namespace Agendamentos.Api.Data.Migrations
                             t.HasCheckConstraint("CK_PropostaAtendimento_Dono", "num_nonnulls(\"PersonalOwnerId\", \"CompanyId\") = 1");
 
                             t.HasCheckConstraint("CK_PropostaAtendimento_Espaco", "(\"CompanyId\" IS NULL AND \"SpaceId\" IS NULL AND \"PersonalOwnerId\" = \"ProfessionalId\") OR (\"CompanyId\" IS NOT NULL AND \"SpaceId\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_PropostaAtendimento_Origem", "(\"CompanyId\" IS NULL AND \"OriginalSpaceId\" IS NULL AND \"PersonalOwnerId\" = \"OriginalProfessionalId\") OR (\"CompanyId\" IS NOT NULL AND \"OriginalSpaceId\" IS NOT NULL)");
 
                             t.HasCheckConstraint("CK_PropostaAtendimento_Periodo", "\"StartsAtUtc\" < \"EndsAtUtc\" AND \"StartTime\" < \"EndTime\"");
 
@@ -1318,6 +1330,17 @@ namespace Agendamentos.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Agendamentos.Api.Models.Usuario", "OriginalProfessional")
+                        .WithMany()
+                        .HasForeignKey("OriginalProfessionalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Agendamentos.Api.Companies.EspacoEmpresa", "OriginalSpace")
+                        .WithMany()
+                        .HasForeignKey("OriginalSpaceId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Agendamentos.Api.Models.Usuario", "PersonalOwner")
                         .WithMany()
                         .HasForeignKey("PersonalOwnerId")
@@ -1339,6 +1362,10 @@ namespace Agendamentos.Api.Data.Migrations
                     b.Navigation("Company");
 
                     b.Navigation("Customer");
+
+                    b.Navigation("OriginalProfessional");
+
+                    b.Navigation("OriginalSpace");
 
                     b.Navigation("PersonalOwner");
 

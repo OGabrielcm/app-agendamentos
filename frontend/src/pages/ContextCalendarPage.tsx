@@ -14,6 +14,7 @@ type Company = {
   nome: string;
   acesso: string;
   modoCatalogo: string;
+  podeGerirAgenda: boolean;
 };
 type OwnBooking = {
   id: string;
@@ -43,6 +44,7 @@ type OwnCalendar = {
 type CompanyBooking = {
   id: string;
   professionalId: string;
+  spaceId: string;
   professionalName: string;
   spaceName: string;
   customerName: string;
@@ -357,6 +359,34 @@ export default function ContextCalendarPage({ api }: { api: Api }) {
                             bookingId={item.id}
                             originalDate={item.date}
                             originalStartTime={item.startTime}
+                            companyId={
+                              contextId === "mine" ? undefined : contextId
+                            }
+                            currentProfessionalId={
+                              contextId === "mine"
+                                ? undefined
+                                : (item as CompanyBooking).professionalId
+                            }
+                            currentSpaceId={
+                              contextId === "mine"
+                                ? undefined
+                                : (item as CompanyBooking).spaceId
+                            }
+                            canTransfer={
+                              contextId !== "mine" &&
+                              companies.data?.some(
+                                (company) =>
+                                  company.id === contextId &&
+                                  company.podeGerirAgenda,
+                              ) === true
+                            }
+                            catalogMode={
+                              contextId === "mine"
+                                ? undefined
+                                : companies.data?.find(
+                                    (company) => company.id === contextId,
+                                  )?.modoCatalogo
+                            }
                           />
                         </>
                       ) : null}
