@@ -14,6 +14,8 @@ Para novos recortes, testar no nível certo: regra pura em unidade, autorizaçã
 
 **Cadastro pelo convite em revisão:** seis testes focados HTTP/PostgreSQL, 11 unitários, 110 integrações e nove jornadas de navegador local passaram; cinco testes de schema passaram após a proteção do `Down`. Cobrem identidade pendente, link vinculado e em hash, revisão, senha de uso único, aceite separado, conta existente/pendente protegida, revogação, renovação, conflito de espaço e concorrência. Migration ensaiada em cópia restaurada do backup: valores compartilhados preservados, 17→18 migrations, reaplicação idempotente e produção intocada. CI e validação no domínio ainda faltam; não inferir publicação desses testes locais.
 
+**Primeira CI da PR #23:** backend aprovado; três cenários de interface falharam por duas corridas observáveis na virada UTC/Fortaleza: escolha da mesma data inicial antes do fuso e 401 tardio durante logout. Correções pequenas e regressão controlada de 401 passaram nos três cenários afetados do QA local. A ponta corrigida ainda depende de nova CI; não contar a primeira CI como aprovada.
+
 **Limites de prova:** captura móvel do Chromium não é teste em aparelho físico. Solicitação de alerta do Mac não era prova de recebimento; Gabriel confirmou depois. Caixa de e-mail local não prova entrega real ao cliente. Modelo de IA simulado não comprova integração real.
 
 Fontes: [CI](https://github.com/emmanuelulb/app-agendamentos/actions), [entrega v2](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/entrega-v2-interna.md), [PROGRESS](https://github.com/emmanuelulb/app-agendamentos/blob/main/PROGRESS.md).

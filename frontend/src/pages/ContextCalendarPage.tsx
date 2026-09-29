@@ -188,6 +188,9 @@ export default function ContextCalendarPage({ api }: { api: Api }) {
             <input
               type="date"
               value={date}
+              onFocus={() => {
+                dateChosen.current = true;
+              }}
               onChange={(event) => {
                 if (event.target.value) {
                   dateChosen.current = true;

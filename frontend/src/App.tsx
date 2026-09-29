@@ -7,7 +7,7 @@ import CompaniesPage from "./pages/CompaniesPage";
 import ContextWorkspacePage from "./pages/ContextWorkspacePage";
 import ContextCalendarPage from "./pages/ContextCalendarPage";
 import CustomerBookingPage from "./pages/CustomerBookingPage";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { makeApi, json, message } from "./api";
 import type { Session } from "./types";
@@ -36,6 +36,7 @@ function validSession(value: Session) {
 }
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
+  const loggingOut = useRef(false);
   const [reason, setReason] = useState("");
   const [restoring, setRestoring] = useState(true);
   const [hash, setHash] = useState(window.location.hash);
@@ -67,6 +68,7 @@ export default function App() {
     return () => abort.abort();
   }, []);
   const expire = useCallback(() => {
+    if (loggingOut.current) return;
     setSession(null);
     setReason("Sua sessão expirou. Entre novamente para continuar.");
     void publicApi("/api/auth/logout", json("POST")).catch(() => {
@@ -107,6 +109,7 @@ export default function App() {
       <Login
         reason={reason}
         loggedIn={(value) => {
+          loggingOut.current = false;
           setReason("");
           setSession(value);
         }}
@@ -118,9 +121,15 @@ export default function App() {
       session={session}
       expire={expire}
       logout={async () => {
-        await publicApi("/api/auth/logout", json("POST"));
-        setSession(null);
-        setReason("Você saiu com segurança.");
+        loggingOut.current = true;
+        try {
+          await publicApi("/api/auth/logout", json("POST"));
+          setSession(null);
+          setReason("Você saiu com segurança.");
+        } catch (error) {
+          loggingOut.current = false;
+          throw error;
+        }
       }}
     />
   );
