@@ -9,7 +9,7 @@ Autorizada por Gabriel em 28/09/2026, incluindo merges autônomos somente deste 
 | Atuação do proprietário, espaços e configurações | Publicado e verificado: main a705e08 | Dono atende mediante acordo explícito; manutenção não abandona reservas. |
 | Cadastro pelo convite | Publicado e verificado: main 681e9e5 | Criar conta gratuita pelo link sem permitir redefinir senha de conta existente. |
 | Comunicação | Publicada e verificada: main bb28b1f | Confirmação/lembretes/falhas e reenvio em caixa local, sem envio de e-mail. [Entrega](entrega-comunicacao-local.md). |
-| Mudanças e resolução | Proposta de horário publicada: main 07e4298; transferência em branch | [Proposta de horário com aceite](entrega-propostas-atendimento.md); [transferência](sdd-v2-transferencia-atendimento.md) ainda não publicada. Contratos, saída, ausência e fechamento pendentes. |
+| Mudanças e resolução | Horário publicado: `07e4298`; transferência publicada: `7fad2e3`; pacote ainda aberto | [Proposta de horário](entrega-propostas-atendimento.md) e [transferência com aceite](entrega-transferencia-atendimento.md) verificadas. Alteração de acordos, saída, ausência e fechamento pendentes. |
 | Manutenção da agenda | Pendente | Próximas ocorrências e duplicidades sem perda de histórico. |
 | Financeiro e planos | Pendente | Lançamentos manuais e permissões; cobrança real depende de preço/provedor. |
 | Privacidade e administração | Pendente | Exportação, encerramento, transferência e retenção definida. |

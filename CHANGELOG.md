@@ -2,7 +2,7 @@
 
 ## Ainda não lançado
 
-- Transferência empresarial em branch: proposta pode reservar outro profissional/espaço da mesma empresa; cliente vê origem/destino e aceita pelo link. O atendimento preserva ID, preço/duração e origem histórica. Trocar profissional requer catálogo centralizado e `AgendaGerir`; mudança de espaço com o mesmo profissional respeita seu acordo. Ainda não publicado.
+- Transferência empresarial publicada para teste interno em `7fad2e3`: proposta pode reservar outro profissional/espaço da mesma empresa; cliente vê origem/destino e aceita pelo link. O atendimento preserva ID, preço/duração e origem histórica. Trocar profissional requer catálogo centralizado e `AgendaGerir`; mudança de espaço com o mesmo profissional respeita seu acordo. [Entrega e limites](docs/entrega-transferencia-atendimento.md).
 - Correções da revisão #18: verificação de backup compatível com a versão do esquema; ensaio cria a pasta do relatório no primeiro uso; reversão de `RetireLegacyPrototype` bloqueada explicitamente antes de DDL. Regressões em PostgreSQL verificam cópias v1/coexistência/v2, rejeição de proteção ausente e esquema intacto após tentativa de reversão.
 
 - Corte estrutural autorizado da v1: a agenda contextual passa a ser a única agenda de negócio; controladores, telas, serviços, modelos e testes do protótipo são retirados. Migration nova elimina cinco tabelas fictícias e os campos globais de papel/prestador, preservando Identity, sessões, auditoria e dados v2.
