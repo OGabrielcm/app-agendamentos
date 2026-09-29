@@ -1,6 +1,6 @@
 # Transferência empresarial de atendimento — recorte de mudanças v2
 
-**Estado:** desenho/implementação em `feature/company-booking-transfers`, não integrado nem publicado. Fonte: [regras aprovadas](regras-negocio-v2.md) §§5, 7 e 10.1. Estende a [proposta de horário](sdd-v2-propostas-atendimento.md) já publicada, sem criar outro caminho de aceite.
+**Estado:** integrado em `7fad2e3` e publicado para teste interno em 29/09/2026; [evidências e limites](entrega-transferencia-atendimento.md). Fonte: [regras aprovadas](regras-negocio-v2.md) §§5, 7 e 10.1. Estende a [proposta de horário](sdd-v2-propostas-atendimento.md) já publicada, sem criar outro caminho de aceite.
 
 ## Resultado e escopo
 

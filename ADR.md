@@ -446,7 +446,7 @@ O contrato antigo `PUT .../reagendar` responde 409 `PROPOSTA_OBRIGATORIA`, sem e
 
 ## ADR-44 · Transferência registra origem e exige serviço compatível
 
-**Data:** 2026-09-29. **Estado:** implementação em `feature/company-booking-transfers`; ainda não integrado ou publicado.
+**Data:** 2026-09-29. **Estado:** integrado em `7fad2e3` e publicado para teste interno em 29/09/2026.
 
 Estender a proposta existente para reservar profissional/espaço de destino sem alterar o atendimento original antes do aceite. Guardar `OriginalProfessionalId/OriginalSpaceId` na proposta: depois que o mesmo atendimento muda de destino, os IDs de origem continuam auditáveis. A migration aditiva preenche propostas anteriores com seus campos de destino, que até aqui eram iguais à origem, cria as FKs/check e bloqueia `Down` para preservar o histórico. Aceite revalida vínculo e período do destino, espaço, operação, serviço e conflitos; recusa/expiração mantêm o original.
 
