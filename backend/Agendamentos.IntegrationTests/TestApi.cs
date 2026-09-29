@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using Agendamentos.Api.DTOs;
 using Agendamentos.Api.Communications;
+using Agendamentos.Api.Contexts;
 using Agendamentos.Api.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -33,6 +34,9 @@ public sealed class TestApi(string connectionString, Action<IServiceCollection>?
             var worker = services.SingleOrDefault(x => x.ServiceType == typeof(IHostedService) &&
                 x.ImplementationType == typeof(LocalNotificationWorker));
             if (worker is not null) services.Remove(worker);
+            var expiry = services.SingleOrDefault(x => x.ServiceType == typeof(IHostedService) &&
+                x.ImplementationType == typeof(BookingProposalExpiryWorker));
+            if (expiry is not null) services.Remove(expiry);
             configure?.Invoke(services);
         });
     }

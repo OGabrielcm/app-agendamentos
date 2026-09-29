@@ -63,6 +63,10 @@ Criação particular: `{customerId,serviceId,date,startTime}`. Criação empresa
 
 O item expõe tipo, estado, destinatário, assunto/corpo, horário previsto/capturado, tentativas e falha técnica segura. A lista não retorna mensagens de outra atuação. `Captured` significa **capturado na caixa de testes**, não entregue ao cliente. Reserva singular gera uma confirmação; série gera uma confirmação com as ocorrências; lembretes de 24h/1h são individuais quando ainda futuros. Cancelamento e remarcação interrompem jobs obsoletos. [Contrato detalhado](sdd-v2-comunicacao-local.md).
 
+## Propostas de horário somente na branch `feature/customer-booking-proposals`
+
+Ainda não há publicação destas rotas. `GET/POST .../agendamentos/{bookingId}/propostas` nas atuações particular e empresarial consulta a última proposta (`{proposal: null}` quando vazia) ou cria alternativa `{date,startTime}` para o mesmo profissional/espaço. `POST .../propostas/revogar` libera a alternativa sem cancelar o original. A consulta pública por link individual acrescenta `proposal` com alternativa/prazo; `POST /api/v2/cliente/atendimento/proposta/aceitar` ou `/recusar` recebe `{token}` e decide uma única vez. O aceite invalida o link anterior, revalida disponibilidade e mantém o ID do atendimento. Tokens incorretos retornam 404, conflitos/expiração 409. A remarcação direta antiga permanece temporariamente mapeada e será reconciliada antes de concluir o pacote. [SDD e critérios](sdd-v2-propostas-atendimento.md).
+
 ## Link do cliente e operação
 
 - `POST /api/v2/particular/agendamentos/{id}/link-cliente` ou `POST /api/v2/empresas/{empresaId}/agendamentos/{id}/link-cliente` emite token individual somente para operador autorizado. Emissão nova ou remarcação efetiva invalida o anterior.

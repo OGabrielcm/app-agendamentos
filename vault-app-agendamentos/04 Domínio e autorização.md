@@ -1,6 +1,6 @@
 ---
 tags: [agenda, dominio, seguranca]
-atualizado_em: 2026-09-28
+atualizado_em: 2026-09-29
 ---
 # Domínio e autorização
 
@@ -17,5 +17,7 @@ Convite profissional contém espaço e períodos semanais. Pendente reserva espa
 **Publicado em `681e9e5`:** proprietário pode criar identidade ainda pendente para alguém sem conta, sem conceder gestão global. Link empresarial só vale para aquele convite e uma conta ainda não ativada; conta já existente não recebe link de senha desse fluxo. Ver o acordo antes da senha não substitui o aceite explícito após login. Expiração/revogação impedem consumo, e renovação revalida espaço/horário. Não colocar segredos de convite nestas notas.
 
 **Limite do piloto:** link entregue manualmente comprova posse do segredo, não titularidade do e-mail. `EmailConfirmed` permanece falso; compartilhar com o destinatário certo é responsabilidade da operação. Verificação real do endereço ainda depende da comunicação futura.
+
+**Propostas de horário em branch, não publicadas:** dono particular ou operador empresarial autorizado propõe; o cliente decide apenas com o link individual válido para seu atendimento. O servidor revalida contexto, vínculo, operação habilitada, cota e conflitos no aceite. Revogar exige permissão de operar o atendimento. A rota antiga de remarcação direta ainda precisa ser reconciliada antes de declarar o pacote de mudanças concluído. [Contrato](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/sdd-v2-propostas-atendimento.md).
 
 Fontes: [regras aprovadas](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/regras-negocio-v2.md), [API](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/api.md), [piloto](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/sdd-v2-piloto-empresarial.md) e [[07 Decisões]].

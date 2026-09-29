@@ -15,10 +15,12 @@ public sealed record CustomerCancelBookingInput([Required, StringLength(64, Mini
 public sealed record CustomerBookingViewDto(string CustomerName, string ServiceName,
     string ProfessionalName, string? CompanyName, DateOnly Date, TimeOnly StartTime,
     TimeOnly EndTime, string Status, bool CanCancel, bool LateIfCancelledNow,
-    bool? LateCancellation);
+    bool? LateCancellation, CustomerBookingProposalDto? Proposal = null);
+public sealed record CustomerBookingProposalDto(DateOnly Date, TimeOnly StartTime,
+    TimeOnly EndTime, DateTime ExpiresAtUtc);
 
 public sealed class CustomerBookingLinkService(AppDbContext db, CompanyService companies,
-    NotificationPlanner notifications, TimeProvider clock)
+    NotificationPlanner notifications, BookingProposalHoldPolicy holds, TimeProvider clock)
 {
     public async Task<CustomerBookingLinkDto> IssuePersonalAsync(Guid actor, Guid bookingId,
         CancellationToken ct)
@@ -47,7 +49,7 @@ public sealed class CustomerBookingLinkService(AppDbContext db, CompanyService c
 
     public async Task<CustomerBookingViewDto> ReadAsync(string token, CancellationToken ct)
     {
-        var booking = await Resolve(token, ct);
+        var booking = await ResolveAsync(token, ct);
         return await View(booking, ct);
     }
 
@@ -55,7 +57,7 @@ public sealed class CustomerBookingLinkService(AppDbContext db, CompanyService c
         CancellationToken ct)
     {
         if (note?.Trim().Length > 500) throw BusinessException.Invalid();
-        var booking = await Resolve(token, ct);
+        var booking = await ResolveAsync(token, ct);
         var now = clock.GetUtcNow().UtcDateTime;
         if (booking.Status != ContextBookingStatus.Agendado || booking.StartsAtUtc <= now)
             throw new BusinessException(409, "CANCELAMENTO_INDISPONIVEL",
@@ -78,6 +80,7 @@ public sealed class CustomerBookingLinkService(AppDbContext db, CompanyService c
             ResourceId = booking.Id,
             OccurredAt = now
         });
+        await holds.InvalidateForBookingAsync(booking.Id, ct);
         await notifications.BookingCancelledAsync(booking, booking.Customer, ct);
         try { await db.SaveChangesAsync(ct); }
         catch (DbUpdateConcurrencyException)
@@ -114,7 +117,7 @@ public sealed class CustomerBookingLinkService(AppDbContext db, CompanyService c
         return new(token, booking.Customer.Name, booking.Customer.Mobile);
     }
 
-    private async Task<ContextBooking> Resolve(string token, CancellationToken ct)
+    internal async Task<ContextBooking> ResolveAsync(string token, CancellationToken ct)
     {
         var hash = AccountSecrets.Hash(token);
         if (hash is null) throw BusinessException.NotFound();
@@ -129,6 +132,14 @@ public sealed class CustomerBookingLinkService(AppDbContext db, CompanyService c
     private async Task<CustomerBookingViewDto> View(ContextBooking booking, CancellationToken ct)
     {
         var now = clock.GetUtcNow().UtcDateTime;
+        var proposal = booking.Status == ContextBookingStatus.Agendado
+            ? await db.BookingChangeProposals.AsNoTracking()
+                .Where(x => x.BookingId == booking.Id && x.Status == BookingProposalStatus.Pending &&
+                    x.ExpiresAtUtc > now && x.OriginalStartsAtUtc == booking.StartsAtUtc &&
+                    x.OriginalEndsAtUtc == booking.EndsAtUtc)
+                .Select(x => new CustomerBookingProposalDto(x.Date, x.StartTime, x.EndTime,
+                    x.ExpiresAtUtc)).SingleOrDefaultAsync(ct)
+            : null;
         var noticeHours = booking.CompanyId is Guid companyId
             ? await db.Empresas.AsNoTracking().Where(x => x.Id == companyId)
                 .Select(x => x.CancellationNoticeHours).SingleAsync(ct)
@@ -140,6 +151,6 @@ public sealed class CustomerBookingLinkService(AppDbContext db, CompanyService c
             booking.Status.ToString(), booking.Status == ContextBookingStatus.Agendado &&
             booking.StartsAtUtc > now,
             booking.StartsAtUtc - now < TimeSpan.FromHours(noticeHours),
-            booking.LateCancellation);
+            booking.LateCancellation, proposal);
     }
 }

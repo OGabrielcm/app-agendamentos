@@ -8,6 +8,8 @@ atualizado_em: 2026-09-29
 
 **Último pacote publicado:** [comunicação em caixa de testes local](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/entrega-comunicacao-local.md), sem provedor externo ou alegação de entrega real.
 
+**Em branch, ainda não publicado:** primeiro recorte de propostas de horário com aceite do cliente. Ainda não fecha “Mudanças e resolução”: remarcação direta, avisos da proposta, transferência, acordos, saídas, ausências e fechamento permanecem pendentes.
+
 **Próximos recortes:**
 
 1. Propostas com aceite do cliente; mudanças de vínculo, saídas, ausências e fechamento sem abandonar atendimento futuro.

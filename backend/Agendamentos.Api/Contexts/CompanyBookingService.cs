@@ -43,7 +43,8 @@ public sealed record CompanyBookingOptionsDto(bool CanCreate, bool SubscriptionA
 }
 
 public sealed class CompanyBookingService(AppDbContext db, CompanyService companies,
-    AgendaClock agendaClock, NotificationPlanner notifications, TimeProvider clock)
+    AgendaClock agendaClock, NotificationPlanner notifications,
+    BookingProposalHoldPolicy holds, TimeProvider clock)
 {
     public async Task<CompanyBookingOptionsDto> OptionsAsync(Guid actor, Guid companyId,
         DateOnly date, CancellationToken ct)
@@ -137,6 +138,8 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
             await EnsureContractedPeriod(membership, companyId, spaceId, date, start, slot.End, ct);
             var exception = await CustomerOverlap(company, customerId, null, slot.StartsAtUtc,
                 slot.EndsAtUtc, input.ConfirmSimultaneous, ct);
+            await holds.EnsureAvailableAsync(professionalId, companyId, spaceId, customerId,
+                slot.StartsAtUtc, slot.EndsAtUtc, null, ct);
             var booking = new ContextBooking
             {
                 CompanyId = companyId,
@@ -209,6 +212,21 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
                 x.StartsAtUtc,
                 x.EndsAtUtc
             }).ToListAsync(ct);
+        var now = clock.GetUtcNow().UtcDateTime;
+        var held = await db.BookingChangeProposals.AsNoTracking()
+            .Where(x => x.Date >= firstDate && x.Date <= lastDate &&
+                x.Status == BookingProposalStatus.Pending && x.ExpiresAtUtc > now &&
+                (x.ProfessionalId == professionalId || x.CompanyId == companyId &&
+                    (x.SpaceId == spaceId || x.CustomerId == customerId)))
+            .Select(x => new
+            {
+                x.ProfessionalId,
+                x.CompanyId,
+                x.SpaceId,
+                x.CustomerId,
+                x.StartsAtUtc,
+                x.EndsAtUtc
+            }).ToListAsync(ct);
         var proposed = new List<(DateTime Start, DateTime End)>();
         var results = new List<CompanySeriesOccurrencePreviewDto>(occurrences.Count);
 
@@ -243,10 +261,19 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
             else if (occupied.Any(x => x.StartsAtUtc < endsAtUtc && x.EndsAtUtc > startsAtUtc &&
                 (x.ProfessionalId == professionalId ||
                     x.CompanyId == companyId && x.SpaceId == spaceId)) ||
+                held.Any(x => x.StartsAtUtc < endsAtUtc && x.EndsAtUtc > startsAtUtc &&
+                    (x.ProfessionalId == professionalId ||
+                        x.CompanyId == companyId && x.SpaceId == spaceId)) ||
                 proposed.Any(x => x.Start < endsAtUtc && x.End > startsAtUtc))
             {
                 issueCode = "HORARIO_INDISPONIVEL";
                 issue = "O profissional ou espaço já está ocupado neste horário.";
+            }
+            else if (held.Any(x => x.CompanyId == companyId && x.CustomerId == customerId &&
+                x.StartsAtUtc < endsAtUtc && x.EndsAtUtc > startsAtUtc))
+            {
+                issueCode = "HORARIO_EM_PROPOSTA";
+                issue = "Este cliente possui uma proposta pendente neste horário.";
             }
             else if (occupied.Any(x => x.CompanyId == companyId && x.CustomerId == customerId &&
                 x.StartsAtUtc < endsAtUtc && x.EndsAtUtc > startsAtUtc))
@@ -287,6 +314,9 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
             {
                 var slot = BookingSlotValidator.Validate(occurrence.Date, occurrence.StartTime,
                     service.DurationMinutes, agendaClock);
+                await holds.EnsureAvailableAsync(input.ProfessionalId!.Value, companyId,
+                    input.SpaceId!.Value, input.CustomerId!.Value, slot.StartsAtUtc,
+                    slot.EndsAtUtc, null, ct);
                 var booking = new ContextBooking
                 {
                     CompanyId = companyId,
@@ -347,6 +377,8 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
                 date, start, slot.End, ct);
             var exception = await CustomerOverlap(company, booking.CustomerId, id, slot.StartsAtUtc,
                 slot.EndsAtUtc, input.ConfirmSimultaneous, ct);
+            await holds.EnsureAvailableAsync(booking.ProfessionalId, companyId,
+                booking.SpaceId, booking.CustomerId, slot.StartsAtUtc, slot.EndsAtUtc, id, ct);
             var scheduleChanged = booking.StartsAtUtc != slot.StartsAtUtc || booking.EndsAtUtc != slot.EndsAtUtc;
             if (scheduleChanged)
                 booking.CustomerLinkHash = null;
@@ -360,6 +392,7 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
                 "AgendamentoEmpresa.Remarcado", id);
             if (scheduleChanged)
             {
+                await holds.InvalidateForBookingAsync(id, ct);
                 var customer = await db.ContextCustomers.SingleAsync(x => x.Id == booking.CustomerId &&
                     x.CompanyId == companyId, ct);
                 await notifications.BookingRescheduledAsync(booking, customer, ct);
@@ -388,6 +421,7 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
         booking.LateCancellation = booking.StartsAtUtc - booking.CancelledAtUtc.Value <
             TimeSpan.FromHours(company.CancellationNoticeHours);
         Audit(actor, companyId, "AgendamentoEmpresa.Cancelado", id);
+        await holds.InvalidateForBookingAsync(id, ct);
         var customer = await db.ContextCustomers.SingleAsync(x => x.Id == booking.CustomerId &&
             x.CompanyId == companyId, ct);
         await notifications.BookingCancelledAsync(booking, customer, ct);
@@ -408,6 +442,7 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
         booking.Status = status;
         Audit(actor, companyId, status == ContextBookingStatus.Concluido ?
             "AgendamentoEmpresa.Concluido" : "AgendamentoEmpresa.NaoCompareceu", id);
+        await holds.InvalidateForBookingAsync(id, ct);
         await notifications.OutcomeRecordedAsync(id, ct);
         await SaveTransition(ct);
         return await GetAsync(actor, companyId, id, ct);

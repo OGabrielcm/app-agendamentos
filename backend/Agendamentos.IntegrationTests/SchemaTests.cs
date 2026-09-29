@@ -54,7 +54,7 @@ public sealed class SchemaTests(PostgresFixture fixture) : DatabaseTest(fixture)
         var connection = await Fixture.CreateEmptyDatabaseAsync();
         await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
             .UseNpgsql(connection).Options);
-        await db.Database.MigrateAsync();
+        await db.GetService<IMigrator>().MigrateAsync("20260929013012_AddLocalCommunicationOutbox");
         var migrations = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
         var error = await Assert.ThrowsAsync<NotSupportedException>(() => db.GetService<IMigrator>()
             .MigrateAsync("20260928233740_AddCompanyOnboardingLinks"));
@@ -67,6 +67,29 @@ public sealed class SchemaTests(PostgresFixture fixture) : DatabaseTest(fixture)
         Assert.Equal(6, await db.Database.SqlQueryRaw<int>("""
             SELECT COUNT(*)::int AS "Value" FROM pg_constraint
             WHERE conname LIKE 'CK_NotificationJob_%'
+            """).SingleAsync());
+    }
+
+    [Fact]
+    public async Task BookingProposalDecisionsCannotBeDropped()
+    {
+        var connection = await Fixture.CreateEmptyDatabaseAsync();
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
+            .UseNpgsql(connection).Options);
+        await db.Database.MigrateAsync();
+        var migrations = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
+        var error = await Assert.ThrowsAsync<NotSupportedException>(() => db.GetService<IMigrator>()
+            .MigrateAsync("20260929013012_AddLocalCommunicationOutbox"));
+        Assert.Contains("propostas e decisões", error.Message);
+        Assert.Equal(migrations, (await db.Database.GetAppliedMigrationsAsync()).ToArray());
+        Assert.Equal(1, await db.Database.SqlQueryRaw<int>("""
+            SELECT COUNT(*)::int AS "Value" FROM information_schema.tables
+            WHERE table_schema = 'public' AND table_name = 'PropostasMudancaAtendimento'
+            """).SingleAsync());
+        Assert.Equal(3, await db.Database.SqlQueryRaw<int>("""
+            SELECT COUNT(*)::int AS "Value" FROM pg_constraint
+            WHERE conname IN ('excl_proposta_profissional', 'excl_proposta_espaco',
+                              'excl_proposta_cliente_empresa')
             """).SingleAsync());
     }
 

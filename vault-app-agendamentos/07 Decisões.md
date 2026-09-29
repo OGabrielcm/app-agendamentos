@@ -16,6 +16,7 @@ atualizado_em: 2026-09-29
 | Sem novas despesas | Não contratar serviços, aumentar planos nem usar IA paga sem limite autorizado. Não apagar dados reais. | Gabriel, sessão do projeto |
 | Comunicação inicial local | E-mails primeiro em caixa de testes, sem afirmar envio real a clientes. | Gabriel, 28/09/2026 |
 | Fila local preserva histórico | Jobs transacionais com agenda, captura persistida e `Down` bloqueado; publicada em `bb28b1f`. | ADR-42, 29/09/2026 |
+| Proposta reserva alternativa sem alterar original | Linha separada, prazo, GiST entre propostas e revalidação serializável contra reservas; ainda em branch. | ADR-43, 29/09/2026 |
 | IA nova e local | Resumir agenda e explicar períodos livres a partir de dados autorizados, sem alterar atendimento. | Gabriel, 28/09/2026 |
 | Vault vivo | Atualizar estas notas à medida que código/produto/publicação evoluem; não esperar o fim do roadmap. | Gabriel, 28/09/2026 |
 

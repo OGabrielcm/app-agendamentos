@@ -28,7 +28,7 @@ public sealed record PersonalBookingSettingsDto(int CancellationNoticeHours);
 public sealed record UpdatePersonalBookingSettingsInput([Required] int? CancellationNoticeHours);
 
 public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClock,
-    NotificationPlanner notifications, TimeProvider time)
+    NotificationPlanner notifications, BookingProposalHoldPolicy holds, TimeProvider time)
 {
     private const int FreeMonthlyLimit = 30;
 
@@ -90,6 +90,8 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
             var slot = BookingSlotValidator.Validate(date, start, service.DurationMinutes, agendaClock);
             await EnsureOutsideCompanyPeriods(actor, date, start, slot.End, ct);
             await EnsureQuota(actor, date, null, ct);
+            await holds.EnsureAvailableAsync(actor, null, null, customerId,
+                slot.StartsAtUtc, slot.EndsAtUtc, null, ct);
             var booking = new ContextBooking
             {
                 PersonalOwnerId = actor,
@@ -149,6 +151,11 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
             .Where(x => x.ProfessionalId == actor && x.Date >= firstDate && x.Date <= lastDate &&
                 x.Status != ContextBookingStatus.Cancelado)
             .Select(x => new { x.StartsAtUtc, x.EndsAtUtc }).ToListAsync(ct);
+        var now = time.GetUtcNow().UtcDateTime;
+        var held = await db.BookingChangeProposals.AsNoTracking()
+            .Where(x => x.ProfessionalId == actor && x.Date >= firstDate && x.Date <= lastDate &&
+                x.Status == BookingProposalStatus.Pending && x.ExpiresAtUtc > now)
+            .Select(x => new { x.StartsAtUtc, x.EndsAtUtc }).ToListAsync(ct);
         var contracted = await db.ContractedPeriods.AsNoTracking()
             .Where(x => x.Invitation.InviteeId == actor &&
                 x.Invitation.Status == InvitationStatus.Accepted &&
@@ -184,6 +191,7 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
                 issue = "Este horário está reservado para uma empresa vinculada.";
             }
             else if (occupied.Any(x => x.StartsAtUtc < endsAtUtc && x.EndsAtUtc > startsAtUtc) ||
+                held.Any(x => x.StartsAtUtc < endsAtUtc && x.EndsAtUtc > startsAtUtc) ||
                 proposed.Any(x => x.Start < endsAtUtc && x.End > startsAtUtc))
             {
                 issueCode = "HORARIO_INDISPONIVEL";
@@ -230,6 +238,8 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
             {
                 var slot = BookingSlotValidator.Validate(occurrence.Date, occurrence.StartTime,
                     service.DurationMinutes, agendaClock);
+                await holds.EnsureAvailableAsync(actor, null, null, customer.Id,
+                    slot.StartsAtUtc, slot.EndsAtUtc, null, ct);
                 var booking = new ContextBooking
                 {
                     PersonalOwnerId = actor,
@@ -275,6 +285,8 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
             await EnsureOutsideCompanyPeriods(actor, date, start, slot.End, ct);
             if (booking.Date.Year != date.Year || booking.Date.Month != date.Month)
                 await EnsureQuota(actor, date, id, ct);
+            await holds.EnsureAvailableAsync(actor, null, null, booking.CustomerId,
+                slot.StartsAtUtc, slot.EndsAtUtc, id, ct);
             var scheduleChanged = booking.StartsAtUtc != slot.StartsAtUtc || booking.EndsAtUtc != slot.EndsAtUtc;
             if (scheduleChanged)
                 booking.CustomerLinkHash = null;
@@ -286,6 +298,7 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
             Audit(actor, "AgendamentoContextual.Remarcado", id);
             if (scheduleChanged)
             {
+                await holds.InvalidateForBookingAsync(id, ct);
                 var customer = await db.ContextCustomers.SingleAsync(x => x.Id == booking.CustomerId &&
                     x.PersonalOwnerId == actor, ct);
                 await notifications.BookingRescheduledAsync(booking, customer, ct);
@@ -312,6 +325,7 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
         var hours = await NoticeHours(actor, ct);
         booking.LateCancellation = booking.StartsAtUtc - booking.CancelledAtUtc.Value < TimeSpan.FromHours(hours);
         Audit(actor, "AgendamentoContextual.Cancelado", id);
+        await holds.InvalidateForBookingAsync(id, ct);
         var customer = await db.ContextCustomers.SingleAsync(x => x.Id == booking.CustomerId &&
             x.PersonalOwnerId == actor, ct);
         await notifications.BookingCancelledAsync(booking, customer, ct);
@@ -328,6 +342,7 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
             throw new BusinessException(409, "ATENDIMENTO_FUTURO", "O resultado só pode ser registrado após o início do atendimento.");
         booking.Status = status;
         Audit(actor, status == ContextBookingStatus.Concluido ? "AgendamentoContextual.Concluido" : "AgendamentoContextual.NaoCompareceu", id);
+        await holds.InvalidateForBookingAsync(id, ct);
         await notifications.OutcomeRecordedAsync(id, ct);
         await SaveTransition(ct);
         return Map(booking, await CustomerName(booking.CustomerId, ct));
