@@ -16,6 +16,7 @@
 8. Fase 4 — agenda global e testes isolados
 9. Interface e publicação
 10. QA reutilizado e agenda futura
+11. Seleção de empresa e limpeza após timeout de navegador
 
 ---
 
@@ -115,3 +116,7 @@ O entrypoint de `postgres:18.6` inicia um servidor temporário com `listen_addre
 ## 10. QA reutilizado e agenda futura (29/09/2026)
 
 O ambiente de navegador pode ser reutilizado por várias suítes e conservar atendimentos sintéticos futuros. Escolher um período de convite apenas comparando convites aceitos/pendentes não garante que a pessoa esteja livre: uma reserva já confirmada no mesmo dia/horário impede o aceite. `companies.spec.ts` falhou assim após os cenários de propostas e transferência, embora a API estivesse aplicando corretamente o conflito. Para selecionar período QA, cruzar os convites com os compromissos futuros da agenda unificada (em janelas de até 31 dias pela API); não afrouxar a regra de conflito nem presumir banco vazio. O cenário afetado passou após incluir os compromissos na escolha.
+
+## 11. Seleção de empresa e limpeza após timeout de navegador (29/09/2026)
+
+Na tela Empresas, a lista é carregada depois de abrir a página. O seletor `getByLabel("Empresa", { exact: true })` não localizou o `<select>` mesmo quando o elemento já estava visível; `getByRole("combobox", { name: "Empresa", exact: true })` localizou e selecionou o ID corretamente. Em testes, esperar a consulta da lista ou o papel/nome acessível antes de selecionar; não transformar esse timeout em defeito da regra de vínculos. Se o tempo total do Playwright expirar, seu `APIRequestContext` de fixture pode já estar fechado no `finally`; para limpeza de reserva QA, usar cliente independente e manter a desativação do piloto em um `finally` interno. A primeira tentativa da alteração de acordo foi limpa antes da reexecução bem-sucedida.

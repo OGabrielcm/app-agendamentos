@@ -18,6 +18,7 @@ atualizado_em: 2026-09-29
 | Fila local preserva histórico | Jobs transacionais com agenda, captura persistida e `Down` bloqueado; publicada em `bb28b1f`. | ADR-42, 29/09/2026 |
 | Proposta reserva alternativa sem alterar original | Linha separada, prazo, GiST entre propostas e revalidação serializável contra reservas; publicada em `07e4298`. | ADR-43, 29/09/2026 |
 | Transferência guarda origem e exige serviço compatível | Mesmo atendimento muda só após aceite; novo profissional exige catálogo centralizado e `AgendaGerir`; migration faz backfill das origens. Publicada em `7fad2e3`. | ADR-44, 29/09/2026 |
+| Escala do acordo é versionada | Proposta nova não edita períodos antigos; troca do vínculo espera aceite e resolução dos atendimentos futuros incompatíveis. Em branch, não publicada. | ADR-45, 29/09/2026 |
 | IA nova e local | Resumir agenda e explicar períodos livres a partir de dados autorizados, sem alterar atendimento. | Gabriel, 28/09/2026 |
 | Vault vivo | Atualizar estas notas à medida que código/produto/publicação evoluem; não esperar o fim do roadmap. | Gabriel, 28/09/2026 |
 

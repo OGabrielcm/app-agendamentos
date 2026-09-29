@@ -286,6 +286,9 @@ namespace Agendamentos.Api.Data.Migrations
                     b.Property<Guid>("InviteeId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ReplacesInvitationId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime?>("ResolvedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -303,6 +306,8 @@ namespace Agendamentos.Api.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("InviteeId");
+
+                    b.HasIndex("ReplacesInvitationId");
 
                     b.HasIndex("CompanyId", "InviteeId", "Status");
 
@@ -1224,9 +1229,16 @@ namespace Agendamentos.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Agendamentos.Api.Companies.CompanyInvitation", "ReplacedInvitation")
+                        .WithMany()
+                        .HasForeignKey("ReplacesInvitationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Company");
 
                     b.Navigation("Invitee");
+
+                    b.Navigation("ReplacedInvitation");
                 });
 
             modelBuilder.Entity("Agendamentos.Api.Companies.ContractedPeriod", b =>
