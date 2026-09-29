@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using Agendamentos.Api.Accounts;
 using Agendamentos.Api.Contexts;
 using Agendamentos.Api.Data;
+using Agendamentos.Api.Models;
 using Agendamentos.Api.Services;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -18,7 +19,7 @@ public sealed record OwnProfessionalProposalInput([Required] IReadOnlyList<Propo
 public sealed record ContractedPeriodDto(Guid SpaceId, int DayOfWeek, TimeOnly StartsAt, TimeOnly EndsAt, string SpaceName);
 public sealed record CompanyInvitationDto(Guid Id, Guid CompanyId, string CompanyName, Guid InviteeId,
     string InviteeName, string Email, string Role, string Status, DateTime ExpiresAtUtc,
-    IReadOnlyList<ContractedPeriodDto> Periods);
+    IReadOnlyList<ContractedPeriodDto> Periods, bool InviteeNeedsAccount = false);
 
 public sealed class CompanyInvitationService(AppDbContext db, TimeProvider clock)
 {
@@ -55,12 +56,7 @@ public sealed class CompanyInvitationService(AppDbContext db, TimeProvider clock
     private async Task<CompanyInvitationDto> CreateForInviteeAsync(Guid actor, Guid companyId,
         PapelVinculo role, IReadOnlyList<ProposedPeriodInput> periods, string? email, bool ownProposal, CancellationToken ct)
     {
-        if (periods is null ||
-            (role == PapelVinculo.Profissional && periods.Count is < 1 or > 70) ||
-            (role == PapelVinculo.Atendente && periods.Count != 0) ||
-            periods.Any(x => x is null || x.DayOfWeek is < 0 or > 6 || x.StartsAt >= x.EndsAt ||
-                x.StartsAt.Ticks % TimeSpan.TicksPerMinute != 0 || x.EndsAt.Ticks % TimeSpan.TicksPerMinute != 0))
-            throw BusinessException.Invalid();
+        ValidatePeriods(role, periods);
 
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         try
@@ -72,48 +68,89 @@ public sealed class CompanyInvitationService(AppDbContext db, TimeProvider clock
                     x.AccessEnabled && !x.PendingInvitation, ct);
             if (invitee is null) throw BusinessException.NotFound();
             if (!ownProposal && invitee.Id == actor) throw BusinessException.Invalid();
-            var now = clock.GetUtcNow().UtcDateTime;
-            if (await db.VinculosEmpresa.AnyAsync(x => x.EmpresaId == companyId && x.UsuarioId == invitee.Id &&
-                x.Estado != EstadoVinculo.Encerrado, ct) ||
-                await db.CompanyInvitations.AnyAsync(x => x.CompanyId == companyId && x.InviteeId == invitee.Id &&
-                    x.Status == InvitationStatus.Pending && x.ExpiresAtUtc > now, ct))
-                throw new BusinessException(409, "VINCULO_EXISTENTE", "Já existe vínculo ou convite vigente para esta pessoa.");
-
-            var spaceIds = periods.Select(x => x.SpaceId).Distinct().ToArray();
-            var spaces = await db.EspacosEmpresa.Where(x => x.EmpresaId == companyId && x.Ativo &&
-                spaceIds.Contains(x.Id)).ToArrayAsync(ct);
-            if (spaces.Length != spaceIds.Length) throw BusinessException.NotFound();
-            EnsureNoInternalOverlap(periods);
-            await EnsurePeriodsAvailable(periods, invitee.Id, now, ct);
-
-            var invitation = new CompanyInvitation
-            {
-                CompanyId = companyId,
-                Company = company,
-                InviteeId = invitee.Id,
-                Invitee = invitee,
-                Role = role,
-                CreatedAtUtc = now,
-                ExpiresAtUtc = now.AddDays(7),
-                Periods = periods.Select(x => new ContractedPeriod
-                {
-                    SpaceId = x.SpaceId,
-                    Space = spaces.Single(space => space.Id == x.SpaceId),
-                    DayOfWeek = x.DayOfWeek,
-                    StartsAt = x.StartsAt,
-                    EndsAt = x.EndsAt
-                }).ToList()
-            };
-            db.CompanyInvitations.Add(invitation);
-            Audit(actor, companyId, "ConviteEmpresa.Criado", invitation.Id, now);
-            await db.SaveChangesAsync(ct);
+            var result = await CreateCoreAsync(actor, company, invitee, role, periods, ct);
             await tx.CommitAsync(ct);
-            return Map(invitation);
+            return result;
         }
         catch (Exception error) when (Concurrent(error))
         {
             throw RetryConflict();
         }
+    }
+
+    internal static void ValidatePeriods(PapelVinculo role, IReadOnlyList<ProposedPeriodInput>? periods)
+    {
+        if (!Enum.IsDefined(role) || periods is null ||
+            (role == PapelVinculo.Profissional && periods.Count is < 1 or > 70) ||
+            (role == PapelVinculo.Atendente && periods.Count != 0) ||
+            periods.Any(x => x is null || x.DayOfWeek is < 0 or > 6 || x.StartsAt >= x.EndsAt ||
+                x.StartsAt.Ticks % TimeSpan.TicksPerMinute != 0 || x.EndsAt.Ticks % TimeSpan.TicksPerMinute != 0))
+            throw BusinessException.Invalid();
+    }
+
+    internal async Task<CompanyInvitationDto> CreateForPendingAccountInTransactionAsync(Guid actor,
+        Guid companyId, Usuario invitee, PapelVinculo role, IReadOnlyList<ProposedPeriodInput> periods, CancellationToken ct)
+    {
+        ValidatePeriods(role, periods);
+        if (!invitee.PendingInvitation || !invitee.AccessEnabled) throw BusinessException.Invalid();
+        var company = await Owner(actor, companyId, ct);
+        return await CreateCoreAsync(actor, company, invitee, role, periods, ct);
+    }
+
+    internal async Task RevalidateRenewalAsync(CompanyInvitation invitation, DateTime now, CancellationToken ct)
+    {
+        var periods = invitation.Periods.Select(x => new ProposedPeriodInput(x.SpaceId,
+            x.DayOfWeek, x.StartsAt, x.EndsAt)).ToArray();
+        ValidatePeriods(invitation.Role, periods);
+        var spaceIds = periods.Select(x => x.SpaceId).Distinct().ToArray();
+        var activeSpaces = await db.EspacosEmpresa.CountAsync(x => x.EmpresaId == invitation.CompanyId &&
+            x.Ativo && spaceIds.Contains(x.Id), ct);
+        if (activeSpaces != spaceIds.Length)
+            throw new BusinessException(409, "ESPACO_INATIVO", "Um dos espaços do convite não está mais ativo.");
+        EnsureNoInternalOverlap(periods);
+        await EnsurePeriodsAvailable(periods, invitation.InviteeId, now, ct, invitation.Id);
+    }
+
+    private async Task<CompanyInvitationDto> CreateCoreAsync(Guid actor, Empresa company, Usuario invitee,
+        PapelVinculo role, IReadOnlyList<ProposedPeriodInput> periods, CancellationToken ct)
+    {
+        var companyId = company.Id;
+        var now = clock.GetUtcNow().UtcDateTime;
+        if (await db.VinculosEmpresa.AnyAsync(x => x.EmpresaId == companyId && x.UsuarioId == invitee.Id &&
+            x.Estado != EstadoVinculo.Encerrado, ct) ||
+            await db.CompanyInvitations.AnyAsync(x => x.CompanyId == companyId && x.InviteeId == invitee.Id &&
+                x.Status == InvitationStatus.Pending && x.ExpiresAtUtc > now, ct))
+            throw new BusinessException(409, "VINCULO_EXISTENTE", "Já existe vínculo ou convite vigente para esta pessoa.");
+
+        var spaceIds = periods.Select(x => x.SpaceId).Distinct().ToArray();
+        var spaces = await db.EspacosEmpresa.Where(x => x.EmpresaId == companyId && x.Ativo &&
+            spaceIds.Contains(x.Id)).ToArrayAsync(ct);
+        if (spaces.Length != spaceIds.Length) throw BusinessException.NotFound();
+        EnsureNoInternalOverlap(periods);
+        await EnsurePeriodsAvailable(periods, invitee.Id, now, ct);
+
+        var invitation = new CompanyInvitation
+        {
+            CompanyId = companyId,
+            Company = company,
+            InviteeId = invitee.Id,
+            Invitee = invitee,
+            Role = role,
+            CreatedAtUtc = now,
+            ExpiresAtUtc = now.AddDays(7),
+            Periods = periods.Select(x => new ContractedPeriod
+            {
+                SpaceId = x.SpaceId,
+                Space = spaces.Single(space => space.Id == x.SpaceId),
+                DayOfWeek = x.DayOfWeek,
+                StartsAt = x.StartsAt,
+                EndsAt = x.EndsAt
+            }).ToList()
+        };
+        db.CompanyInvitations.Add(invitation);
+        Audit(actor, companyId, "ConviteEmpresa.Criado", invitation.Id, now);
+        await db.SaveChangesAsync(ct);
+        return Map(invitation);
     }
 
     public Task<CompanyInvitationDto> AcceptAsync(Guid actor, Guid id, CancellationToken ct) =>
@@ -252,13 +289,14 @@ public sealed class CompanyInvitationService(AppDbContext db, TimeProvider clock
             OccurredAt = now
         });
 
-    private CompanyInvitationDto Map(CompanyInvitation invitation) =>
+    internal CompanyInvitationDto Map(CompanyInvitation invitation) =>
         new(invitation.Id, invitation.CompanyId, invitation.Company.Nome, invitation.InviteeId,
             invitation.Invitee.Nome, invitation.Invitee.Email!, invitation.Role.ToString(),
             invitation.Status == InvitationStatus.Pending && invitation.ExpiresAtUtc <= clock.GetUtcNow().UtcDateTime
                 ? "Expired" : invitation.Status.ToString(), invitation.ExpiresAtUtc,
             invitation.Periods.OrderBy(x => x.DayOfWeek).ThenBy(x => x.StartsAt)
-                .Select(x => new ContractedPeriodDto(x.SpaceId, x.DayOfWeek, x.StartsAt, x.EndsAt, x.Space.Nome)).ToArray());
+                .Select(x => new ContractedPeriodDto(x.SpaceId, x.DayOfWeek, x.StartsAt, x.EndsAt, x.Space.Nome)).ToArray(),
+            invitation.Invitee.PendingInvitation);
 
     private static bool Concurrent(Exception error)
     {

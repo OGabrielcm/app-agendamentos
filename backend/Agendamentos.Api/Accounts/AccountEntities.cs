@@ -1,4 +1,5 @@
 using Agendamentos.Api.Models;
+using Agendamentos.Api.Companies;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -19,6 +20,7 @@ public sealed class AccountLink
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid UserId { get; set; }
     public Usuario User { get; set; } = null!;
+    public Guid? CompanyInvitationId { get; set; }
     public required string TokenHash { get; set; }
     public required string SecurityStamp { get; set; }
     public required string Purpose { get; set; }
@@ -57,7 +59,10 @@ public sealed class AccountLinkConfiguration : IEntityTypeConfiguration<AccountL
         entity.Property(x => x.Purpose).HasMaxLength(20);
         entity.HasIndex(x => x.TokenHash).IsUnique();
         entity.HasIndex(x => x.ExpiresAt);
+        entity.HasIndex(x => x.CompanyInvitationId);
         entity.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+        entity.HasOne<CompanyInvitation>().WithMany().HasForeignKey(x => x.CompanyInvitationId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }
 public sealed class AuditEventConfiguration : IEntityTypeConfiguration<AuditEvent>

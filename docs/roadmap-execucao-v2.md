@@ -7,7 +7,7 @@ Autorizada por Gabriel em 28/09/2026, incluindo merges autônomos somente deste 
 | Base v2 e corte v1 | Publicado: main5614a97 | Dados compartilhados, sessão e backup verificados. |
 | Piloto empresarial | Publicado e verificado: 5aefd41 | Ativação administrativa e equipe pela interface, sem assinatura simulada. |
 | Atuação do proprietário, espaços e configurações | Publicado e verificado: main a705e08 | Dono atende mediante acordo explícito; manutenção não abandona reservas. |
-| Cadastro pelo convite | Pendente | Criar conta gratuita pelo link sem permitir redefinir senha de conta existente. |
+| Cadastro pelo convite | Em verificação local; não publicado | Criar conta gratuita pelo link sem permitir redefinir senha de conta existente. |
 | Comunicação | Pendente; caixa local aprovada | Confirmação/lembretes/falhas e reenvio, sem provedor pago. |
 | Mudanças e resolução | Pendente | Propostas com aceite; contratos/saída/ausência/fechamento preservam compromissos. |
 | Manutenção da agenda | Pendente | Próximas ocorrências e duplicidades sem perda de histórico. |

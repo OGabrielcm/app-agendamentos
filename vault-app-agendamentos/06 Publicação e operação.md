@@ -14,6 +14,8 @@ atualizado_em: 2026-09-28
 
 **Regra para novas publicações:** confirmar commit e CI; backup recente com restauração; revisar SQL da migration; aplicar mudança compatível de forma controlada; verificar `/health/ready`, sessão, autorização, conflitos e persistência no domínio; conferir que preDeploy temporário foi retirado. Nunca executar `Down` do corte nem restaurar backup sobre a base ativa sem procedimento de recuperação aprovado.
 
+**Próximo corte em revisão:** a migration de cadastro pelo convite é aditiva e passou em backup restaurado local (21 tabelas compartilhadas preservadas, 17→18 migrations). Ainda não está em produção. Aplicá-la antes de trocar API é compatível apenas enquanto não houver link empresarial novo; após emissão, a API anterior não é retorno seguro porque não verifica revogação. Confirmar ausência de instâncias antigas antes de liberar a interface e corrigir para frente se houver falha. O `Down` foi bloqueado. [Contrato](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/sdd-v2-cadastro-pelo-convite.md).
+
 O monitor do Mac roda a cada 15 minutos e mantém backups verificados com retenção de sete dias. Gabriel confirmou o recebimento do alerta após reenvio. A confirmação em aparelho físico continua separada do teste automatizado de viewport móvel. Configuração SSH, senhas, arquivos de backup e evidências privadas permanecem fora do Git e deste vault.
 
 Fontes: [operação](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/operacao.md), [entrega da base](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/entrega-v2-interna.md) e [[09 Qualidade e testes]].

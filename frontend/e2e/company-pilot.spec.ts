@@ -214,6 +214,12 @@ test("piloto: convite, aceite, permissões, reserva e desativação preservam hi
     await page
       .getByRole("combobox", { name: "Agenda", exact: true })
       .selectOption(company.id);
+    await expect(page.getByLabel("Data de referência")).toHaveValue(
+      env.seedDate,
+    );
+    await expect(page.getByLabel("Data do atendimento na empresa")).toHaveValue(
+      env.seedDate,
+    );
     await page
       .getByRole("combobox", { name: "Profissional", exact: true })
       .selectOption(person.id);

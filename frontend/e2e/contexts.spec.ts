@@ -171,6 +171,7 @@ test("profissional recebe link individual e abre WhatsApp manualmente", async ({
 test("agenda abre sem protótipo e separa o contexto particular", async ({
   page,
 }) => {
+  test.setTimeout(180000);
   let legacyReads = 0;
   await page.route("**/api/agendamentos?**", (route) => {
     legacyReads++;
@@ -183,7 +184,23 @@ test("agenda abre sem protótipo e separa o contexto particular", async ({
   await page
     .getByLabel("Senha", { exact: true })
     .fill(env.accounts.staff.password);
+  const loginResponse = page.waitForResponse(
+    (response) => response.url() === `${env.apiUrl}/api/auth/login`,
+  );
   await page.getByRole("button", { name: "Entrar na agenda" }).click();
+  const firstLogin = await loginResponse;
+  if (firstLogin.status() === 429) {
+    // A suíte usa um IP e a API preserva o limite real de login no QA.
+    const seconds = Number(firstLogin.headers()["retry-after"] || "60");
+    await page.waitForTimeout((Number.isFinite(seconds) ? seconds : 60) * 1000);
+    const retry = page.waitForResponse(
+      (response) => response.url() === `${env.apiUrl}/api/auth/login`,
+    );
+    await page.getByRole("button", { name: "Entrar na agenda" }).click();
+    expect((await retry).status()).toBe(200);
+  } else {
+    expect(firstLogin.status()).toBe(200);
+  }
   await expect(
     page.getByRole("heading", { name: "Calendário de atendimentos" }),
   ).toBeVisible();

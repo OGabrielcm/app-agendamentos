@@ -32,6 +32,8 @@ Repetir com o mesmo e-mail e nome preserva a conta e não solicita nova senha. S
 
 Uma pessoa pode atuar como profissional em uma empresa mediante convite e aceite de vínculo empresarial. A conta não precisa de um cadastro `Prestador` ou papel global. Cliente não possui conta. Convites de acesso à conta continuam disponíveis na interface/API somente ao gestor autorizado.
 
+Em revisão local, o proprietário pode convidar alguém **sem conta** para sua empresa por um link vinculado ao acordo. Esse link cria apenas uma conta pendente, sem `CanManageUsers`; a pessoa vê horários e função antes de definir senha, entra e aceita ou recusa o vínculo separadamente. Um e-mail já cadastrado nunca recebe link empresarial para redefinir senha. Esta modalidade ainda não está publicada; [contrato e ameaças](sdd-v2-cadastro-pelo-convite.md).
+
 ## Recuperar acesso
 
 O operador do ambiente pode redefinir explicitamente a senha:

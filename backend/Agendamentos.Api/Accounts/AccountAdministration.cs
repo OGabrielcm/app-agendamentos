@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Data;
 using Agendamentos.Api.Data;
+using Agendamentos.Api.Companies;
 using Agendamentos.Api.Models;
 using Agendamentos.Api.Services;
 using Microsoft.AspNetCore.Identity;
@@ -81,7 +82,8 @@ public sealed class AccountAdministration(IServiceScopeFactory scopes, TimeProvi
         var hash = AccountSecrets.Hash(input.Token) ?? throw InvalidLink();
         var now = clock.GetUtcNow().UtcDateTime;
         var link = await db.AccountLinks.Include(x => x.User).SingleOrDefaultAsync(x => x.TokenHash == hash, ct);
-        if (link is null || link.UsedAt.HasValue || link.ExpiresAt <= now || !link.User.AccessEnabled || link.SecurityStamp != link.User.SecurityStamp)
+        if (link is null || link.UsedAt.HasValue || link.ExpiresAt <= now || !link.User.AccessEnabled ||
+            link.SecurityStamp != link.User.SecurityStamp || !await ValidPurpose(db, link, now, ct))
             throw InvalidLink();
         var user = link.User;
         Ensure(await users.ResetPasswordAsync(user, await users.GeneratePasswordResetTokenAsync(user), input.Senha));
@@ -129,6 +131,16 @@ public sealed class AccountAdministration(IServiceScopeFactory scopes, TimeProvi
     }
     private static AccountDto Dto(Usuario x) => new(x.Id, x.Nome, x.Email!, x.AccessEnabled, x.CanManageUsers, x.PendingInvitation);
     private static BusinessException InvalidLink() => new(400, "LINK_INVALIDO", "Link inválido, usado ou expirado. Solicite outro ao responsável.");
+    private static Task<bool> ValidPurpose(AppDbContext db, AccountLink link, DateTime now, CancellationToken ct) =>
+        link.Purpose switch
+        {
+            "convite" => Task.FromResult(link.User.PendingInvitation && link.CompanyInvitationId is null),
+            "recuperacao" => Task.FromResult(!link.User.PendingInvitation && link.CompanyInvitationId is null),
+            "empresa" when link.User.PendingInvitation && link.CompanyInvitationId is { } invitationId =>
+                db.CompanyInvitations.AnyAsync(x => x.Id == invitationId && x.InviteeId == link.UserId &&
+                    x.Status == InvitationStatus.Pending && x.ExpiresAtUtc > now, ct),
+            _ => Task.FromResult(false)
+        };
     private static void Ensure(IdentityResult result)
     {
         if (result.Errors.Any(x => x.Code == "ConcurrencyFailure"))

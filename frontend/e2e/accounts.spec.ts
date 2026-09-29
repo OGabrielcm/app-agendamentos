@@ -268,7 +268,52 @@ test("E2 — convite, sessão, bloqueio, recuperação e troca de senha", async 
     .click();
   await expect(member.getByLabel("E-mail", { exact: true })).toBeVisible();
   await login(member, email, finalPassword, "Calendário de atendimentos");
+  let releaseCompany!: () => void;
+  let companyRequested!: () => void;
+  const companyGate = new Promise<void>((resolve) => {
+    releaseCompany = resolve;
+  });
+  const companySeen = new Promise<void>((resolve) => {
+    companyRequested = resolve;
+  });
+  await member.route("**/api/v2/empresas", async (route) => {
+    companyRequested();
+    await companyGate;
+    await route.fulfill({
+      status: 401,
+      contentType: "application/json",
+      body: JSON.stringify({
+        codigo: "NAO_AUTENTICADO",
+        mensagem: "Autenticação necessária.",
+      }),
+    });
+  });
+  await member.getByRole("link", { name: "Empresas", exact: true }).click();
+  await companySeen;
+  let releaseLogout!: () => void;
+  const logoutGate = new Promise<void>((resolve) => {
+    releaseLogout = resolve;
+  });
+  await member.route("**/api/auth/logout", async (route) => {
+    await logoutGate;
+    await route.continue();
+  });
+  const staleResponse = member.waitForResponse(
+    (response) =>
+      new URL(response.url()).pathname === "/api/v2/empresas" &&
+      response.status() === 401,
+  );
+  const logoutResponse = member.waitForResponse(
+    (response) => new URL(response.url()).pathname === "/api/auth/logout",
+  );
   await member.getByRole("button", { name: "Sair", exact: true }).click();
+  releaseCompany();
+  await staleResponse;
+  await expect(
+    member.getByRole("button", { name: "Sair", exact: true }),
+  ).toBeVisible();
+  releaseLogout();
+  expect((await logoutResponse).status()).toBe(204);
   await expect(
     member.getByText("Você saiu com segurança.", { exact: true }),
   ).toBeVisible();

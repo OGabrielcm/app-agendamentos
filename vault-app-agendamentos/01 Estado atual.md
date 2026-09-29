@@ -14,4 +14,6 @@ atualizado_em: 2026-09-28
 
 **Aceite humano:** Gabriel confirmou o alerta do Mac. Uso em aparelho físico ainda não foi confirmado, apesar da verificação automatizada de layout móvel.
 
-**Próximo passo:** cadastro pelo convite com revisão de segurança; depois, comunicação em caixa local. Ver [[08 Roadmap]] e [estado detalhado](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/roadmap-execucao-v2.md).
+**Em revisão local, ainda não publicado:** cadastro pelo convite de pessoa sem conta. A branch `feature/invite-account-onboarding` liga conta pendente, acordo e link; revisão do acordo precede senha e aceite. Regressão completa local, navegador e ensaio da migration em cópia de backup passaram; CI e publicação faltam. [Contrato](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/sdd-v2-cadastro-pelo-convite.md).
+
+**Próximo passo:** concluir verificação e revisão desse cadastro; depois, comunicação em caixa local. Ver [[08 Roadmap]] e [estado detalhado](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/roadmap-execucao-v2.md).

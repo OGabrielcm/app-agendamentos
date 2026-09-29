@@ -49,6 +49,8 @@ Comandos de referência dentro do serviço: `pg_dump -U agendamentos -d agendame
 
 A atualização normal não apaga volume. Voltar a uma imagem anterior só é seguro quando compatível com o schema atual; não executar Down de migration em produção como tentativa automática. Se o schema for incompatível, corrigir para frente ou restaurar backup em ambiente separado e validar antes de trocar tráfego.
 
+**Cadastro pelo convite em revisão, ainda não publicado:** `AddCompanyOnboardingLinks` adiciona uma referência opcional em `AccountLinks`. O ensaio 17→18 em backup restaurado passou, mas isso não autoriza aplicação na base ativa antes da PR/CI. A coluna pode ser adicionada antes da nova API, enquanto não existir link empresarial. Depois da primeira emissão, a API anterior não verifica revogação do convite e não é retorno seguro; confirmar a retirada de todas as instâncias antigas antes de liberar o formulário. O `Down` é bloqueado. Detalhes em [SDD do cadastro](sdd-v2-cadastro-pelo-convite.md).
+
 Evidências de publicação, backup e restauração serão registradas no relatório final após execução efetiva.
 
 
