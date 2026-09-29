@@ -2,6 +2,8 @@
 
 **Publicado e verificado em 29/09/2026.** Código da [PR #29](https://github.com/emmanuelulb/app-agendamentos/pull/29), merge `7fad2e3`. API Railway `f40d77eb-caf6-4450-9d86-cc02362b2006` e interface Vercel `dpl_A5o8w12NxrBK3xkEuHc2kppPaD2S` no [domínio atual](https://app-agendamentos-alpha.vercel.app). É a segunda fatia de “Mudanças e resolução”; alteração de acordos, saída, ausência e fechamento ainda faltam.
 
+**Estado operacional posterior:** na tentativa de publicar a alteração de horários, o Railway pausou novos deploys antes de executar a migração. A mesma imagem da API acima foi recuperada pelo rollback oficial como deployment ativo `463de0e5-837e-41b9-9f90-8fe77968b96a`; a interface permaneceu `dpl_A5o8w12NxrBK3xkEuHc2kppPaD2S` e o banco continua no esquema 22. [Registro e retomada](publicacao-acordo-horarios-pendente.md).
+
 ## Comportamento entregue
 
 Na **Agenda** empresarial, proprietário ou pessoa com `AgendaGerir` escolhe outro profissional, espaço e/ou horário da mesma empresa. O atendimento original permanece confirmado enquanto o cliente decide pelo link individual. A alternativa reserva destino e cliente durante o prazo da proposta. A página do cliente mostra origem e destino; no aceite, o servidor revalida operação, catálogo, vínculo, período, espaço e conflitos, altera o **mesmo atendimento** e invalida o link anterior. Preço, duração e origem histórica são preservados. O aviso entra apenas na caixa de testes local.

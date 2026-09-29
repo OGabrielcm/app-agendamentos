@@ -14,7 +14,7 @@ atualizado_em: 2026-09-29
 | Comunicação | Publicado para teste interno | Agenda cria confirmação/lembretes na fila; processador captura na caixa local; tela autorizada mostra estados, falha, reenvio e correção. Nenhum e-mail chega ao cliente. |
 | Proposta de horário | Publicado para teste interno | Equipe oferece alternativa e aviso local; cliente aceita/recusa pelo link, original fica válido até o aceite. Revogação e expiração liberam a alternativa. A rota direta antiga responde 409. |
 | Transferência empresarial | Publicada para teste interno | Proprietário/`AgendaGerir` propõe profissional/espaço de destino compatível; cliente compara e aceita pelo link. Mesmo atendimento e preço/duração, origem preservada no histórico. |
-| Alteração dos horários do acordo | Em branch; não publicada | Dono propõe escala completa, profissional compara/aceita; reservas futuras afetadas devem ser resolvidas antes da nova vigência. |
+| Alteração dos horários do acordo | Integrada à `main`; não publicada | Dono propõe escala completa, profissional compara/aceita; reservas futuras afetadas devem ser resolvidas antes da nova vigência. Railway pausou deploys, e a API publicada continua na versão anterior. |
 
 Exemplo de demonstração: entrar, cadastrar um cliente e serviço particulares, escolher data futura, criar atendimento, conferir conflito em tentativa simultânea, gerar link e cancelar como cliente em janela isolada. Para empresa, usar **somente uma empresa de demonstração autorizada**, ativar piloto pela operação e seguir convite → aceite → cadastro → atendimento. Não habilitar assinatura fictícia.
 

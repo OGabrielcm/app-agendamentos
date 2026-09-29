@@ -12,7 +12,7 @@ atualizado_em: 2026-09-29
 
 **Transferência publicada:** [profissional/espaço de destino com aceite do cliente](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/entrega-transferencia-atendimento.md), preservando atendimento e preço/duração. Catálogo por profissional com novo serviço/preço, alterações de acordo, saídas, ausências e fechamento continuam posteriores. “Mudanças e resolução” ainda não está concluído.
 
-**Em branch, não publicada:** [alteração dos horários do acordo](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/sdd-v2-alteracao-acordo-horarios.md) com proposta, aceite do profissional e bloqueio até resolver atendimentos futuros afetados. Condições financeiras do acordo, saídas, ausências e fechamento seguem abertos.
+**Integrada, não publicada:** [alteração dos horários do acordo](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/sdd-v2-alteracao-acordo-horarios.md) em `c4f7328`, com proposta, aceite do profissional e bloqueio até resolver atendimentos futuros afetados. Railway recusou o upload da nova API; versão anterior restaurada. [Retomada mínima](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/publicacao-acordo-horarios-pendente.md). Condições financeiras do acordo, saídas, ausências e fechamento seguem abertos.
 
 **Próximos recortes:**
 
