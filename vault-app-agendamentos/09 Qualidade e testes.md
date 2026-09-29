@@ -1,6 +1,6 @@
 ---
 tags: [agenda, testes, qa]
-atualizado_em: 2026-09-28
+atualizado_em: 2026-09-29
 ---
 # Qualidade e testes
 
@@ -13,6 +13,8 @@ Para novos recortes, testar no nível certo: regra pura em unidade, autorizaçã
 **Gestão empresarial publicada:** PR #21 passou na CI com build, formatação, migração sem divergência, 11 unitários, 104 testes de integração PostgreSQL e oito cenários de navegador. Os testes novos cobrem proposta/aceite do dono, tentativa de forjar papel, conflito particular, restrição por permissão, capacidade, convite/acordo/atendimento futuro e corrida entre ativar/criar espaço. A primeira repetição local de QA usou uma conta com acordo semanal anterior; o cenário agora lê acordos existentes e escolhe horário livre. No domínio público, a conta sintética completou a manutenção de espaços, configurações, aceite e reserva do próprio dono; reserva cancelada e piloto desativado. Backups pré/pós-publicação restaurados. A prova em aparelho físico segue pendente.
 
 **Cadastro por convite publicado:** CI final da PR #23 passou com 11 unitários, 111 integrações PostgreSQL, nove jornadas de navegador, formatação/build e modelo EF sem diferenças. Cobertura inclui identidade pendente, hash e vínculo do link, revisão, senha única, aceite separado, proteção de contas existentes, revogação, renovação, conflito de espaço e concorrência. A revisão corrigiu a data do calendário após fuso, 401 tardio no logout e o QA que ultrapassava o limite real de login; o limite da API permaneceu. Migration 17→18 ensaiada em backup com 21 tabelas compartilhadas preservadas, depois confirmada no banco publicado. Jornada pública sintética, backup pós-publicação restaurado e monitor sem falhas. [Relatório](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/entrega-cadastro-pelo-convite.md).
+
+**Comunicação local em branch:** 11 unitários e 119 integrações PostgreSQL passaram antes do ajuste pontual de concorrência no cadastro; depois dele, os 12 testes afetados de comunicação/clientes passaram. Os cenários novos cobrem fila, falha/reenvio, série, isolamento/permissões, link do cliente, atualização de e-mail e dois processadores concorrentes. A regressão de esquema confere os novos checks e a recusa de `Down`. Build da interface, Prettier, formatação .NET e modelo EF passaram; dez jornadas de navegador passaram, incluindo confirmação local e interrupção dos lembretes após cancelamento. Uma primeira repetição focada parou na inicialização do Testcontainers, antes dos cenários; a repetição com Docker saudável passou. Migração 18→19 ensaiada no backup verificado, com 21 tabelas compartilhadas preservadas, seis checks novos e segunda aplicação idempotente. CI e smoke publicado continuam pendentes; esses resultados não provam entrega real de e-mail.
 
 **Limites de prova:** captura móvel do Chromium não é teste em aparelho físico. Solicitação de alerta do Mac não era prova de recebimento; Gabriel confirmou depois. Caixa de e-mail local não prova entrega real ao cliente. Modelo de IA simulado não comprova integração real.
 

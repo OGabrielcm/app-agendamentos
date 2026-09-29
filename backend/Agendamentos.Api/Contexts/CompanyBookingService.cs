@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Data;
 using Agendamentos.Api.Accounts;
+using Agendamentos.Api.Communications;
 using Agendamentos.Api.Companies;
 using Agendamentos.Api.Data;
 using Agendamentos.Api.Services;
@@ -42,7 +43,7 @@ public sealed record CompanyBookingOptionsDto(bool CanCreate, bool SubscriptionA
 }
 
 public sealed class CompanyBookingService(AppDbContext db, CompanyService companies,
-    AgendaClock agendaClock, TimeProvider clock)
+    AgendaClock agendaClock, NotificationPlanner notifications, TimeProvider clock)
 {
     public async Task<CompanyBookingOptionsDto> OptionsAsync(Guid actor, Guid companyId,
         DateOnly date, CancellationToken ct)
@@ -130,7 +131,7 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
             var company = await Company(actor, companyId, true, ct);
             await EnsureCanManage(actor, companyId, professionalId, ct);
             var membership = await ProfessionalMembership(companyId, professionalId, ct);
-            await Customer(actor, companyId, customerId, ct);
+            var customer = await Customer(actor, companyId, customerId, ct);
             var service = await Service(company, serviceId, professionalId, ct);
             var slot = BookingSlotValidator.Validate(date, start, service.DurationMinutes, agendaClock);
             await EnsureContractedPeriod(membership, companyId, spaceId, date, start, slot.End, ct);
@@ -157,6 +158,7 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
             db.ContextBookings.Add(booking);
             Audit(actor, companyId, exception ? "AgendamentoEmpresa.SimultaneidadeConfirmada" :
                 "AgendamentoEmpresa.Criado", booking.Id);
+            notifications.BookingCreated(booking, customer);
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
             return await GetAsync(actor, companyId, booking.Id, ct);
@@ -277,7 +279,10 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
                     "A série mudou ou possui conflitos. Confira todas as datas antes de confirmar.");
             var service = await db.ContextServices.AsNoTracking().SingleAsync(x =>
                 x.Id == input.ServiceId!.Value && x.CompanyId == companyId, ct);
+            var customer = await db.ContextCustomers.SingleAsync(x =>
+                x.Id == input.CustomerId!.Value && x.CompanyId == companyId, ct);
             var seriesId = Guid.NewGuid();
+            var created = new List<ContextBooking>(preview.Occurrences.Count);
             foreach (var occurrence in preview.Occurrences)
             {
                 var slot = BookingSlotValidator.Validate(occurrence.Date, occurrence.StartTime,
@@ -303,11 +308,13 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
                     SeriesIndex = occurrence.Index
                 };
                 db.ContextBookings.Add(booking);
+                created.Add(booking);
                 Audit(actor, companyId, occurrence.CustomerOverlapApproved ?
                     "AgendamentoEmpresa.SimultaneidadeConfirmada" : "AgendamentoEmpresa.Criado",
                     booking.Id);
             }
             Audit(actor, companyId, "SerieEmpresa.Criada", seriesId);
+            notifications.SeriesCreated(seriesId, created, customer);
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
             var canManageAny = await companies.HasPermissionAsync(actor, companyId,
@@ -340,7 +347,8 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
                 date, start, slot.End, ct);
             var exception = await CustomerOverlap(company, booking.CustomerId, id, slot.StartsAtUtc,
                 slot.EndsAtUtc, input.ConfirmSimultaneous, ct);
-            if (booking.StartsAtUtc != slot.StartsAtUtc || booking.EndsAtUtc != slot.EndsAtUtc)
+            var scheduleChanged = booking.StartsAtUtc != slot.StartsAtUtc || booking.EndsAtUtc != slot.EndsAtUtc;
+            if (scheduleChanged)
                 booking.CustomerLinkHash = null;
             booking.Date = date;
             booking.StartTime = start;
@@ -350,6 +358,12 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
             booking.AllowCustomerOverlap = exception;
             Audit(actor, companyId, exception ? "AgendamentoEmpresa.SimultaneidadeConfirmada" :
                 "AgendamentoEmpresa.Remarcado", id);
+            if (scheduleChanged)
+            {
+                var customer = await db.ContextCustomers.SingleAsync(x => x.Id == booking.CustomerId &&
+                    x.CompanyId == companyId, ct);
+                await notifications.BookingRescheduledAsync(booking, customer, ct);
+            }
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
             return await GetAsync(actor, companyId, id, ct);
@@ -374,6 +388,9 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
         booking.LateCancellation = booking.StartsAtUtc - booking.CancelledAtUtc.Value <
             TimeSpan.FromHours(company.CancellationNoticeHours);
         Audit(actor, companyId, "AgendamentoEmpresa.Cancelado", id);
+        var customer = await db.ContextCustomers.SingleAsync(x => x.Id == booking.CustomerId &&
+            x.CompanyId == companyId, ct);
+        await notifications.BookingCancelledAsync(booking, customer, ct);
         await SaveTransition(ct);
         return await GetAsync(actor, companyId, id, ct);
     }
@@ -391,6 +408,7 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
         booking.Status = status;
         Audit(actor, companyId, status == ContextBookingStatus.Concluido ?
             "AgendamentoEmpresa.Concluido" : "AgendamentoEmpresa.NaoCompareceu", id);
+        await notifications.OutcomeRecordedAsync(id, ct);
         await SaveTransition(ct);
         return await GetAsync(actor, companyId, id, ct);
     }

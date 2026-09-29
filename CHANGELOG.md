@@ -2,6 +2,8 @@
 
 ## Ainda não lançado
 
+- Comunicação em caixa de testes local na branch: reserva e série enfileiram confirmação e lembretes; remarcação/cancelamento invalidam mensagens futuras. Processador durável captura mensagens localmente com tentativas limitadas; tela protegida lista pendências e permite reenvio/correção auditados. Nenhum e-mail é enviado ao cliente. Migration aditiva, sem `Down` destrutivo.
+- Roadmap v2 agora define critérios e evidências para marcar cada pacote como implementado, integrado e publicado/verificado.
 
 - Correções da revisão #18: verificação de backup compatível com a versão do esquema; ensaio cria a pasta do relatório no primeiro uso; reversão de `RetireLegacyPrototype` bloqueada explicitamente antes de DDL. Regressões em PostgreSQL verificam cópias v1/coexistência/v2, rejeição de proteção ausente e esquema intacto após tentativa de reversão.
 

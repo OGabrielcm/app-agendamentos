@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Data;
 using Agendamentos.Api.Accounts;
+using Agendamentos.Api.Communications;
 using Agendamentos.Api.Companies;
 using Agendamentos.Api.Data;
 using Agendamentos.Api.Services;
@@ -26,7 +27,8 @@ public sealed record PersonalSeriesCreatedDto(Guid SeriesId, IReadOnlyList<Conte
 public sealed record PersonalBookingSettingsDto(int CancellationNoticeHours);
 public sealed record UpdatePersonalBookingSettingsInput([Required] int? CancellationNoticeHours);
 
-public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClock, TimeProvider time)
+public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClock,
+    NotificationPlanner notifications, TimeProvider time)
 {
     private const int FreeMonthlyLimit = 30;
 
@@ -106,6 +108,7 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
             };
             db.ContextBookings.Add(booking);
             Audit(actor, "AgendamentoContextual.Criado", booking.Id);
+            notifications.BookingCreated(booking, customer);
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
             return Map(booking, customer.Name);
@@ -218,7 +221,9 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
                     "A série mudou ou possui conflitos. Confira todas as datas antes de confirmar.");
             var service = await db.ContextServices.AsNoTracking().SingleAsync(x =>
                 x.Id == input.ServiceId!.Value && x.PersonalOwnerId == actor, ct);
-            var customerName = await CustomerName(input.CustomerId!.Value, ct);
+            var customerId = input.CustomerId ?? throw BusinessException.Invalid();
+            var customer = await db.ContextCustomers.SingleAsync(x => x.Id == customerId &&
+                x.PersonalOwnerId == actor, ct);
             var seriesId = Guid.NewGuid();
             var bookings = new List<ContextBooking>(preview.Occurrences.Count);
             foreach (var occurrence in preview.Occurrences)
@@ -229,7 +234,7 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
                 {
                     PersonalOwnerId = actor,
                     ProfessionalId = actor,
-                    CustomerId = input.CustomerId.Value,
+                    CustomerId = customerId,
                     ServiceId = service.Id,
                     ServiceName = service.Name,
                     DurationMinutes = service.DurationMinutes,
@@ -248,9 +253,10 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
                 Audit(actor, "AgendamentoContextual.Criado", booking.Id);
             }
             Audit(actor, "SerieParticular.Criada", seriesId);
+            notifications.SeriesCreated(seriesId, bookings, customer);
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
-            return new(seriesId, bookings.Select(x => Map(x, customerName)).ToArray());
+            return new(seriesId, bookings.Select(x => Map(x, customer.Name)).ToArray());
         }
         catch (Exception error) when (DatabaseConflict(error) is { } conflict)
         {
@@ -269,7 +275,8 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
             await EnsureOutsideCompanyPeriods(actor, date, start, slot.End, ct);
             if (booking.Date.Year != date.Year || booking.Date.Month != date.Month)
                 await EnsureQuota(actor, date, id, ct);
-            if (booking.StartsAtUtc != slot.StartsAtUtc || booking.EndsAtUtc != slot.EndsAtUtc)
+            var scheduleChanged = booking.StartsAtUtc != slot.StartsAtUtc || booking.EndsAtUtc != slot.EndsAtUtc;
+            if (scheduleChanged)
                 booking.CustomerLinkHash = null;
             booking.Date = date;
             booking.StartTime = start;
@@ -277,6 +284,12 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
             booking.StartsAtUtc = slot.StartsAtUtc;
             booking.EndsAtUtc = slot.EndsAtUtc;
             Audit(actor, "AgendamentoContextual.Remarcado", id);
+            if (scheduleChanged)
+            {
+                var customer = await db.ContextCustomers.SingleAsync(x => x.Id == booking.CustomerId &&
+                    x.PersonalOwnerId == actor, ct);
+                await notifications.BookingRescheduledAsync(booking, customer, ct);
+            }
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
             return Map(booking, await CustomerName(booking.CustomerId, ct));
@@ -299,6 +312,9 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
         var hours = await NoticeHours(actor, ct);
         booking.LateCancellation = booking.StartsAtUtc - booking.CancelledAtUtc.Value < TimeSpan.FromHours(hours);
         Audit(actor, "AgendamentoContextual.Cancelado", id);
+        var customer = await db.ContextCustomers.SingleAsync(x => x.Id == booking.CustomerId &&
+            x.PersonalOwnerId == actor, ct);
+        await notifications.BookingCancelledAsync(booking, customer, ct);
         await SaveTransition(ct);
         return Map(booking, await CustomerName(booking.CustomerId, ct));
     }
@@ -312,6 +328,7 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
             throw new BusinessException(409, "ATENDIMENTO_FUTURO", "O resultado só pode ser registrado após o início do atendimento.");
         booking.Status = status;
         Audit(actor, status == ContextBookingStatus.Concluido ? "AgendamentoContextual.Concluido" : "AgendamentoContextual.NaoCompareceu", id);
+        await notifications.OutcomeRecordedAsync(id, ct);
         await SaveTransition(ct);
         return Map(booking, await CustomerName(booking.CustomerId, ct));
     }

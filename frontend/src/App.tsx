@@ -7,6 +7,7 @@ import CompaniesPage from "./pages/CompaniesPage";
 import ContextWorkspacePage from "./pages/ContextWorkspacePage";
 import ContextCalendarPage from "./pages/ContextCalendarPage";
 import CustomerBookingPage from "./pages/CustomerBookingPage";
+import CommunicationPage from "./pages/CommunicationPage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { makeApi, json, message } from "./api";
@@ -16,6 +17,7 @@ const navigation = [
   { id: "agenda", label: "Agenda", icon: "calendar" },
   { id: "atuacao", label: "Atuação", icon: "users" },
   { id: "empresas", label: "Empresas", icon: "work" },
+  { id: "comunicacao", label: "Comunicação", icon: "clock" },
   { id: "contas", label: "Contas da equipe", icon: "users" },
   { id: "conta", label: "Minha conta", icon: "users" },
   { id: "operacao", label: "Operação", icon: "clock" },
@@ -371,6 +373,8 @@ function Workspace({
         <main id="main-content" tabIndex={-1}>
           {active === "operacao" ? (
             <OperationsPage api={api} />
+          ) : active === "comunicacao" ? (
+            <CommunicationPage api={api} />
           ) : active === "contas" ? (
             <AccountsPage api={api} />
           ) : active === "conta" ? (

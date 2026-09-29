@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Agendamentos.Api.Accounts;
 using Agendamentos.Api.Companies;
+using Agendamentos.Api.Communications;
 using Agendamentos.Api.Data;
 using Agendamentos.Api.Services;
 using Microsoft.EntityFrameworkCore;
@@ -20,7 +21,8 @@ public sealed record UpdateContextCustomerInput(
 
 public sealed record ContextCustomerDto(Guid Id, string Name, string Email, string Mobile, bool Active);
 
-public sealed class ContextCustomerService(AppDbContext db, CompanyService companies, TimeProvider clock)
+public sealed class ContextCustomerService(AppDbContext db, CompanyService companies,
+    NotificationPlanner notifications, TimeProvider clock)
 {
     public Task<IReadOnlyList<ContextCustomerDto>> PersonalListAsync(Guid actor, CancellationToken ct) =>
         ListAsync(db.ContextCustomers.Where(x => x.PersonalOwnerId == actor), ct);
@@ -50,9 +52,11 @@ public sealed class ContextCustomerService(AppDbContext db, CompanyService compa
         var data = Validate(input.Name, input.Email, input.Mobile);
         var customer = await db.ContextCustomers.SingleOrDefaultAsync(x => x.Id == id && x.PersonalOwnerId == actor, ct)
             ?? throw BusinessException.NotFound();
+        if (customer.Email != data.Email)
+            await notifications.CustomerEmailChangedAsync(id, data.Email, ct);
         Apply(customer, data, input.Active ?? throw BusinessException.Invalid());
         Audit(actor, null, "ClienteContextual.Atualizado", id);
-        await db.SaveChangesAsync(ct);
+        await SaveCustomerUpdate(ct);
         return Map(customer);
     }
 
@@ -103,10 +107,22 @@ public sealed class ContextCustomerService(AppDbContext db, CompanyService compa
         var data = Validate(input.Name, input.Email, input.Mobile);
         var customer = await db.ContextCustomers.SingleOrDefaultAsync(x => x.Id == id && x.CompanyId == companyId, ct)
             ?? throw BusinessException.NotFound();
+        if (customer.Email != data.Email)
+            await notifications.CustomerEmailChangedAsync(id, data.Email, ct);
         Apply(customer, data, input.Active ?? throw BusinessException.Invalid());
         Audit(actor, companyId, "ClienteContextual.Atualizado", id);
-        await db.SaveChangesAsync(ct);
+        await SaveCustomerUpdate(ct);
         return Map(customer);
+    }
+
+    private async Task SaveCustomerUpdate(CancellationToken ct)
+    {
+        try { await db.SaveChangesAsync(ct); }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new BusinessException(409, "CONCORRENCIA_REPETIR",
+                "O cadastro ou uma comunicação mudou ao mesmo tempo. Atualize e tente novamente.");
+        }
     }
 
     private async Task<bool> CanManageAsync(Guid actor, Guid companyId, CancellationToken ct)

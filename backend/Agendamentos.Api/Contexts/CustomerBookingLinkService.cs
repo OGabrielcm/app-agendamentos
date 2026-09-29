@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Agendamentos.Api.Accounts;
 using Agendamentos.Api.Companies;
+using Agendamentos.Api.Communications;
 using Agendamentos.Api.Data;
 using Agendamentos.Api.Services;
 using Microsoft.EntityFrameworkCore;
@@ -17,7 +18,7 @@ public sealed record CustomerBookingViewDto(string CustomerName, string ServiceN
     bool? LateCancellation);
 
 public sealed class CustomerBookingLinkService(AppDbContext db, CompanyService companies,
-    TimeProvider clock)
+    NotificationPlanner notifications, TimeProvider clock)
 {
     public async Task<CustomerBookingLinkDto> IssuePersonalAsync(Guid actor, Guid bookingId,
         CancellationToken ct)
@@ -77,6 +78,7 @@ public sealed class CustomerBookingLinkService(AppDbContext db, CompanyService c
             ResourceId = booking.Id,
             OccurredAt = now
         });
+        await notifications.BookingCancelledAsync(booking, booking.Customer, ct);
         try { await db.SaveChangesAsync(ct); }
         catch (DbUpdateConcurrencyException)
         {

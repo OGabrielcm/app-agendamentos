@@ -9,7 +9,7 @@ using Npgsql;
 namespace Agendamentos.Api.Companies;
 
 public sealed record CriarEmpresaInput(string Nome);
-public sealed record EmpresaDto(Guid Id, string Nome, Guid ProprietarioId, int LimiteEspacos, bool AssinaturaAtiva, string Acesso, string ModoCatalogo, bool PilotoAtivo = false, bool PodeGerirEspacos = false, bool PodeGerirCatalogo = false)
+public sealed record EmpresaDto(Guid Id, string Nome, Guid ProprietarioId, int LimiteEspacos, bool AssinaturaAtiva, string Acesso, string ModoCatalogo, bool PilotoAtivo = false, bool PodeGerirEspacos = false, bool PodeGerirCatalogo = false, bool PodeGerirAgenda = false)
 {
     public bool OperacaoHabilitada => CompanyAccess.Enabled(AssinaturaAtiva, PilotoAtivo);
 }
@@ -51,13 +51,16 @@ public sealed class CompanyService(AppDbContext db, TimeProvider clock)
     public async Task<IReadOnlyList<EmpresaDto>> ListAsync(Guid actor, CancellationToken ct)
     {
         var owned = await db.Empresas.AsNoTracking().Where(x => x.ProprietarioId == actor)
-            .Select(x => new EmpresaDto(x.Id, x.Nome, x.ProprietarioId, x.LimiteEspacos, x.AssinaturaAtiva, "Proprietario", x.ModoCatalogo.ToString(), x.PilotoAtivo, true, true))
+            .Select(x => new EmpresaDto(x.Id, x.Nome, x.ProprietarioId, x.LimiteEspacos, x.AssinaturaAtiva, "Proprietario", x.ModoCatalogo.ToString(), x.PilotoAtivo, true, true, true))
             .ToListAsync(ct);
         var linked = await db.VinculosEmpresa.AsNoTracking().Where(x => x.UsuarioId == actor && x.Estado == EstadoVinculo.Ativo && x.Empresa.ProprietarioId != actor)
             .Select(x => new EmpresaDto(x.EmpresaId, x.Empresa.Nome, x.Empresa.ProprietarioId, x.Empresa.LimiteEspacos,
                 x.Empresa.AssinaturaAtiva, x.Papel.ToString(), x.Empresa.ModoCatalogo.ToString(), x.Empresa.PilotoAtivo,
                 db.PermissoesVinculo.Any(p => p.VinculoId == x.Id && p.Funcao == FuncoesEmpresa.EspacosGerir && p.Permitida),
-                db.PermissoesVinculo.Any(p => p.VinculoId == x.Id && p.Funcao == FuncoesEmpresa.CatalogoGerir && p.Permitida)))
+                db.PermissoesVinculo.Any(p => p.VinculoId == x.Id && p.Funcao == FuncoesEmpresa.CatalogoGerir && p.Permitida),
+                db.PermissoesVinculo.Any(p => p.VinculoId == x.Id && p.Funcao == FuncoesEmpresa.AgendaGerir && p.Permitida) ||
+                x.Papel == PapelVinculo.Atendente && !db.PermissoesVinculo.Any(p => p.VinculoId == x.Id &&
+                    p.Funcao == FuncoesEmpresa.AgendaGerir && !p.Permitida)))
             .ToListAsync(ct);
         return [.. owned, .. linked];
     }
@@ -71,7 +74,7 @@ public sealed class CompanyService(AppDbContext db, TimeProvider clock)
         db.Empresas.Add(company);
         Audit(actor, company.Id, "Empresa.Criada", company.Id);
         await db.SaveChangesAsync(ct);
-        return new(company.Id, company.Nome, actor, company.LimiteEspacos, company.AssinaturaAtiva, "Proprietario", company.ModoCatalogo.ToString(), company.PilotoAtivo, true, true);
+        return new(company.Id, company.Nome, actor, company.LimiteEspacos, company.AssinaturaAtiva, "Proprietario", company.ModoCatalogo.ToString(), company.PilotoAtivo, true, true, true);
     }
 
     public async Task<EmpresaDto> GetAsync(Guid actor, Guid companyId, CancellationToken ct)
@@ -83,7 +86,8 @@ public sealed class CompanyService(AppDbContext db, TimeProvider clock)
                 .Select(x => x.Papel).SingleAsync(ct)).ToString();
         return new(company.Id, company.Nome, company.ProprietarioId, company.LimiteEspacos, company.AssinaturaAtiva, access, company.ModoCatalogo.ToString(), company.PilotoAtivo,
             await HasPermissionAsync(actor, companyId, FuncoesEmpresa.EspacosGerir, ct),
-            await HasPermissionAsync(actor, companyId, FuncoesEmpresa.CatalogoGerir, ct));
+            await HasPermissionAsync(actor, companyId, FuncoesEmpresa.CatalogoGerir, ct),
+            await HasPermissionAsync(actor, companyId, FuncoesEmpresa.AgendaGerir, ct));
     }
 
     public async Task<IReadOnlyList<EspacoDto>> SpacesAsync(Guid actor, Guid companyId, CancellationToken ct)

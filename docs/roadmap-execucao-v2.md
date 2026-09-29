@@ -8,7 +8,7 @@ Autorizada por Gabriel em 28/09/2026, incluindo merges autônomos somente deste 
 | Piloto empresarial | Publicado e verificado: 5aefd41 | Ativação administrativa e equipe pela interface, sem assinatura simulada. |
 | Atuação do proprietário, espaços e configurações | Publicado e verificado: main a705e08 | Dono atende mediante acordo explícito; manutenção não abandona reservas. |
 | Cadastro pelo convite | Publicado e verificado: main 681e9e5 | Criar conta gratuita pelo link sem permitir redefinir senha de conta existente. |
-| Comunicação | Pendente; caixa local aprovada | Confirmação/lembretes/falhas e reenvio, sem provedor pago. |
+| Comunicação | Em implementação local; não publicada | Confirmação/lembretes/falhas e reenvio, sem provedor pago. |
 | Mudanças e resolução | Pendente | Propostas com aceite; contratos/saída/ausência/fechamento preservam compromissos. |
 | Manutenção da agenda | Pendente | Próximas ocorrências e duplicidades sem perda de histórico. |
 | Financeiro e planos | Pendente | Lançamentos manuais e permissões; cobrança real depende de preço/provedor. |
@@ -16,4 +16,19 @@ Autorizada por Gabriel em 28/09/2026, incluindo merges autônomos somente deste 
 | Nova IA local | Pendente; utilidade aprovada | Resumo da agenda e períodos livres, modelo real, sem escrita. |
 | Vault Obsidian | Em uso desde 28/09 | Atualizar a cada mudança relevante, com fontes e estado real, sem segredos/dados privados. |
 
-Cada entrega fecha escopo, revisão, testes, documentação, PR e publicação adequada ao ambiente. Não declarar envio real de e-mails com caixa local, nem IA publicada quando só executada localmente. Preços/provedor de cobrança e política de retenção ainda exigem decisão antes das respectivas integrações.
+## Definição de pronto (DoD) e verificação
+
+Um recorte só passa para **concluído** quando cada condição aplicável abaixo tem evidência verificável no PR ou no relatório de entrega. Se uma condição não se aplica, registrar o motivo. Marcar separadamente **implementado**, **integrado** e **publicado/verificado**; um teste local não comprova publicação.
+
+| Condição | Como verificar |
+| --- | --- |
+| Escopo e aceite | Critérios de negócio e casos de falha definidos antes da revisão; demonstrar os fluxos observáveis, inclusive estados vazio, erro e permissão. |
+| Segurança e dados | Revisar autorização por contexto, isolamento entre contas, validação, concorrência e preservação de histórico; provar mudanças de esquema com migração e teste de persistência quando houver banco. |
+| Qualidade | Rodar testes proporcionais da regra, API/PostgreSQL e interface quando afetados; registrar comando, resultado e commit testado. Falhas ou testes dispensados exigem justificativa. |
+| Revisão e rastreabilidade | PR revisada, CI verde no commit final e diff sem segredos ou alterações fora do recorte; README, contratos, operação e vault atualizados quando afetados. |
+| Publicação | Se o recorte for para o ambiente interno, registrar versões da API e interface, smoke no domínio e rollback/correção planejados; conferir backup e restauração para migrações ou alterações de dados. |
+| Limites e aceite humano | Declarar limitações, custos e verificações manuais pendentes. A confirmação humana só conta quando foi recebida e registrada; nenhuma automação a presume. |
+
+O relatório de cada recorte deve ligar **critério → teste/evidência → resultado → versão/ambiente**. Pendência obrigatória mantém o recorte aberto; item opcional ou validação humana futura fica explícito sem ser confundido com evidência automática. O programa v2 inteiro estará pronto apenas quando todos os recortes da tabela estiverem publicados e verificados, inclusive a IA com modelo real local e sua avaliação, ou quando o escopo for formalmente revisto.
+
+Não declarar envio real de e-mails com caixa local, nem IA publicada quando só executada localmente. Preços/provedor de cobrança e política de retenção ainda exigem decisão antes das respectivas integrações.

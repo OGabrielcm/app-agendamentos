@@ -425,3 +425,11 @@ Conta existente ativa continua recebendo apenas convite comum, sem link de senha
 Depois que um link empresarial for emitido, voltar à API anterior seria inseguro: ela não conhece a finalidade e não verificaria revogação do convite ao definir a senha. Por isso, o `Down` da migration de vínculo é bloqueado, e a publicação deve retirar todas as instâncias antigas antes de liberar o formulário novo. Falhas posteriores exigem correção para frente ou recuperação controlada por backup validado.
 
 Sem provedor de e-mail nesta etapa, o link compartilhado manualmente prova somente sua posse, não a titularidade do endereço. A conta mantém `EmailConfirmed=false`; o piloto exige conferência do destinatário. Abrir esse fluxo para público amplo depende de verificação real do e-mail no pacote de comunicação.
+
+## ADR-42 · Comunicação começa em fila durável e caixa de testes local
+
+**Data:** 2026-09-29. **Estado:** aprovado para implementação; ainda não integrado ou publicado.
+
+Gabriel optou por validar comunicação sem serviço novo. Confirmações, lembretes e avisos de alteração/cancelamento nascem na mesma unidade de trabalho da agenda contextual. Um processador em segundo plano revalida o atendimento e captura a mensagem em caixa persistida, sem transporte externo; a interface nunca afirma que houve entrega por e-mail. Falhas de captura usam tentativas limitadas e pendência auditável, sem desfazer a reserva. A mesma fila poderá receber eventos dos próximos fluxos de mudança quando existirem, sem simulá-los agora.
+
+Cada job pertence a uma atuação e cliente; leitura e reenvio exigem direito de gerir agenda, e corrigir endereço exige também direito de gerir clientes na empresa. Conteúdo mínimo evita links individuais, celular, preços e segredos. Estado concorrente, bloqueio de linha e chave única impedem captura dupla. A migration é aditiva; seu `Down` é bloqueado porque apagaria fila e histórico. Publicação requer ensaio em backup restaurado, API antiga retirada antes da migração, smoke e backup posterior. Ver [SDD](docs/sdd-v2-comunicacao-local.md).

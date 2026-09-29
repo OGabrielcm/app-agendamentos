@@ -3,10 +3,12 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Agendamentos.Api.DTOs;
+using Agendamentos.Api.Communications;
 using Agendamentos.Api.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace Agendamentos.IntegrationTests;
 
@@ -25,7 +27,14 @@ public sealed class TestApi(string connectionString, Action<IServiceCollection>?
         builder.UseSetting("Jwt:Key", Key);
         builder.UseSetting("Jwt:Issuer", Issuer);
         builder.UseSetting("Jwt:Audience", Audience);
-        if (configure is not null) builder.ConfigureServices(configure);
+        builder.ConfigureServices(services =>
+        {
+            // Os testes dirigem a fila explicitamente; o worker de produção não disputa o banco efêmero.
+            var worker = services.SingleOrDefault(x => x.ServiceType == typeof(IHostedService) &&
+                x.ImplementationType == typeof(LocalNotificationWorker));
+            if (worker is not null) services.Remove(worker);
+            configure?.Invoke(services);
+        });
     }
     public async Task<(UserDto User, string Email, string Password)> AccountAsync()
     {

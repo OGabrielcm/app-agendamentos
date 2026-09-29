@@ -12,6 +12,7 @@ ASP.NET Core Web API
     ├─ Auth, sessões e gestão de contas
     ├─ Empresas, vínculos e convites
     ├─ Clientes, serviços, agenda e links por contexto
+    ├─ Comunicação: fila durável e caixa de testes (somente nesta branch)
     └─ Saúde, auditoria e operação
     │ EF Core / Npgsql
     ▼
@@ -33,6 +34,8 @@ Autorização empresarial depende de `Empresa.ProprietarioId` ou `VinculoEmpresa
 `AgendamentosContextuais` contém atendimentos particulares e empresariais. Cada linha tem exatamente um dono: `PersonalOwnerId` ou `CompanyId`. Aponta profissional (`Usuario.Id`), cliente/serviço contextual e espaço empresarial quando aplicável. Guarda data/hora, intervalo UTC, estado e snapshot de preço/duração. As constraints `excl_v2_profissional`, `excl_v2_espaco` e `excl_v2_cliente_empresa` protegem intervalos; serviços revalidam cota, vínculo, acordo, contexto e conflitos em transações serializáveis. Séries fazem prévia e criação integral.
 
 `CompanyInvitation` propõe um ou mais `ContractedPeriod` semanais. Aceitar revalida conflitos e ativa o vínculo; períodos ativos bloqueiam agendamento particular no mesmo horário. A visão `/api/v2/minha-agenda` agrega somente os próprios compromissos e blocos aceitos. As rotas empresariais filtram por empresa/vínculo/função. Remarcação efetiva invalida o link individual do cliente; os horários e estado são tokens de concorrência no EF para não sobrescrever uma transição baseada no horário anterior. Links públicos guardam apenas SHA-256 do segredo e são limitados por IP.
+
+Na branch de comunicação, `NotificationPlanner` acrescenta jobs na mesma gravação da agenda; `LocalNotificationWorker` captura apenas jobs vencidos em `LocalInboxEntries`, após revalidar o atendimento. A captura usa bloqueio de linha, estado concorrente e chave única por job. `NotificationManagementService` filtra a caixa por atuação e permissões e audita reenvio/correção. O esquema é aditivo e o `Down` é bloqueado para preservar histórico. Esta arquitetura ainda não está publicada; não há transporte de e-mail. [Contrato e limites](docs/sdd-v2-comunicacao-local.md), ADR-42.
 
 ## Retirada do protótipo
 
