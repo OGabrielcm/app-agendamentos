@@ -113,6 +113,11 @@ public sealed class CompanyOnboardingService(AppDbContext db, UserManager<Usuari
             throw new BusinessException(409, "CONCORRENCIA_REPETIR",
                 "Outra alteração ocorreu ao mesmo tempo. Confira o estado atualizado e tente novamente.");
         }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new BusinessException(409, "CONCORRENCIA_REPETIR",
+                "O convite mudou ao mesmo tempo. Atualize e tente novamente.");
+        }
     }
 
     public async Task<CompanyOnboardingPreviewDto> PreviewAsync(PreviewCompanyOnboardingInput input,
