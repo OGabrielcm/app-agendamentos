@@ -18,6 +18,8 @@ Para novos recortes, testar no nível certo: regra pura em unidade, autorizaçã
 
 **Segunda CI da PR #23:** backend e oito jornadas de interface passaram; a jornada do piloto ainda perdeu a data no Linux. O calendário passou a consultar a escolha do usuário ao aplicar o fuso e a registrar entrada no campo; o teste verifica as datas antes de procurar profissional. Dois cenários afetados passaram no Mac, mas CI da ponta ainda precisa confirmar. A publicação segue bloqueada por esse gate técnico.
 
+**Terceira CI da PR #23:** backend e oito jornadas de interface passaram, inclusive a data do piloto. O cenário restante recebeu 429 após a sequência de logins da suíte no mesmo IP. O teste foi ajustado para aguardar o `Retry-After` do servidor e repetir uma vez; a política de segurança não foi afrouxada. O 429 foi reproduzido apenas no QA isolado, e a jornada passou após a espera indicada pela API. Ainda não há CI verde da ponta nem publicação.
+
 **Limites de prova:** captura móvel do Chromium não é teste em aparelho físico. Solicitação de alerta do Mac não era prova de recebimento; Gabriel confirmou depois. Caixa de e-mail local não prova entrega real ao cliente. Modelo de IA simulado não comprova integração real.
 
 Fontes: [CI](https://github.com/emmanuelulb/app-agendamentos/actions), [entrega v2](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/entrega-v2-interna.md), [PROGRESS](https://github.com/emmanuelulb/app-agendamentos/blob/main/PROGRESS.md).
