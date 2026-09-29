@@ -4,7 +4,7 @@ Sistema de agendamento para atuação particular e empresas com espaços, víncu
 
 ## Status atual
 
-**V2 publicada para teste interno em 28/09/2026**, no commit `5614a97`, após merge e correções da PR #18. A v1 e o assistente antigo foram retirados. Contas, sessões e auditoria foram preservadas; backup e monitoramento pós-corte foram verificados. [Entrega da base](docs/entrega-v2-interna.md). O piloto empresarial foi publicado em `5aefd41`; a [gestão empresarial](docs/entrega-gestao-empresarial.md) com atuação do dono, manutenção de espaços e configurações foi publicada em `a705e08`. O [cadastro por convite](docs/entrega-cadastro-pelo-convite.md) foi publicado em `681e9e5` para teste interno, com link manual e sem verificação real do e-mail. O [roadmap](docs/roadmap-execucao-v2.md) distingue as próximas entregas.
+**V2 publicada para teste interno em 28/09/2026**, no commit `5614a97`, após merge e correções da PR #18. A v1 e o assistente antigo foram retirados. Contas, sessões e auditoria foram preservados; backup e monitoramento pós-corte foram verificados. [Entrega da base](docs/entrega-v2-interna.md). O piloto empresarial foi publicado em `5aefd41`; a [gestão empresarial](docs/entrega-gestao-empresarial.md) em `a705e08` e o [cadastro por convite](docs/entrega-cadastro-pelo-convite.md) em `681e9e5`. A [comunicação em caixa local](docs/entrega-comunicacao-local.md) foi publicada em `bb28b1f`: captura confirmações e lembretes para teste, **sem enviar e-mail**. O [roadmap](docs/roadmap-execucao-v2.md) distingue as próximas entregas.
 
 ## Documentação para continuar o projeto
 
@@ -15,7 +15,7 @@ Sistema de agendamento para atuação particular e empresas com espaços, víncu
 | Recorte empresarial atual | [Gestão da empresa](docs/sdd-v2-gestao-empresa.md), [roadmap de execução](docs/roadmap-execucao-v2.md) |
 | Cadastro pelo convite | [Contrato e segurança](docs/sdd-v2-cadastro-pelo-convite.md) |
 | Cadastro por convite publicado | [Versão, testes e demonstração](docs/entrega-cadastro-pelo-convite.md) |
-| Comunicação local em implementação | [Contrato da fila e caixa de testes](docs/sdd-v2-comunicacao-local.md), [definição de pronto](docs/roadmap-execucao-v2.md#definição-de-pronto-dod-e-verificação) |
+| Comunicação local publicada | [Contrato da fila e caixa de testes](docs/sdd-v2-comunicacao-local.md), [entrega e limites](docs/entrega-comunicacao-local.md), [definição de pronto](docs/roadmap-execucao-v2.md#definição-de-pronto-dod-e-verificação) |
 | Publicação da gestão empresarial | [Versão, testes e demonstração](docs/entrega-gestao-empresarial.md) |
 | Vault Obsidian portátil | [Abrir o mapa do projeto](vault-app-agendamentos/00%20Inicio.md), com notas atualizadas a cada entrega e sem segredos |
 | Estado do código e decisões | [arquitetura](ARCHITECTURE.md), [ADR](ADR.md), [histórico de mudanças](CHANGELOG.md) |
@@ -23,7 +23,7 @@ Sistema de agendamento para atuação particular e empresas com espaços, víncu
 | API e acesso | [contratos HTTP](docs/api.md), [autenticação](docs/auth.md), [contas e sessões](docs/contas-e-sessoes.md) |
 | Instalação, variáveis e problemas | [setup abaixo](#setup-local-macoslinux-bash-ou-zsh), [exemplo de ambiente](.env.example), [operação e recuperação](docs/operacao.md), [falhas de acesso](docs/auth.md#falhas-e-limites) |
 
-As instruções para agentes estão em [AGENTS.md](AGENTS.md); o checklist de documentação anterior aos commits está lá. O [SDD anterior](SDD.md), [requisitos do MVP](REQUISITOS.md) e [RoadMap anterior](RoadMap.md) permanecem como histórico do protótipo, sem rotas ativas nesta branch. **Atuação** cadastra clientes e serviços por contexto; **Agenda** consulta, cria e registra resultados nos atendimentos particulares e empresariais. As séries mantêm prévia, e o [link do cliente](docs/sdd-v2-link-cliente.md) permite consulta e cancelamento sem conta. Nesta branch, **Comunicação** guarda confirmações e lembretes em caixa de testes local; e-mail real ainda não é enviado nem está publicado.
+As instruções para agentes estão em [AGENTS.md](AGENTS.md); o checklist de documentação anterior aos commits está lá. O [SDD anterior](SDD.md), [requisitos do MVP](REQUISITOS.md) e [RoadMap anterior](RoadMap.md) permanecem como histórico do protótipo, sem rotas ativas. **Atuação** cadastra clientes e serviços por contexto; **Agenda** consulta, cria e registra resultados nos atendimentos particulares e empresariais. As séries mantêm prévia, e o [link do cliente](docs/sdd-v2-link-cliente.md) permite consulta e cancelamento sem conta. **Comunicação** guarda confirmações e lembretes em caixa de testes local; e-mail real ainda não é enviado.
 
 ## Evolução disponível
 

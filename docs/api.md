@@ -1,6 +1,6 @@
 # Contrato HTTP do app-agendamentos
 
-Estado do código nesta branch em 29/09/2026: uma conta por pessoa, dados de negócio por atuação particular ou empresa e reservas em `AgendamentosContextuais`. O protótipo v1 não possui controladores HTTP. A base v2 e o cadastro por convite estão publicados; a comunicação local descrita abaixo ainda não está integrada ou publicada. Consultar [operação](operacao.md) antes de tocar a base publicada.
+Estado publicado em 29/09/2026: uma conta por pessoa, dados de negócio por atuação particular ou empresa, reservas em `AgendamentosContextuais` e comunicação em caixa local. O protótipo v1 não possui controladores HTTP. Consultar [operação](operacao.md) antes de tocar a base publicada.
 
 ## Convenções
 
@@ -52,7 +52,7 @@ Cliente novo: `{name,email,mobile}`; atualização acrescenta `active` obrigató
 
 Criação particular: `{customerId,serviceId,date,startTime}`. Criação empresarial acrescenta `professionalId`, `spaceId` e `confirmSimultaneous` quando a empresa permite uma exceção para o cliente. Série usa `POST .../serie/previa` seguido de `POST .../serie` com lista explícita de `occurrences`; nenhuma data é omitida silenciosamente. `PUT .../{id}/reagendar` recebe data e início e não troca cliente/serviço. Cancelar libera o horário; conclusão e falta só ocorrem após o início. Preço e duração combinados ficam congelados na reserva. Ver [agenda particular](sdd-v2-agenda-particular.md) e [empresarial](sdd-v2-agenda-empresa.md).
 
-## Comunicação local nesta branch (ainda não publicada)
+## Comunicação em caixa local publicada para teste interno
 
 | Rota | Acesso | Resultado |
 | --- | --- | --- |

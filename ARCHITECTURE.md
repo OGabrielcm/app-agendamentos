@@ -1,6 +1,6 @@
 # Arquitetura do app-agendamentos
 
-**Estado em 28/09/2026:** base v2 `5614a97` publicada para teste interno; [entrega](docs/entrega-v2-interna.md). O piloto `5aefd41`, a gestão empresarial `a705e08` e o [cadastro por convite](docs/entrega-cadastro-pelo-convite.md) `681e9e5` também estão publicados para teste interno (ADR-38/40/41). O protótipo foi retirado conforme ADR-36/37; sua arquitetura permanece apenas como histórico.
+**Estado em 29/09/2026:** base v2 `5614a97`, piloto `5aefd41`, gestão empresarial `a705e08`, cadastro por convite `681e9e5` e [comunicação local](docs/entrega-comunicacao-local.md) `bb28b1f` publicados para teste interno. O protótipo foi retirado conforme ADR-36/37; sua arquitetura permanece apenas como histórico.
 
 ## Partes em execução
 
@@ -12,7 +12,7 @@ ASP.NET Core Web API
     ├─ Auth, sessões e gestão de contas
     ├─ Empresas, vínculos e convites
     ├─ Clientes, serviços, agenda e links por contexto
-    ├─ Comunicação: fila durável e caixa de testes (somente nesta branch)
+    ├─ Comunicação: fila durável e caixa de testes, sem envio externo
     └─ Saúde, auditoria e operação
     │ EF Core / Npgsql
     ▼
@@ -35,7 +35,7 @@ Autorização empresarial depende de `Empresa.ProprietarioId` ou `VinculoEmpresa
 
 `CompanyInvitation` propõe um ou mais `ContractedPeriod` semanais. Aceitar revalida conflitos e ativa o vínculo; períodos ativos bloqueiam agendamento particular no mesmo horário. A visão `/api/v2/minha-agenda` agrega somente os próprios compromissos e blocos aceitos. As rotas empresariais filtram por empresa/vínculo/função. Remarcação efetiva invalida o link individual do cliente; os horários e estado são tokens de concorrência no EF para não sobrescrever uma transição baseada no horário anterior. Links públicos guardam apenas SHA-256 do segredo e são limitados por IP.
 
-Na branch de comunicação, `NotificationPlanner` acrescenta jobs na mesma gravação da agenda; `LocalNotificationWorker` captura apenas jobs vencidos em `LocalInboxEntries`, após revalidar o atendimento. A captura usa bloqueio de linha, estado concorrente e chave única por job. `NotificationManagementService` filtra a caixa por atuação e permissões e audita reenvio/correção. O esquema é aditivo e o `Down` é bloqueado para preservar histórico. Esta arquitetura ainda não está publicada; não há transporte de e-mail. [Contrato e limites](docs/sdd-v2-comunicacao-local.md), ADR-42.
+Na comunicação publicada, `NotificationPlanner` acrescenta jobs na mesma gravação da agenda; `LocalNotificationWorker` captura apenas jobs vencidos em `LocalInboxEntries`, após revalidar o atendimento. A captura usa bloqueio de linha, estado concorrente e chave única por job. `NotificationManagementService` filtra a caixa por atuação e permissões e audita reenvio/correção. O esquema aditivo foi aplicado; o `Down` é bloqueado para preservar histórico. Não há transporte de e-mail. [Contrato e limites](docs/sdd-v2-comunicacao-local.md), ADR-42.
 
 ## Retirada do protótipo
 
@@ -47,6 +47,6 @@ Na gestão empresarial publicada, o dono pode propor e aceitar seus próprios pe
 
 ## Interface e operação
 
-A SPA tem Agenda, Atuação, Empresas, Minha conta e, para gestor global, Contas da equipe/Operação. `#/agenda-v2` continua como alias de leitura para `#/agenda`; links públicos do atendimento usam rota própria sem login. A conta autenticada não carrega agenda antiga antes de abrir a v2. Empresa criada pela API começa em rascunho com `AssinaturaAtiva=false`; nesta branch, a CLI pode habilitar `PilotoAtivo` sem simular assinatura. `CompanyAccess` centraliza a operação por assinatura ou piloto; a auditoria guarda o motivo do procedimento.
+A SPA tem Agenda, Atuação, Empresas, Comunicação, Minha conta e, para gestor global, Contas da equipe/Operação. `#/agenda-v2` continua como alias de leitura para `#/agenda`; links públicos do atendimento usam rota própria sem login. A conta autenticada não carrega agenda antiga antes de abrir a v2. Empresa criada pela API começa em rascunho com `AssinaturaAtiva=false`; a CLI pode habilitar `PilotoAtivo` sem simular assinatura. `CompanyAccess` centraliza a operação por assinatura ou piloto; a auditoria guarda o motivo do procedimento.
 
 Backend e PostgreSQL rodam no Railway; frontend estático na Vercel com encaminhamento `/api`. O corte da v1 e o piloto empresarial já foram publicados. `migrate` é comando administrativo: `Program` não altera schema no startup HTTP. O *pre-deploy* automático foi retirado da configuração versionada da API; a migration destrutiva do corte foi executada somente depois de parar a instância antiga. Saúde, backup, restauração e monitoramento continuam separados; o agente operacional no Mac depende de computador ligado e conectado. Validação real e limites em [operação](docs/operacao.md).

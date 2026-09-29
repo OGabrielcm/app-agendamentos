@@ -1,6 +1,6 @@
 ---
 tags: [agenda, operacao, publicacao]
-atualizado_em: 2026-09-28
+atualizado_em: 2026-09-29
 ---
 # Publicação e operação
 
@@ -15,6 +15,8 @@ atualizado_em: 2026-09-28
 **Regra para novas publicações:** confirmar commit e CI; backup recente com restauração; revisar SQL da migration; aplicar mudança compatível de forma controlada; verificar `/health/ready`, sessão, autorização, conflitos e persistência no domínio; conferir que preDeploy temporário foi retirado. Nunca executar `Down` do corte nem restaurar backup sobre a base ativa sem procedimento de recuperação aprovado.
 
 **Cadastro por convite:** PR #23 em `681e9e5`; API Railway `2ef24a49-b197-40c2-a785-bcd4ea194582`, interface Vercel `dpl_F4WYZti4c4e45Bmh9fThorFE3UkD`. Migration aditiva 17→18 ensaiada em backup e aplicada por preDeploy temporário, já removido; API antiga `REMOVED` antes da interface. Jornada pública sintética e leitura agregada do banco passaram. Backups restaurados antes (`agenda-20260929T004400Z-9a8e6c43.tar`) e depois (`agenda-20260929T005117Z-0e358d09.tar`): 22 tabelas, três exclusões, monitor sem falhas. Após emissão de link empresarial, a API anterior não é retorno seguro; `Down` bloqueado. [Entrega](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/entrega-cadastro-pelo-convite.md).
+
+**Comunicação local:** PR #25 em `bb28b1f`; API Railway `d795d38e-55ec-48f2-8d86-fbee19307429`, interface Vercel `dpl_5orwkL6HeiX9ynZZaC5TvKvfbgD5` no domínio canônico. Migration 18→19 ensaiada no backup fresco, aplicada com API antiga parada e preDeploy temporário, depois confirmado vazio. Banco com 24 tabelas e seis checks da nova fila. Jornada pública sintética passou após repetição: a primeira foi interrompida pela hibernação do Mac, enquanto o servidor capturou o aviso em 29 segundos. Backup anterior (`agendamentos-20260929T021639Z-28ee577c.tar`) e posterior (`agendamentos-20260929T035917Z-4bd08762.tar`) restaurados; monitor reativado com primeiro ciclo sem falhas. Nenhum e-mail foi enviado. [Entrega](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/entrega-comunicacao-local.md).
 
 O monitor do Mac roda a cada 15 minutos e mantém backups verificados com retenção de sete dias. Gabriel confirmou o recebimento do alerta após reenvio. A confirmação em aparelho físico continua separada do teste automatizado de viewport móvel. Configuração SSH, senhas, arquivos de backup e evidências privadas permanecem fora do Git e deste vault.
 

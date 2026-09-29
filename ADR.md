@@ -428,7 +428,7 @@ Sem provedor de e-mail nesta etapa, o link compartilhado manualmente prova somen
 
 ## ADR-42 · Comunicação começa em fila durável e caixa de testes local
 
-**Data:** 2026-09-29. **Estado:** aprovado para implementação; ainda não integrado ou publicado.
+**Data:** 2026-09-29. **Estado:** publicado para teste interno em `bb28b1f`; sem envio externo.
 
 Gabriel optou por validar comunicação sem serviço novo. Confirmações, lembretes e avisos de alteração/cancelamento nascem na mesma unidade de trabalho da agenda contextual. Um processador em segundo plano revalida o atendimento e captura a mensagem em caixa persistida, sem transporte externo; a interface nunca afirma que houve entrega por e-mail. Falhas de captura usam tentativas limitadas e pendência auditável, sem desfazer a reserva. A mesma fila poderá receber eventos dos próximos fluxos de mudança quando existirem, sem simulá-los agora.
 
