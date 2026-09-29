@@ -1,6 +1,6 @@
 # Entrada por convite empresarial para pessoa sem conta
 
-**Estado:** contrato de implementação em `feature/invite-account-onboarding`; ainda não integrado nem publicado. Regras de origem: [negócio v2](regras-negocio-v2.md) §5 e [roadmap de execução](roadmap-execucao-v2.md). Envio do link é manual nesta etapa; e-mail real fica no pacote de comunicação.
+**Estado:** implementado na PR #23 e publicado para teste interno em `main 681e9e5`; [entrega e validação](entrega-cadastro-pelo-convite.md). Regras de origem: [negócio v2](regras-negocio-v2.md) §5 e [roadmap de execução](roadmap-execucao-v2.md). Envio do link é manual nesta etapa; e-mail real fica no pacote de comunicação.
 
 ## Resultado observável
 

@@ -4,7 +4,7 @@ Sistema de agendamento para atuação particular e empresas com espaços, víncu
 
 ## Status atual
 
-**V2 publicada para teste interno em 28/09/2026**, no commit `5614a97`, após merge e correções da PR #18. A v1 e o assistente antigo foram retirados. Contas, sessões e auditoria foram preservadas; backup e monitoramento pós-corte foram verificados. [Entrega da base](docs/entrega-v2-interna.md). O piloto empresarial foi publicado em `5aefd41`; a [gestão empresarial](docs/entrega-gestao-empresarial.md) com atuação do dono, manutenção de espaços e configurações foi publicada em `a705e08`. O [roadmap](docs/roadmap-execucao-v2.md) distingue as próximas entregas.
+**V2 publicada para teste interno em 28/09/2026**, no commit `5614a97`, após merge e correções da PR #18. A v1 e o assistente antigo foram retirados. Contas, sessões e auditoria foram preservadas; backup e monitoramento pós-corte foram verificados. [Entrega da base](docs/entrega-v2-interna.md). O piloto empresarial foi publicado em `5aefd41`; a [gestão empresarial](docs/entrega-gestao-empresarial.md) com atuação do dono, manutenção de espaços e configurações foi publicada em `a705e08`. O [cadastro por convite](docs/entrega-cadastro-pelo-convite.md) foi publicado em `681e9e5` para teste interno, com link manual e sem verificação real do e-mail. O [roadmap](docs/roadmap-execucao-v2.md) distingue as próximas entregas.
 
 ## Documentação para continuar o projeto
 
@@ -13,7 +13,8 @@ Sistema de agendamento para atuação particular e empresas com espaços, víncu
 | Produto v2 e regras aprovadas | [PRD v2](PRD-v2.md), [regras](docs/regras-negocio-v2.md), [critérios de aceite](docs/criterios-aceite-v2-fundacao.md) |
 | Ordem de implementação e recortes atuais | [blueprint do corte](docs/blueprint-cutover-v2.md), [plano v2](docs/plano-implementacao-v2.md), [SDD da fundação](docs/sdd-v2-fundacao.md), [SDD dos clientes por contexto](docs/sdd-v2-clientes-contextuais.md), [SDD dos serviços por contexto](docs/sdd-v2-servicos-contextuais.md), [SDD da agenda particular](docs/sdd-v2-agenda-particular.md), [SDD dos convites](docs/sdd-v2-convites-horarios.md), [SDD da agenda empresarial](docs/sdd-v2-agenda-empresa.md), [SDD do calendário](docs/sdd-v2-calendario.md), [SDD da operação particular](docs/sdd-v2-operacao-particular.md), [SDD das opções empresariais](docs/sdd-v2-opcoes-agenda-empresa.md), [SDD da marcação empresarial](docs/sdd-v2-marcacao-empresa.md), [SDD do resultado empresarial](docs/sdd-v2-resultado-empresa.md), [SDD da série particular](docs/sdd-v2-recorrencia-particular.md), [SDD da série empresarial](docs/sdd-v2-recorrencia-empresa.md), [progresso](PROGRESS.md) |
 | Recorte empresarial atual | [Gestão da empresa](docs/sdd-v2-gestao-empresa.md), [roadmap de execução](docs/roadmap-execucao-v2.md) |
-| Cadastro pelo convite em revisão | [Contrato e segurança](docs/sdd-v2-cadastro-pelo-convite.md) |
+| Cadastro pelo convite | [Contrato e segurança](docs/sdd-v2-cadastro-pelo-convite.md) |
+| Cadastro por convite publicado | [Versão, testes e demonstração](docs/entrega-cadastro-pelo-convite.md) |
 | Publicação da gestão empresarial | [Versão, testes e demonstração](docs/entrega-gestao-empresarial.md) |
 | Vault Obsidian portátil | [Abrir o mapa do projeto](vault-app-agendamentos/00%20Inicio.md), com notas atualizadas a cada entrega e sem segredos |
 | Estado do código e decisões | [arquitetura](ARCHITECTURE.md), [ADR](ADR.md), [histórico de mudanças](CHANGELOG.md) |

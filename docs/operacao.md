@@ -4,7 +4,7 @@
 
 Frontend estático na Vercel; API .NET em Docker no Railway; PostgreSQL 18.6 em serviço privado com volume persistente. Não há porta pública do banco. Configuração parcial da API em .railway/railway.ts usa o SDK Railway; ela preserva banco/volume existentes. Segredos são configurados no provedor, nunca no repositório.
 
-A base v2 `5614a97` foi publicada para teste interno em 28/09/2026. A implantação foi conferida por UI, API, SQL e restauração de backup; ver [relatório de entrega](entrega-v2-interna.md). O piloto e a [gestão empresarial](entrega-gestao-empresarial.md) foram publicados depois, sem alterar o procedimento de recuperação. O roteiro de corte abaixo permanece como histórico operacional. Novas migrations seguem revisão própria e não devem reativar migração automática indiscriminadamente.
+A base v2 `5614a97` foi publicada para teste interno em 28/09/2026. A implantação foi conferida por UI, API, SQL e restauração de backup; ver [relatório de entrega](entrega-v2-interna.md). O piloto, a [gestão empresarial](entrega-gestao-empresarial.md) e o [cadastro por convite](entrega-cadastro-pelo-convite.md) foram publicados depois; a última migration exige correção para frente após a emissão de links. O roteiro de corte abaixo permanece como histórico operacional. Novas migrations seguem revisão própria e não devem reativar migração automática indiscriminadamente.
 
 ## Configuração da API
 
@@ -49,7 +49,7 @@ Comandos de referência dentro do serviço: `pg_dump -U agendamentos -d agendame
 
 A atualização normal não apaga volume. Voltar a uma imagem anterior só é seguro quando compatível com o schema atual; não executar Down de migration em produção como tentativa automática. Se o schema for incompatível, corrigir para frente ou restaurar backup em ambiente separado e validar antes de trocar tráfego.
 
-**Cadastro pelo convite em revisão, ainda não publicado:** `AddCompanyOnboardingLinks` adiciona uma referência opcional em `AccountLinks`. O ensaio 17→18 em backup restaurado passou, mas isso não autoriza aplicação na base ativa antes da PR/CI. A coluna pode ser adicionada antes da nova API, enquanto não existir link empresarial. Depois da primeira emissão, a API anterior não verifica revogação do convite e não é retorno seguro; confirmar a retirada de todas as instâncias antigas antes de liberar o formulário. O `Down` é bloqueado. Detalhes em [SDD do cadastro](sdd-v2-cadastro-pelo-convite.md).
+**Cadastro pelo convite publicado para teste interno:** `AddCompanyOnboardingLinks` adicionou uma referência opcional em `AccountLinks`. A migration 17→18 foi ensaiada em backup restaurado, executada no preDeploy temporário da nova imagem e verificada por `/health/ready`, leitura agregada do banco e backup pós-publicação. A API antiga ficou `REMOVED` antes de liberar a interface; o preDeploy foi retirado e conferido vazio. Depois da primeira emissão de link empresarial, a API anterior não verifica revogação do convite e **não é retorno seguro**. O `Down` é bloqueado. [Entrega, IDs e limites](entrega-cadastro-pelo-convite.md).
 
 Evidências de publicação, backup e restauração serão registradas no relatório final após execução efetiva.
 

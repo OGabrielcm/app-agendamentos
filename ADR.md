@@ -416,7 +416,7 @@ Espaço pode ser renomeado, ativado ou desativado por quem possui `EspacosGerir`
 
 ## ADR-41 · Convite empresarial não redefine senha de conta existente
 
-**Data:** 2026-09-28. **Estado:** implementação em revisão local, sem publicação.
+**Data:** 2026-09-28. **Estado:** publicado para teste interno em `681e9e5`.
 
 Permitir que pessoa sem conta entre por convite empresarial, com link compartilhado manualmente. Criar conta pendente, convite e link na mesma transação; `AccountLinks.CompanyInvitationId` liga o segredo somente à proposta correspondente. O link usa hash e finalidade `empresa`, e sua consulta pública apresenta o acordo antes da criação de senha. A senha ativa a conta, mas não aceita o vínculo: a pessoa entra e decide explicitamente, com revalidação de conflitos.
 

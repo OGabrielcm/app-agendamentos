@@ -18,7 +18,7 @@ Gerar link em uma conta habilitada produz novo convite, se ainda pendente, ou re
 
 O segredo do link fica no fragmento da URL e no corpo do POST de definição, nunca na query enviada ao servidor. O banco guarda somente hash SHA256 de segredo aleatório de 256 bits, data de expiração, finalidade e controle de uso. A definição é atômica sob Serializable. Link inválido, usado ou expirado recebe a mesma mensagem. Não marcar e-mail como confirmado sem verificação real.
 
-Em revisão local, links de cadastro empresarial têm finalidade `empresa` e vínculo opcional com o convite. A definição de senha só consome esse link se a conta ainda estiver pendente e o convite vigente; não concede automaticamente função empresarial. A API do proprietário só emite esses links para identidade ainda não ativada. Reemissão invalida o segredo anterior; links administrativos antigos mantêm o contrato anterior. Ver [SDD](sdd-v2-cadastro-pelo-convite.md).
+Publicado para teste interno em `681e9e5`: links de cadastro empresarial têm finalidade `empresa` e vínculo opcional com o convite. A definição de senha só consome esse link se a conta ainda estiver pendente e o convite vigente; não concede automaticamente função empresarial. A API do proprietário só emite esses links para identidade ainda não ativada. Reemissão invalida o segredo anterior; links administrativos antigos mantêm o contrato anterior. Ver [SDD](sdd-v2-cadastro-pelo-convite.md).
 
 Minha conta permite alterar a própria senha informando a atual. Após a mudança, entrar novamente.
 
