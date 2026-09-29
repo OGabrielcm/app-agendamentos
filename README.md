@@ -15,6 +15,7 @@ Sistema de agendamento para atuação particular e empresas com espaços, víncu
 | Recorte empresarial atual | [Gestão da empresa](docs/sdd-v2-gestao-empresa.md), [roadmap de execução](docs/roadmap-execucao-v2.md) |
 | Cadastro pelo convite | [Contrato e segurança](docs/sdd-v2-cadastro-pelo-convite.md) |
 | Cadastro por convite publicado | [Versão, testes e demonstração](docs/entrega-cadastro-pelo-convite.md) |
+| Comunicação local em implementação | [Contrato da fila e caixa de testes](docs/sdd-v2-comunicacao-local.md), [definição de pronto](docs/roadmap-execucao-v2.md#definição-de-pronto-dod-e-verificação) |
 | Publicação da gestão empresarial | [Versão, testes e demonstração](docs/entrega-gestao-empresarial.md) |
 | Vault Obsidian portátil | [Abrir o mapa do projeto](vault-app-agendamentos/00%20Inicio.md), com notas atualizadas a cada entrega e sem segredos |
 | Estado do código e decisões | [arquitetura](ARCHITECTURE.md), [ADR](ADR.md), [histórico de mudanças](CHANGELOG.md) |
@@ -22,7 +23,7 @@ Sistema de agendamento para atuação particular e empresas com espaços, víncu
 | API e acesso | [contratos HTTP](docs/api.md), [autenticação](docs/auth.md), [contas e sessões](docs/contas-e-sessoes.md) |
 | Instalação, variáveis e problemas | [setup abaixo](#setup-local-macoslinux-bash-ou-zsh), [exemplo de ambiente](.env.example), [operação e recuperação](docs/operacao.md), [falhas de acesso](docs/auth.md#falhas-e-limites) |
 
-As instruções para agentes estão em [AGENTS.md](AGENTS.md); o checklist de documentação anterior aos commits está lá. O [SDD anterior](SDD.md), [requisitos do MVP](REQUISITOS.md) e [RoadMap anterior](RoadMap.md) permanecem como histórico do protótipo, sem rotas ativas nesta branch. **Atuação** cadastra clientes e serviços por contexto; **Agenda** consulta, cria e registra resultados nos atendimentos particulares e empresariais. As séries mantêm prévia, e o [link do cliente](docs/sdd-v2-link-cliente.md) permite consulta e cancelamento sem conta. E-mail automático e demais avisos seguem pendentes.
+As instruções para agentes estão em [AGENTS.md](AGENTS.md); o checklist de documentação anterior aos commits está lá. O [SDD anterior](SDD.md), [requisitos do MVP](REQUISITOS.md) e [RoadMap anterior](RoadMap.md) permanecem como histórico do protótipo, sem rotas ativas nesta branch. **Atuação** cadastra clientes e serviços por contexto; **Agenda** consulta, cria e registra resultados nos atendimentos particulares e empresariais. As séries mantêm prévia, e o [link do cliente](docs/sdd-v2-link-cliente.md) permite consulta e cancelamento sem conta. Nesta branch, **Comunicação** guarda confirmações e lembretes em caixa de testes local; e-mail real ainda não é enviado nem está publicado.
 
 ## Evolução disponível
 
@@ -133,6 +134,7 @@ backend/
     Accounts/         # Identity, convites de conta e sessão
     Companies/        # Empresa, vínculos, convites e funções
     Contexts/         # Clientes, serviços e agenda contextual
+    Communications/   # Fila, captura local e gestão de mensagens
     DTOs/             # Contratos compartilhados de autenticação/erro
     Services/         # Apoio de autenticação, fuso e validações
     Data/             # DbContext, mapeamentos e migrations

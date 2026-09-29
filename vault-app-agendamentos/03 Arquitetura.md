@@ -1,6 +1,6 @@
 ---
 tags: [agenda, arquitetura]
-atualizado_em: 2026-09-28
+atualizado_em: 2026-09-29
 ---
 # Arquitetura
 
@@ -23,5 +23,7 @@ No recorte de gestão empresarial, o dono entra no conjunto de profissionais som
 **Publicado em `681e9e5`:** o cadastro empresarial por convite reutiliza Identity e o fluxo de senha existente, acrescentando uma referência opcional de `AccountLink` ao convite. Conta, acordo e segredo nascem atomicamente; a ativação da conta não ativa o vínculo. A migration aditiva foi ensaiada em backup e aplicada no banco publicado. Após emissão de link empresarial, voltar à API anterior seria inseguro; o `Down` é bloqueado. Ver [ADR-41](https://github.com/emmanuelulb/app-agendamentos/blob/main/ADR.md).
 
 A v1 foi retirada em ADR-36/37. As migrations antigas permanecem no Git apenas para reconstruir a história de um banco novo. O `Down` do corte é bloqueado; recuperar dados descartados exige backup validado, não tabelas vazias.
+
+**Branch de comunicação, ainda não publicada:** `NotificationPlanner` grava jobs junto da reserva; o worker revalida a agenda e captura mensagens vencidas em `LocalInboxEntries`. A tela consulta só a atuação autorizada. A fila usa estado concorrente, bloqueio de linha e chave única para evitar duplicidade; a migration aditiva bloqueia `Down` para não perder histórico. Não há provedor de e-mail. [ADR-42](https://github.com/emmanuelulb/app-agendamentos/blob/main/ADR.md) e [SDD](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/sdd-v2-comunicacao-local.md).
 
 Fontes: [arquitetura atual](https://github.com/emmanuelulb/app-agendamentos/blob/main/ARCHITECTURE.md), [contratos HTTP](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/api.md), [operação](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/operacao.md) e [[06 Publicação e operação]].

@@ -1,6 +1,6 @@
 # Contrato HTTP do app-agendamentos
 
-Estado do código nesta branch em 28/09/2026: uma conta por pessoa, dados de negócio por atuação particular ou empresa e reservas em `AgendamentosContextuais`. O protótipo v1 não possui controladores HTTP. A base v2 está publicada no commit 5614a97; o piloto 5aefd41 está publicado para teste interno; consultar [operação](operacao.md) antes de tocar a base publicada.
+Estado do código nesta branch em 29/09/2026: uma conta por pessoa, dados de negócio por atuação particular ou empresa e reservas em `AgendamentosContextuais`. O protótipo v1 não possui controladores HTTP. A base v2 e o cadastro por convite estão publicados; a comunicação local descrita abaixo ainda não está integrada ou publicada. Consultar [operação](operacao.md) antes de tocar a base publicada.
 
 ## Convenções
 
@@ -51,6 +51,17 @@ Cliente novo: `{name,email,mobile}`; atualização acrescenta `active` obrigató
 | `GET /api/v2/minha-agenda?from=...&to=...` | Leitura de até 31 dias | Próprios atendimentos particulares/empresariais e blocos contratados ativos, sem filtrar por outra pessoa. |
 
 Criação particular: `{customerId,serviceId,date,startTime}`. Criação empresarial acrescenta `professionalId`, `spaceId` e `confirmSimultaneous` quando a empresa permite uma exceção para o cliente. Série usa `POST .../serie/previa` seguido de `POST .../serie` com lista explícita de `occurrences`; nenhuma data é omitida silenciosamente. `PUT .../{id}/reagendar` recebe data e início e não troca cliente/serviço. Cancelar libera o horário; conclusão e falta só ocorrem após o início. Preço e duração combinados ficam congelados na reserva. Ver [agenda particular](sdd-v2-agenda-particular.md) e [empresarial](sdd-v2-agenda-empresa.md).
+
+## Comunicação local nesta branch (ainda não publicada)
+
+| Rota | Acesso | Resultado |
+| --- | --- | --- |
+| `GET /api/v2/particular/comunicacao?pagina=1&status=Failed` | Dono da atuação particular | Página de 25 mensagens; `status` opcional: `Queued`, `Captured`, `Failed` ou `Cancelled`. |
+| `GET /api/v2/empresas/{companyId}/comunicacao?pagina=1&status=Failed` | Proprietário ou vínculo com `AgendaGerir` | Mesma página, restrita à empresa. |
+| `POST .../comunicacao/{id}/reenviar` | Mesmo direito de leitura | Recoloca somente falha persistente na fila local; 409 se o estado mudou. |
+| `PUT .../comunicacao/{id}/destinatario` | Particular ou, na empresa, também `ClientesGerir` | `{email}` corrige o cadastro contextual e mensagens pendentes, depois recoloca a falha na fila; 400 para endereço inválido e 409 para estado incompatível. |
+
+O item expõe tipo, estado, destinatário, assunto/corpo, horário previsto/capturado, tentativas e falha técnica segura. A lista não retorna mensagens de outra atuação. `Captured` significa **capturado na caixa de testes**, não entregue ao cliente. Reserva singular gera uma confirmação; série gera uma confirmação com as ocorrências; lembretes de 24h/1h são individuais quando ainda futuros. Cancelamento e remarcação interrompem jobs obsoletos. [Contrato detalhado](sdd-v2-comunicacao-local.md).
 
 ## Link do cliente e operação
 

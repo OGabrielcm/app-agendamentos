@@ -1,6 +1,6 @@
 ---
 tags: [agenda, estado]
-atualizado_em: 2026-09-28
+atualizado_em: 2026-09-29
 ---
 # Estado atual
 
@@ -16,4 +16,6 @@ atualizado_em: 2026-09-28
 
 **Cadastro por convite publicado e verificado:** PR #23 integrada em `681e9e5`. O dono gera link manual para pessoa sem conta; ela confere o acordo, define senha e aceita separadamente. CI, jornada pública sintética, migration 17→18 e backups pré/pós-publicação passaram. O e-mail não é verificado; `EmailConfirmed=false`. [Entrega e demonstração](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/entrega-cadastro-pelo-convite.md).
 
-**Próximo passo:** comunicação em caixa de testes local, sem afirmar envio real a clientes; depois, mudanças e resolução de acordos/atendimentos. Ver [[08 Roadmap]] e [estado detalhado](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/roadmap-execucao-v2.md).
+**Em implementação, ainda não integrado/publicado:** `feature/local-notification-outbox` acrescenta fila durável e caixa de testes local para confirmação, lembretes e avisos de alteração/cancelamento. Nenhum e-mail sai do sistema. Testes de backend e jornada focada no navegador passaram; PR, migração ensaiada em backup e publicação ainda faltam. [Contrato](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/sdd-v2-comunicacao-local.md).
+
+**Próximo passo:** fechar revisão e CI da comunicação, publicar após ensaio de backup; depois, mudanças e resolução de acordos/atendimentos. Ver [[08 Roadmap]] e [estado detalhado](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/roadmap-execucao-v2.md).

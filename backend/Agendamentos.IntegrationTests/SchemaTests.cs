@@ -35,7 +35,7 @@ public sealed class SchemaTests(PostgresFixture fixture) : DatabaseTest(fixture)
         var connection = await Fixture.CreateEmptyDatabaseAsync();
         await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
             .UseNpgsql(connection).Options);
-        await db.Database.MigrateAsync();
+        await db.GetService<IMigrator>().MigrateAsync("20260928233740_AddCompanyOnboardingLinks");
         var migrations = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
         var error = await Assert.ThrowsAsync<NotSupportedException>(() => db.GetService<IMigrator>()
             .MigrateAsync("20260928185229_AddCompanyPilotAccess"));
@@ -45,6 +45,28 @@ public sealed class SchemaTests(PostgresFixture fixture) : DatabaseTest(fixture)
             SELECT COUNT(*)::int AS "Value" FROM information_schema.columns
             WHERE table_schema = 'public' AND table_name = 'AccountLinks'
               AND column_name = 'CompanyInvitationId'
+            """).SingleAsync());
+    }
+
+    [Fact]
+    public async Task LocalCommunicationHistoryCannotBeDropped()
+    {
+        var connection = await Fixture.CreateEmptyDatabaseAsync();
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
+            .UseNpgsql(connection).Options);
+        await db.Database.MigrateAsync();
+        var migrations = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
+        var error = await Assert.ThrowsAsync<NotSupportedException>(() => db.GetService<IMigrator>()
+            .MigrateAsync("20260928233740_AddCompanyOnboardingLinks"));
+        Assert.Contains("fila e a caixa de testes", error.Message);
+        Assert.Equal(migrations, (await db.Database.GetAppliedMigrationsAsync()).ToArray());
+        Assert.Equal(2, await db.Database.SqlQueryRaw<int>("""
+            SELECT COUNT(*)::int AS "Value" FROM information_schema.tables
+            WHERE table_schema = 'public' AND table_name IN ('NotificationJobs', 'LocalInboxEntries')
+            """).SingleAsync());
+        Assert.Equal(6, await db.Database.SqlQueryRaw<int>("""
+            SELECT COUNT(*)::int AS "Value" FROM pg_constraint
+            WHERE conname LIKE 'CK_NotificationJob_%'
             """).SingleAsync());
     }
 

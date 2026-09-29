@@ -1,6 +1,6 @@
 ---
 tags: [agenda, decisoes]
-atualizado_em: 2026-09-28
+atualizado_em: 2026-09-29
 ---
 # Decisões vigentes
 
@@ -15,6 +15,7 @@ atualizado_em: 2026-09-28
 | Merges autônomos só neste repositório | Revisão e verificações continuam obrigatórias; a permissão não se estende a outro projeto. | Gabriel, 28/09/2026 |
 | Sem novas despesas | Não contratar serviços, aumentar planos nem usar IA paga sem limite autorizado. Não apagar dados reais. | Gabriel, sessão do projeto |
 | Comunicação inicial local | E-mails primeiro em caixa de testes, sem afirmar envio real a clientes. | Gabriel, 28/09/2026 |
+| Fila local preserva histórico | Jobs transacionais com agenda, captura persistida e `Down` bloqueado; ainda em branch. | ADR-42, 29/09/2026 |
 | IA nova e local | Resumir agenda e explicar períodos livres a partir de dados autorizados, sem alterar atendimento. | Gabriel, 28/09/2026 |
 | Vault vivo | Atualizar estas notas à medida que código/produto/publicação evoluem; não esperar o fim do roadmap. | Gabriel, 28/09/2026 |
 

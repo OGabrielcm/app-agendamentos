@@ -1,6 +1,6 @@
 ---
 tags: [agenda, fluxos]
-atualizado_em: 2026-09-28
+atualizado_em: 2026-09-29
 ---
 # Fluxos implementados
 
@@ -11,6 +11,7 @@ atualizado_em: 2026-09-28
 | Série | Publicado | Prévia mostra datas/conflitos; confirmação revalida e grava todas as ocorrências escolhidas. Edição futura em lote ainda falta. |
 | Cliente sem conta | Publicado | Link exclusivo consulta e cancela um atendimento. Compartilhamento por WhatsApp é manual. |
 | Empresa | Publicado para teste interno | Criar empresa/espaço; convites para contas existentes ou novas por link manual, aceite/recusa/revogação e funções por vínculo. Dono pode propor e aceitar atuação profissional; espaços e políticas são mantidos pela interface. Operação exige assinatura ou piloto ativado pela CLI. |
+| Comunicação | Implementado na branch; não publicado | Agenda cria confirmação/lembretes na fila; processador captura na caixa local; tela autorizada mostra estados, falha, reenvio e correção. Nenhum e-mail chega ao cliente. |
 
 Exemplo de demonstração: entrar, cadastrar um cliente e serviço particulares, escolher data futura, criar atendimento, conferir conflito em tentativa simultânea, gerar link e cancelar como cliente em janela isolada. Para empresa, usar **somente uma empresa de demonstração autorizada**, ativar piloto pela operação e seguir convite → aceite → cadastro → atendimento. Não habilitar assinatura fictícia.
 
