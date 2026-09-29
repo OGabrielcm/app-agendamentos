@@ -24,7 +24,8 @@ public sealed record BookingProposalLookupDto(BookingChangeProposalDto? Proposal
 
 public sealed class BookingChangeProposalService(AppDbContext db, CompanyService companies,
     CustomerBookingLinkService links, NotificationPlanner notifications,
-    BookingProposalHoldPolicy holds, AgendaClock agendaClock, TimeProvider clock)
+    BookingProposalHoldPolicy holds, MembershipExitPolicy exits, AgendaClock agendaClock,
+    TimeProvider clock)
 {
     public Task<BookingChangeProposalDto> CreatePersonalAsync(Guid actor, Guid bookingId,
         CreateBookingChangeProposalInput input, CancellationToken ct) =>
@@ -315,6 +316,7 @@ public sealed class BookingChangeProposalService(AppDbContext db, CompanyService
     {
         if (booking.CompanyId is Guid companyId)
         {
+            await exits.EnsureCanBookAsync(companyId, professionalId, date, ct);
             if (professionalId != booking.ProfessionalId)
             {
                 var company = await db.Empresas.AsNoTracking().SingleAsync(x => x.Id == companyId, ct);

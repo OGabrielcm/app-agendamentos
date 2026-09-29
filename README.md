@@ -19,6 +19,7 @@ Sistema de agendamento para atuação particular e empresas com espaços, víncu
 | Proposta de horário publicada | [Contrato](docs/sdd-v2-propostas-atendimento.md), [entrega e limites](docs/entrega-propostas-atendimento.md) |
 | Transferência empresarial publicada | [Contrato da fatia](docs/sdd-v2-transferencia-atendimento.md), [versão, testes e demonstração](docs/entrega-transferencia-atendimento.md) |
 | Alteração dos horários do acordo integrada; publicação pendente | [Contrato da fatia](docs/sdd-v2-alteracao-acordo-horarios.md), [estado da publicação e recuperação](docs/publicacao-acordo-horarios-pendente.md) |
+| Saída do vínculo em implementação | [Contrato da fatia](docs/sdd-v2-saida-vinculo.md); ainda não integrada nem publicada |
 | Publicação da gestão empresarial | [Versão, testes e demonstração](docs/entrega-gestao-empresarial.md) |
 | Vault Obsidian portátil | [Abrir o mapa do projeto](vault-app-agendamentos/00%20Inicio.md), com notas atualizadas a cada entrega e sem segredos |
 | Estado do código e decisões | [arquitetura](ARCHITECTURE.md), [ADR](ADR.md), [histórico de mudanças](CHANGELOG.md) |
@@ -39,6 +40,8 @@ A proposta de horário permite à equipe oferecer alternativa para uma ocorrênc
 A proposta também pode escolher outro profissional/espaço da mesma empresa, com histórico da origem e aceite do cliente. Trocar profissional exige catálogo centralizado e permissão de gerir a agenda; catálogo por profissional requer um recorte que apresente novo serviço/preço. Esta fatia está publicada para teste interno. [Entrega](docs/entrega-transferencia-atendimento.md).
 
 Na `main c4f7328`, o código permite ao dono propor a substituição completa dos períodos semanais de um profissional. O acordo atual permanece até o aceite; atendimentos empresariais futuros que não cabem na nova escala precisam ser resolvidos explicitamente antes. **Esta fatia ainda não está publicada**: o Railway recusou novos deploys e a API anterior foi recuperada, sem alterar o banco. Condições financeiras também ficam para outro pacote. [Estado exato e retomada](docs/publicacao-acordo-horarios-pendente.md).
+
+Na branch `feature/company-membership-exit`, o profissional solicita uma data de saída, o proprietário decide e a API bloqueia novas marcações na empresa a partir da data aprovada. Atendimentos existentes precisam ser resolvidos; pedido sem resposta não encerra vínculo. A conclusão após data aprovada e pendências zeradas está em validação local, ainda **fora da produção**. [SDD](docs/sdd-v2-saida-vinculo.md).
 
 ## Acesso publicado
 

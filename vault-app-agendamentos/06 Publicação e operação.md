@@ -24,6 +24,8 @@ atualizado_em: 2026-09-29
 
 **Alteração de horários integrada, publicação pendente:** PR #31 em `c4f7328` passou no CI. Backup final `agendamentos-20260929T180128Z-a7b92956.tar` restaurado e migration 22→23 ensaiada, mas Railway recusou o upload antes da migração real (`Deploys have been paused temporarily`). PreDeploy retirado; banco segue em 22 migrations. API anterior recuperada, UI anterior mantida, monitor às 18:10 UTC com UI/API 200 e `issues=[]`. Não repetir parada enquanto a pausa persistir. [Estado e passos de retomada](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/publicacao-acordo-horarios-pendente.md).
 
+**Saída do vínculo em branch:** ainda sem publicação/novo serviço. O worker de conclusão roda na mesma API e só age após aprovação, data no fuso da agenda e ausência de reservas futuras pendentes; pedido sem resposta não é decidido automaticamente. A migration de histórico da saída será ensaiada em backup antes de qualquer janela. A pausa do Railway continua sendo uma trava operacional para publicar esta e a escala anterior. [Contrato](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/sdd-v2-saida-vinculo.md).
+
 O monitor do Mac roda a cada 15 minutos e mantém backups verificados com retenção de sete dias. Gabriel confirmou o recebimento do alerta após reenvio. A confirmação em aparelho físico continua separada do teste automatizado de viewport móvel. Configuração SSH, senhas, arquivos de backup e evidências privadas permanecem fora do Git e deste vault.
 
 Fontes: [operação](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/operacao.md), [entrega da base](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/entrega-v2-interna.md) e [[09 Qualidade e testes]].

@@ -1,4 +1,5 @@
 import CompanyMembers from "../components/CompanyMembers";
+import CompanyMembershipExit from "../components/CompanyMembershipExit";
 import {
   ReceivedCompanyInvitations,
   OwnerCompanyInvitations,
@@ -25,6 +26,7 @@ type Company = {
   podeGerirEspacos: boolean;
   podeGerirCatalogo: boolean;
   modoCatalogo: string;
+  vinculoProfissional: boolean;
 };
 type Space = { id: string; nome: string; ativo: boolean };
 
@@ -252,6 +254,16 @@ export default function CompaniesPage({ api }: { api: Api }) {
             companyId={selected.id}
           />
         </>
+      ) : null}
+      {selected &&
+      (selected.acesso === "Proprietario" || selected.vinculoProfissional) ? (
+        <CompanyMembershipExit
+          key={`exit:${selected.id}`}
+          api={api}
+          companyId={selected.id}
+          owner={selected.acesso === "Proprietario"}
+          canRequest={selected.vinculoProfissional}
+        />
       ) : null}
     </section>
   );

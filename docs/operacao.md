@@ -8,6 +8,8 @@ A base v2 `5614a97` foi publicada para teste interno em 28/09/2026. A implantaç
 
 **Guarda antes da próxima janela:** confirmar que o Railway está aceitando novos uploads/deploys antes de parar a API. Na tentativa de 29/09, a plataforma recusou o upload com `Deploys have been paused temporarily` depois da parada; o esquema permaneceu anterior e a imagem saudável foi recuperada por rollback elegível. Não contratar plano para contornar a pausa sem decisão de Gabriel. Em falha **antes** da migration, retirar o preDeploy, confirmar esquema e elegibilidade `canRollback` da imagem anterior, recuperar e verificar `/health/ready`/monitor. Depois de migrar, não executar `Down` nem subir API incompatível: corrigir para frente ou ensaiar restauração isolada. [Registro exato](publicacao-acordo-horarios-pendente.md).
 
+**Saída do vínculo em implementação, ainda não publicada:** `MembershipExitWorker` da própria API verifica a cada minuto apenas pedidos de saída **aprovados** cuja data no fuso da agenda chegou; conclui somente quando não resta atendimento futuro ativo afetado. O pedido sem resposta após sete dias nunca é aprovado pelo worker. A política de saída protege reservas, séries e propostas no servidor. A migration de `SolicitacoesSaidaVinculo` bloqueia `Down` para preservar histórico; não iniciar esta API sobre banco sem a migration. Ver [contrato e limites](sdd-v2-saida-vinculo.md). Nenhum serviço externo ou nova variável é exigido.
+
 ## Configuração da API
 
 - ConnectionStrings__Default: conexão à rede privada do PostgreSQL.

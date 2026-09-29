@@ -457,3 +457,9 @@ Trocar profissional exige autorização empresarial `AgendaGerir` e serviço ati
 **Data:** 2026-09-29. **Estado:** integrado na `main c4f7328`; publicação pendente após pausa de deploys do Railway. O banco ativo ainda está no esquema anterior.
 
 Reutilizar convites e períodos como versões imutáveis dos horários do vínculo. Uma proposta aponta para o convite aceito que pretende substituir; o acordo atual só é marcado como substituído quando o profissional aceita e o vínculo troca de versão na mesma transação. Atendimentos futuros fora da nova escala impedem o aceite até resolução explícita pelo fluxo de cliente, sem cancelamento ou transferência automática. A alteração preserva papel e permissões; termos financeiros serão modelados com o pacote financeiro, quando houver condições aprovadas. [Contrato](docs/sdd-v2-alteracao-acordo-horarios.md).
+
+## ADR-46 · Saída aprovada bloqueia reservas e só conclui sem pendências
+
+**Data:** 2026-09-29. **Estado:** implementação em `feature/company-membership-exit`, não integrada/publicada. O gatilho final automático é a recomendação assumida na ausência de outra preferência; Gabriel pode ajustá-la antes da integração.
+
+Registrar pedido, data desejada e decisão em linha histórica própria. Um pedido sem resposta há sete dias não produz saída automática. A aprovação não remove o vínculo nem cancela atendimentos: somente bloqueia novas reservas na empresa a partir da data aprovada, invalida alternativas temporárias impossíveis e mantém consulta/cancelamento dos confirmados. O worker da API conclui automaticamente **após** a data e **somente** quando não há atendimento futuro ativo afetado, usando transação serializável e bloqueio de linha; encerra o vínculo e libera os períodos sem apagar histórico. A atuação particular continua independente. [Contrato](docs/sdd-v2-saida-vinculo.md).
