@@ -22,14 +22,14 @@ Estado do código nesta branch em 28/09/2026: uma conta por pessoa, dados de neg
 
 Gerenciar contas não autoriza ler automaticamente agendas ou cadastros de outras empresas. Papéis e funções empresariais são definidos por vínculo próprio. Ver [autenticação](auth.md) e [sessão](contas-e-sessoes.md).
 
-### Cadastro por convite empresarial em revisão (ainda não publicado)
+### Cadastro por convite empresarial publicado para teste interno
 
 - `POST /api/v2/convites-empresa/empresa/{id}/nova-conta`: somente proprietário, `{nome,email,role,periods}`. Cria conta pendente, convite e link atômicos; resposta inclui o convite, segredo de uso único e validade para compartilhamento manual. Conta já ativa ou pendente de outro fluxo não recebe link de senha.
 - `POST /api/v2/convites-empresa/empresa/{id}/{invitationId}/renovar-link`: somente proprietário da empresa e convite de conta ainda pendente. Revalida os períodos, estende a validade e invalida links empresariais anteriores.
 - `POST /api/v2/convites-empresa/entrada/consultar`: público e limitado por IP; `{token}` → empresa, destinatário, papel, fuso, períodos e expiração. Segredo revogado/usado/vencido retorna erro genérico, sem confirmar a existência de conta.
 - `POST /api/acesso/definir-senha` também aceita link de finalidade `empresa` vinculado a convite pendente/vigente. Ativa a conta sem aceitar o vínculo. Depois de entrar, a pessoa usa o aceite/recusa empresarial já existente. DTO de convite informa `inviteeNeedsAccount` para orientar reemissão ao proprietário.
 
-O token fica no fragmento do link `#/convite-empresa?token=...`, nunca em URL HTTP ou log. A migration `AddCompanyOnboardingLinks` acrescenta somente `AccountLinks.CompanyInvitationId` anulável com FK restritiva; ainda não aplicada no ambiente publicado. [Contrato](sdd-v2-cadastro-pelo-convite.md).
+O token fica no fragmento do link `#/convite-empresa?token=...`, nunca em URL HTTP ou log. A migration `AddCompanyOnboardingLinks` acrescenta somente `AccountLinks.CompanyInvitationId` anulável com FK restritiva; aplicada no ambiente publicado em `681e9e5`. [Contrato](sdd-v2-cadastro-pelo-convite.md) e [entrega](entrega-cadastro-pelo-convite.md).
 
 ## Atuações, clientes e serviços
 

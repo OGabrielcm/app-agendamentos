@@ -10,8 +10,8 @@ atualizado_em: 2026-09-28
 | Corte não tem `Down` operacional | Recuperação por backup isolado ou correção para frente. | ADR-37 |
 | Piloto não é assinatura | Flag separada, administração por CLI com motivo/auditoria, capacidade existente. | ADR-38 |
 | Dono atende por acordo explícito | Proposta própria fixa identidade/papel, exige aceite; desativar espaço preserva compromissos. | ADR-40 |
-| Link empresarial não toma conta existente | Só nasce com identidade pendente e convite próprio; senha ativa conta sem aceitar vínculo. | ADR-41, em revisão local |
-| E-mail não verificado no piloto | O link manual prova posse, não titularidade do endereço; `EmailConfirmed=false` até existir verificação real. | ADR-41, em revisão local |
+| Link empresarial não toma conta existente | Só nasce com identidade pendente e convite próprio; senha ativa conta sem aceitar vínculo. | ADR-41, publicado `681e9e5` |
+| E-mail não verificado no piloto | O link manual prova posse, não titularidade do endereço; `EmailConfirmed=false` até existir verificação real. | ADR-41, publicado `681e9e5` |
 | Merges autônomos só neste repositório | Revisão e verificações continuam obrigatórias; a permissão não se estende a outro projeto. | Gabriel, 28/09/2026 |
 | Sem novas despesas | Não contratar serviços, aumentar planos nem usar IA paga sem limite autorizado. Não apagar dados reais. | Gabriel, sessão do projeto |
 | Comunicação inicial local | E-mails primeiro em caixa de testes, sem afirmar envio real a clientes. | Gabriel, 28/09/2026 |

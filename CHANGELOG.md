@@ -2,8 +2,6 @@
 
 ## Ainda não lançado
 
-- Cadastro empresarial por convite em revisão: proprietário pode criar link manual para pessoa sem conta; a página pública mostra o acordo antes da senha, e o vínculo exige aceite após login. O link fica vinculado ao convite, não redefine senha de conta existente e pode ser reemitido com revalidação. Migration aditiva opcional em `AccountLinks`; ainda não publicada.
-- A data escolhida no calendário deixa de ser substituída pelo fuso carregado depois, mesmo quando coincide com a data inicial UTC: foco/entrada marcam a escolha e a atualização tardia consulta esse estado ao aplicar a data. Logout intencional mantém a confirmação de saída diante de uma resposta 401 tardia.
 
 - Correções da revisão #18: verificação de backup compatível com a versão do esquema; ensaio cria a pasta do relatório no primeiro uso; reversão de `RetireLegacyPrototype` bloqueada explicitamente antes de DDL. Regressões em PostgreSQL verificam cópias v1/coexistência/v2, rejeição de proteção ausente e esquema intacto após tentativa de reversão.
 
@@ -11,6 +9,10 @@
 - Contas deixam de exigir papel global ou cadastro `Prestador`. O mesmo usuário acessa a atuação particular e recebe funções de empresa por vínculo. O assistente antigo e seus indicadores saem do produto; a nova IA v2 aguarda definição.
 - QA local passa a criar atendimentos particulares e empresariais em banco descartável; verificação de backup passa a conferir as constraints v2. A publicação exige ensaio e janela de manutenção, com migration manual após parar a instância antiga.
 - A agenda contextual preserva a data escolhida pela pessoa quando a configuração de fuso termina de carregar depois da interação.
+
+## Cadastro por convite publicado para teste interno — 28/09/2026
+
+- Proprietário pode gerar link manual para pessoa sem conta, que revê o acordo antes de definir senha e aceita o vínculo após entrar. Link vinculado ao convite não redefine conta existente; reemissão revalida períodos e invalida o anterior. Migration aditiva com `Down` bloqueado. A data escolhida resiste ao carregamento tardio do fuso, e logout intencional não perde a confirmação diante de 401 tardio. [Entrega](docs/entrega-cadastro-pelo-convite.md).
 
 ## Gestão empresarial publicada para teste interno — 28/09/2026
 
