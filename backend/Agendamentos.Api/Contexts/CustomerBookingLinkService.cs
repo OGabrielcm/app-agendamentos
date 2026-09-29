@@ -15,9 +15,10 @@ public sealed record CustomerCancelBookingInput([Required, StringLength(64, Mini
 public sealed record CustomerBookingViewDto(string CustomerName, string ServiceName,
     string ProfessionalName, string? CompanyName, DateOnly Date, TimeOnly StartTime,
     TimeOnly EndTime, string Status, bool CanCancel, bool LateIfCancelledNow,
-    bool? LateCancellation, CustomerBookingProposalDto? Proposal = null);
+    bool? LateCancellation, CustomerBookingProposalDto? Proposal = null,
+    string? SpaceName = null);
 public sealed record CustomerBookingProposalDto(DateOnly Date, TimeOnly StartTime,
-    TimeOnly EndTime, DateTime ExpiresAtUtc);
+    TimeOnly EndTime, DateTime ExpiresAtUtc, string ProfessionalName, string? SpaceName);
 
 public sealed class CustomerBookingLinkService(AppDbContext db, CompanyService companies,
     NotificationPlanner notifications, BookingProposalHoldPolicy holds, TimeProvider clock)
@@ -123,6 +124,7 @@ public sealed class CustomerBookingLinkService(AppDbContext db, CompanyService c
         if (hash is null) throw BusinessException.NotFound();
         var booking = await db.ContextBookings
             .Include(x => x.Customer).Include(x => x.Professional).Include(x => x.Company)
+            .Include(x => x.Space)
             .SingleOrDefaultAsync(x => x.CustomerLinkHash == hash, ct);
         if (booking is null || booking.EndsAtUtc <= clock.GetUtcNow().UtcDateTime)
             throw BusinessException.NotFound();
@@ -138,7 +140,8 @@ public sealed class CustomerBookingLinkService(AppDbContext db, CompanyService c
                     x.ExpiresAtUtc > now && x.OriginalStartsAtUtc == booking.StartsAtUtc &&
                     x.OriginalEndsAtUtc == booking.EndsAtUtc)
                 .Select(x => new CustomerBookingProposalDto(x.Date, x.StartTime, x.EndTime,
-                    x.ExpiresAtUtc)).SingleOrDefaultAsync(ct)
+                    x.ExpiresAtUtc, x.Professional.Nome,
+                    x.SpaceId == null ? null : x.Space!.Nome)).SingleOrDefaultAsync(ct)
             : null;
         var noticeHours = booking.CompanyId is Guid companyId
             ? await db.Empresas.AsNoTracking().Where(x => x.Id == companyId)
@@ -151,6 +154,6 @@ public sealed class CustomerBookingLinkService(AppDbContext db, CompanyService c
             booking.Status.ToString(), booking.Status == ContextBookingStatus.Agendado &&
             booking.StartsAtUtc > now,
             booking.StartsAtUtc - now < TimeSpan.FromHours(noticeHours),
-            booking.LateCancellation, proposal);
+            booking.LateCancellation, proposal, booking.Space?.Nome);
     }
 }

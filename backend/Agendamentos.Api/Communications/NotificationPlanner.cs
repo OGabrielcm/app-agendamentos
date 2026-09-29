@@ -44,6 +44,9 @@ public sealed class NotificationPlanner(AppDbContext db, TimeProvider clock, Age
         ContextCustomer customer)
     {
         var now = clock.GetUtcNow().UtcDateTime;
+        var destination = proposal.CompanyId is null ? "" :
+            $" com {proposal.Professional.Nome}" +
+            (proposal.Space is null ? "" : $" em {proposal.Space.Nome}");
         db.NotificationJobs.Add(new NotificationJob
         {
             BookingId = booking.Id,
@@ -60,7 +63,7 @@ public sealed class NotificationPlanner(AppDbContext db, TimeProvider clock, Age
             Subject = "Proposta de mudança do atendimento",
             Body = $"Olá, {customer.Name}. Foi proposta uma mudança do seu atendimento de {booking.ServiceName} " +
                 $"para {proposal.Date.ToString("dd/MM/yyyy", Portuguese)} às {proposal.StartTime:HH:mm} " +
-                $"({agendaClock.ZoneId}). O horário original continua confirmado até sua resposta pelo link individual.",
+                $"({agendaClock.ZoneId}){destination}. O horário original continua confirmado até sua resposta pelo link individual.",
             DueAtUtc = now,
             NextAttemptAtUtc = now,
             CreatedAtUtc = now
@@ -78,9 +81,24 @@ public sealed class NotificationPlanner(AppDbContext db, TimeProvider clock, Age
 
     public async Task BookingRescheduledAsync(ContextBooking booking, ContextCustomer customer, CancellationToken ct)
     {
+        await BookingChangedAsync(booking, customer, "Atendimento reagendado",
+            Describe(customer.Name, booking, "reagendado"), ct);
+    }
+
+    public Task BookingTransferredAsync(ContextBooking booking, ContextCustomer customer,
+        string professionalName, string? spaceName, CancellationToken ct) =>
+        BookingChangedAsync(booking, customer, "Atendimento alterado",
+            $"Olá, {customer.Name}. Seu atendimento de {booking.ServiceName} foi alterado para " +
+            $"{booking.Date.ToString("dd/MM/yyyy", Portuguese)} às {booking.StartTime:HH:mm} " +
+            $"({agendaClock.ZoneId}), com {professionalName}" +
+            (spaceName is null ? "." : $" em {spaceName}."), ct);
+
+    private async Task BookingChangedAsync(ContextBooking booking, ContextCustomer customer,
+        string subject, string body, CancellationToken ct)
+    {
         await CancelUncapturedAsync(booking.Id, ct);
         Add(booking, customer, NotificationKind.Rescheduled, clock.GetUtcNow().UtcDateTime,
-            "Atendimento reagendado", Describe(customer.Name, booking, "reagendado"));
+            subject, body);
         AddReminders(booking, customer);
         await RefreshQueuedSeriesAsync(booking.SeriesId, customer.Name, ct);
     }

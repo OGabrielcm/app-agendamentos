@@ -24,6 +24,10 @@ public sealed class BookingChangeProposal
     public Usuario Professional { get; set; } = null!;
     public Guid? SpaceId { get; set; }
     public EspacoEmpresa? Space { get; set; }
+    public Guid OriginalProfessionalId { get; set; }
+    public Usuario OriginalProfessional { get; set; } = null!;
+    public Guid? OriginalSpaceId { get; set; }
+    public EspacoEmpresa? OriginalSpace { get; set; }
     public DateOnly Date { get; set; }
     public TimeOnly StartTime { get; set; }
     public TimeOnly EndTime { get; set; }
@@ -51,6 +55,8 @@ public sealed class BookingChangeProposalConfiguration : IEntityTypeConfiguratio
                 "num_nonnulls(\"PersonalOwnerId\", \"CompanyId\") = 1");
             table.HasCheckConstraint("CK_PropostaAtendimento_Espaco",
                 "(\"CompanyId\" IS NULL AND \"SpaceId\" IS NULL AND \"PersonalOwnerId\" = \"ProfessionalId\") OR (\"CompanyId\" IS NOT NULL AND \"SpaceId\" IS NOT NULL)");
+            table.HasCheckConstraint("CK_PropostaAtendimento_Origem",
+                "(\"CompanyId\" IS NULL AND \"OriginalSpaceId\" IS NULL AND \"PersonalOwnerId\" = \"OriginalProfessionalId\") OR (\"CompanyId\" IS NOT NULL AND \"OriginalSpaceId\" IS NOT NULL)");
             table.HasCheckConstraint("CK_PropostaAtendimento_Periodo",
                 "\"StartsAtUtc\" < \"EndsAtUtc\" AND \"StartTime\" < \"EndTime\"");
             table.HasCheckConstraint("CK_PropostaAtendimento_Validade",
@@ -84,6 +90,10 @@ public sealed class BookingChangeProposalConfiguration : IEntityTypeConfiguratio
         entity.HasOne(x => x.Professional).WithMany().HasForeignKey(x => x.ProfessionalId)
             .OnDelete(DeleteBehavior.Restrict);
         entity.HasOne(x => x.Space).WithMany().HasForeignKey(x => x.SpaceId)
+            .OnDelete(DeleteBehavior.Restrict);
+        entity.HasOne(x => x.OriginalProfessional).WithMany().HasForeignKey(x => x.OriginalProfessionalId)
+            .OnDelete(DeleteBehavior.Restrict);
+        entity.HasOne(x => x.OriginalSpace).WithMany().HasForeignKey(x => x.OriginalSpaceId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

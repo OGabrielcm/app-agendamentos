@@ -45,7 +45,7 @@ public sealed class CompanyBookingChangeProposalsController(BookingChangeProposa
 
     [HttpPost]
     public async Task<IActionResult> Create(Guid companyId, Guid bookingId,
-        CreateBookingChangeProposalInput input, CancellationToken ct) =>
+        CreateCompanyBookingChangeProposalInput input, CancellationToken ct) =>
         StatusCode(201, await proposals.CreateCompanyAsync(Actor, companyId, bookingId, input, ct));
 
     [HttpPost("revogar")]

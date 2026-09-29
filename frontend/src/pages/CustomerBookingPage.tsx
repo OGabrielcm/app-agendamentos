@@ -15,6 +15,7 @@ type Booking = {
   serviceName: string;
   professionalName: string;
   companyName: string | null;
+  spaceName: string | null;
   date: string;
   startTime: string;
   endTime: string;
@@ -27,6 +28,8 @@ type Booking = {
     startTime: string;
     endTime: string;
     expiresAtUtc: string;
+    professionalName: string;
+    spaceName: string | null;
   } | null;
 };
 
@@ -108,6 +111,10 @@ export default function CustomerBookingPage({ token }: { token: string }) {
               {accepted.endTime.slice(0, 5)}.
             </p>
             <p>
+              Com {accepted.professionalName}
+              {accepted.spaceName ? ` · ${accepted.spaceName}` : ""}.
+            </p>
+            <p>
               O link anterior foi encerrado. Peça um novo link à equipe para
               consultar o atendimento depois.
             </p>
@@ -127,6 +134,7 @@ export default function CustomerBookingPage({ token }: { token: string }) {
             <p>
               Com {booking.data.professionalName}
               {booking.data.companyName ? ` · ${booking.data.companyName}` : ""}
+              {booking.data.spaceName ? ` · ${booking.data.spaceName}` : ""}
             </p>
             <p role="status">
               Situação:{" "}
@@ -148,6 +156,13 @@ export default function CustomerBookingPage({ token }: { token: string }) {
                   {booking.data.proposal.startTime.slice(0, 5)}
                   {" – "}
                   {booking.data.proposal.endTime.slice(0, 5)}.
+                </p>
+                <p>
+                  Com {booking.data.proposal.professionalName}
+                  {booking.data.proposal.spaceName
+                    ? ` · ${booking.data.proposal.spaceName}`
+                    : ""}
+                  .
                 </p>
                 <p>
                   Seu horário atual continua válido até você aceitar a mudança.

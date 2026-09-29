@@ -10,6 +10,8 @@ atualizado_em: 2026-09-29
 
 **Primeira fatia de mudanças publicada:** [proposta de horário com aceite](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/entrega-propostas-atendimento.md), rota direta bloqueada e aviso na caixa local. Ainda não fecha “Mudanças e resolução”: transferência, acordos, saídas, ausências e fechamento permanecem pendentes.
 
+**Transferência em branch, ainda não publicada:** profissional/espaço de destino na mesma empresa com aceite do cliente. Catálogo por profissional com novo serviço/preço, alterações de acordo, saídas, ausências e fechamento continuam posteriores.
+
 **Próximos recortes:**
 
 1. Propostas com aceite do cliente; mudanças de vínculo, saídas, ausências e fechamento sem abandonar atendimento futuro.

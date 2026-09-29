@@ -38,7 +38,7 @@ const kinds: Record<string, string> = {
   SeriesConfirmation: "Confirmação da série",
   Reminder24Hours: "Lembrete 24 horas",
   Reminder1Hour: "Lembrete 1 hora",
-  Rescheduled: "Reagendamento",
+  Rescheduled: "Alteração do atendimento",
   ChangeProposed: "Proposta de mudança",
   Cancelled: "Cancelamento",
 };

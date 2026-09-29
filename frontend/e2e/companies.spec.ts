@@ -80,8 +80,40 @@ test("empresa em rascunho configura espaços, políticas e atuação do dono", a
   const occupied = previous
     .filter((item) => item.status === "Accepted" || item.status === "Pending")
     .flatMap((item) => item.periods);
+  const now = Date.now();
+  const futureBookings: {
+    date: string;
+    startTime: string;
+    endTime: string;
+    status: string;
+  }[] = [];
+  for (let offset = 0; offset <= 365; offset += 31) {
+    const from = new Date(now + offset * 86400000).toISOString().slice(0, 10);
+    const to = new Date(now + Math.min(offset + 30, 365) * 86400000)
+      .toISOString()
+      .slice(0, 10);
+    const response = await page.request.get(
+      `${env.apiUrl}/api/v2/minha-agenda?from=${from}&to=${to}`,
+      { headers: { "X-Agenda-Request": "1" } },
+    );
+    expect(response.status()).toBe(200);
+    futureBookings.push(
+      ...(
+        (await response.json()) as {
+          bookings: typeof futureBookings;
+        }
+      ).bookings,
+    );
+  }
+  const bookedPeriods = futureBookings
+    .filter((item) => item.status !== "Cancelado")
+    .map((item) => ({
+      dayOfWeek: new Date(`${item.date}T12:00:00Z`).getUTCDay(),
+      startsAt: item.startTime.slice(0, 5),
+      endsAt: item.endTime.slice(0, 5),
+    }));
   const candidates = Array.from({ length: 7 }, (_, dayOfWeek) =>
-    Array.from({ length: 20 }, (_, index) => {
+    Array.from({ length: 30 }, (_, index) => {
       const start = 8 * 60 + index * 30;
       const stamp = (minutes: number) =>
         `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
@@ -90,7 +122,7 @@ test("empresa em rascunho configura espaços, políticas e atuação do dono", a
   ).flat();
   const free = candidates.find(
     (candidate) =>
-      !occupied.some(
+      ![...occupied, ...bookedPeriods].some(
         (period) =>
           period.dayOfWeek === candidate.dayOfWeek &&
           candidate.startsAt < period.endsAt.slice(0, 5) &&

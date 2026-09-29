@@ -443,3 +443,11 @@ O atendimento confirmado mantém seu ID, status e horário enquanto o cliente de
 Reservas normais e propostas leem a outra tabela em transações serializáveis antes da escrita. Uma disputa detectada pelo PostgreSQL retorna 409; testes reais de duas conexões são obrigatórios porque as exclusões de uma tabela não cobrem a outra. O worker encerra prazos vencidos e cada escrita relevante invalida a proposta do atendimento original. Aceite revalida regras atuais antes de mover a mesma reserva; recusa/revogação/expiração não a alteram. [Contrato e limites](docs/sdd-v2-propostas-atendimento.md).
 
 O contrato antigo `PUT .../reagendar` responde 409 `PROPOSTA_OBRIGATORIA`, sem escrita: uma mudança de horário confirmado exige aceite do cliente. O aviso da proposta entra apenas na caixa local e é ligado à proposta para interromper capturas obsoletas; não há envio externo nem token no texto. Clientes da API que usam a rota antiga precisam migrar para proposta e aceite.
+
+## ADR-44 · Transferência registra origem e exige serviço compatível
+
+**Data:** 2026-09-29. **Estado:** implementação em `feature/company-booking-transfers`; ainda não integrado ou publicado.
+
+Estender a proposta existente para reservar profissional/espaço de destino sem alterar o atendimento original antes do aceite. Guardar `OriginalProfessionalId/OriginalSpaceId` na proposta: depois que o mesmo atendimento muda de destino, os IDs de origem continuam auditáveis. A migration aditiva preenche propostas anteriores com seus campos de destino, que até aqui eram iguais à origem, cria as FKs/check e bloqueia `Down` para preservar o histórico. Aceite revalida vínculo e período do destino, espaço, operação, serviço e conflitos; recusa/expiração mantêm o original.
+
+Trocar profissional exige autorização empresarial `AgendaGerir` e serviço ativo do catálogo centralizado, mantendo preço e duração já combinados. No catálogo por profissional, novo prestador pode exigir outro serviço/preço: não presumir equivalência. Mudar apenas espaço para o mesmo profissional continua possível se houver acordo aceito para ele. O cliente compara nomes/horários de origem e destino pelo link; aviso local identifica o destino sem incluir segredo. Ver [SDD](docs/sdd-v2-transferencia-atendimento.md).
