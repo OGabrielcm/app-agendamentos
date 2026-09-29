@@ -31,6 +31,8 @@ Gerenciar contas não autoriza ler automaticamente agendas ou cadastros de outra
 
 O token fica no fragmento do link `#/convite-empresa?token=...`, nunca em URL HTTP ou log. A migration `AddCompanyOnboardingLinks` acrescenta somente `AccountLinks.CompanyInvitationId` anulável com FK restritiva; aplicada no ambiente publicado em `681e9e5`. [Contrato](sdd-v2-cadastro-pelo-convite.md) e [entrega](entrega-cadastro-pelo-convite.md).
 
+**Alteração dos horários do acordo em branch, ainda não publicada:** `POST /api/v2/convites-empresa/empresa/{companyId}/profissionais/{professionalId}/alteracao-horarios` é exclusivo do proprietário e recebe `{periods:[{spaceId,dayOfWeek,startsAt,endsAt}]}` como substituição completa da escala. Retorna o convite pendente com `replacesInvitationId` e `previousPeriods`. `GET /api/v2/convites-empresa/{id}/atendimentos-afetados` permite ao proprietário ou convidado com vínculo/acordo anterior ainda ativo consultar IDs, datas, horas e espaços dos atendimentos futuros incompatíveis; após encerramento do vínculo, o convidado recebe 404. `POST .../{id}/aceitar` reutiliza a rota existente, mas responde 409 `ATENDIMENTOS_PENDENTES` até que essas reservas sejam resolvidas; aceite revalida conflitos e marca a versão antiga `Superseded`. Recusa, revogação ou expiração não alteram o acordo atual. [Contrato](sdd-v2-alteracao-acordo-horarios.md).
+
 ## Atuações, clientes e serviços
 
 | Rota base | Operações | Regra de acesso |

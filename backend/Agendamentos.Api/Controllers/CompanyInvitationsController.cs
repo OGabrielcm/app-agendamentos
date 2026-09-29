@@ -38,6 +38,19 @@ public sealed class CompanyInvitationsController(CompanyInvitationService invita
         return Created($"/api/v2/convites-empresa/empresa/{companyId}", result);
     }
 
+    [HttpPost("empresa/{companyId:guid}/profissionais/{professionalId:guid}/alteracao-horarios")]
+    public async Task<IActionResult> ProposePeriodChange(Guid companyId, Guid professionalId,
+        ChangeAgreementPeriodsInput input, CancellationToken ct)
+    {
+        var result = await invitations.ProposePeriodChangeAsync(Actor, companyId,
+            professionalId, input, ct);
+        return Created($"/api/v2/convites-empresa/empresa/{companyId}", result);
+    }
+
+    [HttpGet("{id:guid}/atendimentos-afetados")]
+    public Task<IReadOnlyList<AffectedAgreementBookingDto>> AffectedBookings(Guid id,
+        CancellationToken ct) => invitations.AffectedBookingsAsync(Actor, id, ct);
+
     [HttpPost("empresa/{companyId:guid}/nova-conta")]
     public async Task<IActionResult> InviteNewAccount(Guid companyId,
         InviteNewCompanyAccountInput input, CancellationToken ct)

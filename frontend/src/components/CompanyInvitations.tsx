@@ -16,6 +16,7 @@ type Invitation = {
   id: string;
   companyId: string;
   companyName: string;
+  inviteeId: string;
   inviteeName: string;
   email: string;
   role: string;
@@ -23,6 +24,15 @@ type Invitation = {
   expiresAtUtc: string;
   periods: Period[];
   inviteeNeedsAccount: boolean;
+  replacesInvitationId: string | null;
+  previousPeriods: Period[] | null;
+};
+type AffectedBooking = {
+  id: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  spaceName: string;
 };
 type OnboardingLink = {
   invitation: Invitation;
@@ -44,6 +54,7 @@ const statuses: Record<string, string> = {
   Declined: "Recusado",
   Revoked: "Revogado",
   Expired: "Expirado",
+  Superseded: "Substituído por novo acordo",
 };
 const decisions = {
   aceitar: "Aceitar convite",
@@ -57,6 +68,53 @@ const failure = (cause: unknown) =>
     ? uncertainMessage
     : message(cause);
 
+function AgreementImpact({
+  api,
+  invitationId,
+}: {
+  api: Api;
+  invitationId: string;
+}) {
+  const affected = useQuery<AffectedBooking[]>(
+    `agreement-impact:${invitationId}`,
+    (signal) =>
+      api(`/api/v2/convites-empresa/${invitationId}/atendimentos-afetados`, {
+        signal,
+      }),
+  );
+  return (
+    <div className="invitation-period">
+      <p>Atendimentos a resolver antes do aceite</p>
+      <button className="button" type="button" onClick={affected.reload}>
+        Atualizar atendimentos afetados
+      </button>
+      {affected.loading ? <Spinner /> : null}
+      <ErrorBox retry={affected.reload}>{affected.error}</ErrorBox>
+      {affected.data?.length === 0 ? (
+        <p className="hint">Nenhum atendimento futuro precisa de resolução.</p>
+      ) : affected.data?.length ? (
+        <>
+          <p className="hint">
+            A equipe precisa resolver cada atendimento na Agenda por proposta
+            com aceite do cliente ou cancelamento. O acordo atual segue válido
+            até lá.
+          </p>
+          <ul>
+            {affected.data.map((booking) => (
+              <li key={booking.id}>
+                {booking.date.split("-").reverse().join("/")} ·{" "}
+                {booking.startTime.slice(0, 5)}–{booking.endTime.slice(0, 5)} ·{" "}
+                {booking.spaceName}
+              </li>
+            ))}
+          </ul>
+          <a href="#/agenda">Abrir Agenda para resolver</a>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
 function InvitationCard({
   api,
   invitation,
@@ -64,6 +122,7 @@ function InvitationCard({
   reload,
   zone,
   onRenew,
+  onAmend,
 }: {
   api: Api;
   invitation: Invitation;
@@ -71,6 +130,7 @@ function InvitationCard({
   reload: () => void;
   zone?: string;
   onRenew?: (id: string) => Promise<void>;
+  onAmend?: (invitation: Invitation) => void;
 }) {
   const [decision, setDecision] = useState<Decision | null>(null);
   const [busy, setBusy] = useState(false);
@@ -105,12 +165,32 @@ function InvitationCard({
   const agreement = (
     <>
       <p>
-        {invitation.role === "Profissional" ? "Profissional" : "Atendente"} ·{" "}
-        {statuses[status] || status}
+        {invitation.replacesInvitationId
+          ? "Alteração de horários do acordo"
+          : invitation.role === "Profissional"
+            ? "Profissional"
+            : "Atendente"}{" "}
+        · {statuses[status] || status}
       </p>
+      {invitation.replacesInvitationId && invitation.previousPeriods?.length ? (
+        <>
+          <p className="hint">Acordo atual até o aceite:</p>
+          <ul>
+            {invitation.previousPeriods.map((period, index) => (
+              <li key={index}>
+                {period.spaceName} · {days[period.dayOfWeek]} ·{" "}
+                {period.startsAt.slice(0, 5)}–{period.endsAt.slice(0, 5)}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
       {invitation.periods.length ? (
         <>
-          <p className="hint">Horários no fuso {zone || "da agenda"}:</p>
+          <p className="hint">
+            {invitation.replacesInvitationId ? "Novos horários" : "Horários"} no
+            fuso {zone || "da agenda"}:
+          </p>
           <ul>
             {invitation.periods.map((period, index) => (
               <li key={index}>
@@ -123,9 +203,12 @@ function InvitationCard({
       ) : (
         <p>Convite de atendente, sem reserva de espaço.</p>
       )}
-      <p className="hint">
-        Válido até {new Date(invitation.expiresAtUtc).toLocaleString("pt-BR")}.
-      </p>
+      {status === "Pending" || status === "Expired" ? (
+        <p className="hint">
+          Válido até {new Date(invitation.expiresAtUtc).toLocaleString("pt-BR")}
+          .
+        </p>
+      ) : null}
     </>
   );
   return (
@@ -136,6 +219,21 @@ function InvitationCard({
       <h3>{owner ? invitation.inviteeName : invitation.companyName}</h3>
       {owner ? <p>{invitation.email}</p> : null}
       {agreement}
+      {invitation.replacesInvitationId && status === "Pending" ? (
+        <AgreementImpact api={api} invitationId={invitation.id} />
+      ) : null}
+      {owner &&
+      status === "Accepted" &&
+      invitation.role === "Profissional" &&
+      onAmend ? (
+        <button
+          className="button"
+          type="button"
+          onClick={() => onAmend(invitation)}
+        >
+          Propor alteração de horários
+        </button>
+      ) : null}
       {status === "Pending" ? (
         <div className="form-actions">
           {(owner ? ["revogar"] : ["aceitar", "recusar"]).map((value) => (
@@ -179,7 +277,12 @@ function InvitationCard({
               {invitation.inviteeName}.
             </p>
             {agreement}
-            {decision === "aceitar" && invitation.periods.length ? (
+            {decision === "aceitar" && invitation.replacesInvitationId ? (
+              <p>
+                O acordo atual vale até este aceite. Atendimentos futuros que
+                não cabem nos novos horários precisam ser resolvidos antes.
+              </p>
+            ) : decision === "aceitar" && invitation.periods.length ? (
               <p>
                 Ao aceitar, esses períodos passam a reservar sua atuação na
                 empresa. Seus horários serão conferidos novamente.
@@ -245,7 +348,7 @@ export function ReceivedCompanyInvitations({
   return (
     <div className="panel access-panel">
       <h2>Convites recebidos</h2>
-      <p>Confira os horários e o espaço antes de aceitar uma empresa.</p>
+      <p>Confira os convites e as alterações de horários antes de aceitar.</p>
       <button className="button" type="button" onClick={invitations.reload}>
         Atualizar convites recebidos
       </button>
@@ -297,12 +400,14 @@ export function OwnerCompanyInvitations({
   const [role, setRole] = useState("Profissional");
   const [ownProposal, setOwnProposal] = useState(false);
   const [newAccount, setNewAccount] = useState(false);
+  const [amending, setAmending] = useState<Invitation | null>(null);
   const [issuedLink, setIssuedLink] = useState<{
     url: string;
     expires: string;
     email: string;
   } | null>(null);
   const linkInput = useRef<HTMLInputElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const [periods, setPeriods] = useState<Period[]>([
     { spaceId: "", dayOfWeek: 1, startsAt: "08:00", endsAt: "17:00" },
   ]);
@@ -310,6 +415,16 @@ export function OwnerCompanyInvitations({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const activeSpaces = spaces.filter((space) => space.ativo);
+  const pendingReplacements = new Set(
+    invitations.data
+      ?.filter(
+        (invitation) =>
+          invitation.status === "Pending" &&
+          invitation.replacesInvitationId &&
+          Date.parse(invitation.expiresAtUtc) > Date.now(),
+      )
+      .map((invitation) => invitation.replacesInvitationId) || [],
+  );
   function showLink(result: OnboardingLink) {
     if (
       !/^[a-f0-9]{64}$/i.test(result.token) ||
@@ -341,6 +456,24 @@ export function OwnerCompanyInvitations({
       ),
     );
   }
+  function beginAmend(invitation: Invitation) {
+    setAmending(invitation);
+    setOwnProposal(false);
+    setNewAccount(false);
+    setRole("Profissional");
+    setPeriods(
+      invitation.periods.map(({ spaceId, dayOfWeek, startsAt, endsAt }) => ({
+        spaceId,
+        dayOfWeek,
+        startsAt: startsAt.slice(0, 5),
+        endsAt: endsAt.slice(0, 5),
+      })),
+    );
+    setError("");
+    setNotice("");
+    setIssuedLink(null);
+    headingRef.current?.focus();
+  }
   async function submit(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
@@ -357,10 +490,12 @@ export function OwnerCompanyInvitations({
         }),
       );
       const result = await api<Invitation | OnboardingLink>(
-        `/api/v2/convites-empresa/empresa/${companyId}${ownProposal ? "/proprio-profissional" : newAccount ? "/nova-conta" : ""}`,
+        amending
+          ? `/api/v2/convites-empresa/empresa/${companyId}/profissionais/${amending.inviteeId}/alteracao-horarios`
+          : `/api/v2/convites-empresa/empresa/${companyId}${ownProposal ? "/proprio-profissional" : newAccount ? "/nova-conta" : ""}`,
         json(
           "POST",
-          ownProposal
+          amending || ownProposal
             ? { periods: proposedPeriods }
             : {
                 email: email.trim(),
@@ -370,18 +505,25 @@ export function OwnerCompanyInvitations({
               },
         ),
       );
-      if (newAccount && !ownProposal) showLink(result as OnboardingLink);
+      if (newAccount && !ownProposal && !amending)
+        showLink(result as OnboardingLink);
       setEmail("");
       setInviteeName("");
+      setAmending(null);
+      setPeriods([
+        { spaceId: "", dayOfWeek: 1, startsAt: "08:00", endsAt: "17:00" },
+      ]);
       setNotice(
-        ownProposal
-          ? "Proposta criada. Confira e aceite em Convites recebidos antes de atender."
-          : newAccount
-            ? "Conta e convite pendentes criados. Compartilhe o link manualmente."
-            : "Convite criado. A pessoa pode responder em Empresas → Convites recebidos.",
+        amending
+          ? "Alteração proposta. O acordo atual continua válido até o aceite e a resolução dos atendimentos afetados."
+          : ownProposal
+            ? "Proposta criada. Confira e aceite em Convites recebidos antes de atender."
+            : newAccount
+              ? "Conta e convite pendentes criados. Compartilhe o link manualmente."
+              : "Convite criado. A pessoa pode responder em Empresas → Convites recebidos.",
       );
       invitations.reload();
-      if (ownProposal) onOwnProposal();
+      if (ownProposal || amending) onOwnProposal();
     } catch (cause) {
       setError(failure(cause));
       invitations.reload();
@@ -391,21 +533,56 @@ export function OwnerCompanyInvitations({
   }
   return (
     <div className="panel access-panel">
-      <h2>Convites da empresa</h2>
+      <h2 ref={headingRef} tabIndex={-1}>
+        Convites da empresa
+      </h2>
       <p>
-        O convite vale por sete dias. Para quem ainda não tem conta, compartilhe
-        o link manualmente; não há envio automático de e-mail.
+        Convites e alterações de horários valem por sete dias. Para quem ainda
+        não tem conta, compartilhe o link manualmente; não há envio automático
+        de e-mail.
       </p>
       <form onSubmit={(event) => void submit(event)} className="form-grid">
-        <label className="checkbox-row">
-          <input
-            type="checkbox"
-            checked={ownProposal}
-            onChange={(event) => setOwnProposal(event.target.checked)}
-          />
-          Quero atender nesta empresa como profissional
-        </label>
-        {ownProposal ? (
+        {amending ? (
+          <div className="invitation-card">
+            <p>
+              Nova escala para <strong>{amending.inviteeName}</strong>. O acordo
+              atual permanece até essa pessoa aceitar a alteração.
+            </p>
+            <button
+              className="button"
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setAmending(null);
+                setPeriods([
+                  {
+                    spaceId: "",
+                    dayOfWeek: 1,
+                    startsAt: "08:00",
+                    endsAt: "17:00",
+                  },
+                ]);
+              }}
+            >
+              Cancelar edição da proposta
+            </button>
+          </div>
+        ) : (
+          <label className="checkbox-row">
+            <input
+              type="checkbox"
+              checked={ownProposal}
+              onChange={(event) => setOwnProposal(event.target.checked)}
+            />
+            Quero atender nesta empresa como profissional
+          </label>
+        )}
+        {amending ? (
+          <p>
+            Edite o conjunto completo de períodos. Atendimentos futuros fora da
+            nova escala precisarão de resolução antes do aceite.
+          </p>
+        ) : ownProposal ? (
           <p>
             Defina seus períodos. A proposta só terá efeito depois do seu aceite
             em Convites recebidos.
@@ -453,7 +630,7 @@ export function OwnerCompanyInvitations({
             </label>
           </>
         )}
-        {ownProposal || role === "Profissional" ? (
+        {amending || ownProposal || role === "Profissional" ? (
           <div className="invitation-periods">
             <p className="hint">Horários no fuso {zone || "da agenda"}.</p>
             {periods.map((period, index) => (
@@ -558,18 +735,21 @@ export function OwnerCompanyInvitations({
           className="button primary"
           disabled={
             busy ||
-            (!ownProposal && !email.trim()) ||
-            (!ownProposal && newAccount && !inviteeName.trim()) ||
-            ((ownProposal || role === "Profissional") && !activeSpaces.length)
+            (!amending && !ownProposal && !email.trim()) ||
+            (!amending && !ownProposal && newAccount && !inviteeName.trim()) ||
+            ((amending || ownProposal || role === "Profissional") &&
+              !activeSpaces.length)
           }
         >
           {busy
             ? "Criando…"
-            : ownProposal
-              ? "Propor minha atuação"
-              : newAccount
-                ? "Criar convite e link"
-                : "Criar convite da empresa"}
+            : amending
+              ? "Propor novos horários"
+              : ownProposal
+                ? "Propor minha atuação"
+                : newAccount
+                  ? "Criar convite e link"
+                  : "Criar convite da empresa"}
         </button>
         {notice ? <p role="status">{notice}</p> : null}
       </form>
@@ -621,6 +801,9 @@ export function OwnerCompanyInvitations({
             zone={zone}
             reload={invitations.reload}
             onRenew={renewLink}
+            onAmend={
+              pendingReplacements.has(invitation.id) ? undefined : beginAmend
+            }
           />
         ))
       ) : (

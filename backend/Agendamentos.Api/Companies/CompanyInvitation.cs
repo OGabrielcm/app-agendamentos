@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Agendamentos.Api.Companies;
 
-public enum InvitationStatus { Pending, Accepted, Declined, Revoked }
+public enum InvitationStatus { Pending, Accepted, Declined, Revoked, Superseded }
 
 public sealed class CompanyInvitation
 {
@@ -18,6 +18,8 @@ public sealed class CompanyInvitation
     public DateTime CreatedAtUtc { get; set; }
     public DateTime ExpiresAtUtc { get; set; }
     public DateTime? ResolvedAtUtc { get; set; }
+    public Guid? ReplacesInvitationId { get; set; }
+    public CompanyInvitation? ReplacedInvitation { get; set; }
     public List<ContractedPeriod> Periods { get; set; } = [];
 }
 
@@ -46,8 +48,11 @@ public sealed class CompanyInvitationConfiguration : IEntityTypeConfiguration<Co
         entity.Property(x => x.ExpiresAtUtc).HasColumnType("timestamp with time zone");
         entity.Property(x => x.ResolvedAtUtc).HasColumnType("timestamp with time zone");
         entity.HasIndex(x => new { x.CompanyId, x.InviteeId, x.Status });
+        entity.HasIndex(x => x.ReplacesInvitationId);
         entity.HasOne(x => x.Company).WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
         entity.HasOne(x => x.Invitee).WithMany().HasForeignKey(x => x.InviteeId).OnDelete(DeleteBehavior.Restrict);
+        entity.HasOne(x => x.ReplacedInvitation).WithMany().HasForeignKey(x => x.ReplacesInvitationId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }
 
