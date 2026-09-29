@@ -8,7 +8,7 @@ Autorizada por Gabriel em 28/09/2026, incluindo merges autônomos somente deste 
 | Piloto empresarial | Publicado e verificado: 5aefd41 | Ativação administrativa e equipe pela interface, sem assinatura simulada. |
 | Atuação do proprietário, espaços e configurações | Publicado e verificado: main a705e08 | Dono atende mediante acordo explícito; manutenção não abandona reservas. |
 | Cadastro pelo convite | Publicado e verificado: main 681e9e5 | Criar conta gratuita pelo link sem permitir redefinir senha de conta existente. |
-| Comunicação | Em implementação local; não publicada | Confirmação/lembretes/falhas e reenvio, sem provedor pago. |
+| Comunicação | Publicada e verificada: main bb28b1f | Confirmação/lembretes/falhas e reenvio em caixa local, sem envio de e-mail. [Entrega](entrega-comunicacao-local.md). |
 | Mudanças e resolução | Pendente | Propostas com aceite; contratos/saída/ausência/fechamento preservam compromissos. |
 | Manutenção da agenda | Pendente | Próximas ocorrências e duplicidades sem perda de histórico. |
 | Financeiro e planos | Pendente | Lançamentos manuais e permissões; cobrança real depende de preço/provedor. |

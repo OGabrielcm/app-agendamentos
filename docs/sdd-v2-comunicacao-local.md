@@ -1,6 +1,6 @@
 # Comunicação v2 — fila durável e caixa de testes local
 
-**Estado:** contrato do próximo recorte em `feature/local-notification-outbox`, ainda não integrado nem publicado. Regras: [negócio v2](regras-negocio-v2.md) §9.1 e [roadmap](roadmap-execucao-v2.md). Gabriel escolheu uma caixa de testes local, sem contratação de serviço ou envio externo.
+**Estado:** publicado para teste interno em `bb28b1f`; [entrega e evidências](entrega-comunicacao-local.md). Regras: [negócio v2](regras-negocio-v2.md) §9.1 e [roadmap](roadmap-execucao-v2.md). Gabriel escolheu uma caixa de testes local, sem contratação de serviço ou envio externo.
 
 ## Resultado
 
