@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { ApiError, json, message, uncertainMessage, useQuery } from "../api";
 import type { Api } from "../api";
@@ -14,6 +14,7 @@ type Period = {
 };
 type Invitation = {
   id: string;
+  companyId: string;
   companyName: string;
   inviteeName: string;
   email: string;
@@ -21,6 +22,12 @@ type Invitation = {
   status: string;
   expiresAtUtc: string;
   periods: Period[];
+  inviteeNeedsAccount: boolean;
+};
+type OnboardingLink = {
+  invitation: Invitation;
+  token: string;
+  expiresAtUtc: string;
 };
 const days = [
   "Domingo",
@@ -42,6 +49,7 @@ const decisions = {
   aceitar: "Aceitar convite",
   recusar: "Recusar convite",
   revogar: "Revogar convite",
+  renovar: "Gerar novo link",
 };
 type Decision = keyof typeof decisions;
 const failure = (cause: unknown) =>
@@ -55,12 +63,14 @@ function InvitationCard({
   owner,
   reload,
   zone,
+  onRenew,
 }: {
   api: Api;
   invitation: Invitation;
   owner: boolean;
   reload: () => void;
   zone?: string;
+  onRenew?: (id: string) => Promise<void>;
 }) {
   const [decision, setDecision] = useState<Decision | null>(null);
   const [busy, setBusy] = useState(false);
@@ -75,15 +85,19 @@ function InvitationCard({
     setBusy(true);
     setError("");
     try {
-      await api(
-        `/api/v2/convites-empresa/${invitation.id}/${decision}`,
-        json("POST"),
-      );
+      if (decision === "renovar") {
+        if (!onRenew) throw new Error("Não foi possível gerar o link.");
+        await onRenew(invitation.id);
+      } else {
+        await api(
+          `/api/v2/convites-empresa/${invitation.id}/${decision}`,
+          json("POST"),
+        );
+      }
       setDecision(null);
       reload();
     } catch (cause) {
       setError(failure(cause));
-      reload();
     } finally {
       setBusy(false);
     }
@@ -139,6 +153,17 @@ function InvitationCard({
           ))}
         </div>
       ) : null}
+      {owner &&
+      invitation.inviteeNeedsAccount &&
+      invitation.status === "Pending" ? (
+        <button
+          className="button"
+          type="button"
+          onClick={() => setDecision("renovar")}
+        >
+          Gerar novo link de cadastro
+        </button>
+      ) : null}
       {!decision ? <ErrorBox>{error}</ErrorBox> : null}
       {decision ? (
         <Modal
@@ -160,6 +185,12 @@ function InvitationCard({
                 empresa. Seus horários serão conferidos novamente.
               </p>
             ) : null}
+            {decision === "renovar" ? (
+              <p>
+                O link anterior deixará de funcionar. Os espaços e horários
+                serão conferidos novamente.
+              </p>
+            ) : null}
             <ErrorBox>{error}</ErrorBox>
           </div>
           <footer className="modal-footer">
@@ -174,7 +205,9 @@ function InvitationCard({
             <button
               type="button"
               className="button primary"
-              disabled={busy || status !== "Pending"}
+              disabled={
+                busy || (status !== "Pending" && decision !== "renovar")
+              }
               onClick={() => void resolve()}
             >
               {busy
@@ -184,6 +217,7 @@ function InvitationCard({
                     aceitar: "aceite",
                     recusar: "recusa",
                     revogar: "revogação",
+                    renovar: "novo link",
                   }[decision]}
             </button>
           </footer>
@@ -259,8 +293,16 @@ export function OwnerCompanyInvitations({
       api(`/api/v2/convites-empresa/empresa/${companyId}`, { signal }),
   );
   const [email, setEmail] = useState("");
+  const [inviteeName, setInviteeName] = useState("");
   const [role, setRole] = useState("Profissional");
   const [ownProposal, setOwnProposal] = useState(false);
+  const [newAccount, setNewAccount] = useState(false);
+  const [issuedLink, setIssuedLink] = useState<{
+    url: string;
+    expires: string;
+    email: string;
+  } | null>(null);
+  const linkInput = useRef<HTMLInputElement>(null);
   const [periods, setPeriods] = useState<Period[]>([
     { spaceId: "", dayOfWeek: 1, startsAt: "08:00", endsAt: "17:00" },
   ]);
@@ -268,6 +310,30 @@ export function OwnerCompanyInvitations({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const activeSpaces = spaces.filter((space) => space.ativo);
+  function showLink(result: OnboardingLink) {
+    if (
+      !/^[a-f0-9]{64}$/i.test(result.token) ||
+      !Number.isFinite(Date.parse(result.expiresAtUtc)) ||
+      typeof result.invitation?.email !== "string"
+    )
+      throw new Error(
+        "Não foi possível confirmar o link. Atualize os convites e gere outro.",
+      );
+    setIssuedLink({
+      url: `${window.location.origin}/#/convite-empresa?token=${encodeURIComponent(result.token)}`,
+      expires: result.expiresAtUtc,
+      email: result.invitation.email,
+    });
+  }
+
+  async function renewLink(invitationId: string) {
+    const result = await api<OnboardingLink>(
+      `/api/v2/convites-empresa/empresa/${companyId}/${invitationId}/renovar-link`,
+      json("POST"),
+    );
+    showLink(result);
+    setNotice("Novo link gerado. Compartilhe apenas com a pessoa convidada.");
+  }
   function change(index: number, patch: Partial<Period>) {
     setPeriods((items) =>
       items.map((period, i) =>
@@ -280,6 +346,7 @@ export function OwnerCompanyInvitations({
     setBusy(true);
     setError("");
     setNotice("");
+    setIssuedLink(null);
     try {
       const proposedPeriods = periods.map(
         ({ spaceId, dayOfWeek, startsAt, endsAt }) => ({
@@ -289,24 +356,29 @@ export function OwnerCompanyInvitations({
           endsAt,
         }),
       );
-      await api(
-        `/api/v2/convites-empresa/empresa/${companyId}${ownProposal ? "/proprio-profissional" : ""}`,
+      const result = await api<Invitation | OnboardingLink>(
+        `/api/v2/convites-empresa/empresa/${companyId}${ownProposal ? "/proprio-profissional" : newAccount ? "/nova-conta" : ""}`,
         json(
           "POST",
           ownProposal
             ? { periods: proposedPeriods }
             : {
                 email: email.trim(),
+                ...(newAccount ? { nome: inviteeName.trim() } : {}),
                 role,
                 periods: role === "Profissional" ? proposedPeriods : [],
               },
         ),
       );
+      if (newAccount && !ownProposal) showLink(result as OnboardingLink);
       setEmail("");
+      setInviteeName("");
       setNotice(
         ownProposal
           ? "Proposta criada. Confira e aceite em Convites recebidos antes de atender."
-          : "Convite criado. A pessoa pode responder em Empresas → Convites recebidos.",
+          : newAccount
+            ? "Conta e convite pendentes criados. Compartilhe o link manualmente."
+            : "Convite criado. A pessoa pode responder em Empresas → Convites recebidos.",
       );
       invitations.reload();
       if (ownProposal) onOwnProposal();
@@ -321,8 +393,8 @@ export function OwnerCompanyInvitations({
     <div className="panel access-panel">
       <h2>Convites da empresa</h2>
       <p>
-        A pessoa precisa ter uma conta ativa. O convite vale por sete dias e
-        aparece no aplicativo; não há envio automático de e-mail.
+        O convite vale por sete dias. Para quem ainda não tem conta, compartilhe
+        o link manualmente; não há envio automático de e-mail.
       </p>
       <form onSubmit={(event) => void submit(event)} className="form-grid">
         <label className="checkbox-row">
@@ -340,6 +412,25 @@ export function OwnerCompanyInvitations({
           </p>
         ) : (
           <>
+            <label className="checkbox-row">
+              <input
+                type="checkbox"
+                checked={newAccount}
+                onChange={(event) => setNewAccount(event.target.checked)}
+              />
+              A pessoa ainda não tem conta
+            </label>
+            {newAccount ? (
+              <label>
+                Nome da pessoa convidada
+                <input
+                  required
+                  maxLength={150}
+                  value={inviteeName}
+                  onChange={(event) => setInviteeName(event.target.value)}
+                />
+              </label>
+            ) : null}
             <label>
               E-mail da pessoa
               <input
@@ -468,6 +559,7 @@ export function OwnerCompanyInvitations({
           disabled={
             busy ||
             (!ownProposal && !email.trim()) ||
+            (!ownProposal && newAccount && !inviteeName.trim()) ||
             ((ownProposal || role === "Profissional") && !activeSpaces.length)
           }
         >
@@ -475,10 +567,43 @@ export function OwnerCompanyInvitations({
             ? "Criando…"
             : ownProposal
               ? "Propor minha atuação"
-              : "Criar convite da empresa"}
+              : newAccount
+                ? "Criar convite e link"
+                : "Criar convite da empresa"}
         </button>
         {notice ? <p role="status">{notice}</p> : null}
       </form>
+      {issuedLink ? (
+        <div className="invitation-card" role="status">
+          <p>
+            Link individual destinado a {issuedLink.email}. Confira o endereço e
+            compartilhe somente com a pessoa convidada.
+          </p>
+          <input
+            ref={linkInput}
+            aria-label="Link de cadastro empresarial"
+            readOnly
+            value={issuedLink.url}
+          />
+          <button
+            className="button"
+            type="button"
+            onClick={() => {
+              void navigator.clipboard.writeText(issuedLink.url).catch(() => {
+                linkInput.current?.select();
+                setError(
+                  "Não foi possível copiar automaticamente. Selecione o link e copie manualmente.",
+                );
+              });
+            }}
+          >
+            Copiar link
+          </button>
+          <p className="hint">
+            Válido até {new Date(issuedLink.expires).toLocaleString("pt-BR")}.
+          </p>
+        </div>
+      ) : null}
       <button className="button" type="button" onClick={invitations.reload}>
         Atualizar convites da empresa
       </button>
@@ -495,6 +620,7 @@ export function OwnerCompanyInvitations({
             owner
             zone={zone}
             reload={invitations.reload}
+            onRenew={renewLink}
           />
         ))
       ) : (

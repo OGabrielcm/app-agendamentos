@@ -1,5 +1,6 @@
 import OperationsPage from "./pages/OperationsPage";
 import AccountAccessPage from "./pages/AccountAccessPage";
+import CompanyOnboardingPage from "./pages/CompanyOnboardingPage";
 import AccountsPage from "./pages/AccountsPage";
 import MyAccountPage from "./pages/MyAccountPage";
 import CompaniesPage from "./pages/CompaniesPage";
@@ -46,6 +47,7 @@ export default function App() {
   useEffect(() => {
     if (
       window.location.hash.startsWith("#/ativar") ||
+      window.location.hash.startsWith("#/convite-empresa") ||
       window.location.hash.startsWith("#/atendimento/")
     ) {
       setRestoring(false);
@@ -81,6 +83,7 @@ export default function App() {
   }, [session, expire]);
   if (hash.startsWith("#/atendimento/"))
     return <CustomerBookingPage token={hash.slice("#/atendimento/".length)} />;
+  if (hash.startsWith("#/convite-empresa")) return <CompanyOnboardingPage />;
   if (hash.startsWith("#/ativar"))
     return (
       <AccountAccessPage

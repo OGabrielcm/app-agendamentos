@@ -30,6 +30,25 @@ public sealed class SchemaTests(PostgresFixture fixture) : DatabaseTest(fixture)
     }
 
     [Fact]
+    public async Task CompanyOnboardingLinkBindingCannotBeDropped()
+    {
+        var connection = await Fixture.CreateEmptyDatabaseAsync();
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
+            .UseNpgsql(connection).Options);
+        await db.Database.MigrateAsync();
+        var migrations = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
+        var error = await Assert.ThrowsAsync<NotSupportedException>(() => db.GetService<IMigrator>()
+            .MigrateAsync("20260928185229_AddCompanyPilotAccess"));
+        Assert.Contains("vínculo dos links empresariais", error.Message);
+        Assert.Equal(migrations, (await db.Database.GetAppliedMigrationsAsync()).ToArray());
+        Assert.Equal(1, await db.Database.SqlQueryRaw<int>("""
+            SELECT COUNT(*)::int AS "Value" FROM information_schema.columns
+            WHERE table_schema = 'public' AND table_name = 'AccountLinks'
+              AND column_name = 'CompanyInvitationId'
+            """).SingleAsync());
+    }
+
+    [Fact]
     public async Task MigrationsAreIdempotentAndMatchTheCurrentModel()
     {
         await using var db = Fixture.CreateContext();

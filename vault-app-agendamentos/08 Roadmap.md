@@ -6,7 +6,7 @@ atualizado_em: 2026-09-28
 
 **Feito:** base v2/corte da v1, piloto e gestão empresarial publicados e verificados em contas QA, sem simular assinatura.
 
-**Próximo pacote:** entrada de pessoa sem conta pelo convite, com link de uso único e aceite sem poder redefinir senha de conta existente. A gestão empresarial está registrada em [entrega publicada](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/entrega-gestao-empresarial.md).
+**Em revisão local:** entrada de pessoa sem conta pelo convite, com link de uso único e aceite sem poder redefinir senha de conta existente. API/interface, regressão e ensaio da migration estão na branch `feature/invite-account-onboarding`; CI e publicação faltam. Contrato: [SDD de cadastro](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/sdd-v2-cadastro-pelo-convite.md).
 
 **Próximos recortes:**
 

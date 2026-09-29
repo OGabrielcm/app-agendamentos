@@ -24,6 +24,8 @@ Os controladores validam a identidade e delegam a regra de negócio aos serviço
 
 `Usuario` é uma conta Identity com nome, e-mail, estado de acesso e `CanManageUsers`. Login em `/api/auth/login` emite JWT de quatro horas; o navegador também recebe cookie opaco HttpOnly com hash salvo em `BrowserSessions`. Senha, SecurityStamp e sessão inválida revogam acesso. O claim `sub` identifica a pessoa; `manageUsers` controla apenas a administração global de contas. Convites por link e recuperação estão em `Accounts/`.
 
+No recorte **em revisão local**, um convite empresarial para pessoa sem conta cria identidade pendente e acordo na mesma transação. `AccountLinks.CompanyInvitationId` liga opcionalmente o segredo de ativação àquele acordo; links administrativos anteriores ficam sem referência. A definição de senha exige finalidade/estado válidos e não aceita o vínculo. O aceite empresarial continua autenticado e revalida períodos. Esta migration e interface ainda não foram publicadas; ver [SDD](docs/sdd-v2-cadastro-pelo-convite.md).
+
 Autorização empresarial depende de `Empresa.ProprietarioId` ou `VinculoEmpresa` ativo e das funções efetivas em `PermissaoVinculo`. Serviços e controladores conferem a permissão atual no banco, por empresa e recurso. A mesma pessoa pode ter atuação particular e vínculos com empresas. Clientes e serviços particulares pertencem a `Usuario.Id`; recursos empresariais pertencem a `Empresa.Id`. O profissional sem função geral vê somente recursos relacionados aos próprios atendimentos.
 
 ## Agenda única de domínio

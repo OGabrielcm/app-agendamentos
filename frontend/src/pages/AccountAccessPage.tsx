@@ -14,6 +14,12 @@ export default function AccountAccessPage({
         "token",
       ) || "",
   );
+  const [companyInvitation] = useState(
+    () =>
+      new URLSearchParams(window.location.hash.split("?")[1] || "").get(
+        "source",
+      ) === "company",
+  );
   const [password, setPassword] = useState("");
   const [repeat, setRepeat] = useState("");
   const [busy, setBusy] = useState(false);
@@ -61,6 +67,12 @@ export default function AccountAccessPage({
             ? "Entre com seu e-mail e a senha que acabou de escolher."
             : "Use ao menos 12 caracteres, com maiúscula, minúscula, número e símbolo."}
         </p>
+        {done && companyInvitation ? (
+          <p>
+            Depois de entrar, abra Empresas → Convites recebidos para aceitar ou
+            recusar a proposta.
+          </p>
+        ) : null}
         <ErrorBox>{error}</ErrorBox>
         {!done && !unknown && token ? (
           <form onSubmit={submit} className="form-grid">

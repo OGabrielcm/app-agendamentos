@@ -53,6 +53,7 @@ builder.Services.AddScoped<AccountProvisioner>();
 builder.Services.AddScoped<CompanyService>();
 builder.Services.AddScoped<CompanyPilotAdministration>();
 builder.Services.AddScoped<CompanyInvitationService>();
+builder.Services.AddScoped<CompanyOnboardingService>();
 builder.Services.AddScoped<ContextCustomerService>();
 builder.Services.AddScoped<ContextServiceService>();
 builder.Services.AddScoped<ContextBookingService>();

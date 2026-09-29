@@ -3,12 +3,14 @@ using Agendamentos.Api.Companies;
 using Agendamentos.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Agendamentos.Api.Controllers;
 
 [ApiController, Route("api/v2/convites-empresa"), Authorize,
  ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class CompanyInvitationsController(CompanyInvitationService invitations) : ControllerBase
+public sealed class CompanyInvitationsController(CompanyInvitationService invitations,
+    CompanyOnboardingService onboarding) : ControllerBase
 {
     private Guid Actor => Guid.TryParse(User.FindFirstValue("sub"), out var id) ? id
         : throw BusinessException.Forbidden();
@@ -35,6 +37,22 @@ public sealed class CompanyInvitationsController(CompanyInvitationService invita
         var result = await invitations.ProposeOwnProfessionalAsync(Actor, companyId, input, ct);
         return Created($"/api/v2/convites-empresa/empresa/{companyId}", result);
     }
+
+    [HttpPost("empresa/{companyId:guid}/nova-conta")]
+    public async Task<IActionResult> InviteNewAccount(Guid companyId,
+        InviteNewCompanyAccountInput input, CancellationToken ct)
+    {
+        var result = await onboarding.InviteAsync(Actor, companyId, input, ct);
+        return Created($"/api/v2/convites-empresa/empresa/{companyId}", result);
+    }
+
+    [HttpPost("empresa/{companyId:guid}/{invitationId:guid}/renovar-link")]
+    public Task<CompanyOnboardingLinkDto> RenewLink(Guid companyId, Guid invitationId, CancellationToken ct) =>
+        onboarding.RenewAsync(Actor, companyId, invitationId, ct);
+
+    [AllowAnonymous, HttpPost("entrada/consultar"), EnableRateLimiting("login"), RequestSizeLimit(8192)]
+    public Task<CompanyOnboardingPreviewDto> Preview(PreviewCompanyOnboardingInput input, CancellationToken ct) =>
+        onboarding.PreviewAsync(input, ct);
 
     [HttpPost("{id:guid}/aceitar")]
     public Task<CompanyInvitationDto> Accept(Guid id, CancellationToken ct) =>

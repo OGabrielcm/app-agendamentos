@@ -413,3 +413,15 @@ Em vez de aguardar o fim de todas as funcionalidades, manter `vault-app-agendame
 Propriedade da empresa não cria automaticamente um vínculo profissional: o dono propõe períodos em rota que fixa sua identidade e o papel no servidor, depois aceita o próprio acordo pelo fluxo comum. O aceite revalida espaços e conflitos pessoais; o vínculo aceito torna o dono candidato a atendimentos, mantendo a empresa única na lista e sua atuação particular separada. A rota comum continua recusando convite para si mesmo.
 
 Espaço pode ser renomeado, ativado ou desativado por quem possui `EspacosGerir`. Ativação respeita capacidade; desativação não apaga nem cancela e é bloqueada por atendimento futuro, convite vigente ou período aceito com vínculo ativo. A transação serializável torna a decisão compatível com criações concorrentes. A interface usa permissões recebidas para mostrar ações, e o serviço revalida cada escrita. Ver [contrato do recorte](docs/sdd-v2-gestao-empresa.md).
+
+## ADR-41 · Convite empresarial não redefine senha de conta existente
+
+**Data:** 2026-09-28. **Estado:** implementação em revisão local, sem publicação.
+
+Permitir que pessoa sem conta entre por convite empresarial, com link compartilhado manualmente. Criar conta pendente, convite e link na mesma transação; `AccountLinks.CompanyInvitationId` liga o segredo somente à proposta correspondente. O link usa hash e finalidade `empresa`, e sua consulta pública apresenta o acordo antes da criação de senha. A senha ativa a conta, mas não aceita o vínculo: a pessoa entra e decide explicitamente, com revalidação de conflitos.
+
+Conta existente ativa continua recebendo apenas convite comum, sem link de senha. Conta pendente de administrador/outra empresa não pode ser tomada por um proprietário. Revogação, expiração e reemissão invalidam ou revalidam o link conforme o estado do convite, sem apagar histórico. A coluna nova é opcional para preservar os links administrativos anteriores. Ver [SDD do cadastro pelo convite](docs/sdd-v2-cadastro-pelo-convite.md).
+
+Depois que um link empresarial for emitido, voltar à API anterior seria inseguro: ela não conhece a finalidade e não verificaria revogação do convite ao definir a senha. Por isso, o `Down` da migration de vínculo é bloqueado, e a publicação deve retirar todas as instâncias antigas antes de liberar o formulário novo. Falhas posteriores exigem correção para frente ou recuperação controlada por backup validado.
+
+Sem provedor de e-mail nesta etapa, o link compartilhado manualmente prova somente sua posse, não a titularidade do endereço. A conta mantém `EmailConfirmed=false`; o piloto exige conferência do destinatário. Abrir esse fluxo para público amplo depende de verificação real do e-mail no pacote de comunicação.

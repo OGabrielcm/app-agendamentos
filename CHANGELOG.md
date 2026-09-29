@@ -2,6 +2,8 @@
 
 ## Ainda não lançado
 
+- Cadastro empresarial por convite em revisão: proprietário pode criar link manual para pessoa sem conta; a página pública mostra o acordo antes da senha, e o vínculo exige aceite após login. O link fica vinculado ao convite, não redefine senha de conta existente e pode ser reemitido com revalidação. Migration aditiva opcional em `AccountLinks`; ainda não publicada.
+
 - Correções da revisão #18: verificação de backup compatível com a versão do esquema; ensaio cria a pasta do relatório no primeiro uso; reversão de `RetireLegacyPrototype` bloqueada explicitamente antes de DDL. Regressões em PostgreSQL verificam cópias v1/coexistência/v2, rejeição de proteção ausente e esquema intacto após tentativa de reversão.
 
 - Corte estrutural autorizado da v1: a agenda contextual passa a ser a única agenda de negócio; controladores, telas, serviços, modelos e testes do protótipo são retirados. Migration nova elimina cinco tabelas fictícias e os campos globais de papel/prestador, preservando Identity, sessões, auditoria e dados v2.
