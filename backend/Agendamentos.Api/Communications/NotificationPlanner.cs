@@ -40,6 +40,42 @@ public sealed class NotificationPlanner(AppDbContext db, TimeProvider clock, Age
         foreach (var booking in bookings) AddReminders(booking, customer);
     }
 
+    public void BookingChangeProposed(BookingChangeProposal proposal, ContextBooking booking,
+        ContextCustomer customer)
+    {
+        var now = clock.GetUtcNow().UtcDateTime;
+        db.NotificationJobs.Add(new NotificationJob
+        {
+            BookingId = booking.Id,
+            Booking = booking,
+            BookingStartsAtUtc = booking.StartsAtUtc,
+            ProposalId = proposal.Id,
+            Proposal = proposal,
+            CustomerId = customer.Id,
+            Customer = customer,
+            PersonalOwnerId = booking.PersonalOwnerId,
+            CompanyId = booking.CompanyId,
+            Kind = NotificationKind.ChangeProposed,
+            RecipientEmail = customer.Email,
+            Subject = "Proposta de mudança do atendimento",
+            Body = $"Olá, {customer.Name}. Foi proposta uma mudança do seu atendimento de {booking.ServiceName} " +
+                $"para {proposal.Date.ToString("dd/MM/yyyy", Portuguese)} às {proposal.StartTime:HH:mm} " +
+                $"({agendaClock.ZoneId}). O horário original continua confirmado até sua resposta pelo link individual.",
+            DueAtUtc = now,
+            NextAttemptAtUtc = now,
+            CreatedAtUtc = now
+        });
+    }
+
+    public static async Task CancelProposalNoticeAsync(AppDbContext db, Guid proposalId,
+        CancellationToken ct)
+    {
+        var jobs = await db.NotificationJobs.Where(x => x.ProposalId == proposalId &&
+            (x.Status == NotificationStatus.Queued || x.Status == NotificationStatus.Failed))
+            .ToListAsync(ct);
+        foreach (var job in jobs) job.Status = NotificationStatus.Cancelled;
+    }
+
     public async Task BookingRescheduledAsync(ContextBooking booking, ContextCustomer customer, CancellationToken ct)
     {
         await CancelUncapturedAsync(booking.Id, ct);

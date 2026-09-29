@@ -39,6 +39,7 @@ const kinds: Record<string, string> = {
   Reminder24Hours: "Lembrete 24 horas",
   Reminder1Hour: "Lembrete 1 hora",
   Rescheduled: "Reagendamento",
+  ChangeProposed: "Proposta de mudança",
   Cancelled: "Cancelamento",
 };
 const failure = (cause: unknown) =>

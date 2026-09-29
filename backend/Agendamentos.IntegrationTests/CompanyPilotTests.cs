@@ -94,7 +94,7 @@ public sealed class CompanyPilotTests(PostgresFixture fixture) : DatabaseTest(fi
         var booking = (await created.Content.ReadFromJsonAsync<CompanyBookingDto>())!;
         await Set(company.Id, false, "Encerrar teste interno");
         Assert.Equal(HttpStatusCode.Conflict, (await owner.PostAsJsonAsync(path, payload)).StatusCode);
-        Assert.Equal(HttpStatusCode.Conflict, (await owner.PutAsJsonAsync($"{path}/{booking.Id}/reagendar", new { date, startTime = "11:00" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await owner.PostAsJsonAsync($"{path}/{booking.Id}/propostas", new { date, startTime = "11:00" })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync($"{path}/{booking.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await owner.PutAsync($"{path}/{booking.Id}/cancelar", null)).StatusCode);
         await using var db = Fixture.CreateContext();

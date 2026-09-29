@@ -162,9 +162,14 @@ public sealed class NotificationTests(PostgresFixture fixture) : DatabaseTest(fi
                 x.Kind == NotificationKind.SeriesConfirmation).ToArrayAsync());
         }
         var changedDate = firstDate.AddDays(1);
-        Assert.Equal(HttpStatusCode.OK, (await owner.PutAsJsonAsync(
-            $"/api/v2/particular/agendamentos/{series.Bookings[0].Id}/reagendar",
+        var firstPath = $"/api/v2/particular/agendamentos/{series.Bookings[0].Id}";
+        Assert.Equal(HttpStatusCode.Created, (await owner.PostAsJsonAsync(firstPath + "/propostas",
             new { date = changedDate, startTime = "10:00" })).StatusCode);
+        var link = (await (await owner.PostAsync(firstPath + "/link-cliente", null))
+            .Content.ReadFromJsonAsync<CustomerBookingLinkDto>())!;
+        using var customerBrowser = api.CreateClient();
+        Assert.Equal(HttpStatusCode.OK, (await customerBrowser.PostAsJsonAsync(
+            "/api/v2/cliente/atendimento/proposta/aceitar", new { link.Token })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await owner.PutAsync(
             $"/api/v2/particular/agendamentos/{series.Bookings[1].Id}/cancelar", null)).StatusCode);
         await using (var db = Fixture.CreateContext())
@@ -175,7 +180,9 @@ public sealed class NotificationTests(PostgresFixture fixture) : DatabaseTest(fi
             Assert.Contains(changedDate.ToString("dd/MM/yyyy"), summary.Body);
             Assert.DoesNotContain(firstDate.ToString("dd/MM/yyyy"), summary.Body);
             Assert.DoesNotContain(secondDate.ToString("dd/MM/yyyy"), summary.Body);
-            Assert.Equal(4, await db.NotificationJobs.CountAsync(x => x.Status == NotificationStatus.Cancelled));
+            Assert.Equal(5, await db.NotificationJobs.CountAsync(x => x.Status == NotificationStatus.Cancelled));
+            Assert.Single(await db.NotificationJobs.Where(x => x.Kind == NotificationKind.ChangeProposed &&
+                x.Status == NotificationStatus.Cancelled).ToArrayAsync());
         }
         await using (var scope = api.Services.CreateAsyncScope())
             Assert.Equal(3, await scope.ServiceProvider.GetRequiredService<LocalNotificationDispatcher>()

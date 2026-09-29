@@ -212,6 +212,9 @@ namespace Agendamentos.Api.Data.Migrations
                     b.Property<Guid?>("PersonalOwnerId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ProposalId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("RecipientEmail")
                         .IsRequired()
                         .HasMaxLength(256)
@@ -233,6 +236,8 @@ namespace Agendamentos.Api.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ProposalId");
+
                     b.HasIndex("BookingId", "Status");
 
                     b.HasIndex("CompanyId", "CreatedAtUtc");
@@ -251,9 +256,11 @@ namespace Agendamentos.Api.Data.Migrations
 
                             t.HasCheckConstraint("CK_NotificationJob_BookingTime", "(\"BookingId\" IS NOT NULL AND \"BookingStartsAtUtc\" IS NOT NULL) OR (\"SeriesId\" IS NOT NULL AND \"BookingStartsAtUtc\" IS NULL)");
 
-                            t.HasCheckConstraint("CK_NotificationJob_Kind", "\"Kind\" IN ('Confirmation','SeriesConfirmation','Reminder24Hours','Reminder1Hour','Rescheduled','Cancelled')");
+                            t.HasCheckConstraint("CK_NotificationJob_Kind", "\"Kind\" IN ('Confirmation','SeriesConfirmation','Reminder24Hours','Reminder1Hour','Rescheduled','ChangeProposed','Cancelled')");
 
                             t.HasCheckConstraint("CK_NotificationJob_Owner", "num_nonnulls(\"PersonalOwnerId\", \"CompanyId\") = 1");
+
+                            t.HasCheckConstraint("CK_NotificationJob_Proposal", "(\"Kind\" = 'ChangeProposed' AND \"ProposalId\" IS NOT NULL) OR (\"Kind\" <> 'ChangeProposed' AND \"ProposalId\" IS NULL)");
 
                             t.HasCheckConstraint("CK_NotificationJob_Source", "num_nonnulls(\"BookingId\", \"SeriesId\") = 1");
 
@@ -493,6 +500,112 @@ namespace Agendamentos.Api.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("VinculosEmpresa", (string)null);
+                });
+
+            modelBuilder.Entity("Agendamentos.Api.Contexts.BookingChangeProposal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("BookingId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("CompanyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("DecidedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<TimeOnly>("EndTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<DateTime>("EndsAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("OriginalDate")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly>("OriginalEndTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<DateTime>("OriginalEndsAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<TimeOnly>("OriginalStartTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<DateTime>("OriginalStartsAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("PersonalOwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ProfessionalId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("SpaceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<TimeOnly>("StartTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<DateTime>("StartsAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<NpgsqlRange<DateTime>>("TimeRange")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("tstzrange")
+                        .HasComputedColumnSql("tstzrange(\"StartsAtUtc\", \"EndsAtUtc\", '[)')", true);
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookingId")
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 'Pending'");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("ProfessionalId");
+
+                    b.HasIndex("SpaceId");
+
+                    b.HasIndex("CompanyId", "CreatedAtUtc");
+
+                    b.HasIndex("PersonalOwnerId", "CreatedAtUtc");
+
+                    b.HasIndex("Status", "ExpiresAtUtc");
+
+                    b.ToTable("PropostasMudancaAtendimento", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PropostaAtendimento_Dono", "num_nonnulls(\"PersonalOwnerId\", \"CompanyId\") = 1");
+
+                            t.HasCheckConstraint("CK_PropostaAtendimento_Espaco", "(\"CompanyId\" IS NULL AND \"SpaceId\" IS NULL AND \"PersonalOwnerId\" = \"ProfessionalId\") OR (\"CompanyId\" IS NOT NULL AND \"SpaceId\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_PropostaAtendimento_Periodo", "\"StartsAtUtc\" < \"EndsAtUtc\" AND \"StartTime\" < \"EndTime\"");
+
+                            t.HasCheckConstraint("CK_PropostaAtendimento_Status", "\"Status\" IN ('Pending','Accepted','Rejected','Expired','Invalidated')");
+
+                            t.HasCheckConstraint("CK_PropostaAtendimento_Validade", "\"CreatedAtUtc\" < \"ExpiresAtUtc\" AND \"ExpiresAtUtc\" <= \"StartsAtUtc\" AND \"ExpiresAtUtc\" <= \"OriginalStartsAtUtc\"");
+                        });
                 });
 
             modelBuilder.Entity("Agendamentos.Api.Contexts.ContextBooking", b =>
@@ -1069,6 +1182,11 @@ namespace Agendamentos.Api.Data.Migrations
                         .HasForeignKey("PersonalOwnerId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("Agendamentos.Api.Contexts.BookingChangeProposal", "Proposal")
+                        .WithMany()
+                        .HasForeignKey("ProposalId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Booking");
 
                     b.Navigation("Company");
@@ -1076,6 +1194,8 @@ namespace Agendamentos.Api.Data.Migrations
                     b.Navigation("Customer");
 
                     b.Navigation("PersonalOwner");
+
+                    b.Navigation("Proposal");
                 });
 
             modelBuilder.Entity("Agendamentos.Api.Companies.CompanyInvitation", b =>
@@ -1177,6 +1297,54 @@ namespace Agendamentos.Api.Data.Migrations
                     b.Navigation("Empresa");
 
                     b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("Agendamentos.Api.Contexts.BookingChangeProposal", b =>
+                {
+                    b.HasOne("Agendamentos.Api.Contexts.ContextBooking", "Booking")
+                        .WithMany()
+                        .HasForeignKey("BookingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Agendamentos.Api.Companies.Empresa", "Company")
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Agendamentos.Api.Contexts.ContextCustomer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Agendamentos.Api.Models.Usuario", "PersonalOwner")
+                        .WithMany()
+                        .HasForeignKey("PersonalOwnerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Agendamentos.Api.Models.Usuario", "Professional")
+                        .WithMany()
+                        .HasForeignKey("ProfessionalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Agendamentos.Api.Companies.EspacoEmpresa", "Space")
+                        .WithMany()
+                        .HasForeignKey("SpaceId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Booking");
+
+                    b.Navigation("Company");
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("PersonalOwner");
+
+                    b.Navigation("Professional");
+
+                    b.Navigation("Space");
                 });
 
             modelBuilder.Entity("Agendamentos.Api.Contexts.ContextBooking", b =>

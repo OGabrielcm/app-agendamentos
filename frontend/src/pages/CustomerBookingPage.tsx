@@ -22,6 +22,12 @@ type Booking = {
   canCancel: boolean;
   lateIfCancelledNow: boolean;
   lateCancellation: boolean | null;
+  proposal: {
+    date: string;
+    startTime: string;
+    endTime: string;
+    expiresAtUtc: string;
+  } | null;
 };
 
 const publicApi = makeApi(null);
@@ -32,6 +38,10 @@ export default function CustomerBookingPage({ token }: { token: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [unknown, setUnknown] = useState(false);
+  const [confirmingProposal, setConfirmingProposal] = useState<
+    "accept" | "reject" | null
+  >(null);
+  const [accepted, setAccepted] = useState<Booking["proposal"]>(null);
   const booking = useQuery<Booking>(`customer-booking:${token}`, (signal) =>
     publicApi("/api/v2/cliente/atendimento/consultar", {
       ...json("POST", { token }),
@@ -60,6 +70,28 @@ export default function CustomerBookingPage({ token }: { token: string }) {
     }
   }
 
+  async function decideProposal(accept: boolean) {
+    if (busy || unknown || !booking.data?.proposal) return;
+    setBusy(true);
+    setError("");
+    try {
+      await publicApi(
+        `/api/v2/cliente/atendimento/proposta/${accept ? "aceitar" : "recusar"}`,
+        json("POST", { token }),
+      );
+      if (accept) setAccepted(booking.data.proposal);
+      else booking.reload();
+      setConfirmingProposal(null);
+    } catch (cause) {
+      const uncertain = cause instanceof ApiError && cause.uncertain;
+      setUnknown(uncertain);
+      setError(uncertain ? uncertainMessage : message(cause));
+      if (uncertain) booking.reload();
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <main className="access-page">
       <section className="panel access-panel">
@@ -67,7 +99,20 @@ export default function CustomerBookingPage({ token }: { token: string }) {
         <h1>Seu atendimento</h1>
         {booking.loading ? <Spinner /> : null}
         <ErrorBox retry={booking.reload}>{booking.error}</ErrorBox>
-        {booking.data ? (
+        {accepted ? (
+          <div role="status">
+            <h2>Novo horário aceito</h2>
+            <p>
+              {dateLabel(accepted.date)} às {accepted.startTime.slice(0, 5)}
+              {" – "}
+              {accepted.endTime.slice(0, 5)}.
+            </p>
+            <p>
+              O link anterior foi encerrado. Peça um novo link à equipe para
+              consultar o atendimento depois.
+            </p>
+          </div>
+        ) : booking.data ? (
           <div>
             <p>
               <strong>{booking.data.customerName}</strong> ·{" "}
@@ -92,6 +137,78 @@ export default function CustomerBookingPage({ token }: { token: string }) {
                   : booking.data.status.toLowerCase()}
               .
             </p>
+            {booking.data.proposal ? (
+              <section
+                className="panel access-panel"
+                aria-label="Proposta de novo horário"
+              >
+                <h2>Proposta de novo horário</h2>
+                <p>
+                  A equipe propôs {dateLabel(booking.data.proposal.date)} às{" "}
+                  {booking.data.proposal.startTime.slice(0, 5)}
+                  {" – "}
+                  {booking.data.proposal.endTime.slice(0, 5)}.
+                </p>
+                <p>
+                  Seu horário atual continua válido até você aceitar a mudança.
+                </p>
+                <p className="hint">
+                  Responda até{" "}
+                  {new Date(booking.data.proposal.expiresAtUtc).toLocaleString(
+                    "pt-BR",
+                  )}
+                  {" (horário deste dispositivo)."}
+                </p>
+                {confirmingProposal ? (
+                  <div>
+                    <p>
+                      {confirmingProposal === "accept"
+                        ? "Confirma a troca para o novo horário? O link atual deixará de funcionar."
+                        : "Confirma a recusa? Seu horário original permanecerá agendado."}
+                    </p>
+                    <button
+                      className="button primary"
+                      type="button"
+                      disabled={busy || unknown}
+                      onClick={() =>
+                        void decideProposal(confirmingProposal === "accept")
+                      }
+                    >
+                      {busy
+                        ? "Registrando…"
+                        : confirmingProposal === "accept"
+                          ? "Confirmar novo horário"
+                          : "Confirmar recusa"}
+                    </button>{" "}
+                    <button
+                      className="button"
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setConfirmingProposal(null)}
+                    >
+                      Voltar
+                    </button>
+                  </div>
+                ) : (
+                  <div className="form-actions">
+                    <button
+                      className="button primary"
+                      type="button"
+                      onClick={() => setConfirmingProposal("accept")}
+                    >
+                      Aceitar novo horário
+                    </button>
+                    <button
+                      className="button"
+                      type="button"
+                      onClick={() => setConfirmingProposal("reject")}
+                    >
+                      Recusar proposta
+                    </button>
+                  </div>
+                )}
+              </section>
+            ) : null}
             {booking.data.canCancel && !confirming ? (
               <button
                 className="button"

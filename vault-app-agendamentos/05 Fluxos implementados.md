@@ -12,6 +12,7 @@ atualizado_em: 2026-09-29
 | Cliente sem conta | Publicado | Link exclusivo consulta e cancela um atendimento. Compartilhamento por WhatsApp é manual. |
 | Empresa | Publicado para teste interno | Criar empresa/espaço; convites para contas existentes ou novas por link manual, aceite/recusa/revogação e funções por vínculo. Dono pode propor e aceitar atuação profissional; espaços e políticas são mantidos pela interface. Operação exige assinatura ou piloto ativado pela CLI. |
 | Comunicação | Publicado para teste interno | Agenda cria confirmação/lembretes na fila; processador captura na caixa local; tela autorizada mostra estados, falha, reenvio e correção. Nenhum e-mail chega ao cliente. |
+| Proposta de horário | Implementado na branch; não publicado | Equipe oferece alternativa e aviso local; cliente aceita/recusa pelo link, original fica válido até o aceite. Revogação e expiração liberam a alternativa. A rota direta antiga passa a 409 nesta branch. |
 
 Exemplo de demonstração: entrar, cadastrar um cliente e serviço particulares, escolher data futura, criar atendimento, conferir conflito em tentativa simultânea, gerar link e cancelar como cliente em janela isolada. Para empresa, usar **somente uma empresa de demonstração autorizada**, ativar piloto pela operação e seguir convite → aceite → cadastro → atendimento. Não habilitar assinatura fictícia.
 

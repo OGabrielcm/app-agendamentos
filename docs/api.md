@@ -50,7 +50,7 @@ Cliente novo: `{name,email,mobile}`; atualização acrescenta `active` obrigató
 | `/api/v2/empresas/{empresaId}/agendamentos` | GET lista/detalhe/opções; POST reserva e série; PUT remarcação, cancelamento, conclusão e falta | Empresa ativa, profissional com vínculo/período aceito e espaço da empresa; função para gerir cada atendimento. |
 | `GET /api/v2/minha-agenda?from=...&to=...` | Leitura de até 31 dias | Próprios atendimentos particulares/empresariais e blocos contratados ativos, sem filtrar por outra pessoa. |
 
-Criação particular: `{customerId,serviceId,date,startTime}`. Criação empresarial acrescenta `professionalId`, `spaceId` e `confirmSimultaneous` quando a empresa permite uma exceção para o cliente. Série usa `POST .../serie/previa` seguido de `POST .../serie` com lista explícita de `occurrences`; nenhuma data é omitida silenciosamente. `PUT .../{id}/reagendar` recebe data e início e não troca cliente/serviço. Cancelar libera o horário; conclusão e falta só ocorrem após o início. Preço e duração combinados ficam congelados na reserva. Ver [agenda particular](sdd-v2-agenda-particular.md) e [empresarial](sdd-v2-agenda-empresa.md).
+Criação particular: `{customerId,serviceId,date,startTime}`. Criação empresarial acrescenta `professionalId`, `spaceId` e `confirmSimultaneous` quando a empresa permite uma exceção para o cliente. Série usa `POST .../serie/previa` seguido de `POST .../serie` com lista explícita de `occurrences`; nenhuma data é omitida silenciosamente. Na versão atualmente publicada, `PUT .../{id}/reagendar` recebe data e início; a branch de propostas muda esse contrato conforme abaixo. Cancelar libera o horário; conclusão e falta só ocorrem após o início. Preço e duração combinados ficam congelados na reserva. Ver [agenda particular](sdd-v2-agenda-particular.md) e [empresarial](sdd-v2-agenda-empresa.md).
 
 ## Comunicação em caixa local publicada para teste interno
 
@@ -62,6 +62,10 @@ Criação particular: `{customerId,serviceId,date,startTime}`. Criação empresa
 | `PUT .../comunicacao/{id}/destinatario` | Particular ou, na empresa, também `ClientesGerir` | `{email}` corrige o cadastro contextual e mensagens pendentes, depois recoloca a falha na fila; 400 para endereço inválido e 409 para estado incompatível. |
 
 O item expõe tipo, estado, destinatário, assunto/corpo, horário previsto/capturado, tentativas e falha técnica segura. A lista não retorna mensagens de outra atuação. `Captured` significa **capturado na caixa de testes**, não entregue ao cliente. Reserva singular gera uma confirmação; série gera uma confirmação com as ocorrências; lembretes de 24h/1h são individuais quando ainda futuros. Cancelamento e remarcação interrompem jobs obsoletos. [Contrato detalhado](sdd-v2-comunicacao-local.md).
+
+## Propostas de horário somente na branch `feature/customer-booking-proposals`
+
+Ainda não há publicação destas rotas. `GET/POST .../agendamentos/{bookingId}/propostas` nas atuações particular e empresarial consulta a última proposta (`{proposal: null}` quando vazia) ou cria alternativa `{date,startTime}` para o mesmo profissional/espaço. `POST .../propostas/revogar` libera a alternativa sem cancelar o original. A consulta pública por link individual acrescenta `proposal` com alternativa/prazo; `POST /api/v2/cliente/atendimento/proposta/aceitar` ou `/recusar` recebe `{token}` e decide uma única vez. O aceite invalida o link anterior, revalida disponibilidade e mantém o ID do atendimento. Tokens incorretos retornam 404, conflitos/expiração 409. A criação registra aviso somente na caixa local; `PUT .../reagendar` passa a responder 409 `PROPOSTA_OBRIGATORIA`, sem escrita. Clientes da API devem mudar para proposta e aceite. [SDD e critérios](sdd-v2-propostas-atendimento.md).
 
 ## Link do cliente e operação
 

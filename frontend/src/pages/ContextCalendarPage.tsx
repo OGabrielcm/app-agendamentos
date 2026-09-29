@@ -6,6 +6,7 @@ import CompanyBookingCreate from "../components/CompanyBookingCreate";
 import PersonalBookingCreate from "../components/PersonalBookingCreate";
 import BookingOutcome from "../components/BookingOutcome";
 import CustomerBookingShare from "../components/CustomerBookingShare";
+import BookingChangeProposalControl from "../components/BookingChangeProposalControl";
 import { dateLabel, moveDay, officeStamp, today } from "../time";
 
 type Company = {
@@ -68,6 +69,16 @@ const dayFormat: Intl.DateTimeFormatOptions = {
   month: "long",
 };
 const time = (value: string) => value.slice(0, 5);
+const bookingBasePath = (
+  contextId: string,
+  item: OwnBooking | CompanyBooking,
+) => {
+  if (contextId !== "mine") return `/api/v2/empresas/${contextId}/agendamentos`;
+  const companyId = (item as OwnBooking).companyId;
+  return companyId
+    ? `/api/v2/empresas/${companyId}/agendamentos`
+    : "/api/v2/particular/agendamentos";
+};
 
 export default function ContextCalendarPage({ api }: { api: Api }) {
   const [contextId, setContextId] = useState("mine");
@@ -334,17 +345,20 @@ export default function ContextCalendarPage({ api }: { api: Api }) {
                         officeStamp(zoneId).slice(0, 16) &&
                       (contextId === "mine" ||
                         (item as CompanyBooking).canManage) ? (
-                        <CustomerBookingShare
-                          api={api}
-                          basePath={
-                            contextId === "mine"
-                              ? (item as OwnBooking).companyId
-                                ? `/api/v2/empresas/${(item as OwnBooking).companyId}/agendamentos`
-                                : "/api/v2/particular/agendamentos"
-                              : `/api/v2/empresas/${contextId}/agendamentos`
-                          }
-                          bookingId={item.id}
-                        />
+                        <>
+                          <CustomerBookingShare
+                            api={api}
+                            basePath={bookingBasePath(contextId, item)}
+                            bookingId={item.id}
+                          />
+                          <BookingChangeProposalControl
+                            api={api}
+                            basePath={bookingBasePath(contextId, item)}
+                            bookingId={item.id}
+                            originalDate={item.date}
+                            originalStartTime={item.startTime}
+                          />
+                        </>
                       ) : null}
                       {contextId === "mine" &&
                       item.status === "Agendado" &&
@@ -353,11 +367,7 @@ export default function ContextCalendarPage({ api }: { api: Api }) {
                         officeStamp(zoneId).slice(0, 16) ? (
                         <BookingOutcome
                           api={api}
-                          basePath={
-                            (item as OwnBooking).companyId
-                              ? `/api/v2/empresas/${(item as OwnBooking).companyId}/agendamentos`
-                              : "/api/v2/particular/agendamentos"
-                          }
+                          basePath={bookingBasePath(contextId, item)}
                           bookingId={item.id}
                           personal={(item as OwnBooking).companyId === null}
                           onChanged={own.reload}
@@ -371,7 +381,7 @@ export default function ContextCalendarPage({ api }: { api: Api }) {
                         officeStamp(zoneId).slice(0, 16) ? (
                         <BookingOutcome
                           api={api}
-                          basePath={`/api/v2/empresas/${contextId}/agendamentos`}
+                          basePath={bookingBasePath(contextId, item)}
                           bookingId={item.id}
                           personal={false}
                           onChanged={companyBookings.reload}

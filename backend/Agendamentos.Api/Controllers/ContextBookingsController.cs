@@ -44,8 +44,8 @@ public sealed class PersonalBookingsController(ContextBookingService bookings) :
     }
 
     [HttpPut("{id:guid}/reagendar")]
-    public Task<ContextBookingDto> Reschedule(Guid id, RescheduleContextBookingInput input, CancellationToken ct) =>
-        bookings.PersonalRescheduleAsync(Actor, id, input, ct);
+    public IActionResult Reschedule(Guid id) => throw new BusinessException(409,
+        "PROPOSTA_OBRIGATORIA", "Para mudar o horário, crie uma proposta e aguarde o aceite do cliente.");
 
     [HttpPut("{id:guid}/cancelar")]
     public Task<ContextBookingDto> Cancel(Guid id, CancellationToken ct) => bookings.PersonalCancelAsync(Actor, id, ct);

@@ -1,0 +1,342 @@
+using System.ComponentModel.DataAnnotations;
+using System.Data;
+using Agendamentos.Api.Accounts;
+using Agendamentos.Api.Companies;
+using Agendamentos.Api.Communications;
+using Agendamentos.Api.Data;
+using Agendamentos.Api.Services;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace Agendamentos.Api.Contexts;
+
+public sealed record CreateBookingChangeProposalInput([Required] DateOnly? Date,
+    [Required] TimeOnly? StartTime);
+public sealed record BookingChangeProposalDto(Guid Id, Guid BookingId, DateOnly OriginalDate,
+    TimeOnly OriginalStartTime, TimeOnly OriginalEndTime, DateOnly ProposedDate, TimeOnly ProposedStartTime,
+    TimeOnly ProposedEndTime, DateTime ExpiresAtUtc, string Status);
+public sealed record BookingProposalLookupDto(BookingChangeProposalDto? Proposal);
+
+public sealed class BookingChangeProposalService(AppDbContext db, CompanyService companies,
+    CustomerBookingLinkService links, NotificationPlanner notifications,
+    BookingProposalHoldPolicy holds, AgendaClock agendaClock, TimeProvider clock)
+{
+    public Task<BookingChangeProposalDto> CreatePersonalAsync(Guid actor, Guid bookingId,
+        CreateBookingChangeProposalInput input, CancellationToken ct) =>
+        CreateAsync(actor, null, bookingId, input, ct);
+
+    public Task<BookingChangeProposalDto> CreateCompanyAsync(Guid actor, Guid companyId,
+        Guid bookingId, CreateBookingChangeProposalInput input, CancellationToken ct) =>
+        CreateAsync(actor, companyId, bookingId, input, ct);
+
+    public Task<BookingProposalLookupDto> GetPersonalAsync(Guid actor, Guid bookingId,
+        CancellationToken ct) => GetAsync(actor, null, bookingId, ct);
+
+    public Task<BookingProposalLookupDto> GetCompanyAsync(Guid actor, Guid companyId,
+        Guid bookingId, CancellationToken ct) => GetAsync(actor, companyId, bookingId, ct);
+
+    public Task<BookingChangeProposalDto> RevokePersonalAsync(Guid actor, Guid bookingId,
+        CancellationToken ct) => RevokeAsync(actor, null, bookingId, ct);
+
+    public Task<BookingChangeProposalDto> RevokeCompanyAsync(Guid actor, Guid companyId,
+        Guid bookingId, CancellationToken ct) => RevokeAsync(actor, companyId, bookingId, ct);
+
+    private async Task<BookingChangeProposalDto> RevokeAsync(Guid actor, Guid? companyId,
+        Guid bookingId, CancellationToken ct)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        try
+        {
+            var booking = await db.ContextBookings.SingleOrDefaultAsync(x => x.Id == bookingId &&
+                (companyId.HasValue ? x.CompanyId == companyId : x.PersonalOwnerId == actor), ct)
+                ?? throw BusinessException.NotFound();
+            await EnsureOperatorAsync(actor, companyId, booking, false, ct);
+            var proposal = await db.BookingChangeProposals.SingleOrDefaultAsync(x =>
+                x.BookingId == bookingId && x.Status == BookingProposalStatus.Pending, ct)
+                ?? throw new BusinessException(409, "PROPOSTA_INDISPONIVEL",
+                    "Não há proposta pendente para revogar.");
+            var now = clock.GetUtcNow().UtcDateTime;
+            proposal.Status = BookingProposalStatus.Invalidated;
+            proposal.DecidedAtUtc = now;
+            await NotificationPlanner.CancelProposalNoticeAsync(db, proposal.Id, ct);
+            db.AuditEvents.Add(new AuditEvent
+            {
+                ActorId = actor,
+                EmpresaId = companyId,
+                Action = "PropostaAtendimento.Revogada",
+                ResourceId = proposal.Id,
+                OccurredAt = now
+            });
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            return Map(proposal, booking);
+        }
+        catch (Exception error) when (Concurrent(error))
+        {
+            throw new BusinessException(409, "CONCORRENCIA_REPETIR",
+                "A proposta mudou ao mesmo tempo. Consulte antes de tentar novamente.");
+        }
+    }
+
+    public Task<BookingChangeProposalDto> AcceptAsync(string token, CancellationToken ct) =>
+        DecideAsync(token, true, ct);
+
+    public Task<BookingChangeProposalDto> RejectAsync(string token, CancellationToken ct) =>
+        DecideAsync(token, false, ct);
+
+    private async Task<BookingChangeProposalDto> DecideAsync(string token, bool accept,
+        CancellationToken ct)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        try
+        {
+            var booking = await links.ResolveAsync(token, ct);
+            var proposal = await db.BookingChangeProposals.SingleOrDefaultAsync(x =>
+                x.BookingId == booking.Id && x.Status == BookingProposalStatus.Pending, ct)
+                ?? throw new BusinessException(409, "PROPOSTA_INDISPONIVEL",
+                    "Não há proposta pendente para este atendimento.");
+            var now = clock.GetUtcNow().UtcDateTime;
+            if (proposal.ExpiresAtUtc <= now || booking.Status != ContextBookingStatus.Agendado ||
+                booking.StartsAtUtc <= now || proposal.OriginalStartsAtUtc != booking.StartsAtUtc ||
+                proposal.OriginalEndsAtUtc != booking.EndsAtUtc)
+                throw new BusinessException(409, "PROPOSTA_INDISPONIVEL",
+                    "A proposta venceu ou o atendimento mudou. Consulte a situação atual.");
+            if (accept)
+            {
+                await EnsureOperationEnabledAsync(booking, ct);
+                await EnsureSlotAllowedAsync(booking, proposal.Date, proposal.StartTime,
+                    proposal.EndTime, proposal.StartsAtUtc, proposal.EndsAtUtc, ct);
+                await holds.EnsureAvailableAsync(booking.ProfessionalId, booking.CompanyId,
+                    booking.SpaceId, booking.CustomerId, proposal.StartsAtUtc, proposal.EndsAtUtc,
+                    booking.Id, ct);
+                booking.Date = proposal.Date;
+                booking.StartTime = proposal.StartTime;
+                booking.EndTime = proposal.EndTime;
+                booking.StartsAtUtc = proposal.StartsAtUtc;
+                booking.EndsAtUtc = proposal.EndsAtUtc;
+                booking.CustomerLinkHash = null;
+                proposal.Status = BookingProposalStatus.Accepted;
+                db.AuditEvents.Add(new AuditEvent
+                {
+                    EmpresaId = booking.CompanyId,
+                    Action = booking.CompanyId is null ? "AgendamentoContextual.Remarcado" :
+                        "AgendamentoEmpresa.Remarcado",
+                    ResourceId = booking.Id,
+                    OccurredAt = now
+                });
+                await notifications.BookingRescheduledAsync(booking, booking.Customer, ct);
+            }
+            else proposal.Status = BookingProposalStatus.Rejected;
+            proposal.DecidedAtUtc = now;
+            await NotificationPlanner.CancelProposalNoticeAsync(db, proposal.Id, ct);
+            db.AuditEvents.Add(new AuditEvent
+            {
+                EmpresaId = booking.CompanyId,
+                Action = accept ? "PropostaAtendimento.AceitaPeloCliente" :
+                    "PropostaAtendimento.RecusadaPeloCliente",
+                ResourceId = proposal.Id,
+                OccurredAt = now
+            });
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            return Map(proposal, booking);
+        }
+        catch (Exception error) when (Concurrent(error))
+        {
+            throw new BusinessException(409, "CONCORRENCIA_REPETIR",
+                "A proposta ou a agenda mudou ao mesmo tempo. Consulte antes de tentar novamente.");
+        }
+    }
+
+    private async Task EnsureOperationEnabledAsync(ContextBooking booking, CancellationToken ct)
+    {
+        if (booking.CompanyId is Guid companyId)
+        {
+            var company = await db.Empresas.AsNoTracking().SingleAsync(x => x.Id == companyId, ct);
+            if (!company.OperacaoHabilitada)
+                throw new BusinessException(409, "ASSINATURA_INATIVA",
+                    "A empresa precisa de assinatura ou piloto ativo para confirmar outro horário.");
+        }
+        else if (!await db.Users.AnyAsync(x => x.Id == booking.PersonalOwnerId &&
+            x.AccessEnabled && !x.PendingInvitation, ct))
+            throw new BusinessException(409, "CONTA_INATIVA",
+                "Este atendimento não pode ser alterado agora.");
+    }
+
+    private async Task<BookingProposalLookupDto> GetAsync(Guid actor, Guid? companyId,
+        Guid bookingId, CancellationToken ct)
+    {
+        var booking = await db.ContextBookings.AsNoTracking().SingleOrDefaultAsync(x =>
+            x.Id == bookingId && (companyId.HasValue ? x.CompanyId == companyId :
+                x.PersonalOwnerId == actor), ct) ?? throw BusinessException.NotFound();
+        await EnsureOperatorAsync(actor, companyId, booking, false, ct);
+        var proposal = await db.BookingChangeProposals.AsNoTracking()
+            .Where(x => x.BookingId == bookingId)
+            .OrderByDescending(x => x.CreatedAtUtc).ThenByDescending(x => x.Id)
+            .FirstOrDefaultAsync(ct);
+        return new(proposal is null ? null : Map(proposal, booking));
+    }
+
+    private async Task<BookingChangeProposalDto> CreateAsync(Guid actor, Guid? companyId,
+        Guid bookingId, CreateBookingChangeProposalInput input, CancellationToken ct)
+    {
+        if (input.Date is not DateOnly date || input.StartTime is not TimeOnly start)
+            throw BusinessException.Invalid();
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        try
+        {
+            var booking = await db.ContextBookings.Include(x => x.Customer)
+                .SingleOrDefaultAsync(x => x.Id == bookingId &&
+                (companyId.HasValue ? x.CompanyId == companyId : x.PersonalOwnerId == actor), ct)
+                ?? throw BusinessException.NotFound();
+            await EnsureOperatorAsync(actor, companyId, booking, true, ct);
+            var now = clock.GetUtcNow().UtcDateTime;
+            if (booking.Status != ContextBookingStatus.Agendado || booking.StartsAtUtc <= now)
+                throw new BusinessException(409, "PROPOSTA_INDISPONIVEL",
+                    "Somente um atendimento futuro agendado pode receber proposta.");
+            var slot = BookingSlotValidator.Validate(date, start, booking.DurationMinutes, agendaClock);
+            if (slot.StartsAtUtc == booking.StartsAtUtc && slot.EndsAtUtc == booking.EndsAtUtc)
+                throw new BusinessException(409, "SEM_ALTERACAO", "Escolha outro horário para propor.");
+            var expires = new[] { now.AddHours(24), booking.StartsAtUtc, slot.StartsAtUtc }.Min();
+            if (expires <= now)
+                throw new BusinessException(409, "PROPOSTA_INDISPONIVEL",
+                    "Não há tempo para confirmar a alternativa antes do atendimento.");
+            await EnsureSlotAllowedAsync(booking, date, start, slot.End,
+                slot.StartsAtUtc, slot.EndsAtUtc, ct);
+            await holds.ExpireForBookingOrSlotAsync(bookingId, booking.ProfessionalId,
+                booking.CompanyId, booking.SpaceId, booking.CustomerId, slot.StartsAtUtc,
+                slot.EndsAtUtc, ct);
+            await db.SaveChangesAsync(ct);
+            if (await db.BookingChangeProposals.AnyAsync(x => x.BookingId == bookingId &&
+                x.Status == BookingProposalStatus.Pending, ct))
+                throw new BusinessException(409, "PROPOSTA_PENDENTE",
+                    "Resolva a proposta atual antes de criar outra.");
+            await holds.EnsureAvailableAsync(booking.ProfessionalId, booking.CompanyId,
+                booking.SpaceId, booking.CustomerId, slot.StartsAtUtc, slot.EndsAtUtc, null, ct);
+            var proposal = new BookingChangeProposal
+            {
+                BookingId = booking.Id,
+                PersonalOwnerId = booking.PersonalOwnerId,
+                CompanyId = booking.CompanyId,
+                CustomerId = booking.CustomerId,
+                ProfessionalId = booking.ProfessionalId,
+                SpaceId = booking.SpaceId,
+                Date = date,
+                StartTime = start,
+                EndTime = slot.End,
+                StartsAtUtc = slot.StartsAtUtc,
+                EndsAtUtc = slot.EndsAtUtc,
+                OriginalDate = booking.Date,
+                OriginalStartTime = booking.StartTime,
+                OriginalEndTime = booking.EndTime,
+                OriginalStartsAtUtc = booking.StartsAtUtc,
+                OriginalEndsAtUtc = booking.EndsAtUtc,
+                ExpiresAtUtc = expires,
+                CreatedAtUtc = now
+            };
+            db.BookingChangeProposals.Add(proposal);
+            notifications.BookingChangeProposed(proposal, booking, booking.Customer);
+            db.AuditEvents.Add(new AuditEvent
+            {
+                ActorId = actor,
+                EmpresaId = companyId,
+                Action = "PropostaAtendimento.Criada",
+                ResourceId = proposal.Id,
+                OccurredAt = now
+            });
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            return Map(proposal, booking);
+        }
+        catch (Exception error) when (Concurrent(error))
+        {
+            throw new BusinessException(409, "CONCORRENCIA_REPETIR",
+                "A agenda ou a proposta mudou ao mesmo tempo. Atualize e tente novamente.");
+        }
+    }
+
+    private async Task EnsureOperatorAsync(Guid actor, Guid? companyId,
+        ContextBooking booking, bool requireOperation, CancellationToken ct)
+    {
+        if (companyId is not Guid company)
+        {
+            if (!await db.Users.AnyAsync(x => x.Id == actor && x.AccessEnabled &&
+                !x.PendingInvitation, ct)) throw BusinessException.NotFound();
+            return;
+        }
+        var companyData = await companies.GetAsync(actor, company, ct);
+        if (requireOperation && !companyData.OperacaoHabilitada)
+            throw new BusinessException(409, "ASSINATURA_INATIVA",
+                "A empresa precisa de assinatura ou piloto ativo para propor outro horário.");
+        if (await companies.HasPermissionAsync(actor, company, FuncoesEmpresa.AgendaGerir, ct)) return;
+        if (actor == booking.ProfessionalId && await db.VinculosEmpresa.AnyAsync(x =>
+            x.EmpresaId == company && x.UsuarioId == actor &&
+            x.Papel == PapelVinculo.Profissional && x.Estado == EstadoVinculo.Ativo, ct)) return;
+        throw BusinessException.NotFound();
+    }
+
+    private async Task EnsureSlotAllowedAsync(ContextBooking booking, DateOnly date,
+        TimeOnly start, TimeOnly end, DateTime startsAtUtc, DateTime endsAtUtc,
+        CancellationToken ct)
+    {
+        if (booking.CompanyId is Guid companyId)
+        {
+            if (!await db.VinculosEmpresa.AnyAsync(x => x.EmpresaId == companyId &&
+                x.UsuarioId == booking.ProfessionalId && x.Papel == PapelVinculo.Profissional &&
+                x.Estado == EstadoVinculo.Ativo && x.Usuario.AccessEnabled &&
+                !x.Usuario.PendingInvitation && x.AcceptedInvitationId != null &&
+                db.ContractedPeriods.Any(p => p.InvitationId == x.AcceptedInvitationId &&
+                    p.Invitation.Status == InvitationStatus.Accepted &&
+                    p.SpaceId == booking.SpaceId && p.Space.Ativo &&
+                    p.DayOfWeek == (int)date.DayOfWeek &&
+                    p.StartsAt <= start && p.EndsAt >= end), ct))
+                throw new BusinessException(409, "FORA_DO_ACORDO",
+                    "A alternativa precisa permanecer no período e espaço contratados.");
+        }
+        else
+        {
+            if (booking.Date.Year != date.Year || booking.Date.Month != date.Month)
+            {
+                var month = new DateOnly(date.Year, date.Month, 1);
+                var next = month.AddMonths(1);
+                if (await db.ContextBookings.CountAsync(x => x.PersonalOwnerId == booking.PersonalOwnerId &&
+                    x.Date >= month && x.Date < next && x.Status != ContextBookingStatus.Cancelado, ct) >= 30)
+                    throw new BusinessException(409, "LIMITE_AGENDAMENTOS",
+                        "O plano gratuito permite 30 atendimentos particulares por mês.");
+            }
+            if (await db.ContractedPeriods.AnyAsync(x => x.Invitation.InviteeId == booking.ProfessionalId &&
+                x.Invitation.Status == InvitationStatus.Accepted &&
+                x.DayOfWeek == (int)date.DayOfWeek &&
+                db.VinculosEmpresa.Any(v => v.AcceptedInvitationId == x.InvitationId &&
+                    v.Estado == EstadoVinculo.Ativo) &&
+                x.StartsAt < end && x.EndsAt > start, ct))
+                throw new BusinessException(409, "HORARIO_CONTRATADO",
+                    "Este horário está reservado para uma empresa vinculada.");
+        }
+        if (await db.ContextBookings.AnyAsync(x => x.Id != booking.Id &&
+            x.Status != ContextBookingStatus.Cancelado &&
+            x.StartsAtUtc < endsAtUtc && x.EndsAtUtc > startsAtUtc &&
+            (x.ProfessionalId == booking.ProfessionalId ||
+                booking.CompanyId != null && x.CompanyId == booking.CompanyId &&
+                (x.SpaceId == booking.SpaceId || x.CustomerId == booking.CustomerId)), ct))
+            throw new BusinessException(409, "HORARIO_INDISPONIVEL",
+                "O profissional, espaço ou cliente já está ocupado na alternativa.");
+    }
+
+    private static BookingChangeProposalDto Map(BookingChangeProposal proposal, ContextBooking booking) =>
+        new(proposal.Id, booking.Id, proposal.OriginalDate, proposal.OriginalStartTime,
+            proposal.OriginalEndTime, proposal.Date,
+            proposal.StartTime, proposal.EndTime, proposal.ExpiresAtUtc, proposal.Status.ToString());
+
+    private static bool Concurrent(Exception error)
+    {
+        for (Exception? current = error; current is not null; current = current.InnerException)
+        {
+            if (current is DbUpdateConcurrencyException) return true;
+            if (current is PostgresException postgres && postgres.SqlState is
+                PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.DeadlockDetected or
+                PostgresErrorCodes.ExclusionViolation or PostgresErrorCodes.UniqueViolation) return true;
+        }
+        return false;
+    }
+}

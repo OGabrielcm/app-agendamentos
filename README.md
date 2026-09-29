@@ -16,6 +16,7 @@ Sistema de agendamento para atuação particular e empresas com espaços, víncu
 | Cadastro pelo convite | [Contrato e segurança](docs/sdd-v2-cadastro-pelo-convite.md) |
 | Cadastro por convite publicado | [Versão, testes e demonstração](docs/entrega-cadastro-pelo-convite.md) |
 | Comunicação local publicada | [Contrato da fila e caixa de testes](docs/sdd-v2-comunicacao-local.md), [entrega e limites](docs/entrega-comunicacao-local.md), [definição de pronto](docs/roadmap-execucao-v2.md#definição-de-pronto-dod-e-verificação) |
+| Propostas de mudança em desenvolvimento | [Primeiro recorte e limites](docs/sdd-v2-propostas-atendimento.md); não publicado |
 | Publicação da gestão empresarial | [Versão, testes e demonstração](docs/entrega-gestao-empresarial.md) |
 | Vault Obsidian portátil | [Abrir o mapa do projeto](vault-app-agendamentos/00%20Inicio.md), com notas atualizadas a cada entrega e sem segredos |
 | Estado do código e decisões | [arquitetura](ARCHITECTURE.md), [ADR](ADR.md), [histórico de mudanças](CHANGELOG.md) |
@@ -28,6 +29,8 @@ As instruções para agentes estão em [AGENTS.md](AGENTS.md); o checklist de do
 ## Evolução disponível
 
 Contas, sessões e painel de operação foram reaproveitados na v2. O assistente antigo foi retirado porque criava um segundo caminho para a agenda. A nova função de IA está definida como resumo da agenda e explicação dos períodos livres por modelo local, somente de leitura; ainda não foi implementada. A [entrega anterior](docs/entrega-evolucao.md) permanece como histórico, sem afirmar que suas rotas antigas ainda existem.
+
+Na branch `feature/customer-booking-proposals`, a equipe pode propor horário alternativo para uma ocorrência e o cliente decidir pelo link individual. O atendimento original permanece confirmado até o aceite. A proposta gera aviso apenas na caixa local; a antiga rota de remarcação direta passa a responder 409, exigindo migração de clientes da API. Esta fatia ainda não está na versão publicada, e as demais mudanças do pacote continuam pendentes. [Contrato](docs/sdd-v2-propostas-atendimento.md).
 
 ## Acesso publicado
 
