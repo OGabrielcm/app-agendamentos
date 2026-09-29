@@ -89,6 +89,11 @@ public sealed class LocalNotificationDispatcher(IDbContextFactory<AppDbContext> 
                 x.Status == ContextBookingStatus.Agendado, ct);
         var booking = await db.ContextBookings.AsNoTracking().SingleOrDefaultAsync(x => x.Id == job.BookingId, ct);
         if (booking is null || booking.StartsAtUtc != job.BookingStartsAtUtc) return false;
+        if (job.Kind == NotificationKind.ChangeProposed)
+            return booking.Status == ContextBookingStatus.Agendado &&
+                await db.BookingChangeProposals.AnyAsync(x => x.Id == job.ProposalId &&
+                    x.Status == BookingProposalStatus.Pending && x.ExpiresAtUtc > now &&
+                    x.OriginalStartsAtUtc == booking.StartsAtUtc, ct);
         if (job.Kind == NotificationKind.Cancelled) return booking.Status == ContextBookingStatus.Cancelado;
         if (booking.Status != ContextBookingStatus.Agendado) return false;
         return job.Kind is not (NotificationKind.Reminder24Hours or NotificationKind.Reminder1Hour) ||

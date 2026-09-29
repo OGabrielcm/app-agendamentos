@@ -342,7 +342,7 @@ public sealed class CompanyBookingTests(PostgresFixture fixture) : DatabaseTest(
         Assert.False((await secondProfessional.GetFromJsonAsync<CompanyBookingDto>(
             $"{path}/{created.Id}"))!.CanManage);
         Assert.Equal(HttpStatusCode.NotFound,
-            (await secondProfessional.PutAsJsonAsync($"{path}/{created.Id}/reagendar",
+            (await secondProfessional.PostAsJsonAsync($"{path}/{created.Id}/propostas",
                 new { date, startTime = "11:00" })).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict,
             (await owner.PostAsJsonAsync(path, Booking(customer.Id, service.Id, secondId, secondSpace.Id,

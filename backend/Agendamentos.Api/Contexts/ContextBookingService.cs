@@ -12,7 +12,6 @@ namespace Agendamentos.Api.Contexts;
 
 public sealed record CreateContextBookingInput([Required] Guid? CustomerId, [Required] Guid? ServiceId,
     [Required] DateOnly? Date, [Required] TimeOnly? StartTime);
-public sealed record RescheduleContextBookingInput([Required] DateOnly? Date, [Required] TimeOnly? StartTime);
 public sealed record ContextBookingDto(Guid Id, Guid CustomerId, string CustomerName, Guid ServiceId,
     string ServiceName, int DurationMinutes, decimal Price, DateOnly Date, TimeOnly StartTime,
     TimeOnly EndTime, string Status, bool? LateCancellation, Guid? SeriesId, int? SeriesIndex);
@@ -89,7 +88,7 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
                 throw new BusinessException(409, "CADASTRO_INATIVO", "O cliente e o serviço precisam estar ativos.");
             var slot = BookingSlotValidator.Validate(date, start, service.DurationMinutes, agendaClock);
             await EnsureOutsideCompanyPeriods(actor, date, start, slot.End, ct);
-            await EnsureQuota(actor, date, null, ct);
+            await EnsureQuota(actor, date, ct);
             await holds.EnsureAvailableAsync(actor, null, null, customerId,
                 slot.StartsAtUtc, slot.EndsAtUtc, null, ct);
             var booking = new ContextBooking
@@ -274,49 +273,6 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
         }
     }
 
-    public async Task<ContextBookingDto> PersonalRescheduleAsync(Guid actor, Guid id, RescheduleContextBookingInput input, CancellationToken ct)
-    {
-        if (input.Date is not DateOnly date || input.StartTime is not TimeOnly start) throw BusinessException.Invalid();
-        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-        try
-        {
-            var booking = await PersonalScheduled(actor, id, ct);
-            var slot = BookingSlotValidator.Validate(date, start, booking.DurationMinutes, agendaClock);
-            await EnsureOutsideCompanyPeriods(actor, date, start, slot.End, ct);
-            if (booking.Date.Year != date.Year || booking.Date.Month != date.Month)
-                await EnsureQuota(actor, date, id, ct);
-            await holds.EnsureAvailableAsync(actor, null, null, booking.CustomerId,
-                slot.StartsAtUtc, slot.EndsAtUtc, id, ct);
-            var scheduleChanged = booking.StartsAtUtc != slot.StartsAtUtc || booking.EndsAtUtc != slot.EndsAtUtc;
-            if (scheduleChanged)
-                booking.CustomerLinkHash = null;
-            booking.Date = date;
-            booking.StartTime = start;
-            booking.EndTime = slot.End;
-            booking.StartsAtUtc = slot.StartsAtUtc;
-            booking.EndsAtUtc = slot.EndsAtUtc;
-            Audit(actor, "AgendamentoContextual.Remarcado", id);
-            if (scheduleChanged)
-            {
-                await holds.InvalidateForBookingAsync(id, ct);
-                var customer = await db.ContextCustomers.SingleAsync(x => x.Id == booking.CustomerId &&
-                    x.PersonalOwnerId == actor, ct);
-                await notifications.BookingRescheduledAsync(booking, customer, ct);
-            }
-            await db.SaveChangesAsync(ct);
-            await tx.CommitAsync(ct);
-            return Map(booking, await CustomerName(booking.CustomerId, ct));
-        }
-        catch (Exception error) when (DatabaseConflict(error) is { } conflict)
-        {
-            throw conflict;
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            throw new BusinessException(409, "CONCORRENCIA_REPETIR", "A agenda mudou ao mesmo tempo. Atualize e tente novamente.");
-        }
-    }
-
     public async Task<ContextBookingDto> PersonalCancelAsync(Guid actor, Guid id, CancellationToken ct)
     {
         var booking = await PersonalScheduled(actor, id, ct);
@@ -354,12 +310,12 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
             throw BusinessException.Forbidden();
     }
 
-    private async Task EnsureQuota(Guid actor, DateOnly date, Guid? ignore, CancellationToken ct)
+    private async Task EnsureQuota(Guid actor, DateOnly date, CancellationToken ct)
     {
         var first = new DateOnly(date.Year, date.Month, 1);
         var next = first.AddMonths(1);
         var used = await db.ContextBookings.CountAsync(x => x.PersonalOwnerId == actor && x.Date >= first &&
-            x.Date < next && x.Status != ContextBookingStatus.Cancelado && x.Id != ignore, ct);
+            x.Date < next && x.Status != ContextBookingStatus.Cancelado, ct);
         if (used >= FreeMonthlyLimit)
             throw new BusinessException(409, "LIMITE_AGENDAMENTOS", "O plano gratuito permite 30 atendimentos particulares por mês.");
     }

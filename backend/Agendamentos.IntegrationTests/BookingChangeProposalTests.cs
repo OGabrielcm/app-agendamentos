@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using Agendamentos.Api.Companies;
+using Agendamentos.Api.Communications;
 using Agendamentos.Api.Contexts;
 using Agendamentos.Api.Data;
 using Microsoft.EntityFrameworkCore;
@@ -62,6 +63,13 @@ public sealed class BookingChangeProposalTests(PostgresFixture fixture) : Databa
         Assert.Equal(BookingProposalStatus.Pending.ToString(), proposal.Status);
         Assert.Equal(date, proposal.OriginalDate);
         Assert.Equal(alternative, proposal.ProposedDate);
+        await using (var scope = api.Services.CreateAsyncScope())
+            Assert.Equal(2, await scope.ServiceProvider.GetRequiredService<LocalNotificationDispatcher>()
+                .ProcessDueAsync(10, default));
+        await using (var captured = Fixture.CreateContext())
+            Assert.Single(await captured.LocalInboxEntries.Where(x =>
+                x.Job.Kind == NotificationKind.ChangeProposed &&
+                x.Job.ProposalId == proposal.Id).ToArrayAsync());
         Assert.Equal(HttpStatusCode.Conflict,
             (await owner.PostAsJsonAsync(path, new { date = alternative, startTime = "12:00" })).StatusCode);
         await using (var before = Fixture.CreateContext())
@@ -73,6 +81,9 @@ public sealed class BookingChangeProposalTests(PostgresFixture fixture) : Databa
         var link = (await (await owner.PostAsync(
             $"/api/v2/particular/agendamentos/{booking.Id}/link-cliente", null))
             .Content.ReadFromJsonAsync<CustomerBookingLinkDto>())!;
+        await using (var content = Fixture.CreateContext())
+            Assert.DoesNotContain(link.Token, await content.NotificationJobs
+                .Where(x => x.ProposalId == proposal.Id).Select(x => x.Body).SingleAsync());
         var details = (await (await customerBrowser.PostAsJsonAsync(
             "/api/v2/cliente/atendimento/consultar", new { link.Token }))
             .Content.ReadFromJsonAsync<CustomerBookingViewDto>())!;
@@ -87,6 +98,8 @@ public sealed class BookingChangeProposalTests(PostgresFixture fixture) : Databa
             .Select(x => x.Date).SingleAsync());
         Assert.Equal(BookingProposalStatus.Accepted, await after.BookingChangeProposals
             .Where(x => x.Id == proposal.Id).Select(x => x.Status).SingleAsync());
+        Assert.Equal(NotificationStatus.Captured, await after.NotificationJobs
+            .Where(x => x.ProposalId == proposal.Id).Select(x => x.Status).SingleAsync());
         Assert.Equal(1, await after.ContextBookings.CountAsync(x => x.Id == booking.Id));
     }
 
@@ -178,6 +191,8 @@ public sealed class BookingChangeProposalTests(PostgresFixture fixture) : Databa
             .Select(x => x.Date).SingleAsync());
         Assert.Equal(BookingProposalStatus.Expired, await evidence.BookingChangeProposals
             .Where(x => x.Id == proposal.Id).Select(x => x.Status).SingleAsync());
+        Assert.Equal(NotificationStatus.Cancelled, await evidence.NotificationJobs
+            .Where(x => x.ProposalId == proposal.Id).Select(x => x.Status).SingleAsync());
     }
 
     [Fact]
@@ -352,6 +367,8 @@ public sealed class BookingChangeProposalTests(PostgresFixture fixture) : Databa
             .Where(x => x.Id == booking.Id).Select(x => x.Status).SingleAsync());
         Assert.Equal(BookingProposalStatus.Invalidated, await db.BookingChangeProposals
             .Where(x => x.BookingId == booking.Id).Select(x => x.Status).SingleAsync());
+        Assert.Equal(NotificationStatus.Cancelled, await db.NotificationJobs
+            .Where(x => x.ProposalId != null).Select(x => x.Status).SingleAsync());
     }
 
     [Fact]

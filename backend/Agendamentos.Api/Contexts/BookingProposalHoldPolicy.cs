@@ -1,4 +1,5 @@
 using Agendamentos.Api.Accounts;
+using Agendamentos.Api.Communications;
 using Agendamentos.Api.Data;
 using Agendamentos.Api.Services;
 using Microsoft.EntityFrameworkCore;
@@ -37,7 +38,11 @@ public sealed class BookingProposalHoldPolicy(AppDbContext db, TimeProvider cloc
                 (x.ProfessionalId == professionalId ||
                     companyId != null && x.CompanyId == companyId &&
                     (x.SpaceId == spaceId || x.CustomerId == customerId)))).ToListAsync(ct);
-        foreach (var proposal in expired) ChangeStatus(proposal, BookingProposalStatus.Expired, now);
+        foreach (var proposal in expired)
+        {
+            ChangeStatus(proposal, BookingProposalStatus.Expired, now);
+            await NotificationPlanner.CancelProposalNoticeAsync(db, proposal.Id, ct);
+        }
     }
 
     public async Task InvalidateForBookingAsync(Guid bookingId, CancellationToken ct)
@@ -45,7 +50,11 @@ public sealed class BookingProposalHoldPolicy(AppDbContext db, TimeProvider cloc
         var pending = await db.BookingChangeProposals.Where(x => x.BookingId == bookingId &&
             x.Status == BookingProposalStatus.Pending).ToListAsync(ct);
         var now = clock.GetUtcNow().UtcDateTime;
-        foreach (var proposal in pending) ChangeStatus(proposal, BookingProposalStatus.Invalidated, now);
+        foreach (var proposal in pending)
+        {
+            ChangeStatus(proposal, BookingProposalStatus.Invalidated, now);
+            await NotificationPlanner.CancelProposalNoticeAsync(db, proposal.Id, ct);
+        }
     }
 
     private void ChangeStatus(BookingChangeProposal proposal, BookingProposalStatus status, DateTime now)

@@ -2,7 +2,7 @@
 
 ## Ainda não lançado
 
-- Primeiro recorte de propostas de mudança em branch: alternativa temporariamente reservada, aceite/recusa pelo link do cliente, revogação/expiração, proteção de corridas com reservas comuns e manutenção do atendimento original até o aceite. A remarcação direta legada e as demais mudanças do pacote continuam pendentes; nada foi publicado desta fatia.
+- Primeiro recorte de propostas de mudança em branch: alternativa temporariamente reservada, aceite/recusa pelo link do cliente, revogação/expiração, aviso na caixa local e proteção de corridas com reservas comuns. O original fica confirmado até o aceite. **Mudança de contrato:** `PUT .../reagendar` passa a responder 409 sem escrita; usar a proposta e o aceite do cliente. As demais mudanças do pacote continuam pendentes; nada foi publicado desta fatia.
 - Correções da revisão #18: verificação de backup compatível com a versão do esquema; ensaio cria a pasta do relatório no primeiro uso; reversão de `RetireLegacyPrototype` bloqueada explicitamente antes de DDL. Regressões em PostgreSQL verificam cópias v1/coexistência/v2, rejeição de proteção ausente e esquema intacto após tentativa de reversão.
 
 - Corte estrutural autorizado da v1: a agenda contextual passa a ser a única agenda de negócio; controladores, telas, serviços, modelos e testes do protótipo são retirados. Migration nova elimina cinco tabelas fictícias e os campos globais de papel/prestador, preservando Identity, sessões, auditoria e dados v2.

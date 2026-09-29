@@ -48,11 +48,20 @@ public sealed class OperationsTests(PostgresFixture fixture) : DatabaseTest(fixt
             new { customerId, serviceId, date, startTime = "10:00" });
         created.EnsureSuccessStatusCode();
         var id = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
-        var changed = await client.PutAsJsonAsync($"{url}/{id}/reagendar",
+        Assert.Equal(HttpStatusCode.Conflict, (await client.PutAsJsonAsync($"{url}/{id}/reagendar",
+            new { date, startTime = "11:00" })).StatusCode);
+        var proposal = await client.PostAsJsonAsync($"{url}/{id}/propostas",
             new { date, startTime = "11:00" });
+        proposal.EnsureSuccessStatusCode();
+        var link = await client.PostAsync($"{url}/{id}/link-cliente", null);
+        link.EnsureSuccessStatusCode();
+        var token = (await link.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString();
+        using var customerBrowser = api.CreateClient();
+        var changed = await customerBrowser.PostAsJsonAsync(
+            "/api/v2/cliente/atendimento/proposta/aceitar", new { token });
         changed.EnsureSuccessStatusCode();
         await using var db = Fixture.CreateContext();
-        Assert.Equal(id, (await changed.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid());
+        Assert.Equal(id, (await changed.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("bookingId").GetGuid());
         Assert.True(await db.AuditEvents.AnyAsync(x => x.ResourceId == id && x.Action == "AgendamentoContextual.Remarcado"));
         var before = await db.AuditEvents.CountAsync();
         Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync(url,

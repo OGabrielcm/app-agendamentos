@@ -277,9 +277,14 @@ public sealed class ContextBookingTests(PostgresFixture fixture) : DatabaseTest(
             Assert.Equal(HttpStatusCode.Conflict,
                 (await client.PostAsJsonAsync(url, Booking(customer.Id, service.Id, month.AddDays(16), "10:00"))).StatusCode);
             var first = bookings[0];
-            var moved = (await (await client.PutAsJsonAsync($"{url}/{first.Id}/reagendar",
-                new { date = nextMonth, startTime = "10:00" })).Content.ReadFromJsonAsync<ContextBookingDto>())!;
-            Assert.Equal(nextMonth, moved.Date);
+            (await client.PostAsJsonAsync($"{url}/{first.Id}/propostas",
+                new { date = nextMonth, startTime = "10:00" })).EnsureSuccessStatusCode();
+            var link = (await (await client.PostAsync($"{url}/{first.Id}/link-cliente", null))
+                .Content.ReadFromJsonAsync<CustomerBookingLinkDto>())!;
+            using var customerBrowser = api.CreateClient();
+            (await customerBrowser.PostAsJsonAsync("/api/v2/cliente/atendimento/proposta/aceitar",
+                new { link.Token })).EnsureSuccessStatusCode();
+            Assert.Equal(nextMonth, (await client.GetFromJsonAsync<ContextBookingDto>($"{url}/{first.Id}"))!.Date);
             Assert.Equal(HttpStatusCode.Created,
                 (await client.PostAsJsonAsync(url, Booking(customer.Id, service.Id, month.AddDays(16), "10:00"))).StatusCode);
             Assert.Equal(HttpStatusCode.OK, (await client.PutAsync($"{url}/{bookings[1].Id}/cancelar", null)).StatusCode);

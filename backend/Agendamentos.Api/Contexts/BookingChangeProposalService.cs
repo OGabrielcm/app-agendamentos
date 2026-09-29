@@ -58,6 +58,7 @@ public sealed class BookingChangeProposalService(AppDbContext db, CompanyService
             var now = clock.GetUtcNow().UtcDateTime;
             proposal.Status = BookingProposalStatus.Invalidated;
             proposal.DecidedAtUtc = now;
+            await NotificationPlanner.CancelProposalNoticeAsync(db, proposal.Id, ct);
             db.AuditEvents.Add(new AuditEvent
             {
                 ActorId = actor,
@@ -115,10 +116,19 @@ public sealed class BookingChangeProposalService(AppDbContext db, CompanyService
                 booking.EndsAtUtc = proposal.EndsAtUtc;
                 booking.CustomerLinkHash = null;
                 proposal.Status = BookingProposalStatus.Accepted;
+                db.AuditEvents.Add(new AuditEvent
+                {
+                    EmpresaId = booking.CompanyId,
+                    Action = booking.CompanyId is null ? "AgendamentoContextual.Remarcado" :
+                        "AgendamentoEmpresa.Remarcado",
+                    ResourceId = booking.Id,
+                    OccurredAt = now
+                });
                 await notifications.BookingRescheduledAsync(booking, booking.Customer, ct);
             }
             else proposal.Status = BookingProposalStatus.Rejected;
             proposal.DecidedAtUtc = now;
+            await NotificationPlanner.CancelProposalNoticeAsync(db, proposal.Id, ct);
             db.AuditEvents.Add(new AuditEvent
             {
                 EmpresaId = booking.CompanyId,
@@ -175,7 +185,8 @@ public sealed class BookingChangeProposalService(AppDbContext db, CompanyService
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         try
         {
-            var booking = await db.ContextBookings.SingleOrDefaultAsync(x => x.Id == bookingId &&
+            var booking = await db.ContextBookings.Include(x => x.Customer)
+                .SingleOrDefaultAsync(x => x.Id == bookingId &&
                 (companyId.HasValue ? x.CompanyId == companyId : x.PersonalOwnerId == actor), ct)
                 ?? throw BusinessException.NotFound();
             await EnsureOperatorAsync(actor, companyId, booking, true, ct);
@@ -224,6 +235,7 @@ public sealed class BookingChangeProposalService(AppDbContext db, CompanyService
                 CreatedAtUtc = now
             };
             db.BookingChangeProposals.Add(proposal);
+            notifications.BookingChangeProposed(proposal, booking, booking.Customer);
             db.AuditEvents.Add(new AuditEvent
             {
                 ActorId = actor,

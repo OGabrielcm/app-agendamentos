@@ -212,6 +212,9 @@ namespace Agendamentos.Api.Data.Migrations
                     b.Property<Guid?>("PersonalOwnerId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ProposalId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("RecipientEmail")
                         .IsRequired()
                         .HasMaxLength(256)
@@ -233,6 +236,8 @@ namespace Agendamentos.Api.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ProposalId");
+
                     b.HasIndex("BookingId", "Status");
 
                     b.HasIndex("CompanyId", "CreatedAtUtc");
@@ -251,9 +256,11 @@ namespace Agendamentos.Api.Data.Migrations
 
                             t.HasCheckConstraint("CK_NotificationJob_BookingTime", "(\"BookingId\" IS NOT NULL AND \"BookingStartsAtUtc\" IS NOT NULL) OR (\"SeriesId\" IS NOT NULL AND \"BookingStartsAtUtc\" IS NULL)");
 
-                            t.HasCheckConstraint("CK_NotificationJob_Kind", "\"Kind\" IN ('Confirmation','SeriesConfirmation','Reminder24Hours','Reminder1Hour','Rescheduled','Cancelled')");
+                            t.HasCheckConstraint("CK_NotificationJob_Kind", "\"Kind\" IN ('Confirmation','SeriesConfirmation','Reminder24Hours','Reminder1Hour','Rescheduled','ChangeProposed','Cancelled')");
 
                             t.HasCheckConstraint("CK_NotificationJob_Owner", "num_nonnulls(\"PersonalOwnerId\", \"CompanyId\") = 1");
+
+                            t.HasCheckConstraint("CK_NotificationJob_Proposal", "(\"Kind\" = 'ChangeProposed' AND \"ProposalId\" IS NOT NULL) OR (\"Kind\" <> 'ChangeProposed' AND \"ProposalId\" IS NULL)");
 
                             t.HasCheckConstraint("CK_NotificationJob_Source", "num_nonnulls(\"BookingId\", \"SeriesId\") = 1");
 
@@ -1175,6 +1182,11 @@ namespace Agendamentos.Api.Data.Migrations
                         .HasForeignKey("PersonalOwnerId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("Agendamentos.Api.Contexts.BookingChangeProposal", "Proposal")
+                        .WithMany()
+                        .HasForeignKey("ProposalId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Booking");
 
                     b.Navigation("Company");
@@ -1182,6 +1194,8 @@ namespace Agendamentos.Api.Data.Migrations
                     b.Navigation("Customer");
 
                     b.Navigation("PersonalOwner");
+
+                    b.Navigation("Proposal");
                 });
 
             modelBuilder.Entity("Agendamentos.Api.Companies.CompanyInvitation", b =>

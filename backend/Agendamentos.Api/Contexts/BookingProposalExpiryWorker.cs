@@ -1,5 +1,6 @@
 using System.Data;
 using Agendamentos.Api.Accounts;
+using Agendamentos.Api.Communications;
 using Agendamentos.Api.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -41,6 +42,7 @@ public sealed class BookingProposalExpiryWorker(IDbContextFactory<AppDbContext> 
         {
             proposal.Status = BookingProposalStatus.Expired;
             proposal.DecidedAtUtc = now;
+            await NotificationPlanner.CancelProposalNoticeAsync(db, proposal.Id, ct);
             db.AuditEvents.Add(new AuditEvent
             {
                 EmpresaId = proposal.CompanyId,

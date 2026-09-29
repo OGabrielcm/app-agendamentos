@@ -24,8 +24,6 @@ public sealed record CompanySeriesOccurrencePreviewDto(int Index, DateOnly Date,
 public sealed record CompanySeriesPreviewDto(bool CanCreate,
     IReadOnlyList<CompanySeriesOccurrencePreviewDto> Occurrences);
 public sealed record CompanySeriesCreatedDto(Guid SeriesId, IReadOnlyList<CompanyBookingDto> Bookings);
-public sealed record RescheduleCompanyBookingInput([Required] DateOnly? Date, [Required] TimeOnly? StartTime,
-    bool ConfirmSimultaneous = false);
 public sealed record CompanyBookingDto(Guid Id, Guid CompanyId, Guid ProfessionalId, Guid SpaceId,
     string ProfessionalName, string SpaceName, Guid CustomerId, string CustomerName,
     Guid ServiceId, string ServiceName, int DurationMinutes,
@@ -136,7 +134,7 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
             var service = await Service(company, serviceId, professionalId, ct);
             var slot = BookingSlotValidator.Validate(date, start, service.DurationMinutes, agendaClock);
             await EnsureContractedPeriod(membership, companyId, spaceId, date, start, slot.End, ct);
-            var exception = await CustomerOverlap(company, customerId, null, slot.StartsAtUtc,
+            var exception = await CustomerOverlap(company, customerId, slot.StartsAtUtc,
                 slot.EndsAtUtc, input.ConfirmSimultaneous, ct);
             await holds.EnsureAvailableAsync(professionalId, companyId, spaceId, customerId,
                 slot.StartsAtUtc, slot.EndsAtUtc, null, ct);
@@ -360,57 +358,6 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
         }
     }
 
-    public async Task<CompanyBookingDto> RescheduleAsync(Guid actor, Guid companyId, Guid id,
-        RescheduleCompanyBookingInput input, CancellationToken ct)
-    {
-        if (input.Date is not DateOnly date || input.StartTime is not TimeOnly start)
-            throw BusinessException.Invalid();
-        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-        try
-        {
-            var company = await Company(actor, companyId, true, ct);
-            var booking = await Scheduled(companyId, id, ct);
-            await EnsureCanManage(actor, companyId, booking.ProfessionalId, ct);
-            var membership = await ProfessionalMembership(companyId, booking.ProfessionalId, ct);
-            var slot = BookingSlotValidator.Validate(date, start, booking.DurationMinutes, agendaClock);
-            await EnsureContractedPeriod(membership, companyId, booking.SpaceId!.Value,
-                date, start, slot.End, ct);
-            var exception = await CustomerOverlap(company, booking.CustomerId, id, slot.StartsAtUtc,
-                slot.EndsAtUtc, input.ConfirmSimultaneous, ct);
-            await holds.EnsureAvailableAsync(booking.ProfessionalId, companyId,
-                booking.SpaceId, booking.CustomerId, slot.StartsAtUtc, slot.EndsAtUtc, id, ct);
-            var scheduleChanged = booking.StartsAtUtc != slot.StartsAtUtc || booking.EndsAtUtc != slot.EndsAtUtc;
-            if (scheduleChanged)
-                booking.CustomerLinkHash = null;
-            booking.Date = date;
-            booking.StartTime = start;
-            booking.EndTime = slot.End;
-            booking.StartsAtUtc = slot.StartsAtUtc;
-            booking.EndsAtUtc = slot.EndsAtUtc;
-            booking.AllowCustomerOverlap = exception;
-            Audit(actor, companyId, exception ? "AgendamentoEmpresa.SimultaneidadeConfirmada" :
-                "AgendamentoEmpresa.Remarcado", id);
-            if (scheduleChanged)
-            {
-                await holds.InvalidateForBookingAsync(id, ct);
-                var customer = await db.ContextCustomers.SingleAsync(x => x.Id == booking.CustomerId &&
-                    x.CompanyId == companyId, ct);
-                await notifications.BookingRescheduledAsync(booking, customer, ct);
-            }
-            await db.SaveChangesAsync(ct);
-            await tx.CommitAsync(ct);
-            return await GetAsync(actor, companyId, id, ct);
-        }
-        catch (Exception error) when (DatabaseConflict(error) is { } conflict)
-        {
-            throw conflict;
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            throw Concurrent();
-        }
-    }
-
     public async Task<CompanyBookingDto> CancelAsync(Guid actor, Guid companyId, Guid id, CancellationToken ct)
     {
         var company = await Company(actor, companyId, false, ct);
@@ -512,11 +459,11 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
             throw new BusinessException(409, "FORA_DO_ACORDO", "O atendimento precisa estar dentro do horário e espaço contratados.");
     }
 
-    private async Task<bool> CustomerOverlap(Empresa company, Guid customerId, Guid? ignore,
+    private async Task<bool> CustomerOverlap(Empresa company, Guid customerId,
         DateTime start, DateTime end, bool confirmed, CancellationToken ct)
     {
         var overlap = await db.ContextBookings.AnyAsync(x => x.CompanyId == company.Id &&
-            x.CustomerId == customerId && x.Id != ignore && x.Status != ContextBookingStatus.Cancelado &&
+            x.CustomerId == customerId && x.Status != ContextBookingStatus.Cancelado &&
             x.StartsAtUtc < end && x.EndsAtUtc > start, ct);
         if (overlap && (!company.AllowCustomerOverlap || !confirmed))
             throw new BusinessException(409, "CLIENTE_OCUPADO", "Este cliente já tem atendimento no horário. Confirme a exceção se a empresa permitir.");

@@ -13,6 +13,7 @@ public enum NotificationKind
     Reminder24Hours,
     Reminder1Hour,
     Rescheduled,
+    ChangeProposed,
     Cancelled
 }
 
@@ -24,6 +25,8 @@ public sealed class NotificationJob
     public Guid? BookingId { get; set; }
     public ContextBooking? Booking { get; set; }
     public Guid? SeriesId { get; set; }
+    public Guid? ProposalId { get; set; }
+    public BookingChangeProposal? Proposal { get; set; }
     public Guid CustomerId { get; set; }
     public ContextCustomer Customer { get; set; } = null!;
     public Guid? PersonalOwnerId { get; set; }
@@ -65,7 +68,9 @@ public sealed class NotificationJobConfiguration : IEntityTypeConfiguration<Noti
             table.HasCheckConstraint("CK_NotificationJob_BookingTime",
                 "(\"BookingId\" IS NOT NULL AND \"BookingStartsAtUtc\" IS NOT NULL) OR (\"SeriesId\" IS NOT NULL AND \"BookingStartsAtUtc\" IS NULL)");
             table.HasCheckConstraint("CK_NotificationJob_Kind",
-                "\"Kind\" IN ('Confirmation','SeriesConfirmation','Reminder24Hours','Reminder1Hour','Rescheduled','Cancelled')");
+                "\"Kind\" IN ('Confirmation','SeriesConfirmation','Reminder24Hours','Reminder1Hour','Rescheduled','ChangeProposed','Cancelled')");
+            table.HasCheckConstraint("CK_NotificationJob_Proposal",
+                "(\"Kind\" = 'ChangeProposed' AND \"ProposalId\" IS NOT NULL) OR (\"Kind\" <> 'ChangeProposed' AND \"ProposalId\" IS NULL)");
             table.HasCheckConstraint("CK_NotificationJob_Status",
                 "\"Status\" IN ('Queued','Captured','Failed','Cancelled')");
             table.HasCheckConstraint("CK_NotificationJob_Attempts",
@@ -88,8 +93,11 @@ public sealed class NotificationJobConfiguration : IEntityTypeConfiguration<Noti
         entity.HasIndex(x => new { x.CompanyId, x.CreatedAtUtc });
         entity.HasIndex(x => new { x.BookingId, x.Status });
         entity.HasIndex(x => new { x.SeriesId, x.Status });
+        entity.HasIndex(x => x.ProposalId);
         entity.HasIndex(x => new { x.CustomerId, x.Status });
         entity.HasOne(x => x.Booking).WithMany().HasForeignKey(x => x.BookingId)
+            .OnDelete(DeleteBehavior.Restrict);
+        entity.HasOne(x => x.Proposal).WithMany().HasForeignKey(x => x.ProposalId)
             .OnDelete(DeleteBehavior.Restrict);
         entity.HasOne(x => x.Customer).WithMany().HasForeignKey(x => x.CustomerId)
             .OnDelete(DeleteBehavior.Restrict);

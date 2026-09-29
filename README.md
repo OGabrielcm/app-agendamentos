@@ -30,7 +30,7 @@ As instruções para agentes estão em [AGENTS.md](AGENTS.md); o checklist de do
 
 Contas, sessões e painel de operação foram reaproveitados na v2. O assistente antigo foi retirado porque criava um segundo caminho para a agenda. A nova função de IA está definida como resumo da agenda e explicação dos períodos livres por modelo local, somente de leitura; ainda não foi implementada. A [entrega anterior](docs/entrega-evolucao.md) permanece como histórico, sem afirmar que suas rotas antigas ainda existem.
 
-Na branch `feature/customer-booking-proposals`, a equipe pode propor horário alternativo para uma ocorrência e o cliente decidir pelo link individual. O atendimento original permanece confirmado até o aceite. Esta fatia ainda não está na versão publicada; remarcação direta antiga e avisos de proposta na caixa local continuam pendências do pacote completo. [Contrato](docs/sdd-v2-propostas-atendimento.md).
+Na branch `feature/customer-booking-proposals`, a equipe pode propor horário alternativo para uma ocorrência e o cliente decidir pelo link individual. O atendimento original permanece confirmado até o aceite. A proposta gera aviso apenas na caixa local; a antiga rota de remarcação direta passa a responder 409, exigindo migração de clientes da API. Esta fatia ainda não está na versão publicada, e as demais mudanças do pacote continuam pendentes. [Contrato](docs/sdd-v2-propostas-atendimento.md).
 
 ## Acesso publicado
 

@@ -193,7 +193,7 @@ public sealed class CompanyInvitationTests(PostgresFixture fixture) : DatabaseTe
         Assert.Equal(HttpStatusCode.Created, outside.StatusCode);
         var outsideBooking = (await outside.Content.ReadFromJsonAsync<ContextBookingDto>())!;
         Assert.Equal(HttpStatusCode.Conflict,
-            (await professional.PutAsJsonAsync($"{bookingPath}/{outsideBooking.Id}/reagendar",
+            (await professional.PostAsJsonAsync($"{bookingPath}/{outsideBooking.Id}/propostas",
                 new { date, startTime = "11:00" })).StatusCode);
         await using var db = Fixture.CreateContext();
         Assert.True(await db.VinculosEmpresa.AnyAsync(x => x.EmpresaId == company.Id &&

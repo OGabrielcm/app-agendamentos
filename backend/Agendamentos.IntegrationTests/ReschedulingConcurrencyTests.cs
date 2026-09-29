@@ -36,7 +36,7 @@ public sealed class ReschedulingConcurrencyTests(PostgresFixture fixture) : Data
     }
 
     [Fact]
-    public async Task OnlyAnActualRescheduleInvalidatesThePreviousCustomerLink()
+    public async Task DirectRescheduleIsBlockedAndOnlyAcceptedProposalInvalidatesTheLink()
     {
         await using var api = new TestApi(Fixture.ConnectionString);
         using var owner = await api.AttendantAsync();
@@ -45,11 +45,16 @@ public sealed class ReschedulingConcurrencyTests(PostgresFixture fixture) : Data
         var path = $"/api/v2/particular/agendamentos/{booking.Id}";
         var oldLink = (await (await owner.PostAsync(path + "/link-cliente", null))
             .Content.ReadFromJsonAsync<CustomerBookingLinkDto>())!;
-        (await owner.PutAsJsonAsync(path + "/reagendar", new { booking.Date, startTime = "10:00" }))
-            .EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Conflict, (await owner.PutAsJsonAsync(path + "/reagendar",
+            new { booking.Date, startTime = "10:00" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await owner.PostAsJsonAsync(path + "/propostas",
+            new { booking.Date, startTime = "10:00" })).StatusCode);
         (await customer.PostAsJsonAsync("/api/v2/cliente/atendimento/consultar", new { oldLink.Token }))
             .EnsureSuccessStatusCode();
-        (await owner.PutAsJsonAsync(path + "/reagendar", new { booking.Date, startTime = "11:00" }))
+        (await owner.PostAsJsonAsync(path + "/propostas", new { booking.Date, startTime = "11:00" }))
+            .EnsureSuccessStatusCode();
+        (await customer.PostAsJsonAsync("/api/v2/cliente/atendimento/proposta/aceitar",
+            new { oldLink.Token }))
             .EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.NotFound, (await customer.PostAsJsonAsync(
             "/api/v2/cliente/atendimento/consultar", new { oldLink.Token })).StatusCode);
@@ -65,7 +70,7 @@ public sealed class ReschedulingConcurrencyTests(PostgresFixture fixture) : Data
     }
 
     [Fact]
-    public async Task CustomerCancellationCannotCancelAnAppointmentRescheduledDuringTheRequest()
+    public async Task CustomerCancellationCannotOverrideAcceptedProposalDuringTheRequest()
     {
         var gate = new PauseTransition(ContextBookingStatus.Cancelado);
         await using var api = Api(gate);
@@ -73,14 +78,17 @@ public sealed class ReschedulingConcurrencyTests(PostgresFixture fixture) : Data
         using var customer = api.CreateClient();
         var booking = await CreateBooking(owner);
         var path = $"/api/v2/particular/agendamentos/{booking.Id}";
+        var nextDate = booking.Date.AddDays(2);
+        (await owner.PostAsJsonAsync(path + "/propostas",
+            new { date = nextDate, startTime = "11:00" })).EnsureSuccessStatusCode();
         var link = (await (await owner.PostAsync(path + "/link-cliente", null))
             .Content.ReadFromJsonAsync<CustomerBookingLinkDto>())!;
         var cancellation = customer.PostAsJsonAsync("/api/v2/cliente/atendimento/cancelar", new { link.Token });
-        var nextDate = booking.Date.AddDays(2);
         try
         {
             await gate.Reached.Task.WaitAsync(TimeSpan.FromSeconds(20));
-            (await owner.PutAsJsonAsync(path + "/reagendar", new { date = nextDate, startTime = "11:00" }))
+            (await customer.PostAsJsonAsync("/api/v2/cliente/atendimento/proposta/aceitar",
+                new { link.Token }))
                 .EnsureSuccessStatusCode();
         }
         finally { gate.Release.TrySetResult(); }
@@ -94,10 +102,9 @@ public sealed class ReschedulingConcurrencyTests(PostgresFixture fixture) : Data
     }
 
     [Fact]
-    public async Task CompletionCannotFinishAnAppointmentRescheduledIntoTheFuture()
+    public async Task StartedAppointmentCannotReceiveProposalAndCanBeCompleted()
     {
-        var gate = new PauseTransition(ContextBookingStatus.Concluido);
-        await using var api = Api(gate);
+        await using var api = new TestApi(Fixture.ConnectionString);
         using var owner = await api.AttendantAsync();
         var booking = await CreateBooking(owner);
         await using (var setup = Fixture.CreateContext())
@@ -109,19 +116,12 @@ public sealed class ReschedulingConcurrencyTests(PostgresFixture fixture) : Data
             await setup.SaveChangesAsync();
         }
         var path = $"/api/v2/particular/agendamentos/{booking.Id}";
-        var completion = owner.PutAsync(path + "/concluir", null);
-        try
-        {
-            await gate.Reached.Task.WaitAsync(TimeSpan.FromSeconds(20));
-            (await owner.PutAsJsonAsync(path + "/reagendar", new { date = booking.Date, startTime = "11:00" }))
-                .EnsureSuccessStatusCode();
-        }
-        finally { gate.Release.TrySetResult(); }
-        Assert.Equal(HttpStatusCode.Conflict, (await completion).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await owner.PostAsJsonAsync(path + "/propostas",
+            new { booking.Date, startTime = "11:00" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await owner.PutAsync(path + "/concluir", null)).StatusCode);
         await using var db = Fixture.CreateContext();
-        var saved = await db.ContextBookings.SingleAsync(x => x.Id == booking.Id);
-        Assert.Equal(booking.Date, saved.Date);
-        Assert.Equal(ContextBookingStatus.Agendado, saved.Status);
+        Assert.Equal(ContextBookingStatus.Concluido, await db.ContextBookings
+            .Where(x => x.Id == booking.Id).Select(x => x.Status).SingleAsync());
     }
 
     private sealed class PauseTransition(ContextBookingStatus status) : SaveChangesInterceptor
