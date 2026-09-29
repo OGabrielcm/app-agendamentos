@@ -16,6 +16,8 @@ Para novos recortes, testar no nível certo: regra pura em unidade, autorizaçã
 
 **Primeira CI da PR #23:** backend aprovado; três cenários de interface falharam por duas corridas observáveis na virada UTC/Fortaleza: escolha da mesma data inicial antes do fuso e 401 tardio durante logout. Correções pequenas e regressão controlada de 401 passaram nos três cenários afetados do QA local. A ponta corrigida ainda depende de nova CI; não contar a primeira CI como aprovada.
 
+**Segunda CI da PR #23:** backend e oito jornadas de interface passaram; a jornada do piloto ainda perdeu a data no Linux. O calendário passou a consultar a escolha do usuário ao aplicar o fuso e a registrar entrada no campo; o teste verifica as datas antes de procurar profissional. Dois cenários afetados passaram no Mac, mas CI da ponta ainda precisa confirmar. A publicação segue bloqueada por esse gate técnico.
+
 **Limites de prova:** captura móvel do Chromium não é teste em aparelho físico. Solicitação de alerta do Mac não era prova de recebimento; Gabriel confirmou depois. Caixa de e-mail local não prova entrega real ao cliente. Modelo de IA simulado não comprova integração real.
 
 Fontes: [CI](https://github.com/emmanuelulb/app-agendamentos/actions), [entrega v2](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/entrega-v2-interna.md), [PROGRESS](https://github.com/emmanuelulb/app-agendamentos/blob/main/PROGRESS.md).

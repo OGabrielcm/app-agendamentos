@@ -80,7 +80,8 @@ export default function ContextCalendarPage({ api }: { api: Api }) {
   );
   const zoneId = zone.data?.timeZoneId;
   useEffect(() => {
-    if (zoneId && !dateChosen.current) setDate(today(zoneId));
+    if (zoneId)
+      setDate((current) => (dateChosen.current ? current : today(zoneId)));
   }, [zoneId]);
   const companies = useQuery<Company[]>("v2-calendar-companies", (signal) =>
     api("/api/v2/empresas", { signal }),
@@ -190,6 +191,12 @@ export default function ContextCalendarPage({ api }: { api: Api }) {
               value={date}
               onFocus={() => {
                 dateChosen.current = true;
+              }}
+              onInput={(event) => {
+                if (event.currentTarget.value) {
+                  dateChosen.current = true;
+                  setDate(event.currentTarget.value);
+                }
               }}
               onChange={(event) => {
                 if (event.target.value) {
