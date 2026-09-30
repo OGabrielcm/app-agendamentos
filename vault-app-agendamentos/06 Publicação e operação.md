@@ -1,8 +1,10 @@
 ---
 tags: [agenda, operacao, publicacao]
-atualizado_em: 2026-09-29
+atualizado_em: 2026-09-30
 ---
 # Publicação e operação
+
+O estado operacional abaixo é o último verificado em 29/09/2026. O registro da integração em 30/09 não inclui nova inspeção de produção nem publicação.
 
 **Endereço interno publicado:** https://app-agendamentos-alpha.vercel.app. API: https://api-production-ef992.up.railway.app. A interface usa `/api` pela mesma origem; Railway executa .NET com PostgreSQL privado.
 
@@ -24,7 +26,7 @@ atualizado_em: 2026-09-29
 
 **Alteração de horários integrada, publicação pendente:** PR #31 em `c4f7328` passou no CI. Backup final `agendamentos-20260929T180128Z-a7b92956.tar` restaurado e migration 22→23 ensaiada, mas Railway recusou o upload antes da migração real (`Deploys have been paused temporarily`). PreDeploy retirado; banco segue em 22 migrations. API anterior recuperada, UI anterior mantida, monitor às 18:10 UTC com UI/API 200 e `issues=[]`. Não repetir parada enquanto a pausa persistir. [Estado e passos de retomada](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/publicacao-acordo-horarios-pendente.md).
 
-**Saída do vínculo validada localmente, fora da produção:** revisão/integração acompanhadas na [PR #33](https://github.com/emmanuelulb/app-agendamentos/pull/33). O worker na mesma API conclui automaticamente na data aprovada ou depois, no fuso da agenda, apenas após resolução explícita de todos os atendimentos afetados. Atendimento ainda `Agendado` a partir da saída continua pendente mesmo com horário passado; proposta pendente não basta. A cada minuto, filtra pedidos aprovados vencidos com vínculo profissional ativo e sem pendências antes do lote de 100; transação serializável, `SKIP LOCKED`, revalidação e auditoria protegem a conclusão. Pedido sem resposta não é decidido automaticamente. Ensaio 22→23→24 aprovado sobre backup sintético exportado/restaurado em PostgreSQL 18.6, com dados existentes preservados e reaplicação idempotente; esse ensaio não substitui backup recente da produção na futura janela. Publicação está fora desta rodada; a escala anterior continua pendente por pausa do Railway. [Contrato no commit validado](https://github.com/emmanuelulb/app-agendamentos/blob/1d11cae6e9e3684c5ffa1cd99583536375acac9e/docs/sdd-v2-saida-vinculo.md).
+**Saída do vínculo integrada, ainda não publicada:** merge `fc7eb0b` da [PR #33](https://github.com/emmanuelulb/app-agendamentos/pull/33) em 30/09/2026. O worker na mesma API conclui automaticamente na data aprovada ou depois, no fuso da agenda, apenas após resolução explícita de todos os atendimentos afetados. Atendimento ainda `Agendado` a partir da saída continua pendente mesmo com horário passado; proposta pendente não basta. A cada minuto, filtra pedidos aprovados vencidos com vínculo profissional ativo e sem pendências antes do lote de 100; transação serializável, `SKIP LOCKED`, revalidação e auditoria protegem a conclusão. Pedido sem resposta não é decidido automaticamente. Ensaio 22→23→24 aprovado sobre backup sintético exportado/restaurado em PostgreSQL 18.6, com dados existentes preservados e reaplicação idempotente; esse ensaio não substitui backup recente da produção na futura janela. Publicação está fora desta rodada; a escala anterior continua pendente por pausa do Railway. [Contrato no commit validado](https://github.com/emmanuelulb/app-agendamentos/blob/1d11cae6e9e3684c5ffa1cd99583536375acac9e/docs/sdd-v2-saida-vinculo.md).
 
 O monitor do Mac roda a cada 15 minutos e mantém backups verificados com retenção de sete dias. Gabriel confirmou o recebimento do alerta após reenvio. A confirmação em aparelho físico continua separada do teste automatizado de viewport móvel. Configuração SSH, senhas, arquivos de backup e evidências privadas permanecem fora do Git e deste vault.
 
