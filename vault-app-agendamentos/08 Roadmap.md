@@ -1,6 +1,6 @@
 ---
 tags: [agenda, roadmap]
-atualizado_em: 2026-09-29
+atualizado_em: 2026-09-30
 ---
 # Roadmap de entrega
 
@@ -14,11 +14,11 @@ atualizado_em: 2026-09-29
 
 **Integrada, não publicada:** [alteração dos horários do acordo](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/sdd-v2-alteracao-acordo-horarios.md) em `c4f7328`, com proposta, aceite do profissional e bloqueio até resolver atendimentos futuros afetados. Railway recusou o upload da nova API; versão anterior restaurada. [Retomada mínima](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/publicacao-acordo-horarios-pendente.md). Condições financeiras do acordo, saídas, ausências e fechamento seguem abertos.
 
-**Saída validada localmente, fora da produção:** revisão/integração acompanhadas na [PR #33](https://github.com/emmanuelulb/app-agendamentos/pull/33). [solicitação, aprovação e resolução](https://github.com/emmanuelulb/app-agendamentos/blob/1d11cae6e9e3684c5ffa1cd99583536375acac9e/docs/sdd-v2-saida-vinculo.md) têm conclusão automática confirmada por Gabriel para a data aprovada ou depois, apenas com resolução explícita de todos os atendimentos afetados. Horário passado e proposta pendente não resolvem atendimento `Agendado`. Implementação validada localmente com backend, 14 jornadas Chromium e ensaio sintético de migração aprovados; revisão independente, CI e integração acompanham o SHA final na PR. Merge após revisão está autorizado; publicação segue pendente e fora do escopo. Ausência e fechamento continuam posteriores.
+**Saída integrada, ainda não publicada:** merge `fc7eb0b` da [PR #33](https://github.com/emmanuelulb/app-agendamentos/pull/33) em 30/09/2026. [Solicitação, aprovação e resolução](https://github.com/emmanuelulb/app-agendamentos/blob/1d11cae6e9e3684c5ffa1cd99583536375acac9e/docs/sdd-v2-saida-vinculo.md) têm conclusão automática confirmada por Gabriel para a data aprovada ou depois, apenas com resolução explícita de todos os atendimentos afetados. Horário passado e proposta pendente não resolvem atendimento `Agendado`. Implementação validada com backend, 14 jornadas Chromium e ensaio sintético de migração aprovados; revisão independente e CI finais passaram no SHA `edde01a`, integrado em `fc7eb0b`; publicação segue pendente e fora do escopo. Ausência e fechamento continuam posteriores.
 
 **Próximos recortes:**
 
-1. Acompanhar revisão/CI/integração da saída de vínculos na PR #33, já validada localmente; manter publicação da escala como pendência separada e avançar depois para ausências e fechamento sem abandonar atendimentos afetados.
+1. Saída de vínculos integrada em `fc7eb0b` pela PR #33; manter publicação da escala e da saída como pendência separada e avançar depois para ausências e fechamento sem abandonar atendimentos afetados.
 2. Manutenção da recorrência, histórico e duplicidade de clientes sem perda de reservas.
 3. Recebimentos/despesas/acertos manuais, dashboard e planos. Cobrança real aguarda preço/provedor.
 4. Exportação, exclusão/anonimização, transferência da empresa e retenção definida.

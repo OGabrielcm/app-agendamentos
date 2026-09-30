@@ -1,8 +1,8 @@
 # Revisão e validação da saída do vínculo — 29/09/2026
 
-Recorte `feature/company-membership-exit`, originalmente em `2e23385`, comparado com `main 40b0ccb`. Esta rodada corrige os achados da revisão, registra a decisão de Gabriel e prepara integração por PR revisado. Não executa publicação nem alteração do banco de produção.
+Recorte `feature/company-membership-exit`, originalmente em `2e23385`, comparado com `main 40b0ccb`. Esta rodada corrigiu os achados da revisão, registrou a decisão de Gabriel e integrou a implementação pela PR #33 em 30/09/2026. Não executou publicação nem alteração do banco de produção.
 
-Revisão e estado de integração: [PR #33](https://github.com/emmanuelulb/app-agendamentos/pull/33). Código corrigido em `1d11cae6e9e3684c5ffa1cd99583536375acac9e`, com [CI de backend e interface aprovada](https://github.com/emmanuelulb/app-agendamentos/actions/runs/36659105414). A revisão independente do inspetor QA, em contexto limpo, não identificou bloqueio concreto; o comentário de revisão na PR acompanha o SHA final. As atualizações documentais não equivalem a publicação.
+**Integração concluída:** [PR #33](https://github.com/emmanuelulb/app-agendamentos/pull/33) integrada em `fc7eb0b0771425cc11b085b2a484557ce63e3e28` em 30/09/2026 às 10:34:25 UTC. Código corrigido em `1d11cae6e9e3684c5ffa1cd99583536375acac9e`; a [revisão independente final](https://github.com/emmanuelulb/app-agendamentos/pull/33#pullrequestreview-5365011404) foi registrada sobre `edde01ab830b636c54049965f5e513df163020f1`, sem bloqueios, e a [CI final 36661854676](https://github.com/emmanuelulb/app-agendamentos/actions/runs/36661854676) aprovou verify/frontend. A árvore de código integrada coincide com a revisada. A branch da funcionalidade foi removida; os links de evidência por commit permanecem válidos. Publicação continua pendente.
 
 ## Problemas comprovados e correções
 
@@ -34,6 +34,8 @@ Evidências locais ignoradas: `work/review-membership-exit/{before-fixes.trx,ful
 
 ## Gates finais
 
-- **PR:** código, decisão e verificações locais prontos; revisão independente e CI devem acompanhar o SHA final.
-- **Merge:** somente após revisão do PR sem bloqueios e CI verde no mesmo SHA; não usar esta evidência para presumir publicação.
+- **PR e revisão:** concluídas na PR #33; revisão independente sem bloqueios e CI final aprovada sobre `edde01ab830b636c54049965f5e513df163020f1`.
+- **Merge:** concluído em `fc7eb0b0771425cc11b085b2a484557ce63e3e28` em 30/09/2026; código integrado igual ao revisado. Não equivale a publicação.
 - **Publicação:** pendente e não autorizada nesta rodada. Confirmar disponibilidade do Railway antes de qualquer parada; gerar/restaurar backup recente da base real, repetir ensaio 22→23→24 na versão final, executar migração e deploy coordenados, smoke, backup posterior e monitor. Não executar `Down` nem voltar API incompatível após migrar.
+
+O estado operacional de produção citado nos documentos continua sendo o último verificado em 29/09/2026. Este registro do merge não representa nova inspeção de Railway, Vercel, banco ou monitor.
