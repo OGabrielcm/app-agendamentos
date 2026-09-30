@@ -147,7 +147,7 @@ public sealed class SchemaTests(PostgresFixture fixture) : DatabaseTest(fixture)
         var connection = await Fixture.CreateEmptyDatabaseAsync();
         await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
             .UseNpgsql(connection).Options);
-        await db.Database.MigrateAsync();
+        await db.GetService<IMigrator>().MigrateAsync("20260929123723_AddCompanyAgreementChanges");
         var migrations = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
         var error = await Assert.ThrowsAsync<NotSupportedException>(() => db.GetService<IMigrator>()
             .MigrateAsync("20260929092606_AddBookingTransferOrigins"));
@@ -161,6 +161,34 @@ public sealed class SchemaTests(PostgresFixture fixture) : DatabaseTest(fixture)
         Assert.Equal(1, await db.Database.SqlQueryRaw<int>("""
             SELECT COUNT(*)::int AS "Value" FROM pg_constraint
             WHERE conname = 'FK_ConvitesEmpresa_ConvitesEmpresa_ReplacesInvitationId'
+            """).SingleAsync());
+        Assert.False(db.Database.HasPendingModelChanges());
+    }
+
+    [Fact]
+    public async Task MembershipExitHistoryCannotBeDropped()
+    {
+        var connection = await Fixture.CreateEmptyDatabaseAsync();
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
+            .UseNpgsql(connection).Options);
+        await db.Database.MigrateAsync();
+        var migrations = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
+        var error = await Assert.ThrowsAsync<NotSupportedException>(() => db.GetService<IMigrator>()
+            .MigrateAsync("20260929123723_AddCompanyAgreementChanges"));
+        Assert.Contains("histórico das solicitações de saída", error.Message);
+        Assert.Equal(migrations, (await db.Database.GetAppliedMigrationsAsync()).ToArray());
+        Assert.Equal(1, await db.Database.SqlQueryRaw<int>("""
+            SELECT COUNT(*)::int AS "Value" FROM information_schema.tables
+            WHERE table_schema = 'public' AND table_name = 'SolicitacoesSaidaVinculo'
+            """).SingleAsync());
+        Assert.Equal(1, await db.Database.SqlQueryRaw<int>("""
+            SELECT COUNT(*)::int AS "Value" FROM pg_constraint
+            WHERE conname = 'CK_SaidaVinculo_Estado'
+            """).SingleAsync());
+        Assert.Equal(1, await db.Database.SqlQueryRaw<int>("""
+            SELECT COUNT(*)::int AS "Value" FROM pg_indexes
+            WHERE schemaname = 'public' AND tablename = 'SolicitacoesSaidaVinculo'
+              AND indexname = 'IX_SolicitacoesSaidaVinculo_MembershipId'
             """).SingleAsync());
         Assert.False(db.Database.HasPendingModelChanges());
     }

@@ -9,7 +9,7 @@ using Npgsql;
 namespace Agendamentos.Api.Companies;
 
 public sealed record CriarEmpresaInput(string Nome);
-public sealed record EmpresaDto(Guid Id, string Nome, Guid ProprietarioId, int LimiteEspacos, bool AssinaturaAtiva, string Acesso, string ModoCatalogo, bool PilotoAtivo = false, bool PodeGerirEspacos = false, bool PodeGerirCatalogo = false, bool PodeGerirAgenda = false)
+public sealed record EmpresaDto(Guid Id, string Nome, Guid ProprietarioId, int LimiteEspacos, bool AssinaturaAtiva, string Acesso, string ModoCatalogo, bool PilotoAtivo = false, bool PodeGerirEspacos = false, bool PodeGerirCatalogo = false, bool PodeGerirAgenda = false, bool VinculoProfissional = false)
 {
     public bool OperacaoHabilitada => CompanyAccess.Enabled(AssinaturaAtiva, PilotoAtivo);
 }
@@ -51,7 +51,11 @@ public sealed class CompanyService(AppDbContext db, TimeProvider clock)
     public async Task<IReadOnlyList<EmpresaDto>> ListAsync(Guid actor, CancellationToken ct)
     {
         var owned = await db.Empresas.AsNoTracking().Where(x => x.ProprietarioId == actor)
-            .Select(x => new EmpresaDto(x.Id, x.Nome, x.ProprietarioId, x.LimiteEspacos, x.AssinaturaAtiva, "Proprietario", x.ModoCatalogo.ToString(), x.PilotoAtivo, true, true, true))
+            .Select(x => new EmpresaDto(x.Id, x.Nome, x.ProprietarioId, x.LimiteEspacos,
+                x.AssinaturaAtiva, "Proprietario", x.ModoCatalogo.ToString(), x.PilotoAtivo,
+                true, true, true, db.VinculosEmpresa.Any(v => v.EmpresaId == x.Id &&
+                    v.UsuarioId == actor && v.Estado == EstadoVinculo.Ativo &&
+                    v.Papel == PapelVinculo.Profissional)))
             .ToListAsync(ct);
         var linked = await db.VinculosEmpresa.AsNoTracking().Where(x => x.UsuarioId == actor && x.Estado == EstadoVinculo.Ativo && x.Empresa.ProprietarioId != actor)
             .Select(x => new EmpresaDto(x.EmpresaId, x.Empresa.Nome, x.Empresa.ProprietarioId, x.Empresa.LimiteEspacos,
@@ -60,7 +64,8 @@ public sealed class CompanyService(AppDbContext db, TimeProvider clock)
                 db.PermissoesVinculo.Any(p => p.VinculoId == x.Id && p.Funcao == FuncoesEmpresa.CatalogoGerir && p.Permitida),
                 db.PermissoesVinculo.Any(p => p.VinculoId == x.Id && p.Funcao == FuncoesEmpresa.AgendaGerir && p.Permitida) ||
                 x.Papel == PapelVinculo.Atendente && !db.PermissoesVinculo.Any(p => p.VinculoId == x.Id &&
-                    p.Funcao == FuncoesEmpresa.AgendaGerir && !p.Permitida)))
+                    p.Funcao == FuncoesEmpresa.AgendaGerir && !p.Permitida),
+                x.Papel == PapelVinculo.Profissional))
             .ToListAsync(ct);
         return [.. owned, .. linked];
     }
@@ -87,7 +92,10 @@ public sealed class CompanyService(AppDbContext db, TimeProvider clock)
         return new(company.Id, company.Nome, company.ProprietarioId, company.LimiteEspacos, company.AssinaturaAtiva, access, company.ModoCatalogo.ToString(), company.PilotoAtivo,
             await HasPermissionAsync(actor, companyId, FuncoesEmpresa.EspacosGerir, ct),
             await HasPermissionAsync(actor, companyId, FuncoesEmpresa.CatalogoGerir, ct),
-            await HasPermissionAsync(actor, companyId, FuncoesEmpresa.AgendaGerir, ct));
+            await HasPermissionAsync(actor, companyId, FuncoesEmpresa.AgendaGerir, ct),
+            access == "Profissional" || await db.VinculosEmpresa.AnyAsync(x =>
+                x.EmpresaId == companyId && x.UsuarioId == actor &&
+                x.Estado == EstadoVinculo.Ativo && x.Papel == PapelVinculo.Profissional, ct));
     }
 
     public async Task<IReadOnlyList<EspacoDto>> SpacesAsync(Guid actor, Guid companyId, CancellationToken ct)

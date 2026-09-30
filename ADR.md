@@ -457,3 +457,17 @@ Trocar profissional exige autorização empresarial `AgendaGerir` e serviço ati
 **Data:** 2026-09-29. **Estado:** integrado na `main c4f7328`; publicação pendente após pausa de deploys do Railway. O banco ativo ainda está no esquema anterior.
 
 Reutilizar convites e períodos como versões imutáveis dos horários do vínculo. Uma proposta aponta para o convite aceito que pretende substituir; o acordo atual só é marcado como substituído quando o profissional aceita e o vínculo troca de versão na mesma transação. Atendimentos futuros fora da nova escala impedem o aceite até resolução explícita pelo fluxo de cliente, sem cancelamento ou transferência automática. A alteração preserva papel e permissões; termos financeiros serão modelados com o pacote financeiro, quando houver condições aprovadas. [Contrato](docs/sdd-v2-alteracao-acordo-horarios.md).
+
+## ADR-46 · Saída aprovada bloqueia reservas e só conclui sem pendências
+
+**Data:** 2026-09-29. **Estado:** implementação em `feature/company-membership-exit`, não integrada/publicada. O gatilho final automático é a recomendação assumida na ausência de outra preferência; Gabriel pode ajustá-la antes da integração.
+
+Registrar pedido, data desejada e decisão em linha histórica própria. Um pedido sem resposta há sete dias não produz saída automática. A aprovação não remove o vínculo nem cancela atendimentos: somente bloqueia novas reservas na empresa a partir da data aprovada, invalida alternativas temporárias impossíveis e mantém consulta/cancelamento dos confirmados. O worker da API conclui automaticamente **após** a data e **somente** quando não há atendimento futuro ativo afetado, usando transação serializável e bloqueio de linha; encerra o vínculo e libera os períodos sem apagar histórico. A atuação particular continua independente. [Contrato](docs/sdd-v2-saida-vinculo.md).
+
+## ADR-47 · Conclusão automática da saída exige resolução explícita
+
+**Data:** 2026-09-29. **Estado:** aprovado por Gabriel nesta rodada; implementação em revisão, não publicada. Esta decisão confirma o gatilho antes assumido no ADR-46, preservado acima como histórico.
+
+Gabriel aprovou a conclusão automática do vínculo na data aprovada ou depois, somente quando todos os atendimentos afetados estiverem explicitamente resolvidos, sem novo clique do proprietário. Um atendimento ainda `Agendado` a partir da data aprovada continua pendente mesmo depois de seu horário terminar. Cancelamento, conclusão/falta explícitas ou remarcação/transferência aceita para destino compatível resolvem o impacto; uma proposta pendente não o resolve.
+
+O worker deve filtrar elegibilidade antes do limite do lote para não deixar pedidos bloqueados impedirem os seguintes, preservar a transação serializável e concluir pedido/vínculo/auditoria atomicamente. Dois workers e repetições não podem produzir conclusão duplicada. Gabriel autorizou correções, verificações e merge somente após PR revisada; publicação permanece fora desta rodada. [Contrato](docs/sdd-v2-saida-vinculo.md).

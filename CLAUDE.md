@@ -82,9 +82,9 @@ Ver `skills/INDEX.md` para as skills globais relevantes já instaladas nesta má
 
 ---
 
-## Onde o projeto está (2026-09-28)
+## Onde o projeto está (2026-09-29)
 
-A base v2 main5614a97 foi publicada em 28/09/2026 após corte verificado. O piloto administrativo 5aefd41 e as telas de convites/permissões foram integrados e publicados. A branch `feature/company-workspace-management` desenvolve o próximo recorte. A nova IA permanece pendente. Ver entrega-v2-interna, ADR-38, SDD do piloto e PROGRESS.
+A agenda v2, gestão empresarial, convites, comunicação local e transferência estão publicados. A alteração de horários do acordo está integrada, com publicação pendente por pausa do Railway. Saída do vínculo tem implementação validada localmente; revisão/integração acompanhadas na [PR #33](https://github.com/emmanuelulb/app-agendamentos/pull/33), fora da produção. ADR-47 confirma conclusão automática na data aprovada ou depois, somente após resolução explícita de todos os atendimentos afetados; horário passado e proposta pendente não resolvem um atendimento ainda `Agendado`. Pedido sem resposta não encerra vínculo. Correções e merge após revisão estão autorizados; publicação fica fora desta rodada. A nova IA permanece pendente. Consultar `PROGRESS.md`, `docs/publicacao-acordo-horarios-pendente.md` e `docs/sdd-v2-saida-vinculo.md` para evidências e próximos passos.
 
 ### Continuidade
 

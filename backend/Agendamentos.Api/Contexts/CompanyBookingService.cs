@@ -42,7 +42,7 @@ public sealed record CompanyBookingOptionsDto(bool CanCreate, bool SubscriptionA
 
 public sealed class CompanyBookingService(AppDbContext db, CompanyService companies,
     AgendaClock agendaClock, NotificationPlanner notifications,
-    BookingProposalHoldPolicy holds, TimeProvider clock)
+    BookingProposalHoldPolicy holds, MembershipExitPolicy exits, TimeProvider clock)
 {
     public async Task<CompanyBookingOptionsDto> OptionsAsync(Guid actor, Guid companyId,
         DateOnly date, CancellationToken ct)
@@ -51,11 +51,12 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
         var company = await companies.GetAsync(actor, companyId, ct);
         var canManageAny = await companies.HasPermissionAsync(actor, companyId,
             FuncoesEmpresa.AgendaGerir, ct);
+        var blocked = await exits.BlockedProfessionalsAsync(companyId, date, ct);
         var professionals = await db.VinculosEmpresa.AsNoTracking()
             .Where(x => x.EmpresaId == companyId && x.Papel == PapelVinculo.Profissional &&
                 x.Estado == EstadoVinculo.Ativo && x.AcceptedInvitationId != null &&
                 x.Usuario.AccessEnabled && !x.Usuario.PendingInvitation &&
-                (canManageAny || x.UsuarioId == actor))
+                (canManageAny || x.UsuarioId == actor) && !blocked.Contains(x.UsuarioId))
             .Select(x => new { x.UsuarioId, Name = x.Usuario.Nome, x.AcceptedInvitationId })
             .OrderBy(x => x.Name).ThenBy(x => x.UsuarioId).ToListAsync(ct);
         var invitationIds = professionals.Select(x => x.AcceptedInvitationId!.Value).ToArray();
@@ -133,6 +134,7 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
             var customer = await Customer(actor, companyId, customerId, ct);
             var service = await Service(company, serviceId, professionalId, ct);
             var slot = BookingSlotValidator.Validate(date, start, service.DurationMinutes, agendaClock);
+            await exits.EnsureCanBookAsync(companyId, professionalId, date, ct);
             await EnsureContractedPeriod(membership, companyId, spaceId, date, start, slot.End, ct);
             var exception = await CustomerOverlap(company, customerId, slot.StartsAtUtc,
                 slot.EndsAtUtc, input.ConfirmSimultaneous, ct);
@@ -182,6 +184,7 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
         var company = await Company(actor, companyId, true, ct);
         await EnsureCanManage(actor, companyId, professionalId, ct);
         var membership = await ProfessionalMembership(companyId, professionalId, ct);
+        var exitDate = await exits.ApprovedExitDateAsync(companyId, professionalId, ct);
         await Customer(actor, companyId, customerId, ct);
         var service = await Service(company, serviceId, professionalId, ct);
         if (!await db.EspacosEmpresa.AsNoTracking().AnyAsync(x => x.Id == spaceId &&
@@ -250,7 +253,12 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
             string? issueCode = null;
             string? issue = null;
             var approvedOverlap = false;
-            if (!periods.Any(x => x.DayOfWeek == (int)date.DayOfWeek &&
+            if (exitDate is DateOnly approvedExit && date >= approvedExit)
+            {
+                issueCode = "SAIDA_APROVADA";
+                issue = "A saída deste profissional já foi aprovada para esta data.";
+            }
+            else if (!periods.Any(x => x.DayOfWeek == (int)date.DayOfWeek &&
                 x.StartsAt <= start && x.EndsAt >= end))
             {
                 issueCode = "FORA_DO_ACORDO";
