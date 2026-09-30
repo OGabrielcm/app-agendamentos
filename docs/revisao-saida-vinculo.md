@@ -2,6 +2,8 @@
 
 Recorte `feature/company-membership-exit`, originalmente em `2e23385`, comparado com `main 40b0ccb`. Esta rodada corrige os achados da revisão, registra a decisão de Gabriel e prepara integração por PR revisado. Não executa publicação nem alteração do banco de produção.
 
+Revisão e estado de integração: [PR #33](https://github.com/emmanuelulb/app-agendamentos/pull/33). Código corrigido em `1d11cae6e9e3684c5ffa1cd99583536375acac9e`, com [CI de backend e interface aprovada](https://github.com/emmanuelulb/app-agendamentos/actions/runs/36659105414). A revisão independente do inspetor QA, em contexto limpo, não identificou bloqueio concreto; o comentário de revisão na PR acompanha o SHA final. As atualizações documentais não equivalem a publicação.
+
 ## Problemas comprovados e correções
 
 1. **Alta — encerramento com atendimento não resolvido.** `MembershipExitWorker` e o serviço de impacto excluíam reservas com horário encerrado. Um atendimento ainda `Agendado` desaparecia da lista e permitia encerrar o vínculo. O predicado comum agora exige resolução explícita para toda reserva dessa empresa/profissional com data igual ou posterior à saída, independentemente do horário.
