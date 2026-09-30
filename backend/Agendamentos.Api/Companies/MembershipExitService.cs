@@ -108,7 +108,7 @@ public sealed class MembershipExitService(AppDbContext db, AgendaClock agendaClo
             var now = clock.GetUtcNow().UtcDateTime;
             if (decision == MembershipExitStatus.Approved)
             {
-                await AffectedCoreAsync(request, now, ct);
+                await AffectedCoreAsync(request, ct);
                 await InvalidatePendingChangesAsync(request, actor, now, ct);
             }
             request.Status = decision;
@@ -138,16 +138,13 @@ public sealed class MembershipExitService(AppDbContext db, AgendaClock agendaClo
         if (request.Status is not (MembershipExitStatus.Pending or MembershipExitStatus.Approved))
             throw new BusinessException(409, "SAIDA_INDISPONIVEL",
                 "A solicitação não está mais em resolução.");
-        return await AffectedCoreAsync(request, clock.GetUtcNow().UtcDateTime, ct);
+        return await AffectedCoreAsync(request, ct);
     }
 
     private async Task<IReadOnlyList<AffectedExitBookingDto>> AffectedCoreAsync(
-        MembershipExitRequest request, DateTime now, CancellationToken ct) =>
-        await db.ContextBookings.AsNoTracking().Where(x =>
-                x.CompanyId == request.Membership.EmpresaId &&
-                x.ProfessionalId == request.Membership.UsuarioId &&
-                x.Status == ContextBookingStatus.Agendado &&
-                x.Date >= request.DesiredExitDate && x.EndsAtUtc > now)
+        MembershipExitRequest request, CancellationToken ct) =>
+        await MembershipExitPolicy.UnresolvedBookings(db, request.Membership.EmpresaId,
+                request.Membership.UsuarioId, request.DesiredExitDate).AsNoTracking()
             .OrderBy(x => x.Date).ThenBy(x => x.StartTime).ThenBy(x => x.Id)
             .Select(x => new AffectedExitBookingDto(x.Id, x.Date, x.StartTime, x.EndTime,
                 x.Space!.Nome, x.ServiceName)).ToArrayAsync(ct);

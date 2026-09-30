@@ -1,4 +1,5 @@
 using Agendamentos.Api.Data;
+using Agendamentos.Api.Contexts;
 using Agendamentos.Api.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -6,6 +7,12 @@ namespace Agendamentos.Api.Companies;
 
 public sealed class MembershipExitPolicy(AppDbContext db)
 {
+    public static IQueryable<ContextBooking> UnresolvedBookings(AppDbContext db,
+        Guid companyId, Guid professionalId, DateOnly exitDate) =>
+        db.ContextBookings.Where(x => x.CompanyId == companyId &&
+            x.ProfessionalId == professionalId && x.Status == ContextBookingStatus.Agendado &&
+            x.Date >= exitDate);
+
     public async Task EnsureCanBookAsync(Guid companyId, Guid professionalId, DateOnly date,
         CancellationToken ct)
     {

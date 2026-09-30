@@ -36,10 +36,16 @@ public sealed class MembershipExitWorker(IDbContextFactory<AppDbContext> context
         var zone = TimeZoneInfo.FindSystemTimeZoneById(options.Value.TimeZoneId);
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(now, zone));
         var ids = await db.Database.SqlQuery<Guid>($"""
-            SELECT "Id" AS "Value" FROM "SolicitacoesSaidaVinculo"
-            WHERE "Status" = 'Approved' AND "DesiredExitDate" <= {today}
-            ORDER BY "DesiredExitDate", "Id"
-            FOR UPDATE SKIP LOCKED LIMIT 100
+            SELECT r."Id" AS "Value" FROM "SolicitacoesSaidaVinculo" r
+            JOIN "VinculosEmpresa" v ON v."Id" = r."MembershipId"
+            WHERE r."Status" = 'Approved' AND r."DesiredExitDate" <= {today}
+              AND v."Estado" = 'Ativo' AND v."Papel" = 'Profissional'
+              AND NOT EXISTS (
+                  SELECT 1 FROM "AgendamentosContextuais" b
+                  WHERE b."CompanyId" = v."EmpresaId" AND b."ProfessionalId" = v."UsuarioId"
+                    AND b."Status" = 'Agendado' AND b."Date" >= r."DesiredExitDate")
+            ORDER BY r."DesiredExitDate", r."Id"
+            FOR UPDATE OF r SKIP LOCKED LIMIT 100
             """).ToListAsync(ct);
         if (ids.Count == 0) return 0;
         var requests = await db.MembershipExitRequests.Include(x => x.Membership)
@@ -50,10 +56,8 @@ public sealed class MembershipExitWorker(IDbContextFactory<AppDbContext> context
             var membership = request.Membership;
             if (membership.Estado != EstadoVinculo.Ativo ||
                 membership.Papel != PapelVinculo.Profissional) continue;
-            var pending = await db.ContextBookings.AnyAsync(x =>
-                x.CompanyId == membership.EmpresaId && x.ProfessionalId == membership.UsuarioId &&
-                x.Status == ContextBookingStatus.Agendado && x.Date >= request.DesiredExitDate &&
-                x.EndsAtUtc > now, ct);
+            var pending = await MembershipExitPolicy.UnresolvedBookings(db,
+                membership.EmpresaId, membership.UsuarioId, request.DesiredExitDate).AnyAsync(ct);
             if (pending) continue;
             var amendments = await db.CompanyInvitations.Where(x =>
                 x.CompanyId == membership.EmpresaId && x.InviteeId == membership.UsuarioId &&

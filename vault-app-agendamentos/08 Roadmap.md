@@ -14,11 +14,11 @@ atualizado_em: 2026-09-29
 
 **Integrada, não publicada:** [alteração dos horários do acordo](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/sdd-v2-alteracao-acordo-horarios.md) em `c4f7328`, com proposta, aceite do profissional e bloqueio até resolver atendimentos futuros afetados. Railway recusou o upload da nova API; versão anterior restaurada. [Retomada mínima](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/publicacao-acordo-horarios-pendente.md). Condições financeiras do acordo, saídas, ausências e fechamento seguem abertos.
 
-**Saída em branch:** [solicitação, aprovação e resolução](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/sdd-v2-saida-vinculo.md) estão em implementação local. A publicação depende de concluir testes/PR e da capacidade de deploy do Railway; ausência e fechamento continuam posteriores.
+**Saída em revisão, não integrada/publicada:** [solicitação, aprovação e resolução](https://github.com/emmanuelulb/app-agendamentos/blob/feature/company-membership-exit/docs/sdd-v2-saida-vinculo.md) têm conclusão automática confirmada por Gabriel para a data aprovada ou depois, apenas com resolução explícita de todos os atendimentos afetados. Horário passado e proposta pendente não resolvem atendimento `Agendado`. Esta rodada autoriza correções, verificações e merge após revisão da PR; publicação está fora do escopo. Ausência e fechamento continuam posteriores.
 
 **Próximos recortes:**
 
-1. Publicar a escala integrada; concluir saída de vínculos, ausências e fechamento sem abandonar atendimento futuro.
+1. Concluir revisão/merge da saída de vínculos; manter publicação da escala como pendência separada e avançar depois para ausências e fechamento sem abandonar atendimentos afetados.
 2. Manutenção da recorrência, histórico e duplicidade de clientes sem perda de reservas.
 3. Recebimentos/despesas/acertos manuais, dashboard e planos. Cobrança real aguarda preço/provedor.
 4. Exportação, exclusão/anonimização, transferência da empresa e retenção definida.

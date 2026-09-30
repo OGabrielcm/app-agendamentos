@@ -55,7 +55,7 @@ function ExitImpact({
       {affected.loading ? <Spinner /> : null}
       <ErrorBox retry={affected.reload}>{affected.error}</ErrorBox>
       {affected.data?.length === 0 ? (
-        <p className="hint">Nenhum atendimento futuro está pendente.</p>
+        <p className="hint">Nenhum atendimento afetado está pendente.</p>
       ) : affected.data?.length ? (
         <>
           <ul>
@@ -70,6 +70,8 @@ function ExitImpact({
           <p className="hint">
             Cancele ou proponha uma remarcação/transferência na Agenda. Uma
             proposta pendente ainda não resolve o atendimento original.
+            Atendimentos cujo horário já passou exigem registro de conclusão ou
+            falta.
           </p>
           <a href="#/agenda">Abrir Agenda</a>
         </>
@@ -139,8 +141,9 @@ function ExitCard({
       ) : null}
       {request.status === "Approved" ? (
         <p className="hint">
-          Novas reservas a partir dessa data estão bloqueadas. O vínculo
-          permanece até a data aprovada e a resolução dos atendimentos.
+          Novas reservas a partir dessa data estão bloqueadas. O vínculo será
+          encerrado automaticamente na data aprovada ou depois, quando todos os
+          atendimentos afetados estiverem resolvidos.
         </p>
       ) : null}
       {request.status === "Pending" || request.status === "Approved" ? (
@@ -176,7 +179,7 @@ function ExitCard({
           <div className="modal-body">
             <p>
               {decision === "aprovar"
-                ? `Aprovar a data ${dateLabel(request.desiredExitDate)} para ${request.professionalName}? Novas reservas nessa data ou depois serão bloqueadas, mas os atendimentos existentes não serão cancelados automaticamente.`
+                ? `Aprovar a data ${dateLabel(request.desiredExitDate)} para ${request.professionalName}? Novas reservas nessa data ou depois serão bloqueadas, mas os atendimentos existentes não serão cancelados automaticamente. Na data aprovada ou depois, o vínculo será encerrado automaticamente quando todos os atendimentos afetados estiverem explicitamente resolvidos, sem nova confirmação.`
                 : `Recusar a solicitação de ${request.professionalName}? O acordo atual continuará válido.`}
             </p>
             <ErrorBox>{error}</ErrorBox>
