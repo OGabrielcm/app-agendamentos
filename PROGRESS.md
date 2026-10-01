@@ -1,5 +1,9 @@
 # Progresso do app-agendamentos
 
+## Revisão da manhã — 01/10/2026
+
+Push da madrugada especificamente autorizado e confirmado na branch `feat/gabriel-rodada-noturna`: `3e0d22b`, main remota `78891ef`, sem PR/merge/deploy. CI `36853941018` terminou com verify aprovado/frontend falho. Três revisores independentes `gpt-6.1-sol/high` encontraram configuração ausente de manifesto no CI e profissional de outro contexto na prévia M4.1. Correções locais de workflow/bootstrap/serviço; quatro regressões PostgreSQL novas preservam vínculo encerrado e ficam pendentes por motor Docker indisponível. Build Release zero avisos/erros, Node/formatters e coleta de seis jornadas existentes aprovados; coleta não é execução. Novos commits não autorizados para push. [Contrato M4.1](docs/entrega-previa-fechamento-data.md), [QA](docs/qa-ui-windows.md). Registros abaixo são históricos.
+
 **Versão M4.1 verificada:** `6683bbba0d8ea77cfbbc3da051d3efdc8a50f826`, sobre plano `7abab93` e checkpoint preservado `3772ec9`. Fechamento documental posterior sem alteração de aplicação; [consolidado final](docs/relatorio-consolidado-rodada-noturna-2026-10-01.md).
 
 

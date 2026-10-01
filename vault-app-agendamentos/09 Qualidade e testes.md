@@ -4,6 +4,8 @@ atualizado_em: 2026-10-01
 ---
 # Qualidade e testes
 
+**Revisão da manhã:** CI remoto `36853941018` terminal/failure, backend aprovado/coleta frontend falha. Correção local de manifesto/flags IA explicitamente off; seis jornadas existentes enumeradas após ajuste. M4.1 recebeu quatro casos novos para profissional/contexto/histórico, compilados e revisados, execução pendente por Docker. Não reutilizar 203 PostgreSQL históricos como aprovação da árvore nova. [QA](../docs/qa-ui-windows.md), [limites M4](../docs/entrega-previa-fechamento-data.md).
+
 **Árvore de aplicação dos gates M4.1: `6683bbb`**, documentos finais fixados posteriormente sem alterar código; [evidências](../docs/relatorio-consolidado-rodada-noturna-2026-10-01.md).
 
 

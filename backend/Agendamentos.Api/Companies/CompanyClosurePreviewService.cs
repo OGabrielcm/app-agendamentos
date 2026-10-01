@@ -53,6 +53,15 @@ public sealed class CompanyClosurePreviewService(AppDbContext db, AgendaClock ag
                 proposal.Booking.Space?.EmpresaId != companyId)
                 throw Inconsistent();
 
+        var professionalIds = rows.Select(x => x.ProfessionalId)
+            .Concat(proposals.Select(x => x.ProfessionalId)).Distinct().ToArray();
+        // Vínculos encerrados continuam identificando profissionais do histórico desta empresa.
+        var contextProfessionals = (await db.VinculosEmpresa.AsNoTracking().Where(x =>
+                x.EmpresaId == companyId && professionalIds.Contains(x.UsuarioId) &&
+                x.Estado != EstadoVinculo.Pendente).Select(x => x.UsuarioId).ToListAsync(ct)).ToHashSet();
+        contextProfessionals.Add(company.ProprietarioId);
+        if (professionalIds.Any(x => !contextProfessionals.Contains(x))) throw Inconsistent();
+
         var bookings = rows.Select(x => new CompanyClosureBooking(x.Id, x.Customer.Name, x.ServiceName,
             x.DurationMinutes, x.Price, x.Date, x.StartTime, x.EndTime, x.ProfessionalId,
             x.Professional.Nome, x.SpaceId!.Value, x.Space!.Nome, x.SeriesId, x.SeriesIndex,

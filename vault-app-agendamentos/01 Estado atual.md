@@ -4,6 +4,8 @@ atualizado_em: 2026-10-01
 ---
 # Estado atual
 
+**Revisão da manhã:** madrugada enviada à branch `feat/gabriel-rodada-noturna` em `3e0d22b`, main `78891ef`; sem PR/integração/publicação. CI remoto verify aprovado/frontend falho. Correções de CI/manifesto e contexto profissional M4.1 somente locais, PostgreSQL novo pendente por Docker indisponível. [QA](../docs/qa-ui-windows.md), [prévia corrigida](../docs/entrega-previa-fechamento-data.md). Registros seguintes históricos.
+
 **Versão local M4.1 verificada:** `6683bbb`, sem PR/integração/publicação; referência final em commit documental seguinte. [Relatório](../docs/relatorio-consolidado-rodada-noturna-2026-10-01.md).
 
 

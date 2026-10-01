@@ -336,6 +336,7 @@ public sealed class CompanyClosurePreviewTests(PostgresFixture fixture) : Databa
     [InlineData("customer")]
     [InlineData("service")]
     [InlineData("space")]
+    [InlineData("professional")]
     public async Task ContaminatedBookingReferenceRefusesPreviewWithoutForeignData(string field)
     {
         await using var api = Api();
@@ -350,6 +351,7 @@ public sealed class CompanyClosurePreviewTests(PostgresFixture fixture) : Databa
             if (field == "customer") row.CustomerId = foreign[0].CustomerId;
             if (field == "service") row.ServiceId = foreign[0].ServiceId;
             if (field == "space") row.SpaceId = foreign[0].SpaceId;
+            if (field == "professional") row.ProfessionalId = foreign[0].ProfessionalId;
             await setup.SaveChangesAsync();
         }
         var response = await owner.GetAsync(Route(company.Id, day));
@@ -362,6 +364,7 @@ public sealed class CompanyClosurePreviewTests(PostgresFixture fixture) : Databa
     [InlineData("company")]
     [InlineData("customer")]
     [InlineData("space")]
+    [InlineData("professional")]
     public async Task ContaminatedIncomingProposalRefusesPreview(string field)
     {
         await using var api = Api();
@@ -378,6 +381,7 @@ public sealed class CompanyClosurePreviewTests(PostgresFixture fixture) : Databa
             if (field == "company") row.CompanyId = foreignCompany.Id;
             if (field == "customer") row.CustomerId = foreign[0].CustomerId;
             if (field == "space") row.SpaceId = foreign[0].SpaceId;
+            if (field == "professional") row.ProfessionalId = foreign[0].ProfessionalId;
             await setup.SaveChangesAsync();
         }
         var response = await owner.GetAsync(Route(company.Id, day));
@@ -419,6 +423,37 @@ public sealed class CompanyClosurePreviewTests(PostgresFixture fixture) : Databa
         Assert.Single(preview.Bookings);
         Assert.Empty(preview.BookingProposals);
         Assert.Empty(preview.IncomingProposals);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task EndedProfessionalRemainsVisibleInBookingsAndEligibleProposals(bool hasStarted)
+    {
+        await using var api = Api();
+        var (owner, ownerId) = await Account(api); using var ownerClient = owner;
+        var (professional, professionalId) = await Account(api); using var professionalClient = professional;
+        var day = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(hasStarted ? -5 : 5);
+        var (company, rows) = await Seed(ownerId, day, 1);
+        await using (var setup = Fixture.CreateContext())
+        {
+            setup.VinculosEmpresa.Add(new VinculoEmpresa
+            {
+                EmpresaId = company.Id,
+                UsuarioId = professionalId,
+                Papel = PapelVinculo.Profissional,
+                Estado = EstadoVinculo.Encerrado
+            });
+            (await setup.ContextBookings.SingleAsync(x => x.Id == rows[0].Id)).ProfessionalId = professionalId;
+            await setup.SaveChangesAsync();
+        }
+        rows[0].ProfessionalId = professionalId;
+        if (!hasStarted) await Proposal(rows[0], day.AddDays(1), 12);
+        var preview = (await owner.GetFromJsonAsync<CompanyClosurePreview>(Route(company.Id, day)))!;
+        Assert.Equal(professionalId, Assert.Single(preview.Bookings).ProfessionalId);
+        if (hasStarted) Assert.Empty(preview.BookingProposals);
+        else Assert.Equal(professionalId, Assert.Single(preview.BookingProposals).ProfessionalId);
+        Assert.Equal(hasStarted, preview.Bookings[0].HasStarted);
     }
 
     private sealed class SqlObserver : DbCommandInterceptor

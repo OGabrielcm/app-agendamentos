@@ -75,6 +75,7 @@ jobs:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
       VITE_API_BASE_URL: ''
+      QA_ENV_FILE: ${{ github.workspace }}/work/ui-qa/environment.json
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -89,10 +90,15 @@ jobs:
         working-directory: frontend
       - run: npm run format:check
         working-directory: frontend
+      - run: npm test
+        working-directory: frontend
       - run: npm run build
         working-directory: frontend
       - run: npx playwright install --with-deps chromium
         working-directory: frontend
+      - run: npm run test:mock
+        working-directory: frontend
+      - run: node --test scripts/tests/evaluate-agenda-ai.test.mjs
       - run: dotnet restore Agendamentos.slnx --locked-mode
       - run: dotnet build backend/Agendamentos.Api -c Release --no-restore
       - run: python3 scripts/start-ui-qa.py
