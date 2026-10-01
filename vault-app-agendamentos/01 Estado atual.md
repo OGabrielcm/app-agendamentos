@@ -4,6 +4,8 @@ atualizado_em: 2026-10-01
 ---
 # Estado atual
 
+**Retomada com motor saudável:** Gabriel abriu Docker; código `2470624` verificado localmente com **222 PostgreSQL/oito jornadas API real/backup e EF sem drift aprovados**. QA próprio encerrado, sem reparo de IPC ou produção. CI novo/aceite humano/integração/publicação e IA real permanecem pendentes. [Resultados](../docs/validacao-retomada-docker-2026-10-01.md), [plano N0.3/A3 antes do código](../docs/plano-ensaio-restauracao-v2-atual.md). Registros seguintes históricos.
+
 **Reinício normal autorizado após `543baf5`:** comandos restart/stop limitados não recuperaram Docker; stop retornou Failed to stop Docker Desktop, motor sem resposta/WSL Stopped. Código `2470624` preservado, EF já aprovado; 222 PostgreSQL/oito jornadas reais/backup pendentes. Encerramento forçado não autorizado/executado. [Estado e próximo passo](../docs/reinicio-docker-autorizado-2026-10-01.md).
 
 **Retomada Docker posterior a `e56630b`:** aplicativo aberto, motor indisponível/WSL docker-desktop Stopped; tentativas normais limitadas encerradas. Modelo EF aprovado por API existente (sem conexão/instalação); PostgreSQL/jornadas reais/backup ainda pendentes. Autorização para reiniciar somente Docker Desktop solicitada, não presumida. Aplicação `2470624` permanece em validação. [Relatório](../docs/recuperacao-docker-2026-10-01.md).

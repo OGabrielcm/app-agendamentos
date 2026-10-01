@@ -1,5 +1,9 @@
 # Progresso do app-agendamentos
 
+## Retomada com motor saudável — 01/10/2026
+
+Gabriel abriu Docker e autorizou retomar. Entrada `c79eac5`/limpa, motor 29.4.3 respondeu. **222/222 PostgreSQL, oito/oito jornadas Chromium com API real, um ensaio de backup/restauração e modelo EF sem drift aprovados**; zero ignorados/retries. QA novo encerrado por identidade; produção/containers alheios preservados, sem reparo/restart/alteração de IPC. Código `2470624` verificado localmente; CI novo/aceite humano/integração/publicação permanecem abertos. [Comandos, resultados e limites](docs/validacao-retomada-docker-2026-10-01.md). Próxima fatia N0.3/A3: [plano de restauração do esquema v2 atual](docs/plano-ensaio-restauracao-v2-atual.md), antes do código. Registros abaixo são históricos.
+
 ## Reinício normal especificamente autorizado — 01/10/2026
 
 Gabriel confirmou sim, entrada `543baf5`/limpa. Restart normal expirou45s; alternativa detach/timeout sem resultado útil; health motor timeout15s e WSL docker-desktop Stopped. Stop normal limitado retornou Failed to stop Docker Desktop; processos anteriores preservados, nenhum CLI próprio preso. **Motor não recuperado**, 222 PostgreSQL/oito jornadas reais/backup não executados. EF já aprovado continua válido, código `2470624` não mudou. Encerramento forçado exclusivo de Docker Desktop/backend é outro método e não foi autorizado/executado. [Evidências e próximo passo exato](docs/reinicio-docker-autorizado-2026-10-01.md). Sem push/PR/produção.

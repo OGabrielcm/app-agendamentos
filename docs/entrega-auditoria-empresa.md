@@ -1,5 +1,7 @@
 # V1.2 — consulta de auditoria empresarial pelo proprietário
 
+**Validação local posterior — 01/10/2026:** após abertura manual do Docker por Gabriel, os 15 casos PostgreSQL de V1.2 passaram na suíte completa **222/222** e as duas jornadas da auditoria passaram entre as **oito/oito jornadas com API real**. Backup/restauração e modelo EF sem drift também aprovados. [Evidências e limites](validacao-retomada-docker-2026-10-01.md). CI remoto novo/aceite humano/integração/publicação continuam pendentes; estados anteriores abaixo são históricos.
+
 Atualização posterior ao fechamento `e56630b`: comparação de modelo EF aprovada via Database.HasPendingModelChanges=false/exit0, sem banco/instalação. Motor Docker não recuperado por abertura/start normais, testes reais permanecem pendentes; [tentativas e autorização necessária](recuperacao-docker-2026-10-01.md). Aplicação continua `2470624`.
 
 **Código/testes em `247062459acad03e31c386ac6f49bd07024158e8`, implementada localmente/em validação.** Plano antes do código em `18b1500`: [contrato e limites](plano-v1-auditoria-empresa-2026-10-01.md). Esta entrega não está integrada nem publicada e não recebeu aceite humano. A [revisão da manhã](revisao-rodada-noturna-2026-10-01.md) registra push anterior, CI terminal e bloqueio Docker.

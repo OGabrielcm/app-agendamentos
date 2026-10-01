@@ -1,5 +1,7 @@
 # Execução contínua do roadmap v2
 
+**Retomada posterior com Docker aberto por Gabriel:** código `2470624` agora verificado localmente com 222 PostgreSQL/oito jornadas reais/backup e EF sem drift. CI remoto novo/aceite humano/integração/publicação continuam abertos. [Evidências](validacao-retomada-docker-2026-10-01.md), [próxima fatia N0.3/A3](plano-ensaio-restauracao-v2-atual.md). Contadores e bloqueios seguintes são históricos.
+
 V1.2 fonte local `2470624`, DoD aberto por PostgreSQL/jornadas reais/CI novo, com [fechamento da manhã](relatorio-manha-2026-10-01.md). Não enviar este commit sob a autorização limitada à madrugada.
 
 **Atualização da manhã de 01/10:** madrugada enviada especificamente à branch em `3e0d22b`, main remota `78891ef`, sem PR/integração/deploy; CI terminal com verify aprovado/frontend falho. Correções locais em `d53db83`. V1.2 auditoria empresarial do dono implementada localmente/em validação após plano `18b1500`; 15 PostgreSQL e duas jornadas reais aguardam Docker, não marcar concluído. Novos commits da manhã somente locais. [Revisão](revisao-rodada-noturna-2026-10-01.md), [entrega V1.2](entrega-auditoria-empresa.md). Os estados locais/noturnos seguintes conservam seu contexto histórico.

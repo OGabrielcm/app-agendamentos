@@ -1,5 +1,7 @@
 # Relatório da manhã — 01/10/2026
 
+**Retomada posterior autorizada com Docker aberto por Gabriel:** entrada `c79eac5`, mesmo código `2470624`, agora com **222 PostgreSQL, oito jornadas reais, backup/restauração e EF CLI sem drift aprovados**. [Resultados e limites atuais](validacao-retomada-docker-2026-10-01.md). Bloqueios e contadores abaixo conservam seu contexto histórico; não representam o estado final da retomada.
+
 Atualização posterior a `e56630b`: [retomada para recuperar Docker](recuperacao-docker-2026-10-01.md). Modelo EF comparado via API existente, **sem alterações pendentes**; CLI permanece não restaurado para o script de backup. Motor não recuperado pelas tentativas normais, sem execução PostgreSQL/jornadas reais nova. Os resultados anteriores abaixo conservam seu contexto histórico.
 
 ## Resultado e commits
