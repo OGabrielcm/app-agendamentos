@@ -4,6 +4,8 @@ atualizado_em: 2026-10-01
 ---
 # Fluxos implementados
 
+**Implementado/testado localmente após `9ab1aaf`:** Minha conta → Exportar dados pessoais → download JSON gratuito de perfil, cadastros e agenda particular, com escopo explícito. Senha permanece disponível; erro permite nova tentativa e troca de conta descarta resposta antiga. Download desktop/celular passou com API/PostgreSQL reais. Sem empresas/financeiro, integração ou publicação. [Contrato](../docs/sdd-v2-exportacao-pessoal.md), [commits/evidências](../docs/retomada-rodada-noturna-2026-10-01.md).
+
 **Somente na branch local de 01/10:** cadastro contextual sugere revisar contatos coincidentes, sem impedir novo cadastro. Minha agenda oferece resumo e lacunas particulares com janela explícita; alterar contexto/parâmetros descarta o resultado antigo, e erro de IA preserva agenda manual. Inferência real não verificada. [Duplicidades](../docs/entrega-alerta-duplicidades-visiveis.md), [assistente](../docs/entrega-assistente-agenda-local.md) e [roteiro acadêmico](../docs/roteiro-demo-academica-v2.md).
 
 

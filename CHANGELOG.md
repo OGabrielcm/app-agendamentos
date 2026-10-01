@@ -2,6 +2,9 @@
 
 ## Ainda não lançado
 
+- Exportação pessoal básica gratuita em JSON na Minha conta: perfil, preferências, clientes, serviços, atendimentos e propostas particulares de todo o histórico, com snapshot coerente, revalidação de credencial, limites sem truncamento e ausência de segredos/empresas. Verificada com HTTP/PostgreSQL e navegador real em desktop/celular; sem migration ou publicação. [Contrato](docs/sdd-v2-exportacao-pessoal.md), [entrega](docs/entrega-exportacao-pessoal.md).
+- QA Windows com runtimes existentes, PostgreSQL descartável e processos em loopback; bootstrap/parada verificados. Corrigidos binding de arrays, resolução duplicada do Docker e perda de variáveis por `UseNewEnvironment`; nenhuma ACL alterada. [Procedimento](docs/qa-ui-windows.md).
+
 - Rodada local de 01/10: aviso não bloqueante de clientes com e-mail/celular coincidente entre cadastros visíveis do contexto; preserva formulário e payload existentes. Pendências persistentes e unificação continuam futuras. [Entrega](docs/entrega-alerta-duplicidades-visiveis.md).
 - Primeira fase da nova IA local: API/UI da própria agenda e lacunas particulares, transporte Ollama somente em loopback, fatos mínimos, saída fundamentada e revalidação de credencial/snapshot. Desabilitada por padrão; modelo real e utilidade ainda não avaliados, sem publicação. [Contrato e limites](docs/entrega-assistente-agenda-local.md).
 - Plano completo do roadmap, rastreabilidade acadêmica e roteiro de demonstração preparados sem reduzir o escopo aprovado. [Fechamento](docs/fechamento-rodada-noturna-2026-10-01.md).

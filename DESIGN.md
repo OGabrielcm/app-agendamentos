@@ -10,6 +10,8 @@ Tokens: floresta #173d35; ação #285e4c; destaque #d6e8a8; fundo #f5f5ef; borda
 
 ## Comportamento
 
+- Minha conta oferece exportação pessoal por clique explícito, com escopo e cuidado com contatos visíveis. Durante a consulta, só a ação de download fica desabilitada; senha permanece disponível. Erro recuperável não cria arquivo e troca de conta descarta a resposta anterior. [Entrega](docs/entrega-exportacao-pessoal.md).
+
 - Navegação única por Agenda, Atuação, Empresas e Minha conta; Contas da equipe e Operação aparecem somente para quem gerencia contas do sistema. A atuação particular e a empresarial são escolhidas dentro dos seus painéis.
 - Formulários em diálogos nativos, com foco, Escape e rótulos associados.
 - Os formulários contextuais guiam a escolha de cliente, serviço, profissional/espaço quando empresarial, data e horário. Séries exigem prévia e confirmação explícitas.

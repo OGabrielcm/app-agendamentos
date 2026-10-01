@@ -1,5 +1,13 @@
 # Progresso do app-agendamentos
 
+## Retomada verificada da rodada — 01/10/2026
+
+Commits `9e1e340`, `56e76c1`, `e506eb3`, `9ab1aaf`, base `78891ef` e merge `fc7eb0b` confirmados no checkout indicado. TRXs históricos confirmam 30/30 unitários e 161/161 integrações. Alterações pendentes de exportação/QA preservadas; continuidade em cópia gravável `2026-10-01/task/app-agendamentos-noite`, mesma branch, original intacto.
+
+Exportação pessoal V1 concluída localmente, sem migration ou escrita: **30 unitários, 173 integrações PostgreSQL, 8 testes frontend, 12 jornadas Chromium mockadas, 2 jornadas Chromium com API/PostgreSQL reais e 3 testes do avaliador aprovados**, zero ignorados/retries. Build Release zero erros/avisos, build frontend e formatters aprovados. QA Windows criado/encerrado somente em massa sintética, sem ACL, instalação ou produção. [Retomada e artefatos](docs/retomada-rodada-noturna-2026-10-01.md), [contrato](docs/sdd-v2-exportacao-pessoal.md), [entrega](docs/entrega-exportacao-pessoal.md).
+
+Roadmap completo continua aberto: inferência real/modelo local requer aprovação própria para instalação/uso; IA desligada no QA. UX/escopo acadêmico aguardam revisão humana, financeiro/planos/retenção e demais recortes continuam pendentes. Nenhum push, PR, merge, deploy ou mensagem externa. Os registros seguintes preservam seu estado histórico.
+
 ## Rodada local — 01/10/2026
 
 Checkout isolado `app-agendamentos-noite`, branch `feat/gabriel-rodada-noturna`, base `78891ef`. Plano completo em `9e1e340`; novos avisos de duplicidades visíveis e primeira fase da IA de agenda implementados localmente. Build e pacote Release sem erros/avisos; formatter .NET aprovado; **30 unitários e 161 integrações PostgreSQL aprovados**, zero ignorados. Frontend: **8 testes Node, build/formatação e 8 jornadas Chromium mockadas** aprovados, sem retries. Avaliador novo Node: sintaxe e **3 testes** aprovados com HTTP sintético. Revisão independente confirmou a correção da revogação/expiração durante inferência. Drift EF conferido pelos testes `SchemaTests`, sem migration nova. [Evidências, limites e continuidade](docs/fechamento-rodada-noturna-2026-10-01.md).

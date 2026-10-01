@@ -1,5 +1,11 @@
 # Contrato HTTP do app-agendamentos
 
+## Exportação pessoal — contrato local de 01/10/2026
+
+`GET /api/v2/minha-conta/exportacao`, cookie/Bearer autenticado, exporta exclusivamente o próprio titular em attachment `dados-pessoais-agenda.json`, `application/json`, sem cache. Não aceita seleção de outra pessoa/contexto. Envelope versão 1, escopo `personal-basic`, perfil e preferências, clientes/serviços particulares inclusive inativos, atendimentos e propostas de todo o histórico. Não inclui dados empresariais, relatórios financeiros, sessões, links ou segredos.
+
+401 para credencial inválida/revogada, 409 `EXPORTACAO_DADOS_INCONSISTENTES` para referências contaminadas, 413 `EXPORTACAO_LIMITE` acima de 10.000 registros por coleção ou 16 MiB UTF-8; nenhum erro fornece attachment parcial. Não há migration ou escrita. [Campos e critérios V01–V10](sdd-v2-exportacao-pessoal.md), [verificação da UI/API](entrega-exportacao-pessoal.md). Implementada e testada localmente; não integrada/publicada.
+
 ## Assistente local — contrato da branch de 01/10/2026
 
 Ainda não integrado/publicado. `GET /api/v2/assistente/status` autenticado informa `enabled` e modo `local-readonly`; isso não confirma disponibilidade do modelo. `POST /api/v2/assistente/minha-agenda` autenticado aceita somente `intent`, `from`, `to` e, para `PeriodosLivres`, `windowStart`, `windowEnd`, `minimumMinutes`. Resumo usa `ResumoAgenda`; intervalo máximo de sete dias inclusivos. Campos desconhecidos, IDs de ator/contexto e texto livre são recusados.

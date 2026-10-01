@@ -52,6 +52,7 @@ builder.Services.AddSingleton<IValidateOptions<AgendaOptions>, AgendaOptionsVali
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<AgendaClock>();
 builder.Services.AddScoped<AccountProvisioner>();
+builder.Services.AddScoped<PersonalDataExportService>();
 builder.Services.AddScoped<CompanyService>();
 builder.Services.AddScoped<CompanyPilotAdministration>();
 builder.Services.AddScoped<CompanyInvitationService>();

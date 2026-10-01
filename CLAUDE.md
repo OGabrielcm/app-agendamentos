@@ -88,6 +88,8 @@ A agenda v2, gestão empresarial, convites, comunicação local e transferência
 
 ### Continuidade
 
+Retomada de 01/10: exportação pessoal básica e QA Windows verificados localmente na mesma branch, em cópia gravável sob `2026-10-01/task/app-agendamentos-noite`; original preservado. Estado/testes/commits e limites em `docs/retomada-rodada-noturna-2026-10-01.md`. Inferência real, demais recortes e publicação permanecem pendentes.
+
 Rodada local de 01/10: `feat/gabriel-rodada-noturna` sobre `main 78891ef` implementa aviso parcial de duplicidades e primeira fase da IA de agenda. Modelo real ainda pendente; sem integração/publicação. Evidências e continuidade em `docs/fechamento-rodada-noturna-2026-10-01.md`; plano completo e matriz acadêmica ligados ali. A autorização desta sessão limita a entrega a commits locais.
 
 Não reiniciar fases concluídas. A `main` já contém o aplicativo e a descoberta v2; novas alterações entram por PR. Credenciais não entram em Git, logs ou relatório.

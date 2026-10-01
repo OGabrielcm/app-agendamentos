@@ -1,5 +1,7 @@
 # Rodada local de 01/10/2026
 
+Continuidade posterior verificada: os commits e TRXs deste fechamento foram conferidos; exportação pessoal e jornada UI/API/PostgreSQL reais foram concluídas na [retomada](retomada-rodada-noturna-2026-10-01.md). Os resultados e limites abaixo pertencem à primeira rodada, não substituem o relatório atual nem comprovam inferência real.
+
 Base: `main 78891ef1f54d823bb0292a0c234d82f33d574742`. Checkout isolado: `C:\Users\Gabriel Cartaxo\Documents\Codex\2026-09-30\task\app-agendamentos-noite`. Branch: `feat/gabriel-rodada-noturna`. Commits locais: plano `9e1e340`, duplicidades `56e76c1`, assistente `e506eb3`; a documentação final entra em commit próprio, identificável no log da branch. Subtarefas e revisão foram configuradas explicitamente com `gpt-6.1-sol`, reasoning `high`. A autorização desta rodada cobre código, testes, documentação e commits locais; nenhum push, PR, merge, deploy, migração de produção ou mensagem externa. [Rascunho de PR, somente arquivo local](rascunho-pr-rodada-noturna-2026-10-01.md).
 
 ## Resultado concreto

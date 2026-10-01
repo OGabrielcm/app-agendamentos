@@ -108,6 +108,8 @@ A IA que auxiliou a equipe a desenvolver/documentar o projeto e a IA local do pr
 
 ## 7. Evidência do ensaio e encerramento
 
+Retomada de 01/10: a [jornada automatizada real](retomada-rodada-noturna-2026-10-01.md) passou em desktop/celular para duplicidade, reserva manual com IA desligada, preservação de snapshot e download pessoal. Para demonstrar privacidade, abrir Minha conta e explicar o escopo `personal-basic` antes do clique. O arquivo sintético deve conter o catálogo atualizado e o atendimento com preço/duração combinados. Essa prova não é ensaio humano integral, inferência real ou defesa concluída; manter D12 pendente até a chamada real avaliada.
+
 Para cada Dxx executado: **data/fuso, versão/diff, ambiente, persona sintética, pré-condição, passos, resultado esperado, resultado observado, comando/teste/artefato sanitizado, responsável, limitação**. Abrir capturas para QA visual; captura mobile automatizada não equivale a aparelho físico. Não publicar credenciais/links de cliente nem usar resultados de outro commit como se fossem atuais.
 
 Depois do ensaio, preencher resultados reais e corrigir defeitos sem relaxar testes. O coordenador atualiza `PROGRESS.md`, changelog, README e vault quando afetados; este roteiro não altera esses arquivos nem autoriza publicação. Os critérios do guia estão confirmados pelo coordenador e orientam implementação; conformidade/aceite acadêmico exige atendimento dos itens obrigatórios e avaliação humana. Não presumir aprovação AV2 pelo documento ou pelo total de testes.

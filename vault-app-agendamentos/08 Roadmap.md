@@ -4,6 +4,8 @@ atualizado_em: 2026-10-01
 ---
 # Roadmap de entrega
 
+**Atualização local de 01/10, checkpoint `9ab1aaf`:** [exportação pessoal básica gratuita](../docs/sdd-v2-exportacao-pessoal.md) implementada/testada localmente na branch noturna, com prova UI/API real. Privacidade/administração continua parcial: exportação empresarial/financeira, propriedade, encerramento/exclusão e retenção seguem planejados. [Commits/gates atuais](../docs/retomada-rodada-noturna-2026-10-01.md). Sem integração/publicação e sem inferência real.
+
 **Planejamento completo de 01/10:** [recortes, dependências e critérios](../docs/plano-rodada-noturna-2026-10-01.md). Avanço local em aviso parcial de duplicidades e primeira fase da IA de agenda, sem publicação ou inferência real. Pendências persistentes/unificação, séries futuras, ausência/fechamento, financeiro/planos, privacidade/administração e comunicação externa permanecem no programa; preços/provedor e retenção exigem decisões específicas. [Matriz acadêmica](../docs/matriz-entrega-academica-v2.md) conserva as lacunas.
 
 

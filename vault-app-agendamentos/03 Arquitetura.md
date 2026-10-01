@@ -4,6 +4,8 @@ atualizado_em: 2026-10-01
 ---
 # Arquitetura
 
+**Local, após checkpoint `9ab1aaf`:** exportação pessoal em Accounts usa DTOs explícitos, snapshot `RepeatableRead`, validação de referências/limites e reconsulta da credencial; sem migration/escrita e sem empresas/segredos. [SDD](../docs/sdd-v2-exportacao-pessoal.md), ADR-49; [commits e evidências](../docs/retomada-rodada-noturna-2026-10-01.md). Sem integração/publicação.
+
 **Acréscimo local de 01/10:** serviços `AI/` leem a própria agenda em snapshot coerente, minimizam dados antes do modelo Ollama em loopback e revalidam sessão/acesso/fatos ao publicar. Saída é uma ordenação validada de referências; texto final vem dos fatos determinísticos. Nenhuma escrita/migration. Aviso de duplicidades usa somente clientes visíveis do contexto. Feature de IA desabilitada por padrão; modelo real pendente. [Arquitetura atual da branch](../ARCHITECTURE.md) e [SDD](../docs/sdd-v2-assistente-agenda-local.md).
 
 

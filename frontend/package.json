@@ -11,7 +11,7 @@
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "test:e2e": "playwright test",
     "test:mock": "playwright test --config playwright.mock.config.ts",
-    "format:check": "prettier --check src e2e e2e-mocked tests vite.config.ts vite.mock.config.ts playwright.config.ts playwright.mock.config.ts"
+    "format:check": "prettier --check src e2e e2e-mocked tests vite.config.ts vite.mock.config.ts vite.qa.config.ts playwright.config.ts playwright.mock.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "5.2.8",

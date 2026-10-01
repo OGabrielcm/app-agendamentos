@@ -2,6 +2,8 @@
 
 ## Acréscimos locais — 01/10/2026
 
+`Accounts/PersonalDataExportService` produz DTOs explícitos do próprio perfil e domínio particular em snapshot PostgreSQL `RepeatableRead`, por `IDbContextFactory`. Valida propriedade e referências antes de projetar; limita cada coleção e a serialização UTF-8 antes do attachment. Uma nova conexão revalida a credencial após serializar. Não grava, não migra schema e não exporta entidades Identity, empresas, comunicação ou financeiro. Minha conta baixa o JSON por ação explícita; desmontagem/troca de conta aborta e descarta respostas antigas. [Contrato](docs/sdd-v2-exportacao-pessoal.md), ADR-49.
+
 O diretório `AI/` implementa duas consultas autenticadas da própria agenda, com snapshot de leitura coerente em PostgreSQL e revalidação após inferência. A credencial original, sessão e acesso são reconsultados antes de publicar. O modelo recebe somente fatos agregados e horários sem clientes, nomes, contatos, preços, notas ou IDs de domínio. O cálculo de lacunas inclui reservas próprias, propostas vigentes e acordos aceitos; a janela diária é informada pela pessoa.
 
 O adaptador chama Ollama exclusivamente em loopback HTTP, sem proxy ou redirecionamento. Sua resposta pode ordenar referências dos fatos: cada referência e classificação deve corresponder exatamente ao snapshot; a aplicação produz o texto final. Limites de entrada, saída, tempo e concorrência reduzem o trabalho solicitado. Nenhum serviço de IA grava no domínio; não há migration nova. A feature é desabilitada por padrão e a inferência real não foi comprovada neste ambiente. Consulta empresarial e avaliação humana continuam futuras. [Contrato](docs/sdd-v2-assistente-agenda-local.md) e [operação/limites](docs/entrega-assistente-agenda-local.md).
