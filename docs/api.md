@@ -1,5 +1,9 @@
 # Contrato HTTP do app-agendamentos
 
+## Cancelamento futuro de série — contrato local G1.1
+
+Nas bases `/api/v2/particular/agendamentos` e `/api/v2/empresas/{companyId}/agendamentos`, `GET /{id}/serie/cancelamento/previa` retorna snapshot com âncora/série/fuso/fingerprint e ocorrências afetadas; `POST /{id}/serie/cancelamento` recebe `{fingerprint}` e devolve `{cancelledIds}`. Exige âncora futura agendada em série e autorização para cada ocorrência. Confirmação serializável cancela todas ou nenhuma, preserva histórico e exige nova prévia se qualquer fato/proposta mudar. Sem migration/cache; 400 inválido, 404 sem acesso, 409 lote indisponível/alterado ou concorrência. [Campos, atomicidade e evidências](entrega-cancelamento-series.md). Cancelamento pelo link do cliente continua individual.
+
 ## Exportação pessoal — contrato local de 01/10/2026
 
 `GET /api/v2/minha-conta/exportacao`, cookie/Bearer autenticado, exporta exclusivamente o próprio titular em attachment `dados-pessoais-agenda.json`, `application/json`, sem cache. Não aceita seleção de outra pessoa/contexto. Envelope versão 1, escopo `personal-basic`, perfil e preferências, clientes/serviços particulares inclusive inativos, atendimentos e propostas de todo o histórico. Não inclui dados empresariais, relatórios financeiros, sessões, links ou segredos.

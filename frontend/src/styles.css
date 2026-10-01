@@ -2320,6 +2320,22 @@ svg {
   flex: 1 0 100%;
   padding-left: 6.6rem;
 }
+.series-cancellation-control {
+  flex: 1 0 100%;
+  min-width: 0;
+}
+.series-cancellation-control .panel {
+  padding: 1rem;
+  border: 1px solid #e2e6dc;
+  border-radius: 0.8rem;
+}
+.series-cancellation-control li {
+  margin-bottom: 0.65rem;
+  overflow-wrap: anywhere;
+}
+.series-cancellation-control .button {
+  margin: 0.25rem 0.4rem 0.25rem 0;
+}
 .context-calendar-outcome .button {
   margin: 0.25rem 0.4rem 0.25rem 0;
 }

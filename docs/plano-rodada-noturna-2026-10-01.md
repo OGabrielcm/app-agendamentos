@@ -1,5 +1,8 @@
 # Plano da rodada noturna - 01/10/2026
 
+Continuidade G1.1: [plano específico `0270fcf`](plano-g1-cancelamento-serie-2026-10-01.md) e [cancelamento futuro verificado](entrega-cancelamento-series.md), somente local. Edição/propostas futuras continuam abertas. [Relatório consolidado](retomada-rodada-noturna-2026-10-01.md). A matriz inicial abaixo é histórica; o programa não foi reduzido.
+
+
 Atualização da retomada: [V1 exportação pessoal](sdd-v2-exportacao-pessoal.md) implementada/testada localmente; [QA Windows](qa-ui-windows.md) e duas jornadas desktop/celular com API/PostgreSQL reais aprovadas para duplicidade, agendamento manual com IA desligada, snapshot do catálogo e download. [Relatório atual](retomada-rodada-noturna-2026-10-01.md). A matriz inicial e os gates da primeira rodada abaixo preservam sua data; o programa e a inferência real continuam abertos.
 
 Estado: fechamento local verificado, conforme [relatório da rodada](fechamento-rodada-noturna-2026-10-01.md). Base funcional conferida: `main 78891ef1f54d823bb0292a0c234d82f33d574742`, checkout isolado `app-agendamentos-noite`, branch `feat/gabriel-rodada-noturna`; o relatório identifica os gates e artefatos locais. Este documento detalha todos os recortes do [roadmap aprovado](roadmap-execucao-v2.md); inferência real e IA empresarial permanecem abertas, sem declaração de publicação, programa concluído ou aceite AV2.

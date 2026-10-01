@@ -4,6 +4,9 @@ atualizado_em: 2026-10-01
 ---
 # Arquitetura
 
+**G1.1 local:** SeriesCancellationService consulta snapshot/permissões/fingerprint e confirma em Serializable, reutilizando cancelamentos individuais no mesmo DbContext/transação com propostas/fila/auditoria/cota. Sem entity/migration; calendário inclui SeriesId/SeriesIndex. [Contrato](../docs/entrega-cancelamento-series.md).
+
+
 Exportação/QA da retomada em `99d0a4e`, somente local; [versão verificada](../docs/retomada-rodada-noturna-2026-10-01.md).
 
 **Local, após checkpoint `9ab1aaf`:** exportação pessoal em Accounts usa DTOs explícitos, snapshot `RepeatableRead`, validação de referências/limites e reconsulta da credencial; sem migration/escrita e sem empresas/segredos. [SDD](../docs/sdd-v2-exportacao-pessoal.md), ADR-49; [commits e evidências](../docs/retomada-rodada-noturna-2026-10-01.md). Sem integração/publicação.

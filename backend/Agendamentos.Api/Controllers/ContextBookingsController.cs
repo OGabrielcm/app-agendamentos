@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Agendamentos.Api.Controllers;
 
 [ApiController, Route("api/v2/particular/agendamentos"), Authorize, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class PersonalBookingsController(ContextBookingService bookings) : ControllerBase
+public sealed class PersonalBookingsController(ContextBookingService bookings, SeriesCancellationService series) : ControllerBase
 {
     private Guid Actor => Guid.TryParse(User.FindFirstValue("sub"), out var id) ? id : throw BusinessException.Forbidden();
 
@@ -49,6 +49,14 @@ public sealed class PersonalBookingsController(ContextBookingService bookings) :
 
     [HttpPut("{id:guid}/cancelar")]
     public Task<ContextBookingDto> Cancel(Guid id, CancellationToken ct) => bookings.PersonalCancelAsync(Actor, id, ct);
+
+    [HttpGet("{id:guid}/serie/cancelamento/previa")]
+    public Task<SeriesCancellationPreview> CancellationPreview(Guid id, CancellationToken ct) =>
+        series.PreviewAsync(Actor, null, id, ct);
+
+    [HttpPost("{id:guid}/serie/cancelamento")]
+    public Task<SeriesCancellationResult> CancelSeries(Guid id, SeriesCancellationInput input, CancellationToken ct) =>
+        series.CancelAsync(Actor, null, id, input, ct);
 
     [HttpPut("{id:guid}/concluir")]
     public Task<ContextBookingDto> Complete(Guid id, CancellationToken ct) =>

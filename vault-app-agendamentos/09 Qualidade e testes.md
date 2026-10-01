@@ -4,6 +4,9 @@ atualizado_em: 2026-10-01
 ---
 # Qualidade e testes
 
+**G1.1 final local:** 30/186 unitários/integrações PostgreSQL, oito frontend, 17 Chromium/API simulada (24,3s), quatro UI/API/PostgreSQL reais (11,1s), três avaliador HTTP sintético; zero ignorados/retries. Review independente gpt-6.1-sol/high, Release/format/drift/publish local aprovados. Concorrência lote/lote, aceite de proposta e rollback após primeira escrita comprovados. [Fontes/limites](../docs/entrega-cancelamento-series.md). Sem CI remoto/inferência/aparelho físico.
+
+
 Árvore de código/testes/QA comprovada em `99d0a4e`, somente local; [versão verificada e artefatos](../docs/retomada-rodada-noturna-2026-10-01.md).
 
 **Retomada verificada de 01/10 sobre `9ab1aaf`:** build/publish local e formatters aprovados; 30 unitários, 173 integrações PostgreSQL (12 de exportação), 8 testes Node, 12 jornadas Chromium mockadas (20,0s), 2 jornadas com API/PostgreSQL reais desktop/celular (11,1s) e 3 testes HTTP sintéticos do avaliador. Zero ignorados/retries. Start/stop do QA próprios confirmados; sem ACL, instalação ou produção. [Artefatos/commits/limites](../docs/retomada-rodada-noturna-2026-10-01.md). As 14 jornadas históricas e backup Python não foram repetidos; modelo real e revisão humana permanecem pendentes. O bloco seguinte mantém o checkpoint anterior.

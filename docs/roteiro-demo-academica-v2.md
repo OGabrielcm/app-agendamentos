@@ -1,5 +1,8 @@
 # Roteiro de demonstração acadêmica - app-agendamentos v2
 
+Ensaio adicional executado: [G1.1](entrega-cancelamento-series.md), duas jornadas UI/API/PostgreSQL reais desktop/celular. Criar três datas, abrir a segunda, conferir duas futuras e confirmar; mostrar por API que a primeira segue agendada. Voltar sem escrita/409 exigindo prévia comprovados por UI simulada e backend PostgreSQL. Duas outras jornadas reais repetem duplicidade/agendamento com IA desligada/exportação. Não comprova roteiro inteiro ou inferência real/AV2.
+
+
 Estado em 01/10/2026: fechamento local verificado no [relatório da rodada](fechamento-rodada-noturna-2026-10-01.md), e roteiro de ensaio com dados sintéticos, **não executado integralmente por este autor e sem aceite AV2**. Referências: [matriz RF/RNF/F01-F18](matriz-entrega-academica-v2.md), [plano completo](plano-rodada-noturna-2026-10-01.md), [roadmap](roadmap-execucao-v2.md), [PRD](../PRD-v2.md), [regras](regras-negocio-v2.md), [arquitetura](../ARCHITECTURE.md) e [ADRs](../ADR.md).
 
 O guia foi fornecido e lido pelo coordenador, que confirmou **solução funcional com escopo prometido e integração interdisciplinar, IA real integrada, documentação/evidências organizadas e demonstração/defesa**. Contexto: ADS/Tópicos Integradores, Joseph Donald, AV2, guia de 11 páginas e até três integrantes. Este autor não fez leitura direta do original; usa os critérios confirmados, sem tratar sua disponibilidade como bloqueio de implementar. Prazo exato, pesos e timing não foram informados. Deploy público não é exigido: este roteiro usa ambiente local isolado.

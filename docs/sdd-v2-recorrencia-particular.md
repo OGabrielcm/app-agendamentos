@@ -1,5 +1,8 @@
 # Recorte v2: criação de série na agenda particular
 
+Atualização local de 01/10/2026: [G1.1](entrega-cancelamento-series.md) acrescenta cancelamento de este e próximos com prévia/confirmação atômica e sem migration. Edição/propostas futuras ainda abertas. Os limites seguintes registram o recorte original; [API atual](api.md) inclui seus sucessores.
+
+
 Estado: implementação em branch empilhada para revisão. Não houve publicação nem migração da base publicada.
 
 ## Fluxo

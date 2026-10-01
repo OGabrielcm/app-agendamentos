@@ -4,6 +4,9 @@ atualizado_em: 2026-10-01
 ---
 # Estado atual
 
+**G1.1 local:** plano `0270fcf`, [cancelamento futuro](../docs/entrega-cancelamento-series.md) implementado/testado, 30 unitários/186 integrações PostgreSQL, oito frontend, 17 Chromium simulados/quatro UI/API reais, três avaliador sintético. Prévia/permissões/confirmação atômica; sem publicação/inferência real. Edição/unificação/ausência/fechamento e demais recortes abertos. [Versão atual](../docs/retomada-rodada-noturna-2026-10-01.md); registros seguintes históricos.
+
+
 **Versão local da retomada:** código/testes/QA `99d0a4e`, sem PR, integração ou publicação; [evidência e limites](../docs/retomada-rodada-noturna-2026-10-01.md).
 
 **Retomada local verificada de 01/10:** mesma branch em cópia gravável `2026-10-01/task/app-agendamentos-noite`, sobre checkpoint `9ab1aaf`; original/alterações preservados. Exportação pessoal gratuita e QA Windows implementados/testados: 30 unitários, 173 integrações PostgreSQL, 8 testes frontend, 12 jornadas Chromium mockadas, 2 jornadas com API/PostgreSQL reais e 3 testes do avaliador aprovados. Sem integração/publicação ou inferência real. [Relatório atual e commits](../docs/retomada-rodada-noturna-2026-10-01.md). O registro seguinte é a primeira rodada.

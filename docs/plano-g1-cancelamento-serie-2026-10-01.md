@@ -1,5 +1,8 @@
 # Plano e contrato G1.1 — cancelamento de série
 
+Execução concluída e verificada **somente localmente**: [entrega e critérios executados](entrega-cancelamento-series.md), [relatório](retomada-rodada-noturna-2026-10-01.md). Plano original commitado em `0270fcf` antes do código. G1 restante segue aberto; nenhum novo aceite de produto presumido.
+
+
 Base local: `a9a3f57`; código anterior `99d0a4e`, branch `feat/gabriel-rodada-noturna`. Regras v2 §§8.1/10/10.1 aprovam prévia de “este e próximos”, cancelamento pela equipe e aceite do cliente para um novo horário/profissional. Revisão de reconhecimento confirmou que este recorte pode avançar sem decisão nova. Somente código, testes, docs e commits locais.
 
 ## Escopo e aceite

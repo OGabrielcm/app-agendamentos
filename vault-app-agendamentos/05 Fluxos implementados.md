@@ -4,6 +4,9 @@ atualizado_em: 2026-10-01
 ---
 # Fluxos implementados
 
+**G1.1 local:** calendário particular/empresarial oferece Cancelar este e próximos para série futura; prévia lista snapshots/propostas, exige confirmar e preserva anteriores/terminais. Resultado incerto exige conferir calendário. [Fluxo/testes](../docs/entrega-cancelamento-series.md). Sem publicação ou edição futura em lote.
+
+
 Exportação e jornada real da retomada em `99d0a4e`, somente local; [versão verificada](../docs/retomada-rodada-noturna-2026-10-01.md).
 
 **Implementado/testado localmente após `9ab1aaf`:** Minha conta → Exportar dados pessoais → download JSON gratuito de perfil, cadastros e agenda particular, com escopo explícito. Senha permanece disponível; erro permite nova tentativa e troca de conta descarta resposta antiga. Download desktop/celular passou com API/PostgreSQL reais. Sem empresas/financeiro, integração ou publicação. [Contrato](../docs/sdd-v2-exportacao-pessoal.md), [commits/evidências](../docs/retomada-rodada-noturna-2026-10-01.md).

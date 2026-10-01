@@ -2,6 +2,8 @@
 
 ## Acréscimos locais — 01/10/2026
 
+`Contexts/SeriesCancellationService` valida gestão por ocorrência e produz fingerprint dos fatos e propostas em snapshot. A confirmação reconsulta em `Serializable` e envolve os cancelamentos individuais, auditoria/fila e commit na mesma transação/`AppDbContext`; erro desfaz todo o lote. Sem schema novo ou mudança do cancelamento público individual. Calendário próprio expõe `SeriesId/SeriesIndex`; UI exige confirmação e descarta respostas antigas. [Contrato e testes](docs/entrega-cancelamento-series.md).
+
 `Accounts/PersonalDataExportService` produz DTOs explícitos do próprio perfil e domínio particular em snapshot PostgreSQL `RepeatableRead`, por `IDbContextFactory`. Valida propriedade e referências antes de projetar; limita cada coleção e a serialização UTF-8 antes do attachment. Uma nova conexão revalida a credencial após serializar. Não grava, não migra schema e não exporta entidades Identity, empresas, comunicação ou financeiro. Minha conta baixa o JSON por ação explícita; desmontagem/troca de conta aborta e descarta respostas antigas. [Contrato](docs/sdd-v2-exportacao-pessoal.md), ADR-49.
 
 O diretório `AI/` implementa duas consultas autenticadas da própria agenda, com snapshot de leitura coerente em PostgreSQL e revalidação após inferência. A credencial original, sessão e acesso são reconsultados antes de publicar. O modelo recebe somente fatos agregados e horários sem clientes, nomes, contatos, preços, notas ou IDs de domínio. O cálculo de lacunas inclui reservas próprias, propostas vigentes e acordos aceitos; a janela diária é informada pela pessoa.

@@ -4,6 +4,9 @@ atualizado_em: 2026-10-01
 ---
 # Roadmap de entrega
 
+**G1.1 implementado/testado somente local**, plano `0270fcf`: [cancelamento futuro](../docs/entrega-cancelamento-series.md) fecha esta fatia, não toda manutenção. Edição/propostas futuras, unificação, ausência/fechamento permanecem. M4 possui regras para plano próprio; G2 requer contrato, M3 condições/aceite. [Roadmap/evidências](../docs/retomada-rodada-noturna-2026-10-01.md).
+
+
 Recorte pessoal V1 implementado/testado em `99d0a4e`, somente local; [versão verificada](../docs/retomada-rodada-noturna-2026-10-01.md). O programa permanece aberto.
 
 **Atualização local de 01/10, checkpoint `9ab1aaf`:** [exportação pessoal básica gratuita](../docs/sdd-v2-exportacao-pessoal.md) implementada/testada localmente na branch noturna, com prova UI/API real. Privacidade/administração continua parcial: exportação empresarial/financeira, propriedade, encerramento/exclusão e retenção seguem planejados. [Commits/gates atuais](../docs/retomada-rodada-noturna-2026-10-01.md). Sem integração/publicação e sem inferência real.

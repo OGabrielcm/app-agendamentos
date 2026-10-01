@@ -7,6 +7,7 @@ import PersonalBookingCreate from "../components/PersonalBookingCreate";
 import BookingOutcome from "../components/BookingOutcome";
 import CustomerBookingShare from "../components/CustomerBookingShare";
 import BookingChangeProposalControl from "../components/BookingChangeProposalControl";
+import SeriesCancellationControl from "../components/SeriesCancellationControl";
 import AgendaAssistant from "../components/AgendaAssistant";
 import { dateLabel, moveDay, officeStamp, today } from "../time";
 
@@ -19,6 +20,8 @@ type Company = {
 };
 type OwnBooking = {
   id: string;
+  seriesId?: string | null;
+  seriesIndex?: number | null;
   companyId: string | null;
   companyName: string | null;
   customerName: string;
@@ -44,6 +47,8 @@ type OwnCalendar = {
 };
 type CompanyBooking = {
   id: string;
+  seriesId?: string | null;
+  seriesIndex?: number | null;
   professionalId: string;
   spaceId: string;
   professionalName: string;
@@ -352,6 +357,14 @@ export default function ContextCalendarPage({ api }: { api: Api }) {
                       (contextId === "mine" ||
                         (item as CompanyBooking).canManage) ? (
                         <>
+                          {item.seriesId ? (
+                            <SeriesCancellationControl
+                              api={api}
+                              basePath={bookingBasePath(contextId, item)}
+                              bookingId={item.id}
+                              onChanged={reload}
+                            />
+                          ) : null}
                           <CustomerBookingShare
                             api={api}
                             basePath={bookingBasePath(contextId, item)}

@@ -1,5 +1,8 @@
 # Recorte v2: criação de série na agenda da empresa
 
+Atualização local de 01/10/2026: [G1.1](entrega-cancelamento-series.md) cancela este e próximos com gestão por ocorrência e confirmação atômica; transferência sem permissão recusa todo o lote antes de mostrar dados. Sem schema/publicação; edição futura aberta. Limites seguintes históricos; [API atual](api.md).
+
+
 Estado: implementação em branch empilhada para revisão. Não houve publicação nem alteração adicional do banco; usa os campos de série introduzidos no recorte particular.
 
 ## Fluxo

@@ -72,6 +72,7 @@ builder.Services.AddScoped<LocalNotificationDispatcher>();
 builder.Services.AddScoped<NotificationManagementService>();
 builder.Services.AddHostedService<LocalNotificationWorker>();
 builder.Services.AddScoped<CompanyBookingService>();
+builder.Services.AddScoped<SeriesCancellationService>();
 builder.Services.AddScoped<CustomerBookingLinkService>();
 builder.Services.AddScoped<MyContextCalendarService>();
 builder.Services.AddOptions<AgendaAssistantOptions>().BindConfiguration("AgendaAssistant").ValidateOnStart();

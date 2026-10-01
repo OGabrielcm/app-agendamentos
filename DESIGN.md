@@ -15,6 +15,7 @@ Tokens: floresta #173d35; ação #285e4c; destaque #d6e8a8; fundo #f5f5ef; borda
 - Navegação única por Agenda, Atuação, Empresas e Minha conta; Contas da equipe e Operação aparecem somente para quem gerencia contas do sistema. A atuação particular e a empresarial são escolhidas dentro dos seus painéis.
 - Formulários em diálogos nativos, com foco, Escape e rótulos associados.
 - Os formulários contextuais guiam a escolha de cliente, serviço, profissional/espaço quando empresarial, data e horário. Séries exigem prévia e confirmação explícitas.
+- Cancelamento futuro de série lista snapshots, fuso e propostas interrompidas na largura do atendimento. Voltar não grava; confirmar é explícito. 409 exige nova prévia; resultado incerto exige conferir calendário. Navegação/troca de sessão descarta consultas anteriores.
 - Fuso vem do servidor. Data inicial e conclusão respeitam o relógio da unidade.
 - Se a pessoa escolher uma data enquanto o fuso ainda carrega, a chegada da configuração preserva essa escolha.
 - Conflito atualiza horários e pede nova seleção. Resultado de gravação desconhecido orienta conferir os dados antes de repetir.

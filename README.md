@@ -2,6 +2,8 @@
 
 ## Continuidade local — 01/10/2026
 
+G1.1 acrescenta [cancelamento de este e próximos](docs/entrega-cancelamento-series.md) com prévia e confirmação atômica nas séries particulares/empresariais. [Plano anterior ao código](docs/plano-g1-cancelamento-serie-2026-10-01.md), 186 integrações PostgreSQL e quatro jornadas UI/API reais aprovadas. Somente local; edição futura em lote e o restante do roadmap permanecem abertos.
+
 Branch `feat/gabriel-rodada-noturna`, baseada na `main 78891ef`: [plano completo](docs/plano-rodada-noturna-2026-10-01.md), [matriz acadêmica](docs/matriz-entrega-academica-v2.md), [roteiro de demonstração](docs/roteiro-demo-academica-v2.md) e [fechamento da rodada](docs/fechamento-rodada-noturna-2026-10-01.md). Há [aviso de clientes semelhantes](docs/entrega-alerta-duplicidades-visiveis.md) e [primeira fase da IA local de agenda](docs/entrega-assistente-agenda-local.md). A inferência real ainda precisa ser executada; a feature fica desabilitada por padrão. Estes recortes são locais, sem integração ou publicação.
 
 A [retomada verificada](docs/retomada-rodada-noturna-2026-10-01.md) concluiu a [exportação pessoal básica gratuita](docs/sdd-v2-exportacao-pessoal.md) na Minha conta e a [jornada com API real em desktop/celular](docs/entrega-exportacao-pessoal.md). O [QA Windows](docs/qa-ui-windows.md) usa runtimes existentes e banco sintético descartável, sem alterar permissões. Exportação empresarial/financeira e demais direitos de privacidade continuam pendentes.

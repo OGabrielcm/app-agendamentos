@@ -1,5 +1,8 @@
 # Matriz de entrega acadêmica - app-agendamentos v2
 
+Evidência posterior: [exportação/G1.1](retomada-rodada-noturna-2026-10-01.md), 30 unitários/186 integrações PostgreSQL, oito frontend, 17 Chromium simulados/quatro reais e três avaliador sintético aprovados. Cancelamento futuro com prévia/confirmação atômica; edição em lote aberta. Somente local, sem inferência real/AV2. Contadores seguintes preservam a primeira fase.
+
+
 Estado em 01/10/2026: fechamento local verificado, com rastreabilidade no [relatório da rodada](fechamento-rodada-noturna-2026-10-01.md); **não é aceite AV2, auditoria integral do código nem comprovação individual de todos os requisitos**. Base funcional: `main 78891ef`; inferência real e fase empresarial da IA permanecem abertas, sem inferir publicação dos recortes locais.
 
 Evidências informadas pelo coordenador: baseline `main 78891ef` com Release zero warnings, 11 unitários e 150 integrações, TRXs em `task/evidence`. Fechamento da árvore local: **Release zero warnings/erros, format verify exit0, 30 unitários completos (19 novos), 161 integrações completas (11 novas), drift de modelo e publish local `work/qa/publish-noturno` aprovados**; suíte de integrações em 1m46. Frontend: **8 unitários, build/format e 8 jornadas Chromium mockadas (4 IA + 4 duplicidades), um worker, zero retries, 19,1s**. Avaliador Node: sintaxe e 3 testes aprovados, incluindo 8 casos HTTP mockados/sanitização. Reconsulta `sid` corrigida/comprovada para cookie/bearer revogados/expirados e JWT sem `sid` expirado; duas passagens de revisão aprovadas. SDK `10.0.400`, Node `22.23.3` e Docker operacional. Este autor não repetiu testes de aplicação; mocks e publish local não comprovam inferência real, publicação ou cada requisito integralmente.

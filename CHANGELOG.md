@@ -2,6 +2,8 @@
 
 ## Ainda não lançado
 
+- Cancelamento de “este e os próximos” em séries particulares/empresariais: prévia, permissões por ocorrência e confirmação atômica contra mudanças concorrentes, preservando histórico e reutilizando propostas/fila/cota. 13 novos casos PostgreSQL, cinco cenários UI simulados e duas jornadas UI/API reais; sem schema ou publicação. Edição futura em lote segue pendente. [Entrega](docs/entrega-cancelamento-series.md).
+
 - Exportação pessoal básica gratuita em JSON na Minha conta: perfil, preferências, clientes, serviços, atendimentos e propostas particulares de todo o histórico, com snapshot coerente, revalidação de credencial, limites sem truncamento e ausência de segredos/empresas. Verificada com HTTP/PostgreSQL e navegador real em desktop/celular; sem migration ou publicação. [Contrato](docs/sdd-v2-exportacao-pessoal.md), [entrega](docs/entrega-exportacao-pessoal.md).
 - QA Windows com runtimes existentes, PostgreSQL descartável e processos em loopback; bootstrap/parada verificados. Corrigidos binding de arrays, resolução duplicada do Docker e perda de variáveis por `UseNewEnvironment`; nenhuma ACL alterada. [Procedimento](docs/qa-ui-windows.md).
 

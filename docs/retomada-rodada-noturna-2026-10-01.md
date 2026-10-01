@@ -1,5 +1,24 @@
 # Retomada verificada da rodada noturna — 01/10/2026
 
+## Atualização final — continuidade G1.1
+
+Após exportação `99d0a4e` e docs `a9a3f57`, plano `0270fcf` e implementação de **cancelamento de este e próximos** em séries particulares/empresariais. [Plano antes do código](plano-g1-cancelamento-serie-2026-10-01.md), [contrato e evidências](entrega-cancelamento-series.md). Versão exata fixada no fechamento Git posterior. Prévia completa, ordem cronológica atual, autorização por ocorrência e confirmação serializável preservam histórico; alteração relevante exige nova prévia e falha desfaz todo o lote.
+
+Passagem final: **30/30 unitários, 186/186 integrações PostgreSQL (13 novos casos), 8/8 frontend, 17/17 Chromium/API simulada (24,3s), 4/4 Chromium/API/PostgreSQL reais (11,1s), 3/3 avaliador HTTP sintético**, zero ignorados/retries. Release zero erros/avisos, formatters, modelo EF sem drift e publish local aprovados. Artefatos `work/evidence/g1-*`; capturas inspecionadas em `work/qa/g1-real-final-20261001/captures/`. QA próprio encerrado. As 14 jornadas legadas e backup Python não foram repetidos; sem schema novo. Nenhuma inferência de produto foi executada.
+
+O padrão `padroes/agentes.md` pede exploração delegada/revisão independente. Este segundo recorte aplicou a orientação com agente `gpt-6.1-sol/high`, conforme exigência do usuário: reconhecimento dos critérios e review somente leitura. Corrigido ErrorBox após TypeScript/revisão; largura da prévia corrigida após capturas e retestada em 17 cenários simulados/quatro reais. Sem bloqueadores restantes apontados; não equivale a CI remoto/aceite humano. A ausência de delegação/revisão registrada abaixo descreve apenas a fase de exportação.
+
+**Roadmap em conteúdo:** base v2, piloto, gestão, convites, comunicação em caixa local, propostas de horário e transferência publicados conforme registros anteriores; escala/saída integradas à main, publicação pendente. Locais desta branch: aviso parcial de duplicidades, API/UI/adaptador readonly IA, exportação pessoal e G1.1 cancelamento futuro. Abertos: edição/propostas futuras de séries; pendências/unificação de clientes; ausência/fechamento; termos financeiros, recebimentos/despesas/acertos/dashboard; planos/cobrança; propriedade/encerramento/exclusão/retenção; exportação empresarial/financeira; comunicação externa; IA empresarial e inferência real. Avanços parciais não encerram os pacotes.
+
+**Plano G1.1 executado:** consultar futuras agendadas a partir da âncora/contexto; validar todas as permissões antes de mostrar dados; listar snapshots/propostas e fingerprint; reconsultar em Serializable; reutilizar cancelamentos individuais/fila/propostas/auditoria/cota; rejeitar mudança e desfazer todo o lote em conflito; exigir confirmação na UI, descartar respostas antigas e conferir calendário quando incerto; executar concorrência/rollback, desktop/celular, review e docs antes de commit.
+
+**Escolha e sequência:** G1.1 tinha aceite suficientemente especificado. G2 exige contrato de ID sobrevivente/precedência de campos/referências/conflitos. M3 depende de condições financeiras/aceite sem fluxo definido. M4 tem regras gerais aprovadas, mas precisa plano maior de data/bloqueio de reservas, cancelamentos, pendências urgentes e reabertura; não foi artificialmente considerado bloqueado por decisão inexistente. Próxima etapa viável: planejar M4 ou detalhar G1 restante.
+
+**Bloqueios preservados:** aprovação específica de runtime/modelo e avaliação para IA real, sem instalar agora; preços/provedor e retenção aguardam definição; Gabriel revisará UX/escopo acadêmico. Critérios acadêmicos: escopo funcional prometido, IA real integrada, interdisciplinaridade, docs/testes/demo/defesa; sem prazo exato ou exigência confirmada de deploy público. Sem IA real e recortes restantes não há aceite AV2. Sem push/PR/merge/deploy, migration de produção, gasto, segredos, segurança/ownership/permissões ou mensagens externas. Original `9ab1aaf` com pendências intacto; trabalho somente na cópia gravável.
+
+## Registro anterior — exportação pessoal
+
+
 Código, testes, QA e contratos da retomada commitados localmente em **`99d0a4e69848bbb07850b0da5088bac979bfff9d`** (`feat: Conclua exportação pessoal e verifique a jornada real`), sobre `9ab1aaf`. O commit documental seguinte fixa esta referência e as notas do vault, sem alterar aplicação. Branch da cópia ativa limpa ao fechar; o checkout original permanece em `9ab1aaf` com suas alterações pendentes intactas. Nenhum envio remoto.
 
 ## Estado recuperado e preservação
