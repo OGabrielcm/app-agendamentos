@@ -4,6 +4,8 @@ atualizado_em: 2026-10-01
 ---
 # Estado atual
 
+**PR #35 em revisão:** código/QA `dfc3021` publicado na branch após autorização posterior de Gabriel; `main 78891ef` preservada. Três revisões Sol/high sem bloqueantes; CI atualizado em execução, resultado final ainda não presumido. Merge aguarda esclarecimento de impacto Railway. [PR](https://github.com/emmanuelulb/app-agendamentos/pull/35), [evidências/gates](../docs/revisao-pr35-2026-10-01.md). Sem integração/deploy/IA real/aceite UX ou acadêmico. Os estados exclusivamente locais abaixo são históricos.
+
 **Demonstração multicontexto local:** plano `565ed84`; Alfa/Beta com as duas contas QA existentes, papéis/acordos aceitos, aviso de dados fictícios/IA desligada e guarda readonly da sessão. Quatro jornadas reais finais e segunda sessão1/1 aprovados; recusas de reuso/pós-stop comprovadas. [Roteiro/evidências](../docs/demo-multicontexto-local.md). Sem integração/publicação, IA real/UX/AV2 ou roadmap concluídos.
 
 **Ensaio operacional v2 atual local:** plano `b45642b`; restauração aprovada com 24 migrations/26 tabelas/cinco registros sintéticos e três exclusões/inventário idêntico. UTF-8 do teste corrigido no Windows; revisão independente sem bloqueador. [Entrega/evidências](../docs/ensaio-restauracao-v2-atual.md). Aplicação `2470624` preservada, sem novo push/PR/publicação. IA real/UX e restante do programa continuam abertos.

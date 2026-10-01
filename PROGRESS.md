@@ -1,5 +1,9 @@
 # Progresso do app-agendamentos
 
+## Branch publicada e PR #35 em revisão — 01/10/2026
+
+Autorização posterior de Gabriel para seguir até merge substitui a proibição anterior de push/PR. Código/QA `dfc3021` publicado por avanço simples; [PR #35](https://github.com/emmanuelulb/app-agendamentos/pull/35) em rascunho, base `78891ef` preservada. Três revisões independentes Sol/high sem bloqueantes confirmados; CI novo em execução, sem resultado final presumido. Merge condicionado ao esclarecimento de autodeploy/preDeploy Railway; nenhuma ação de produção/permissão/custo executada. [Revisão, evidências e limites](docs/revisao-pr35-2026-10-01.md). Registros anteriores de estado exclusivamente local são históricos.
+
 ## Demonstração multicontexto — implementação verificada localmente
 
 Plano `565ed84` antes do código; bootstrap `-Demo` com Alfa/Beta, duas contas QA/papéis distintos, atuação própria aceita e acordos compatíveis. Aviso exclusivo UI QA; guarda readonly de caminho/processos/listeners/container e hash do manifesto antes do login, redirects recusados. **4/4 jornadas reais finais (18,6s)**, segunda sessão independente **1/1 (7,7s)** e **8/8 regressões reais sem Demo (14,1s)** aprovados, sem retries/mocks; reuso de diretório e guarda pós-stop real recusados. Parser/build/Prettier aprovados; revisão independente Solhigh re-revisou P1/P2 corrigidos sem bloqueador. [Entrega, roteiro e limites](docs/demo-multicontexto-local.md). Não conclui demo integral/IA/UX/AV2/roadmap; só local, sem ação remota/produção.

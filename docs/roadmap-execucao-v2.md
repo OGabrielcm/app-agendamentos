@@ -1,5 +1,7 @@
 # Execução contínua do roadmap v2
 
+**PR #35 em revisão:** autorização posterior permite publicar os commits da manhã/QA; código `dfc3021` na branch, [PR](https://github.com/emmanuelulb/app-agendamentos/pull/35) em rascunho e `main 78891ef` preservada. Três revisões independentes sem bloqueantes; CI final ainda em execução neste checkpoint. Merge aguarda comprovação do impacto Railway. [Revisão/limites](revisao-pr35-2026-10-01.md). Os registros anteriores de proibição ou estado somente local são históricos; roadmap/IA real/UX/aceite acadêmico continuam abertos.
+
 **Fatia N0.3/A3 multicontexto local:** plano `565ed84`, [massa/roteiro executáveis](demo-multicontexto-local.md) Alfa/Beta/papéis distintos com aviso explícito de teste e IA desligada, isolamento/reexecução/guardas e quatro jornadas reais aprovados. Não encerra roteiro D00–D14, modelo real, UX/AV2 ou demais pacotes. Somente local, sem integração/publicação.
 
 **Fatia de verificação N0.3/A3 local, sobre plano `b45642b`:** [ensaio de restauração v2 atual](ensaio-restauracao-v2-atual.md) cobre 24 migrations/26 tabelas/cinco registros sintéticos, três exclusões/inventário idêntico e negativas. Review independente aprovado. Massa multicontexto/demo completa, IA real e demais pacotes continuam abertos; não há publicação/aceite acadêmico.
