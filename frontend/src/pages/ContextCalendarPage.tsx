@@ -7,6 +7,7 @@ import PersonalBookingCreate from "../components/PersonalBookingCreate";
 import BookingOutcome from "../components/BookingOutcome";
 import CustomerBookingShare from "../components/CustomerBookingShare";
 import BookingChangeProposalControl from "../components/BookingChangeProposalControl";
+import AgendaAssistant from "../components/AgendaAssistant";
 import { dateLabel, moveDay, officeStamp, today } from "../time";
 
 type Company = {
@@ -158,6 +159,9 @@ export default function ContextCalendarPage({ api }: { api: Api }) {
           </p>
         </div>
       </header>
+      {contextId === "mine" ? (
+        <AgendaAssistant api={api} from={from} to={to} />
+      ) : null}
       <div className="panel access-panel">
         <div className="context-calendar-toolbar">
           <label>
