@@ -5,10 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
+    "dev:mock": "vite --config vite.mock.config.ts",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 127.0.0.1",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "test:e2e": "playwright test",
-    "format:check": "prettier --check src e2e vite.config.ts playwright.config.ts"
+    "test:mock": "playwright test --config playwright.mock.config.ts",
+    "format:check": "prettier --check src e2e e2e-mocked tests vite.config.ts vite.mock.config.ts playwright.config.ts playwright.mock.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "5.2.8",

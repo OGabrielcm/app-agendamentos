@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import type { Api } from "../api";
 import { ApiError, json, message, uncertainMessage, useQuery } from "../api";
 import { ErrorBox, Spinner } from "../components/UI";
+import { visibleCustomerDuplicates } from "../customerDuplicates";
 
 type Company = {
   id: string;
@@ -83,6 +84,10 @@ export default function ContextWorkspacePage({ api }: { api: Api }) {
   const [serviceBusy, setServiceBusy] = useState(false);
   const [serviceError, setServiceError] = useState("");
   const [serviceNotice, setServiceNotice] = useState("");
+  const duplicateCustomers = visibleCustomerDuplicates(customers, {
+    email,
+    mobile,
+  });
 
   function clearServiceForm() {
     setEditingService(null);
@@ -243,6 +248,11 @@ export default function ContextWorkspacePage({ api }: { api: Api }) {
                 type="email"
                 required
                 maxLength={256}
+                aria-describedby={
+                  duplicateCustomers.length
+                    ? "customer-duplicate-warning"
+                    : undefined
+                }
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
               />
@@ -253,12 +263,75 @@ export default function ContextWorkspacePage({ api }: { api: Api }) {
                 type="tel"
                 required
                 maxLength={30}
+                aria-describedby={
+                  duplicateCustomers.length
+                    ? "customer-duplicate-warning"
+                    : undefined
+                }
                 value={mobile}
                 onChange={(event) => setMobile(event.target.value)}
               />
             </label>
+            <div
+              id="customer-duplicate-warning"
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+            >
+              {duplicateCustomers.length ? (
+                <div className="notice">
+                  <div>
+                    <p>
+                      <strong>Possível cadastro duplicado</strong>
+                    </p>
+                    <p>
+                      Há contatos coincidentes entre os cadastros visíveis deste
+                      contexto. Isso não confirma que são a mesma pessoa. Revise
+                      o cadastro existente antes de criar outro; se precisar,
+                      você pode continuar.
+                    </p>
+                    <ul>
+                      {duplicateCustomers.map(
+                        ({ customer, emailMatches, mobileMatches }) => (
+                          <li key={customer.id}>
+                            <strong>{customer.name}</strong> — coincidência de{" "}
+                            {emailMatches && mobileMatches
+                              ? "e-mail e celular"
+                              : emailMatches
+                                ? "e-mail"
+                                : "celular"}
+                            {customer.active ? "" : " — Cadastro inativo"}.
+                          </li>
+                        ),
+                      )}
+                    </ul>
+                    <button
+                      className="button"
+                      type="button"
+                      onClick={() => {
+                        const heading = document.getElementById(
+                          "visible-context-customers",
+                        );
+                        heading?.scrollIntoView({ block: "start" });
+                        heading?.focus({ preventScroll: true });
+                      }}
+                    >
+                      Revisar os clientes neste contexto
+                    </button>
+                    <p>
+                      A consulta considera apenas os cadastros que você pode
+                      ver. Outros cadastros podem ter os mesmos contatos.
+                    </p>
+                  </div>
+                </div>
+              ) : null}
+            </div>
             <button className="button primary" disabled={busy}>
-              {busy ? "Cadastrando…" : "Cadastrar cliente"}
+              {busy
+                ? "Cadastrando…"
+                : duplicateCustomers.length
+                  ? "Continuar com novo cadastro"
+                  : "Cadastrar cliente"}
             </button>
           </form>
         )}
@@ -266,7 +339,9 @@ export default function ContextWorkspacePage({ api }: { api: Api }) {
         {notice ? <p role="status">{notice}</p> : null}
       </div>
       <div className="panel access-panel">
-        <h2>Clientes neste contexto</h2>
+        <h2 id="visible-context-customers" tabIndex={-1}>
+          Clientes neste contexto
+        </h2>
         {customers.loading ? (
           <Spinner />
         ) : customers.error ? (
