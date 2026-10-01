@@ -1,5 +1,9 @@
 # Progresso do app-agendamentos
 
+## Demonstração multicontexto local — planejamento
+
+Entrada `600ee7d`/limpa; próxima fatia N0.3/A3 autorizada: duas empresas/papéis distintos com as contas QA existentes, somente dados fictícios. [Plano/aceite antes do código](docs/plano-demo-multicontexto-local.md): bootstrap opt-in, identidade de sessão/aviso explícito, isolamento por recursos, reexecução segura e jornadas reais/stop. Não altera regras de produto, produção, permissões reais ou IA. Implementação/testes ainda pendentes nesta entrada.
+
 ## Ensaio do esquema v2 atual — 01/10/2026
 
 Plano `b45642b` antes do código; teste operacional ampliado preserva fases históricas e comprova restore do esquema atual com **24 migrations/26 tabelas/5 registros sintéticos/3 exclusões**, inventário idêntico e casos negativos. UTF-8 explícito corrige falha Windows reproduzida, sem relaxar teste. Review independente `gpt-6.1-sol/high` sem bloqueadores; contagem do log corrigida/re-revisada. [Entrega, comandos e limites](docs/ensaio-restauracao-v2-atual.md). Fatia N0.3/A3/D14 local: não conclui toda a demo ou o roadmap, não muda aplicação/produção.
