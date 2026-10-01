@@ -1,5 +1,8 @@
 # Matriz de entrega acadêmica - app-agendamentos v2
 
+Evidência local adicional M4.1: [prévia empresarial readonly](entrega-previa-fechamento-data.md), plano `7abab93`, snapshot owner-only com lista da data/propostas nos dois sentidos; duas novas jornadas reais desktop/celular, 17 novos casos PostgreSQL. Suíte final 30/203/8/23/6/3. M4.2-4 e inferência real permanecem abertas; não há aceite AV2 ou mudança do escopo acadêmico. [Consolidado](relatorio-consolidado-rodada-noturna-2026-10-01.md).
+
+
 Evidência posterior: [exportação/G1.1](retomada-rodada-noturna-2026-10-01.md), 30 unitários/186 integrações PostgreSQL, oito frontend, 17 Chromium simulados/quatro reais e três avaliador sintético aprovados. Cancelamento futuro com prévia/confirmação atômica; edição em lote aberta. Somente local, sem inferência real/AV2. Contadores seguintes preservam a primeira fase.
 
 

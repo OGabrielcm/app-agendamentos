@@ -1,5 +1,8 @@
 # Roteiro de demonstração acadêmica - app-agendamentos v2
 
+Demonstração adicional local M4.1: dono entra em Empresas, escolhe data e consulta impacto; mostra snapshots/séries, já iniciado, propostas dos atendimentos e propostas entrando de outro dia, fuso/instante e vazio. Confirmar que os originais permanecem na data atual e que não existe ação de confirmar fechamento nesta fatia. Duas jornadas novas API/PostgreSQL reais desktop/celular aprovadas; [contrato/evidências](entrega-previa-fechamento-data.md), [consolidado](relatorio-consolidado-rodada-noturna-2026-10-01.md). Não demonstrar fechamento persistente ou inferência real como entregues.
+
+
 Ensaio adicional executado: [G1.1](entrega-cancelamento-series.md), duas jornadas UI/API/PostgreSQL reais desktop/celular. Criar três datas, abrir a segunda, conferir duas futuras e confirmar; mostrar por API que a primeira segue agendada. Voltar sem escrita/409 exigindo prévia comprovados por UI simulada e backend PostgreSQL. Duas outras jornadas reais repetem duplicidade/agendamento com IA desligada/exportação. Não comprova roteiro inteiro ou inferência real/AV2.
 
 

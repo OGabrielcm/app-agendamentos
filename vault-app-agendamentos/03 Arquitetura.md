@@ -4,6 +4,9 @@ atualizado_em: 2026-10-01
 ---
 # Arquitetura
 
+M4.1 local: CompanyClosurePreviewService/controller/DI retornam DTOs owner-only em RepeatableRead/AsNoTracking, com validação de CompanyId/referências e snapshots; UI descarta respostas antigas. Sem entidades/migration/SaveChanges. [Contrato](../docs/entrega-previa-fechamento-data.md), [versão e evidências](../docs/relatorio-consolidado-rodada-noturna-2026-10-01.md).
+
+
 Implementação local G1.1 verificada em `45a0d16`; sem PR/publicação.
 
 **G1.1 local:** SeriesCancellationService consulta snapshot/permissões/fingerprint e confirma em Serializable, reutilizando cancelamentos individuais no mesmo DbContext/transação com propostas/fila/auditoria/cota. Sem entity/migration; calendário inclui SeriesId/SeriesIndex. [Contrato](../docs/entrega-cancelamento-series.md).

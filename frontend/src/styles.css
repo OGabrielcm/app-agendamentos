@@ -2333,6 +2333,10 @@ svg {
   margin-bottom: 0.65rem;
   overflow-wrap: anywhere;
 }
+.company-closure-preview li {
+  margin-bottom: 0.65rem;
+  overflow-wrap: anywhere;
+}
 .series-cancellation-control .button {
   margin: 0.25rem 0.4rem 0.25rem 0;
 }

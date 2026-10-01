@@ -4,6 +4,9 @@ atualizado_em: 2026-10-01
 ---
 # Estado atual
 
+**M4.1 local posterior a `3772ec9`:** plano `7abab93`, [prévia readonly de uma data empresarial](../docs/entrega-previa-fechamento-data.md) implementada/testada; final 30 unitários/203 PostgreSQL/8 Node/23 Chromium simulados/6 reais/3 avaliador sintético. Sem PR/integração/publicação. QA próprio encerrado; M4.2-4, IA real e restante do programa continuam abertos. [Commits/contratos/decisões atuais](../docs/relatorio-consolidado-rodada-noturna-2026-10-01.md). Registros seguintes são históricos.
+
+
 **Versão G1.1 verificada:** `45a0d16`, somente local, sem PR/integração/publicação.
 
 **G1.1 local:** plano `0270fcf`, [cancelamento futuro](../docs/entrega-cancelamento-series.md) implementado/testado, 30 unitários/186 integrações PostgreSQL, oito frontend, 17 Chromium simulados/quatro UI/API reais, três avaliador sintético. Prévia/permissões/confirmação atômica; sem publicação/inferência real. Edição/unificação/ausência/fechamento e demais recortes abertos. [Versão atual](../docs/retomada-rodada-noturna-2026-10-01.md); registros seguintes históricos.

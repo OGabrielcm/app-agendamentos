@@ -1,5 +1,8 @@
 # Arquitetura do app-agendamentos
 
+`Companies/CompanyClosurePreviewService` e controller dedicado acrescentam GET owner-only da data empresarial, em snapshot RepeatableRead/AsNoTracking. DTOs de atendimentos e propostas entrando/saindo usam snapshots e validam referências incluindo CompanyId vinculado pelo atendimento; inconsistência retorna 409. Sem escrita, entidades ou migration. `CompanyClosurePreview` aparece somente para o dono e descarta respostas antigas. [Contrato M4.1](docs/entrega-previa-fechamento-data.md).
+
+
 ## Acréscimos locais — 01/10/2026
 
 `Contexts/SeriesCancellationService` valida gestão por ocorrência e produz fingerprint dos fatos e propostas em snapshot. A confirmação reconsulta em `Serializable` e envolve os cancelamentos individuais, auditoria/fila e commit na mesma transação/`AppDbContext`; erro desfaz todo o lote. Sem schema novo ou mudança do cancelamento público individual. Calendário próprio expõe `SeriesId/SeriesIndex`; UI exige confirmação e descarta respostas antigas. [Contrato e testes](docs/entrega-cancelamento-series.md).

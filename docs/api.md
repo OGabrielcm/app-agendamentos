@@ -1,5 +1,10 @@
 # Contrato HTTP do app-agendamentos
 
+## Prévia de fechamento de uma data — contrato local M4.1
+
+`GET /api/v2/empresas/{companyId}/fechamentos/previa?date=YYYY-MM-DD`, somente proprietário atual, autenticado/no-store. Não exige assinatura/piloto para consultar. Retorna companyId/companyName/date/timeZoneId/queriedAtUtc, bookings com snapshots/série/hasStarted, bookingProposals e incomingProposals vigentes. Snapshot RepeatableRead e whitelist sem contatos/tokens; sem POST/escrita. 400 data ausente/inválida, 404 sem propriedade, 409 PREVIA_INCONSISTENTE. [Campos/regras/testes](entrega-previa-fechamento-data.md).
+
+
 ## Cancelamento futuro de série — contrato local G1.1
 
 Nas bases `/api/v2/particular/agendamentos` e `/api/v2/empresas/{companyId}/agendamentos`, `GET /{id}/serie/cancelamento/previa` retorna snapshot com âncora/série/fuso/fingerprint e ocorrências afetadas; `POST /{id}/serie/cancelamento` recebe `{fingerprint}` e devolve `{cancelledIds}`. Exige âncora futura agendada em série e autorização para cada ocorrência. Confirmação serializável cancela todas ou nenhuma, preserva histórico e exige nova prévia se qualquer fato/proposta mudar. Sem migration/cache; 400 inválido, 404 sem acesso, 409 lote indisponível/alterado ou concorrência. [Campos, atomicidade e evidências](entrega-cancelamento-series.md). Cancelamento pelo link do cliente continua individual.

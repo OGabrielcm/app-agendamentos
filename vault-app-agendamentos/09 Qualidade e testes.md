@@ -4,6 +4,9 @@ atualizado_em: 2026-10-01
 ---
 # Qualidade e testes
 
+M4.1 passagem final: **30 unitários/203 PostgreSQL/8 Node/23 Chromium simulados/6 Chromium/API/PostgreSQL reais/3 avaliador HTTP sintético**, zero ignorados/retries; build Release zero avisos/erros, formatters/publish local aprovados. Review independente `gpt-6.1-sol/high` reconferiu duas correções sem defeito concreto restante. Capturas desktop/celular inspecionadas; sessões próprias encerradas. Não é CI remoto, inferência real ou aceite humano. [Evidências/commits](../docs/relatorio-consolidado-rodada-noturna-2026-10-01.md).
+
+
 Árvore G1.1 dos gates finais: `45a0d16`, somente local; docs de referência posteriores não alteram código.
 
 **G1.1 final local:** 30/186 unitários/integrações PostgreSQL, oito frontend, 17 Chromium/API simulada (24,3s), quatro UI/API/PostgreSQL reais (11,1s), três avaliador HTTP sintético; zero ignorados/retries. Review independente gpt-6.1-sol/high, Release/format/drift/publish local aprovados. Concorrência lote/lote, aceite de proposta e rollback após primeira escrita comprovados. [Fontes/limites](../docs/entrega-cancelamento-series.md). Sem CI remoto/inferência/aparelho físico.

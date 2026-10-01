@@ -2,6 +2,8 @@
 
 ## Ainda não lançado
 
+- Prévia readonly de fechamento de uma data empresarial, exclusiva do dono: snapshots de todos os Agendado da data, séries/já iniciado e propostas entrando/saindo, fuso/instante e referências validadas em snapshot. Sem escrita/schema ou fechamento efetivo. 17 novos casos PostgreSQL, seis cenários UI simulados e duas jornadas UI/API reais; M4.2-4 planejados. [Entrega](docs/entrega-previa-fechamento-data.md), [plano antes do código](docs/plano-m4-fechamento-data-2026-10-01.md).
+
 - Cancelamento de “este e os próximos” em séries particulares/empresariais: prévia, permissões por ocorrência e confirmação atômica contra mudanças concorrentes, preservando histórico e reutilizando propostas/fila/cota. 13 novos casos PostgreSQL, cinco cenários UI simulados e duas jornadas UI/API reais; sem schema ou publicação. Edição futura em lote segue pendente. [Entrega](docs/entrega-cancelamento-series.md).
 
 - Exportação pessoal básica gratuita em JSON na Minha conta: perfil, preferências, clientes, serviços, atendimentos e propostas particulares de todo o histórico, com snapshot coerente, revalidação de credencial, limites sem truncamento e ausência de segredos/empresas. Verificada com HTTP/PostgreSQL e navegador real em desktop/celular; sem migration ou publicação. [Contrato](docs/sdd-v2-exportacao-pessoal.md), [entrega](docs/entrega-exportacao-pessoal.md).

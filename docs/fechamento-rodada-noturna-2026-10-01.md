@@ -1,5 +1,8 @@
 # Rodada local de 01/10/2026
 
+Atualização posterior à primeira rodada: exportação V1 e cancelamento futuro G1.1 preservados; M4.1 [prévia readonly de uma data](entrega-previa-fechamento-data.md) acrescentada sobre `3772ec9`, plano `7abab93`, 203 PostgreSQL/23 Chromium simulados/seis reais aprovados. Sem confirmação de fechamento, inferência real ou ação remota. [Relatório consolidado final](relatorio-consolidado-rodada-noturna-2026-10-01.md). Os gates seguintes são o registro histórico da primeira rodada.
+
+
 Sucessor desta rodada: [retomada consolidada](retomada-rodada-noturna-2026-10-01.md), exportação e [G1.1](entrega-cancelamento-series.md) locais. Gates finais 30/186 .NET, oito frontend, 17 Chromium simulados, quatro UI/API/PostgreSQL reais e três avaliador sintético aprovados. Inferência real/publicação/programa continuam abertos. Resultados abaixo preservam sua versão histórica.
 
 

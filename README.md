@@ -1,5 +1,8 @@
 # app-agendamentos
 
+M4.1 acrescenta a [prévia de fechamento de uma data](docs/entrega-previa-fechamento-data.md), exclusiva do dono e somente de leitura, com atendimentos/snapshots e propostas entrando/saindo. [Plano M4 antes do código](docs/plano-m4-fechamento-data-2026-10-01.md). Passagem final: 203 integrações PostgreSQL e seis jornadas UI/API reais; confirmação, resolução e reabertura continuam planejadas. [Relatório consolidado atual](docs/relatorio-consolidado-rodada-noturna-2026-10-01.md).
+
+
 ## Continuidade local — 01/10/2026
 
 G1.1 acrescenta [cancelamento de este e próximos](docs/entrega-cancelamento-series.md) com prévia e confirmação atômica nas séries particulares/empresariais. [Plano anterior ao código](docs/plano-g1-cancelamento-serie-2026-10-01.md), 186 integrações PostgreSQL e quatro jornadas UI/API reais aprovadas. Somente local; edição futura em lote e o restante do roadmap permanecem abertos.

@@ -1,5 +1,6 @@
 import CompanyMembers from "../components/CompanyMembers";
 import CompanyMembershipExit from "../components/CompanyMembershipExit";
+import CompanyClosurePreview from "../components/CompanyClosurePreview";
 import {
   ReceivedCompanyInvitations,
   OwnerCompanyInvitations,
@@ -240,6 +241,11 @@ export default function CompaniesPage({ api }: { api: Api }) {
       ) : null}
       {selected?.acesso === "Proprietario" ? (
         <>
+          <CompanyClosurePreview
+            key={`closure:${selected.id}`}
+            api={api}
+            companyId={selected.id}
+          />
           <OwnerCompanyInvitations
             key={`invites:${selected.id}`}
             api={api}

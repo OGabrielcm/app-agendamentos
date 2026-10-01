@@ -1,5 +1,10 @@
 # Retomada verificada da rodada noturna — 01/10/2026
 
+## Continuidade posterior — M4.1
+
+Checkpoint `3772ec9` preservado; plano `7abab93` seguido de prévia empresarial readonly, com 17 novos testes PostgreSQL/seis UI simulados/duas jornadas reais. Passagem final completa: **30/203/8/23/6/3** (unitário/PostgreSQL/Node/Chromium simulado/Chromium real/avaliador sintético), zero ignorados/retries. [Relatório consolidado atual com caminhos/commits/gates/bloqueios](relatorio-consolidado-rodada-noturna-2026-10-01.md), [plano M4](plano-m4-fechamento-data-2026-10-01.md), [contrato](entrega-previa-fechamento-data.md). M4.2-4 planejados, sem IA real/instalação/ação remota. Registros G1 e exportação abaixo são históricos; seus contadores não substituem esta passagem.
+
+
 ## Atualização final — continuidade G1.1
 
 Código/testes/CSS e documentos G1.1 verificados em **`45a0d1652b21dd58d77fb62b8148ecda0dc7f54f`**, após plano `0270fcf`, exportação `99d0a4e` e refs `a9a3f57`. Reconciliação das referências em commit documental seguinte; a árvore da aplicação é a mesma dos gates finais. Nenhuma PR ou publicação.

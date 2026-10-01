@@ -1,5 +1,8 @@
 # Plano M4 — fechamento de uma data empresarial
 
+Execução M4.1 concluída localmente após este plano (`7abab93`), sem afirmar M4 completo. [Contrato/evidências](entrega-previa-fechamento-data.md); [consolidado final](relatorio-consolidado-rodada-noturna-2026-10-01.md). Passagem final 203 PostgreSQL, 23 Chromium simulados e seis jornadas reais; leitura sem schema/escrita. M4.2-4 conservam os contratos pendentes enumerados abaixo.
+
+
 Checkpoint preservado: `3772ec9`, branch `feat/gabriel-rodada-noturna`, cópia gravável de 01/10/2026. Regras aprovadas em [§4.1](regras-negocio-v2.md), [plano geral M4](plano-rodada-noturna-2026-10-01.md) e [revisão das regras](revisao-final-regras-v2.md). Fechamento é uma exceção de **uma data**, distinta do encerramento definitivo da empresa (V3). Somente código, testes, docs e commits locais; não tentar Library novamente.
 
 ## Programa M4 e sequência

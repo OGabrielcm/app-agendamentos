@@ -4,6 +4,9 @@ atualizado_em: 2026-10-01
 ---
 # Fluxos implementados
 
+M4.1 local: proprietário consulta impacto de uma data em Empresas; atendimentos Agendado e propostas entrando/saindo, snapshots, série, fuso/instante, vazio/erros. Não fecha/cancela/envia avisos. Testada em desktop/celular com API/PostgreSQL reais. [Entrega](../docs/entrega-previa-fechamento-data.md); [versão](../docs/relatorio-consolidado-rodada-noturna-2026-10-01.md).
+
+
 Fluxo G1.1 verificado localmente em `45a0d16`; sem PR/publicação.
 
 **G1.1 local:** calendário particular/empresarial oferece Cancelar este e próximos para série futura; prévia lista snapshots/propostas, exige confirmar e preserva anteriores/terminais. Resultado incerto exige conferir calendário. [Fluxo/testes](../docs/entrega-cancelamento-series.md). Sem publicação ou edição futura em lote.
