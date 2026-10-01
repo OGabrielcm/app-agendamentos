@@ -1,8 +1,11 @@
 ---
 tags: [agenda, roadmap]
-atualizado_em: 2026-09-30
+atualizado_em: 2026-10-01
 ---
 # Roadmap de entrega
+
+**Planejamento completo de 01/10:** [recortes, dependências e critérios](../docs/plano-rodada-noturna-2026-10-01.md). Avanço local em aviso parcial de duplicidades e primeira fase da IA de agenda, sem publicação ou inferência real. Pendências persistentes/unificação, séries futuras, ausência/fechamento, financeiro/planos, privacidade/administração e comunicação externa permanecem no programa; preços/provedor e retenção exigem decisões específicas. [Matriz acadêmica](../docs/matriz-entrega-academica-v2.md) conserva as lacunas.
+
 
 **Feito:** base v2/corte da v1, piloto, gestão empresarial, cadastro por convite e comunicação em caixa local publicados e verificados em contas QA, sem simular assinatura ou entrega de e-mail.
 

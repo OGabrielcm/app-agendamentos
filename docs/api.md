@@ -1,5 +1,12 @@
 # Contrato HTTP do app-agendamentos
 
+## Assistente local — contrato da branch de 01/10/2026
+
+Ainda não integrado/publicado. `GET /api/v2/assistente/status` autenticado informa `enabled` e modo `local-readonly`; isso não confirma disponibilidade do modelo. `POST /api/v2/assistente/minha-agenda` autenticado aceita somente `intent`, `from`, `to` e, para `PeriodosLivres`, `windowStart`, `windowEnd`, `minimumMinutes`. Resumo usa `ResumoAgenda`; intervalo máximo de sete dias inclusivos. Campos desconhecidos, IDs de ator/contexto e texto livre são recusados.
+
+Resposta contém fuso, instante da consulta, intenção, fatos e linhas fundamentadas, sem dados identificadores de clientes. Erros relevantes: 400 entrada/janela inválida, 401 credencial revogada/expirada, 409 agenda/acesso alterado durante inferência, 429 limite local, 502 saída do modelo inválida, 503 feature/runtime indisponível. Operação somente de leitura; disponibilidade não dispensa validação de uma futura reserva. [SDD completo](sdd-v2-assistente-agenda-local.md) e [configuração local](entrega-assistente-agenda-local.md).
+
+
 Estado publicado em 29/09/2026: uma conta por pessoa, dados de negócio por atuação particular ou empresa, reservas em `AgendamentosContextuais` e comunicação em caixa local. O protótipo v1 não possui controladores HTTP. Consultar [operação](operacao.md) antes de tocar a base publicada.
 
 ## Convenções

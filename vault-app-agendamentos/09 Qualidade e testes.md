@@ -1,8 +1,11 @@
 ---
 tags: [agenda, testes, qa]
-atualizado_em: 2026-09-30
+atualizado_em: 2026-10-01
 ---
 # Qualidade e testes
+
+**Branch local de 01/10, SDK 10.0.400 / Node 22.23.3 / PostgreSQL 18.6:** build/pacote Release e formatters aprovados; 30 unitários, 161 integrações (incluindo concorrência/schema), 8 testes frontend, 8 jornadas Chromium mockadas sem retry e 3 testes HTTP do avaliador aprovados. Baseline foi 11 unitários/150 integrações. Review identificou revogação de sessão durante inferência; correção reconsulta credencial e foi comprovada por cookie/bearer revogado/expirado e JWT sem sessão. Modelo real, browser com API real da nova UI, aparelho físico e aceite humano não foram comprovados. [Comandos, artefatos e limites](../docs/fechamento-rodada-noturna-2026-10-01.md).
+
 
 **Base publicada:** PR #18 e CI da `main` aprovadas. Smoke no domínio cobriu sessão existente, cliente/serviço/reserva particular, 409 de conflito, série, link do cliente, cancelamento, conclusão/falta, isolamento e remoção da v1. Escritas foram conferidas no PostgreSQL. Backup pré/pós-corte restaurado e inventário comparado.
 

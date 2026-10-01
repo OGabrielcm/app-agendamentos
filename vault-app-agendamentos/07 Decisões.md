@@ -1,8 +1,10 @@
 ---
 tags: [agenda, decisoes]
-atualizado_em: 2026-09-30
+atualizado_em: 2026-10-01
 ---
 # Decisões vigentes
+
+**Decisão técnica local ADR-48:** primeira fase da IA organiza fatos mínimos da própria agenda; lacunas são calculadas pela aplicação em janela explícita. Revalidar credencial e snapshot após inferência, sem escrita. Feature desabilitada por padrão; inferência real/utilidade e fase empresarial continuam abertas. A autorização desta rodada limita o trabalho a commits locais. [ADR](../ADR.md) e [contrato](../docs/sdd-v2-assistente-agenda-local.md).
 
 | Decisão | Efeito prático | Fonte |
 | --- | --- | --- |

@@ -1,8 +1,11 @@
 ---
 tags: [agenda, arquitetura]
-atualizado_em: 2026-09-30
+atualizado_em: 2026-10-01
 ---
 # Arquitetura
+
+**Acréscimo local de 01/10:** serviços `AI/` leem a própria agenda em snapshot coerente, minimizam dados antes do modelo Ollama em loopback e revalidam sessão/acesso/fatos ao publicar. Saída é uma ordenação validada de referências; texto final vem dos fatos determinísticos. Nenhuma escrita/migration. Aviso de duplicidades usa somente clientes visíveis do contexto. Feature de IA desabilitada por padrão; modelo real pendente. [Arquitetura atual da branch](../ARCHITECTURE.md) e [SDD](../docs/sdd-v2-assistente-agenda-local.md).
+
 
 ```mermaid
 flowchart LR

@@ -1,5 +1,14 @@
 # Arquitetura do app-agendamentos
 
+## Acréscimos locais — 01/10/2026
+
+O diretório `AI/` implementa duas consultas autenticadas da própria agenda, com snapshot de leitura coerente em PostgreSQL e revalidação após inferência. A credencial original, sessão e acesso são reconsultados antes de publicar. O modelo recebe somente fatos agregados e horários sem clientes, nomes, contatos, preços, notas ou IDs de domínio. O cálculo de lacunas inclui reservas próprias, propostas vigentes e acordos aceitos; a janela diária é informada pela pessoa.
+
+O adaptador chama Ollama exclusivamente em loopback HTTP, sem proxy ou redirecionamento. Sua resposta pode ordenar referências dos fatos: cada referência e classificação deve corresponder exatamente ao snapshot; a aplicação produz o texto final. Limites de entrada, saída, tempo e concorrência reduzem o trabalho solicitado. Nenhum serviço de IA grava no domínio; não há migration nova. A feature é desabilitada por padrão e a inferência real não foi comprovada neste ambiente. Consulta empresarial e avaliação humana continuam futuras. [Contrato](docs/sdd-v2-assistente-agenda-local.md) e [operação/limites](docs/entrega-assistente-agenda-local.md).
+
+No frontend, avisos de possíveis duplicidades usam apenas a lista de clientes visível no contexto atual, sem consulta adicional, unificação ou bloqueio do cadastro. Carga, erro ou troca de contexto retiram sugestões antigas. A API e o payload de cadastro existentes são preservados. [Entrega](docs/entrega-alerta-duplicidades-visiveis.md).
+
+
 **Estado em 29/09/2026:** base v2 `5614a97`, piloto `5aefd41`, gestão empresarial `a705e08`, cadastro por convite `681e9e5`, [comunicação local](docs/entrega-comunicacao-local.md) `bb28b1f` e [proposta de horário](docs/entrega-propostas-atendimento.md) `07e4298` publicados para teste interno. O protótipo foi retirado conforme ADR-36/37; sua arquitetura permanece apenas como histórico.
 
 ## Partes em execução

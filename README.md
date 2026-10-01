@@ -1,5 +1,10 @@
 # app-agendamentos
 
+## Continuidade local — 01/10/2026
+
+Branch `feat/gabriel-rodada-noturna`, baseada na `main 78891ef`: [plano completo](docs/plano-rodada-noturna-2026-10-01.md), [matriz acadêmica](docs/matriz-entrega-academica-v2.md), [roteiro de demonstração](docs/roteiro-demo-academica-v2.md) e [fechamento da rodada](docs/fechamento-rodada-noturna-2026-10-01.md). Há [aviso de clientes semelhantes](docs/entrega-alerta-duplicidades-visiveis.md) e [primeira fase da IA local de agenda](docs/entrega-assistente-agenda-local.md). A inferência real ainda precisa ser executada; a feature fica desabilitada por padrão. Estes recortes são locais, sem integração ou publicação.
+
+
 Sistema de agendamento para atuação particular e empresas com espaços, vínculos e permissões separados. A mesma pessoa usa uma conta para seus diferentes contextos. O protótipo v1 é histórico; a agenda contextual v2 é o modelo ativo desta branch.
 
 ## Status atual

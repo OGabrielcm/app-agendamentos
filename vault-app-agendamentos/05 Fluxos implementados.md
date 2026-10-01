@@ -1,8 +1,11 @@
 ---
 tags: [agenda, fluxos]
-atualizado_em: 2026-09-30
+atualizado_em: 2026-10-01
 ---
 # Fluxos implementados
+
+**Somente na branch local de 01/10:** cadastro contextual sugere revisar contatos coincidentes, sem impedir novo cadastro. Minha agenda oferece resumo e lacunas particulares com janela explícita; alterar contexto/parâmetros descarta o resultado antigo, e erro de IA preserva agenda manual. Inferência real não verificada. [Duplicidades](../docs/entrega-alerta-duplicidades-visiveis.md), [assistente](../docs/entrega-assistente-agenda-local.md) e [roteiro acadêmico](../docs/roteiro-demo-academica-v2.md).
+
 
 | Fluxo | Estado | Caminho básico |
 | --- | --- | --- |

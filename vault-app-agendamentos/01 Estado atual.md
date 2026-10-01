@@ -1,8 +1,11 @@
 ---
 tags: [agenda, estado]
-atualizado_em: 2026-09-30
+atualizado_em: 2026-10-01
 ---
 # Estado atual
+
+**Rodada local de 01/10:** branch `feat/gabriel-rodada-noturna` sobre `main 78891ef`, checkout isolado `app-agendamentos-noite`. Aviso parcial de clientes semelhantes e API/UI da IA somente de leitura implementados; 30 unitários, 161 integrações PostgreSQL, 8 testes frontend, 8 jornadas Chromium mockadas e 3 testes do avaliador aprovados. Inferência real não comprovada: Ollama ausente, feature desabilitada por padrão. Sem push, PR, merge ou publicação. [Fechamento e fontes](../docs/fechamento-rodada-noturna-2026-10-01.md); [roadmap completo](../docs/plano-rodada-noturna-2026-10-01.md). O relato operacional abaixo mantém sua data histórica.
+
 
 O estado operacional abaixo é o último verificado em 29/09/2026. O registro da integração em 30/09 não inclui nova inspeção de produção nem publicação.
 

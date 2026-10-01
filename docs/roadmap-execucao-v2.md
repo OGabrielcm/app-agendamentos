@@ -12,10 +12,10 @@ Planejamento completo da execução local de 01/10/2026: [rodada noturna](plano-
 | Cadastro pelo convite | Publicado e verificado: main 681e9e5 | Criar conta gratuita pelo link sem permitir redefinir senha de conta existente. |
 | Comunicação | Publicada e verificada: main bb28b1f | Confirmação/lembretes/falhas e reenvio em caixa local, sem envio de e-mail. [Entrega](entrega-comunicacao-local.md). |
 | Mudanças e resolução | Horário publicado: `07e4298`; transferência publicada: `7fad2e3`; escala integrada em `c4f7328`, publicação pendente; saída integrada em `fc7eb0b` pela [PR #33](https://github.com/emmanuelulb/app-agendamentos/pull/33) | [Proposta de horário](entrega-propostas-atendimento.md) e [transferência com aceite](entrega-transferencia-atendimento.md) verificadas. [Nova escala semanal](sdd-v2-alteracao-acordo-horarios.md) ainda fora do ar por [pausa do Railway](publicacao-acordo-horarios-pendente.md). [Saída](sdd-v2-saida-vinculo.md) com conclusão automática somente na data aprovada ou depois e resolução explícita de todos os atendimentos afetados: 11 unitários, 150 integrações, 14 jornadas Chromium e ensaio sintético 22→23→24 aprovados; [evidências e limites](revisao-saida-vinculo.md). Revisão e CI finais aprovadas; publicação pendente e não executada. Condições financeiras, ausência e fechamento pendentes. |
-| Manutenção da agenda | Pendente | Próximas ocorrências e duplicidades sem perda de histórico. |
+| Manutenção da agenda | Aviso de duplicidades visíveis implementado/testado localmente em 01/10; restante pendente | [Aviso parcial](entrega-alerta-duplicidades-visiveis.md). Pendência persistente, unificação e próximas ocorrências continuam abertas, sem perda de histórico. |
 | Financeiro e planos | Pendente | Lançamentos manuais e permissões; cobrança real depende de preço/provedor. |
 | Privacidade e administração | Pendente | Exportação, encerramento, transferência e retenção definida. |
-| Nova IA local | Pendente; utilidade aprovada | Resumo da agenda e períodos livres, modelo real, sem escrita. |
+| Nova IA local | Primeira fase API/UI/adaptador implementada e testada localmente; inferência real pendente | [Contrato/limites](entrega-assistente-agenda-local.md): própria agenda e lacunas particulares, sem escrita; modelo real/utilidade/consulta empresarial ainda não avaliados, sem integração/publicação. |
 | Vault Obsidian | Em uso desde 28/09 | Atualizar a cada mudança relevante, com fontes e estado real, sem segredos/dados privados. |
 
 ## Definição de pronto (DoD) e verificação
