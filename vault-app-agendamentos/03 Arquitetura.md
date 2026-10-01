@@ -4,6 +4,8 @@ atualizado_em: 2026-10-01
 ---
 # Arquitetura
 
+V1.2 local após plano `18b1500`: CompanyAuditService/controller owner-only, filtro EmpresaId, RepeatableRead/AsNoTracking por página, DTO explícito e cursor de tupla UTC/Id. Sem migration/escrita ou afrouxar operação global. UI compartilha etiquetas e descarta respostas antigas. SQL traduzido sem banco, integração pendente por Docker. [Contrato](../docs/entrega-auditoria-empresa.md), [revisão](../docs/revisao-rodada-noturna-2026-10-01.md).
+
 **M4.1 código/testes em `6683bbb`**, somente local; [contrato e estado](../docs/entrega-previa-fechamento-data.md).
 
 

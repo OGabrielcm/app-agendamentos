@@ -1,3 +1,4 @@
+import { auditActionLabel } from "../auditLabels";
 import { useQuery } from "../api";
 import type { Api } from "../api";
 import { ErrorBox, Spinner } from "../components/UI";
@@ -27,47 +28,6 @@ type Event = {
   recursoId: string | null;
   ocorridoEm: string;
 };
-const actions: Record<string, string> = {
-  ContaConvidada: "Pessoa convidada",
-  ContaAtualizada: "Acesso atualizado",
-  ContaBloqueada: "Conta bloqueada",
-  LinkAcessoGerado: "Link de acesso gerado",
-  AcessoDefinido: "Senha definida",
-  SenhaAlterada: "Senha alterada",
-  GestorProvisionadoCLI: "Gestão de contas concedida",
-};
-function actionLabel(action: string) {
-  if (actions[action]) return actions[action];
-  const [entity, verb] = action.split(".");
-  const entities: Record<string, string> = {
-    ClienteContextual: "Cliente",
-    ServicoContextual: "Serviço",
-    AgendamentoContextual: "Atendimento particular",
-    AgendamentoEmpresa: "Atendimento da empresa",
-    AgendamentoCliente: "Atendimento do cliente",
-    Empresa: "Empresa",
-    Espaco: "Espaço",
-    ConviteEmpresa: "Convite da empresa",
-  };
-  const verbs: Record<string, string> = {
-    Criado: "criado",
-    Atualizado: "atualizado",
-    Excluido: "excluído",
-    Inativado: "inativado",
-    Reativado: "reativado",
-    Cancelado: "cancelado",
-    Concluido: "concluído",
-    Remarcado: "remarcado",
-    NaoCompareceu: "sem comparecimento",
-    Criada: "criada",
-    LinkGerado: "com link gerado",
-    PilotoAtivado: "com piloto ativado",
-    PilotoDesativado: "com piloto desativado",
-  };
-  return entities[entity] && verbs[verb]
-    ? `${entities[entity]} ${verbs[verb]}`
-    : "Alteração registrada";
-}
 const when = (value?: string | null) =>
   value ? new Date(value).toLocaleString("pt-BR") : "Ainda não registrado";
 export default function OperationsPage({ api }: { api: Api }) {
@@ -190,7 +150,7 @@ export default function OperationsPage({ api }: { api: Api }) {
             {audit.data.map((item) => (
               <article className="audit-item" key={item.id}>
                 <div>
-                  <h3>{actionLabel(item.acao)}</h3>
+                  <h3>{auditActionLabel(item.acao)}</h3>
                   <p>
                     {item.autor} · {when(item.ocorridoEm)}
                   </p>

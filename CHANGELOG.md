@@ -2,6 +2,8 @@
 
 ## Ainda não lançado
 
+- Auditoria empresarial readonly na API/Empresas para o proprietário atual, com isolamento, histórico paginado, fuso/instante e autoria explícita; nenhuma migration ou permissão global nova. Implementada localmente e em validação: oito cenários Chromium novos aprovados, 15 PostgreSQL e duas jornadas reais escritos/pendentes por Docker. [Entrega](docs/entrega-auditoria-empresa.md), [plano prévio](docs/plano-v1-auditoria-empresa-2026-10-01.md), [revisão](docs/revisao-rodada-noturna-2026-10-01.md).
+
 - Revisão da madrugada: corrigido manifesto QA no CI e IA explicitamente desligada no bootstrap Python; Node, Chromium simulado e avaliador sintético incluídos nas verificações. Prévia M4.1 passa a validar profissional do contexto sem excluir vínculos encerrados. Quatro testes PostgreSQL novos pendentes por Docker; correções somente locais, CI remoto anterior falho. [QA](docs/qa-ui-windows.md), [M4.1](docs/entrega-previa-fechamento-data.md).
 
 - Prévia readonly de fechamento de uma data empresarial, exclusiva do dono: snapshots de todos os Agendado da data, séries/já iniciado e propostas entrando/saindo, fuso/instante e referências validadas em snapshot. Sem escrita/schema ou fechamento efetivo. 17 novos casos PostgreSQL, seis cenários UI simulados e duas jornadas UI/API reais; M4.2-4 planejados. [Entrega](docs/entrega-previa-fechamento-data.md), [plano antes do código](docs/plano-m4-fechamento-data-2026-10-01.md).

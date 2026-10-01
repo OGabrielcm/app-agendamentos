@@ -4,6 +4,8 @@ atualizado_em: 2026-10-01
 ---
 # Estado atual
 
+**V1.2 em validação local:** plano `18b1500`, correções `d53db83`; proprietário consulta auditoria empresarial paginada sem escrita. Oito Chromium novos aprovados; 15 PostgreSQL e duas jornadas reais pendentes por Docker, DoD aberto. Novos commits somente locais. [Entrega](../docs/entrega-auditoria-empresa.md), [revisão/push/CI](../docs/revisao-rodada-noturna-2026-10-01.md). Sem novo PR/integração/publicação.
+
 **Revisão da manhã:** madrugada enviada à branch `feat/gabriel-rodada-noturna` em `3e0d22b`, main `78891ef`; sem PR/integração/publicação. CI remoto verify aprovado/frontend falho. Correções de CI/manifesto e contexto profissional M4.1 somente locais, PostgreSQL novo pendente por Docker indisponível. [QA](../docs/qa-ui-windows.md), [prévia corrigida](../docs/entrega-previa-fechamento-data.md). Registros seguintes históricos.
 
 **Versão local M4.1 verificada:** `6683bbb`, sem PR/integração/publicação; referência final em commit documental seguinte. [Relatório](../docs/relatorio-consolidado-rodada-noturna-2026-10-01.md).

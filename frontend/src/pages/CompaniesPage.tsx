@@ -1,6 +1,7 @@
 import CompanyMembers from "../components/CompanyMembers";
 import CompanyMembershipExit from "../components/CompanyMembershipExit";
 import CompanyClosurePreview from "../components/CompanyClosurePreview";
+import CompanyAudit from "../components/CompanyAudit";
 import {
   ReceivedCompanyInvitations,
   OwnerCompanyInvitations,
@@ -243,6 +244,11 @@ export default function CompaniesPage({ api }: { api: Api }) {
         <>
           <CompanyClosurePreview
             key={`closure:${selected.id}`}
+            api={api}
+            companyId={selected.id}
+          />
+          <CompanyAudit
+            key={`audit:${selected.id}`}
             api={api}
             companyId={selected.id}
           />

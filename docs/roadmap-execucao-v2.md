@@ -1,5 +1,7 @@
 # Execução contínua do roadmap v2
 
+**Atualização da manhã de 01/10:** madrugada enviada especificamente à branch em `3e0d22b`, main remota `78891ef`, sem PR/integração/deploy; CI terminal com verify aprovado/frontend falho. Correções locais em `d53db83`. V1.2 auditoria empresarial do dono implementada localmente/em validação após plano `18b1500`; 15 PostgreSQL e duas jornadas reais aguardam Docker, não marcar concluído. Novos commits da manhã somente locais. [Revisão](revisao-rodada-noturna-2026-10-01.md), [entrega V1.2](entrega-auditoria-empresa.md). Os estados locais/noturnos seguintes conservam seu contexto histórico.
+
 Continuidade local M4.1: [prévia de fechamento de uma data](entrega-previa-fechamento-data.md), somente proprietário/leitura; plano `7abab93`, sobre checkpoint `3772ec9`. **203 integrações PostgreSQL/seis jornadas UI/API reais** na passagem final, sem publicação. M4.2 confirmação, M4.3 resolução e M4.4 reabertura permanecem planejados com contratos pendentes explícitos; ausência e demais recortes preservados. [Consolidado](relatorio-consolidado-rodada-noturna-2026-10-01.md).
 
 

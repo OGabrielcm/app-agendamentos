@@ -1,5 +1,9 @@
 # Progresso do app-agendamentos
 
+## V1.2 — auditoria empresarial local em validação — 01/10/2026
+
+Plano `18b1500` antes do código, correções de revisão `d53db83`; nova API/UI do proprietário com paginação completa/isolamento e ausência de escrita. 30 unitários, oito Node, três avaliador sintético, Release zero avisos/erros, build frontend, formatters e publish aprovados. 30 Chromium simulados passaram antes do ajuste de etiqueta; oito casos de auditoria passaram após ajuste (23 regressões + oito novos verificados em duas execuções). SQL ToQueryString de tupla confirmado sem banco; 222 testes PostgreSQL descobertos, não executados nesta manhã. 15 casos V1.2 e duas jornadas reais escritos/coletados, pendentes por Docker; EF CLI não restaurado neste ambiente, check específico de modelo também pendente. Review independente sem outro defeito estático; DoD aberto, sem CI novo/push/PR/merge/deploy. [Entrega](docs/entrega-auditoria-empresa.md), [revisão e evidências](docs/revisao-rodada-noturna-2026-10-01.md). Registros seguintes históricos.
+
 ## Revisão da manhã — 01/10/2026
 
 Push da madrugada especificamente autorizado e confirmado na branch `feat/gabriel-rodada-noturna`: `3e0d22b`, main remota `78891ef`, sem PR/merge/deploy. CI `36853941018` terminou com verify aprovado/frontend falho. Três revisores independentes `gpt-6.1-sol/high` encontraram configuração ausente de manifesto no CI e profissional de outro contexto na prévia M4.1. Correções locais de workflow/bootstrap/serviço; quatro regressões PostgreSQL novas preservam vínculo encerrado e ficam pendentes por motor Docker indisponível. Build Release zero avisos/erros, Node/formatters e coleta de seis jornadas existentes aprovados; coleta não é execução. Novos commits não autorizados para push. [Contrato M4.1](docs/entrega-previa-fechamento-data.md), [QA](docs/qa-ui-windows.md). Registros abaixo são históricos.

@@ -1,4 +1,6 @@
-# Design — Agenda
+# Design - Agenda
+
+V1.2 local em validação: painel Auditoria da empresa somente para o proprietário, com consulta explícita, autor/data/ação/motivo/referência, fuso/instante, Mostrar mais e Atualizar. Reutiliza audit-list/audit-item de Operação; sem edição/exclusão. Vazio, falhas/retry e resposta antiga/troca de empresa verificados com Chromium simulado em desktop/celular; capturas inspecionadas. Ação sem etiqueta permanece identificável. Jornadas com API/PostgreSQL reais e aceite humano de UX ainda pendentes. [Contrato e evidências](docs/entrega-auditoria-empresa.md).
 
 M4.1 local: Empresas oferece ao proprietário o painel “Consultar impacto de uma data”, com data obrigatória, consulta explícita e listas completas dos atendimentos/propostas, fuso e instante. Indica já iniciado, vazio e falha/reconsulta, descarta resposta ao trocar contexto/data e conserva tokens/componentes existentes. Consulta sem ação de confirmar fechamento; M4.2-4 planejados. Desktop 1440px/celular 390px verificados sem rolagem horizontal. [Contrato](docs/entrega-previa-fechamento-data.md).
 

@@ -4,6 +4,8 @@ atualizado_em: 2026-10-01
 ---
 # Fluxos implementados
 
+Auditoria empresarial V1.2 implementada localmente após plano `18b1500`: dono consulta quem/quando/ação/motivo/referência, continua histórico e atualiza; sem editar/excluir. Desktop/celular verificados por mocks/capturas, API/PostgreSQL real e aceite humano pendentes. [Entrega](../docs/entrega-auditoria-empresa.md). Não confundir implementação com publicação.
+
 **M4.1 demonstrado localmente em `6683bbb`**, sem confirmação persistente/publicação; [versão](../docs/relatorio-consolidado-rodada-noturna-2026-10-01.md).
 
 

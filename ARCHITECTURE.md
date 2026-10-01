@@ -1,5 +1,7 @@
 # Arquitetura do app-agendamentos
 
+V1.2 local em validação: `Companies/CompanyAuditService` e `CompanyAuditsController` consultam eventos com EmpresaId apenas para o dono atual, em RepeatableRead/AsNoTracking por página. DTO explícito, cursor contextual/UTC/Id e ordenação/comparação de tupla PostgreSQL; LEFT JOIN preserva autores nulos/ausentes. Sem entidades, migration, escrita ou mudança da auditoria global. `CompanyAudit` em Empresas descarta respostas antigas e compartilha etiquetas com Operação. [Contrato/testes/limites](docs/entrega-auditoria-empresa.md); PostgreSQL novo pendente por Docker.
+
 `Companies/CompanyClosurePreviewService` e controller dedicado acrescentam GET owner-only da data empresarial, em snapshot RepeatableRead/AsNoTracking. DTOs de atendimentos e propostas entrando/saindo usam snapshots e validam referências incluindo CompanyId vinculado pelo atendimento; inconsistência retorna 409. Sem escrita, entidades ou migration. `CompanyClosurePreview` aparece somente para o dono e descarta respostas antigas. [Contrato M4.1](docs/entrega-previa-fechamento-data.md).
 
 
