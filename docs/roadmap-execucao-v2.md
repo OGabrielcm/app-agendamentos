@@ -1,5 +1,7 @@
 # Execução contínua do roadmap v2
 
+**Fatia N0.3/A3 multicontexto local:** plano `565ed84`, [massa/roteiro executáveis](demo-multicontexto-local.md) Alfa/Beta/papéis distintos com aviso explícito de teste e IA desligada, isolamento/reexecução/guardas e quatro jornadas reais aprovados. Não encerra roteiro D00–D14, modelo real, UX/AV2 ou demais pacotes. Somente local, sem integração/publicação.
+
 **Fatia de verificação N0.3/A3 local, sobre plano `b45642b`:** [ensaio de restauração v2 atual](ensaio-restauracao-v2-atual.md) cobre 24 migrations/26 tabelas/cinco registros sintéticos, três exclusões/inventário idêntico e negativas. Review independente aprovado. Massa multicontexto/demo completa, IA real e demais pacotes continuam abertos; não há publicação/aceite acadêmico.
 
 **Retomada posterior com Docker aberto por Gabriel:** código `2470624` agora verificado localmente com 222 PostgreSQL/oito jornadas reais/backup e EF sem drift. CI remoto novo/aceite humano/integração/publicação continuam abertos. [Evidências](validacao-retomada-docker-2026-10-01.md), [próxima fatia N0.3/A3](plano-ensaio-restauracao-v2-atual.md). Contadores e bloqueios seguintes são históricos.

@@ -1,5 +1,7 @@
 # QA de interface com API real no Windows
 
+**Modo de demonstração multicontexto:** `start-ui-qa.ps1 -Demo` usa o mesmo isolamento/cleanup e duas contas fictícias para Alfa/Beta com papéis distintos. Manifesto identifica `local-synthetic`, UI QA mostra aviso explícito e IA permanece desligada. [Comandos/roteiro/guardas e execução](demo-multicontexto-local.md), [plano prévio `565ed84`](plano-demo-multicontexto-local.md). Modo comum sem `-Demo` preservado; resultados históricos seguintes mantêm suas versões.
+
 Estado: bootstrap/parada executados e verificados em 01/10/2026, incluindo duas jornadas com API/PostgreSQL reais em desktop/celular. Reutiliza a sequência de `scripts/start-ui-qa.py` com PowerShell 7.4+, SDK .NET 10 portátil, Node 22 portátil e Docker existentes. Não instala runtime, pacote ou navegador, não muda ACL/configurações de usuário/trust e não lê `.env`, UserSecrets, credenciais ou sessões reais. [Evidência da retomada](retomada-rodada-noturna-2026-10-01.md); parser/sintaxe continuam gates distintos da execução real.
 
 ## Entrada e isolamento

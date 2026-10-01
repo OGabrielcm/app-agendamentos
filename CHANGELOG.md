@@ -2,6 +2,8 @@
 
 ## Ainda não lançado
 
+- Demonstração multicontexto Windows opt-in `-Demo`: Alfa/Beta com proprietários/papéis distintos e duas contas fictícias existentes, acordos aceitos/reservas compatíveis, aviso exclusivo na UI QA e IA explicitamente desligada. Guarda de sessão readonly com identidade/portas/container/hash; jornadas reais e reexecução segura, sem alteração da API/modelo/regra de produto. [Roteiro/evidências](docs/demo-multicontexto-local.md), [plano antes do código](docs/plano-demo-multicontexto-local.md).
+
 - Ensaio de backup/restauração estendido ao esquema v2 atual com 24 migrations/26 tabelas, cinco registros sintéticos relacionados e três exclusões contextuais, além de checksum inválido e proteção ausente. Corrigido transporte UTF-8 do teste no Windows; aplicação/modelo/migrations preservados. [Evidências e limites](docs/ensaio-restauracao-v2-atual.md), [plano anterior ao código](docs/plano-ensaio-restauracao-v2-atual.md).
 
 - Validação real dos commits locais da manhã: 222 testes PostgreSQL, oito jornadas API/UI reais, backup/restauração e modelo EF sem drift aprovados após abertura manual do Docker. Resultados pendentes nas entradas históricas seguintes foram resolvidos localmente; CI remoto novo/integração/publicação permanecem abertos. [Retomada](docs/validacao-retomada-docker-2026-10-01.md).

@@ -4,6 +4,8 @@ atualizado_em: 2026-10-01
 ---
 # Estado atual
 
+**Demonstração multicontexto local:** plano `565ed84`; Alfa/Beta com as duas contas QA existentes, papéis/acordos aceitos, aviso de dados fictícios/IA desligada e guarda readonly da sessão. Quatro jornadas reais finais e segunda sessão1/1 aprovados; recusas de reuso/pós-stop comprovadas. [Roteiro/evidências](../docs/demo-multicontexto-local.md). Sem integração/publicação, IA real/UX/AV2 ou roadmap concluídos.
+
 **Ensaio operacional v2 atual local:** plano `b45642b`; restauração aprovada com 24 migrations/26 tabelas/cinco registros sintéticos e três exclusões/inventário idêntico. UTF-8 do teste corrigido no Windows; revisão independente sem bloqueador. [Entrega/evidências](../docs/ensaio-restauracao-v2-atual.md). Aplicação `2470624` preservada, sem novo push/PR/publicação. IA real/UX e restante do programa continuam abertos.
 
 **Retomada com motor saudável:** Gabriel abriu Docker; código `2470624` verificado localmente com **222 PostgreSQL/oito jornadas API real/backup e EF sem drift aprovados**. QA próprio encerrado, sem reparo de IPC ou produção. CI novo/aceite humano/integração/publicação e IA real permanecem pendentes. [Resultados](../docs/validacao-retomada-docker-2026-10-01.md), [plano N0.3/A3 antes do código](../docs/plano-ensaio-restauracao-v2-atual.md). Registros seguintes históricos.

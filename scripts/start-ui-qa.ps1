@@ -6,7 +6,8 @@ param(
     [Parameter(Mandatory)][string]$PortableNode,
     [Parameter(Mandatory)][string]$WorkDir,
     [ValidateRange(0, 65535)][int]$ApiPort = 0,
-    [ValidateRange(0, 65535)][int]$UiPort = 0
+    [ValidateRange(0, 65535)][int]$UiPort = 0,
+    [switch]$Demo
 )
 
 Set-StrictMode -Version Latest
@@ -228,6 +229,7 @@ try {
     $apiEnvironment['ASPNETCORE_URLS'] = $state.apiUrl
     $apiEnvironment['ASPNETCORE_ENVIRONMENT'] = 'Testing'; $apiEnvironment['DOTNET_ENVIRONMENT'] = 'Testing'
     $apiEnvironment['AgendaAssistant__Enabled'] = 'false'
+    $apiEnvironment['AgendaAi__Enabled'] = 'false'
     $stage = 'migrate-seed-accounts'
     $null = Invoke-OwnedNative -File $dotnet -Arguments @($dll, 'migrate') -ChildEnvironment $apiEnvironment
     $accounts = [ordered]@{
@@ -254,7 +256,8 @@ try {
     $customer = Invoke-QaApi '/api/v2/particular/clientes' @{ name = 'Cliente particular QA'; email = 'cliente-particular-qa@example.test'; mobile = '00000000000' } $token
     $service = Invoke-QaApi '/api/v2/particular/servicos' @{ name = 'Consulta particular QA'; durationMinutes = 30; price = 50 } $token
     $personalBooking = Invoke-QaApi '/api/v2/particular/agendamentos' @{ customerId = $customer.id; serviceId = $service.id; date = $date; startTime = '10:00' } $token
-    $company = Invoke-QaApi '/api/v2/empresas' @{ nome = 'Empresa demonstração QA' } $token
+    $companyName = if ($Demo) { 'Empresa Alfa · dados fictícios' } else { 'Empresa demonstração QA' }
+    $company = Invoke-QaApi '/api/v2/empresas' @{ nome = $companyName } $token
     $space = Invoke-QaApi "/api/v2/empresas/$($company.id)/espacos" @{ nome = 'Sala de atendimento' } $token
     Assert-OwnedContainer
     $null = Invoke-OwnedNative -File $dotnet -Arguments @($dll, 'set-company-pilot', '--company-id', $company.id, '--enabled', 'true', '--reason', 'Ambiente isolado de QA') -ChildEnvironment $apiEnvironment
@@ -263,9 +266,33 @@ try {
     $companyCustomer = Invoke-QaApi "/api/v2/empresas/$($company.id)/clientes" @{ name = 'Cliente empresa QA'; email = 'cliente-empresa-qa@example.test'; mobile = '00000000001' } $token
     $companyService = Invoke-QaApi "/api/v2/empresas/$($company.id)/servicos" @{ name = 'Consulta empresa QA'; durationMinutes = 30; price = 60 } $token
     $companyBooking = Invoke-QaApi "/api/v2/empresas/$($company.id)/agendamentos" @{ customerId = $companyCustomer.id; serviceId = $companyService.id; professionalId = $professionalId; spaceId = $space.id; date = $date; startTime = '11:00' } $token
+    if ($Demo) {
+        $stage = 'demo-seed'
+        $beta = Invoke-QaApi '/api/v2/empresas' @{ nome = 'Empresa Beta · dados fictícios' } $professionalToken
+        $betaSpace = Invoke-QaApi "/api/v2/empresas/$($beta.id)/espacos" @{ nome = 'Sala Beta · dados fictícios' } $professionalToken
+        Assert-OwnedContainer
+        $null = Invoke-OwnedNative -File $dotnet -Arguments @($dll, 'set-company-pilot', '--company-id', $beta.id, '--enabled', 'true', '--reason', 'Demonstração sintética local') -ChildEnvironment $apiEnvironment
+        $betaOwn = Invoke-QaApi "/api/v2/convites-empresa/empresa/$($beta.id)/proprio-profissional" @{ periods = @(@{ spaceId = $betaSpace.id; dayOfWeek = [int]$seedDay.DayOfWeek; startsAt = '18:00'; endsAt = '20:00' }) } $professionalToken
+        $null = Invoke-QaApi "/api/v2/convites-empresa/$($betaOwn.id)/aceitar" $null $professionalToken
+        $betaStaff = Invoke-QaApi "/api/v2/convites-empresa/empresa/$($beta.id)" @{ email = $accounts.staff.email; role = 'Atendente'; periods = @() } $professionalToken
+        $null = Invoke-QaApi "/api/v2/convites-empresa/$($betaStaff.id)/aceitar" $null $token
+        $betaCustomer = Invoke-QaApi "/api/v2/empresas/$($beta.id)/clientes" @{ name = 'Cliente Beta · dados fictícios'; email = 'beta@example.invalid'; mobile = '00000000002' } $professionalToken
+        $betaService = Invoke-QaApi "/api/v2/empresas/$($beta.id)/servicos" @{ name = 'Serviço Beta · dados fictícios'; durationMinutes = 30; price = 70 } $professionalToken
+        $betaBooking = Invoke-QaApi "/api/v2/empresas/$($beta.id)/agendamentos" @{ customerId = $betaCustomer.id; serviceId = $betaService.id; professionalId = $professionalId; spaceId = $betaSpace.id; date = $date; startTime = '19:00' } $professionalToken
+        $state['demo'] = @{
+            schemaVersion = 1; environment = 'local-synthetic'; seedDate = $date
+            personas = @{ a = @{ accountKey = 'staff'; userId = $staffLogin.usuario.id }; b = @{ accountKey = 'provider'; userId = $professionalId } }
+            companies = @{
+                alfa = @{ id = $company.id; name = $company.nome; ownerId = $staffLogin.usuario.id; customerId = $companyCustomer.id; serviceId = $companyService.id; bookingId = $companyBooking.id; spaceId = $space.id }
+                beta = @{ id = $beta.id; name = $beta.nome; ownerId = $professionalId; customerId = $betaCustomer.id; serviceId = $betaService.id; bookingId = $betaBooking.id; spaceId = $betaSpace.id }
+            }
+            personal = @{ bookingId = $personalBooking.id; customerId = $customer.id; serviceId = $service.id }
+        }
+    }
     $uiEnvironment = $baseEnvironment.Clone()
     $stage = 'ui-ready'
     $uiEnvironment['VITE_API_BASE_URL'] = $state.apiUrl; $uiEnvironment['QA_UI_PORT'] = [string]$UiPort
+    if ($Demo) { $uiEnvironment['QA_DEMO_MODE'] = 'true' }
     $uiProcess = Start-OwnedProcess -File $node -Arguments @($vite, '--config', $viteConfig, '--host', '127.0.0.1', '--port', [string]$UiPort) -ChildEnvironment $uiEnvironment -LogName 'frontend' -WorkingDirectory (Join-Path $repo 'frontend')
     $state.uiPid = $uiProcess.Id; $state.uiStartUtcTicks = $uiProcess.StartTime.ToUniversalTime().Ticks
     $state['seedDate'] = $date; $state['personalBookingId'] = $personalBooking.id

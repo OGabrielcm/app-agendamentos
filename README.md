@@ -199,3 +199,7 @@ Em banco local descartável, a cadeia de migrations cria o esquema anterior e de
 ## Licença
 
 Projeto de treinamento — uso interno.
+
+## Demonstração multicontexto local
+
+O [roteiro local com duas empresas](docs/demo-multicontexto-local.md) usa `scripts/start-ui-qa.ps1 -Demo`, somente dados fictícios e banco descartável: papéis por empresa, isolamento e UI desktop/celular com aviso explícito. IA fica desligada. Inclui guardas, comandos, reexecução segura e encerramento; não prepara publicação ou produção.

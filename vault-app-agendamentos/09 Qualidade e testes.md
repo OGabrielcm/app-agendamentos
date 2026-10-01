@@ -4,6 +4,8 @@ atualizado_em: 2026-10-01
 ---
 # Qualidade e testes
 
+**Demo multicontexto sob plano `565ed84`:** **4/4 reais finais**, 18,6s/zero retries, e **1/1** em segunda sessão nova, 7,7s. Papéis/isolamento/owner-only, guardas/hash/redirecionamento/reuso/pós-stop; parser/build/format e review independente aprovados. Capturas1440/390 inspecionadas, sem assumir dispositivo físico/UX humano. [Roteiro/comandos/resultados](../docs/demo-multicontexto-local.md); backend/modelo anteriores preservados, IA desligada.
+
 **Retomada verificada localmente:** 222 PostgreSQL/oito jornadas reais/backup/EF sem drift aprovados no mesmo código `2470624`. Depois, [ensaio do esquema atual](../docs/ensaio-restauracao-v2-atual.md) com 24 migrations/26 tabelas/cinco registros sintéticos e três exclusões/inventário idêntico; um teste com cinco fases/casos negativos, sem inferência IA. UTF-8 Windows reproduzido/corrigido, review independente sem bloqueador. [Evidências e limites](../docs/validacao-retomada-docker-2026-10-01.md). QA próprio encerrado, sem produção; bloqueios abaixo históricos.
 
 Reinício normal autorizado sobre `543baf5`: infraestrutura continuou bloqueada (restart45s, motor15s, stop20s com falha); nenhum teste PostgreSQL/jornada real/backup executado. EF anterior aplicável, sem mudanças de código/schema. Não substituir por resultado histórico ou mocks. [Evidências](../docs/reinicio-docker-autorizado-2026-10-01.md).

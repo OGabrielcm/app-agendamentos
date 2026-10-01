@@ -1,5 +1,9 @@
 # Progresso do app-agendamentos
 
+## Demonstração multicontexto — implementação verificada localmente
+
+Plano `565ed84` antes do código; bootstrap `-Demo` com Alfa/Beta, duas contas QA/papéis distintos, atuação própria aceita e acordos compatíveis. Aviso exclusivo UI QA; guarda readonly de caminho/processos/listeners/container e hash do manifesto antes do login, redirects recusados. **4/4 jornadas reais finais (18,6s)**, segunda sessão independente **1/1 (7,7s)** e **8/8 regressões reais sem Demo (14,1s)** aprovados, sem retries/mocks; reuso de diretório e guarda pós-stop real recusados. Parser/build/Prettier aprovados; revisão independente Solhigh re-revisou P1/P2 corrigidos sem bloqueador. [Entrega, roteiro e limites](docs/demo-multicontexto-local.md). Não conclui demo integral/IA/UX/AV2/roadmap; só local, sem ação remota/produção.
+
 ## Demonstração multicontexto local — planejamento
 
 Entrada `600ee7d`/limpa; próxima fatia N0.3/A3 autorizada: duas empresas/papéis distintos com as contas QA existentes, somente dados fictícios. [Plano/aceite antes do código](docs/plano-demo-multicontexto-local.md): bootstrap opt-in, identidade de sessão/aviso explícito, isolamento por recursos, reexecução segura e jornadas reais/stop. Não altera regras de produto, produção, permissões reais ou IA. Implementação/testes ainda pendentes nesta entrada.
