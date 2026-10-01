@@ -4,6 +4,8 @@ atualizado_em: 2026-10-01
 ---
 # Estado atual
 
+**Retomada Docker posterior a `e56630b`:** aplicativo aberto, motor indisponível/WSL docker-desktop Stopped; tentativas normais limitadas encerradas. Modelo EF aprovado por API existente (sem conexão/instalação); PostgreSQL/jornadas reais/backup ainda pendentes. Autorização para reiniciar somente Docker Desktop solicitada, não presumida. Aplicação `2470624` permanece em validação. [Relatório](../docs/recuperacao-docker-2026-10-01.md).
+
 **Fonte de aplicação local da manhã:** `2470624`, em validação; plano `18b1500`, correções `d53db83`. [Relatório final](../docs/relatorio-manha-2026-10-01.md); remoto conserva apenas madrugada `3e0d22b`. Fechamento documental seguinte sem mudanças de aplicação.
 
 **V1.2 em validação local:** plano `18b1500`, correções `d53db83`; proprietário consulta auditoria empresarial paginada sem escrita. Oito Chromium novos aprovados; 15 PostgreSQL e duas jornadas reais pendentes por Docker, DoD aberto. Novos commits somente locais. [Entrega](../docs/entrega-auditoria-empresa.md), [revisão/push/CI](../docs/revisao-rodada-noturna-2026-10-01.md). Sem novo PR/integração/publicação.

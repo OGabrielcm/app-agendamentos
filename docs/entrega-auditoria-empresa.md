@@ -1,5 +1,7 @@
 # V1.2 — consulta de auditoria empresarial pelo proprietário
 
+Atualização posterior ao fechamento `e56630b`: comparação de modelo EF aprovada via Database.HasPendingModelChanges=false/exit0, sem banco/instalação. Motor Docker não recuperado por abertura/start normais, testes reais permanecem pendentes; [tentativas e autorização necessária](recuperacao-docker-2026-10-01.md). Aplicação continua `2470624`.
+
 **Código/testes em `247062459acad03e31c386ac6f49bd07024158e8`, implementada localmente/em validação.** Plano antes do código em `18b1500`: [contrato e limites](plano-v1-auditoria-empresa-2026-10-01.md). Esta entrega não está integrada nem publicada e não recebeu aceite humano. A [revisão da manhã](revisao-rodada-noturna-2026-10-01.md) registra push anterior, CI terminal e bloqueio Docker.
 
 ## Comportamento

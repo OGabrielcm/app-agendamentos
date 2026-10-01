@@ -1,5 +1,9 @@
 # Progresso do app-agendamentos
 
+## Recuperação Docker solicitada posteriormente — 01/10/2026
+
+Entrada `e56630b`/árvore limpa no DESKTOP-D7HP3PJ. Aplicativo Docker existente aberto/start normal confirmou already running; motor continuou timeout, WSL docker-desktop Stopped mesmo após /bin/true exit0. Diagnósticos 10–25s com cleanup apenas dos CLIs próprios; sem restart/configuração/instalação. **Modelo EF verificado via Database.HasPendingModelChanges=false/exit0**, sem conexão ou ferramenta nova. 222 PostgreSQL/oito jornadas reais/backup continuam pendentes; autorização adicional solicitada para reiniciar somente Docker Desktop, não presumida. [Evidências, comando EF e próximo passo](docs/recuperacao-docker-2026-10-01.md). Aplicação permanece `2470624`, sem novo push/PR/produção.
+
 **Versão de aplicação da manhã:** `247062459acad03e31c386ac6f49bd07024158e8`, somente local/em validação; plano `18b1500`, correções `d53db83`. [Relatório final com commits, testes separados e bloqueios](docs/relatorio-manha-2026-10-01.md). Fechamento documental posterior não altera aplicação; remoto da madrugada permanece `3e0d22b`.
 
 ## V1.2 — auditoria empresarial local em validação — 01/10/2026

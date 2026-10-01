@@ -4,6 +4,8 @@ atualizado_em: 2026-10-01
 ---
 # Qualidade e testes
 
+Retomada Docker após `e56630b`: **HasPendingModelChanges=false/exit0** pela API EF já instalada, sem conexão. CLI não restaurado permanece requisito do script de backup. Motor Docker sem resposta após abertura/start normais; 222 PostgreSQL/oito jornadas reais/backup não executados. CLIs próprios encerrados, sem recursos alheios interrompidos. [Evidência e autorização pendente](../docs/recuperacao-docker-2026-10-01.md).
+
 Fonte de aplicação dos gates desta manhã `2470624`; [resultados separados da madrugada](../docs/relatorio-manha-2026-10-01.md). Recorte em validação, sem PostgreSQL novo ou jornada real aprovada.
 
 V1.2 em validação: 30 unitários/8 Node/3 avaliador sintético, builds/formatters/publish aprovados; 30 mocks antes e oito auditoria após ajuste (23 regressões +8novos em duas execuções). 222 PostgreSQL descobertos; 15 V1.2 e quatro correção M4 escritos/compilados, não executados por Docker. Oito jornadas reais coletadas (duas novas), sem execução desta manhã. SQL tupla traduzido sem banco, não inferência real. EF CLI não restaurado: check específico de modelo pendente. Plano `18b1500`, correções `d53db83`; [entrega](../docs/entrega-auditoria-empresa.md), [revisão](../docs/revisao-rodada-noturna-2026-10-01.md).

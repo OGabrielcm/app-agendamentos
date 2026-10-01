@@ -1,5 +1,7 @@
 # Relatório da manhã — 01/10/2026
 
+Atualização posterior a `e56630b`: [retomada para recuperar Docker](recuperacao-docker-2026-10-01.md). Modelo EF comparado via API existente, **sem alterações pendentes**; CLI permanece não restaurado para o script de backup. Motor não recuperado pelas tentativas normais, sem execução PostgreSQL/jornadas reais nova. Os resultados anteriores abaixo conservam seu contexto histórico.
+
 ## Resultado e commits
 
 Somente a madrugada foi enviada ao GitHub, por autorização específica. Branch `feat/gabriel-rodada-noturna` em `emmanuelulb/app-agendamentos`: **3e0d22b961aaf51b63c9e7651e3273a5c0f19701**, confirmado por push normal, ls-remote e API; main remota **78891ef1f54d823bb0292a0c234d82f33d574742**. [Branch enviada](https://github.com/emmanuelulb/app-agendamentos/tree/feat/gabriel-rodada-noturna). Nenhum novo push depois desse SHA.
