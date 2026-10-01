@@ -4,6 +4,9 @@ atualizado_em: 2026-10-01
 ---
 # Qualidade e testes
 
+**Árvore de aplicação dos gates M4.1: `6683bbb`**, documentos finais fixados posteriormente sem alterar código; [evidências](../docs/relatorio-consolidado-rodada-noturna-2026-10-01.md).
+
+
 M4.1 passagem final: **30 unitários/203 PostgreSQL/8 Node/23 Chromium simulados/6 Chromium/API/PostgreSQL reais/3 avaliador HTTP sintético**, zero ignorados/retries; build Release zero avisos/erros, formatters/publish local aprovados. Review independente `gpt-6.1-sol/high` reconferiu duas correções sem defeito concreto restante. Capturas desktop/celular inspecionadas; sessões próprias encerradas. Não é CI remoto, inferência real ou aceite humano. [Evidências/commits](../docs/relatorio-consolidado-rodada-noturna-2026-10-01.md).
 
 

@@ -1,5 +1,8 @@
 # Progresso do app-agendamentos
 
+**Versão M4.1 verificada:** `6683bbba0d8ea77cfbbc3da051d3efdc8a50f826`, sobre plano `7abab93` e checkpoint preservado `3772ec9`. Fechamento documental posterior sem alteração de aplicação; [consolidado final](docs/relatorio-consolidado-rodada-noturna-2026-10-01.md).
+
+
 ## M4.1 — prévia readonly de fechamento de uma data — 01/10/2026
 
 Checkpoint `3772ec9` preservado; plano antes do código `7abab93`. Serviço/controller/DI e UI exclusivos do dono, snapshot com atendimentos/snapshots/séries e propostas entrando/saindo. Sem schema/escrita/fechamento efetivo. **30 unitários, 203 integrações PostgreSQL (17 novos M4), 8 frontend, 23 Chromium simulados, 6 Chromium/API/PostgreSQL reais e 3 avaliador HTTP sintético aprovados**, zero ignorados/retries; Release zero avisos/erros, formatters e publish local aprovados. Review independente `gpt-6.1-sol/high` sem defeito concreto restante após corrigir CompanyId omitido/instante UI. [Entrega](docs/entrega-previa-fechamento-data.md), [consolidado](docs/relatorio-consolidado-rodada-noturna-2026-10-01.md). QA próprio encerrado; original e recursos alheios preservados.

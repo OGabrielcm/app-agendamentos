@@ -1,5 +1,8 @@
 # Plano M4 — fechamento de uma data empresarial
 
+**Versão implementada/testada M4.1:** `6683bbba0d8ea77cfbbc3da051d3efdc8a50f826`, após plano `7abab93`; sem integração/publicação. Decisões M4.2-4 abaixo permanecem abertas.
+
+
 Execução M4.1 concluída localmente após este plano (`7abab93`), sem afirmar M4 completo. [Contrato/evidências](entrega-previa-fechamento-data.md); [consolidado final](relatorio-consolidado-rodada-noturna-2026-10-01.md). Passagem final 203 PostgreSQL, 23 Chromium simulados e seis jornadas reais; leitura sem schema/escrita. M4.2-4 conservam os contratos pendentes enumerados abaixo.
 
 

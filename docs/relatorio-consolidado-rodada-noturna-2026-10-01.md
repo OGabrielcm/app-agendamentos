@@ -2,7 +2,7 @@
 
 ## Resultado e versão
 
-Trabalho recuperado e continuado somente localmente em .NET/React. Checkpoint `3772ec9` preservado; sequência posterior começa no plano M4 `7abab93`, antes do código. A versão exata de aplicação/testes M4.1 será fixada pelo fechamento Git documental, sem repetir gates da aplicação por mudança somente de referências.
+Trabalho recuperado e continuado somente localmente em .NET/React. Checkpoint `3772ec9` preservado; sequência posterior começa no plano M4 `7abab93`, antes do código. **Aplicação/testes/docs M4.1 verificados em `6683bbba0d8ea77cfbbc3da051d3efdc8a50f826`**. O commit documental seguinte fixa esta referência; não altera a árvore de código testada e não exige repetir seus gates.
 
 Entregues localmente: aviso parcial de clientes semelhantes, API/UI/adaptador da IA readonly (sem inferência real), exportação pessoal gratuita, cancelamento de “este e próximos” e **M4.1 prévia readonly do fechamento de uma data empresarial**. O roadmap completo e M4.2-4 permanecem abertos. Não houve push, PR, merge, deploy, migration de produção, instalação, gasto ou mensagem externa.
 
@@ -29,6 +29,7 @@ Entregues localmente: aviso parcial de clientes semelhantes, API/UI/adaptador da
 | `45a0d1652b21dd58d77fb62b8148ecda0dc7f54f` | Cancelamento futuro de séries, código/testes/docs. |
 | `3772ec9e8a1e84150165924a129f3b1723da03a8` | Checkpoint revisável G1.1, referências e vault. |
 | `7abab93` | Plano próprio M4 de fechamento de uma data antes do código. |
+| `6683bbba0d8ea77cfbbc3da051d3efdc8a50f826` | Prévia M4.1 readonly, código/testes/contratos e reconciliação documental. |
 
 Todos os commits novos continuam locais. Exportação e G1.1 mantêm seus registros históricos no relatório de retomada; os gates abaixo cobrem a árvore da aplicação após M4.1.
 

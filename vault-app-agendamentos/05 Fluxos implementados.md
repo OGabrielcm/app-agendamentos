@@ -4,6 +4,9 @@ atualizado_em: 2026-10-01
 ---
 # Fluxos implementados
 
+**M4.1 demonstrado localmente em `6683bbb`**, sem confirmação persistente/publicação; [versão](../docs/relatorio-consolidado-rodada-noturna-2026-10-01.md).
+
+
 M4.1 local: proprietário consulta impacto de uma data em Empresas; atendimentos Agendado e propostas entrando/saindo, snapshots, série, fuso/instante, vazio/erros. Não fecha/cancela/envia avisos. Testada em desktop/celular com API/PostgreSQL reais. [Entrega](../docs/entrega-previa-fechamento-data.md); [versão](../docs/relatorio-consolidado-rodada-noturna-2026-10-01.md).
 
 

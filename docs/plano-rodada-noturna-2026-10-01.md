@@ -1,5 +1,8 @@
 # Plano da rodada noturna - 01/10/2026
 
+**Referência de aplicação M4.1:** `6683bbba0d8ea77cfbbc3da051d3efdc8a50f826`, local/testada, sem integração/publicação. Fechamento posterior apenas fixa referências; o checkpoint `3772ec9` continua no histórico.
+
+
 Atualização M4.1 após checkpoint preservado `3772ec9`: [plano M4 antes do código `7abab93`](plano-m4-fechamento-data-2026-10-01.md) e [prévia readonly da data implementada/testada](entrega-previa-fechamento-data.md), sem fechamento persistente. Passagem final 30 unitários/203 PostgreSQL/8 frontend/23 Chromium simulados/6 reais/3 avaliador sintético. M4.2-4 continuam planejados; contratos indispensáveis são Agendado iniciado, remarcação após cancelamento, resolução de pendência e invalidação/aviso de proposta entrando na data sem cancelar o original. [Relatório consolidado atual](relatorio-consolidado-rodada-noturna-2026-10-01.md). A matriz inicial abaixo é histórica; avanços locais não completam o programa ou IA real.
 
 

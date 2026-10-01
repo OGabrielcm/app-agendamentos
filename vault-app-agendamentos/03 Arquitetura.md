@@ -4,6 +4,9 @@ atualizado_em: 2026-10-01
 ---
 # Arquitetura
 
+**M4.1 código/testes em `6683bbb`**, somente local; [contrato e estado](../docs/entrega-previa-fechamento-data.md).
+
+
 M4.1 local: CompanyClosurePreviewService/controller/DI retornam DTOs owner-only em RepeatableRead/AsNoTracking, com validação de CompanyId/referências e snapshots; UI descarta respostas antigas. Sem entidades/migration/SaveChanges. [Contrato](../docs/entrega-previa-fechamento-data.md), [versão e evidências](../docs/relatorio-consolidado-rodada-noturna-2026-10-01.md).
 
 

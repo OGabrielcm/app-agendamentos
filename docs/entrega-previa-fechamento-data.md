@@ -1,6 +1,6 @@
 # Prévia de fechamento de uma data empresarial — M4.1
 
-Implementada e testada somente na branch local `feat/gabriel-rodada-noturna`, sobre checkpoint preservado `3772ec9`. Plano aprovado de execução registrado antes do código em `7abab93`: [plano M4](plano-m4-fechamento-data-2026-10-01.md). Não há integração, publicação ou confirmação de fechamento nesta fatia.
+Implementada e testada em **`6683bbba0d8ea77cfbbc3da051d3efdc8a50f826`**, somente na branch local `feat/gabriel-rodada-noturna`, sobre checkpoint preservado `3772ec9`. Plano de execução registrado antes do código em `7abab93`: [plano M4](plano-m4-fechamento-data-2026-10-01.md). Não há integração, publicação ou confirmação de fechamento nesta fatia.
 
 ## Comportamento e contrato
 
