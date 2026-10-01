@@ -1,5 +1,7 @@
 # Progresso do app-agendamentos
 
+**Versão de aplicação da manhã:** `247062459acad03e31c386ac6f49bd07024158e8`, somente local/em validação; plano `18b1500`, correções `d53db83`. [Relatório final com commits, testes separados e bloqueios](docs/relatorio-manha-2026-10-01.md). Fechamento documental posterior não altera aplicação; remoto da madrugada permanece `3e0d22b`.
+
 ## V1.2 — auditoria empresarial local em validação — 01/10/2026
 
 Plano `18b1500` antes do código, correções de revisão `d53db83`; nova API/UI do proprietário com paginação completa/isolamento e ausência de escrita. 30 unitários, oito Node, três avaliador sintético, Release zero avisos/erros, build frontend, formatters e publish aprovados. 30 Chromium simulados passaram antes do ajuste de etiqueta; oito casos de auditoria passaram após ajuste (23 regressões + oito novos verificados em duas execuções). SQL ToQueryString de tupla confirmado sem banco; 222 testes PostgreSQL descobertos, não executados nesta manhã. 15 casos V1.2 e duas jornadas reais escritos/coletados, pendentes por Docker; EF CLI não restaurado neste ambiente, check específico de modelo também pendente. Review independente sem outro defeito estático; DoD aberto, sem CI novo/push/PR/merge/deploy. [Entrega](docs/entrega-auditoria-empresa.md), [revisão e evidências](docs/revisao-rodada-noturna-2026-10-01.md). Registros seguintes históricos.

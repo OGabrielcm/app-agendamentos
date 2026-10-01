@@ -1,5 +1,7 @@
 # Revisão da madrugada e continuação local — 01/10/2026
 
+Correções em `d53db83`; aplicação V1.2 em `2470624`, somente locais. [Relatório final](relatorio-manha-2026-10-01.md) fixa os resultados e separa esta manhã da madrugada. Check específico de modelo não executou por EF CLI não restaurado no ambiente isolado; não houve mudança de entidade/migration.
+
 ## Estado enviado e autorização
 
 Gabriel autorizou especificamente enviar os commits da madrugada para `emmanuelulb/app-agendamentos`, branch `feat/gabriel-rodada-noturna`. Push normal, sem force, confirmado por `git ls-remote` e API GitHub: **3e0d22b961aaf51b63c9e7651e3273a5c0f19701**. Main remota conferida em **78891ef1f54d823bb0292a0c234d82f33d574742**. Os commits novos da manhã permanecem locais. Nenhum PR, merge, deploy, migration de produção ou alteração de credenciais/permissões foi executado.

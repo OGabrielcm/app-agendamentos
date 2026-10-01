@@ -37,7 +37,7 @@ Sistema de agendamento para atuação particular e empresas com espaços, víncu
 | Estado do código e decisões | [arquitetura](ARCHITECTURE.md), [ADR](ADR.md), [histórico de mudanças](CHANGELOG.md) |
 | Integração das branches v2 à `main` | [revisão de integração](docs/revisao-integracao-v2.md), [progresso](PROGRESS.md) |
 | API e acesso | [contratos HTTP](docs/api.md), [autenticação](docs/auth.md), [contas e sessões](docs/contas-e-sessoes.md) |
-| Revisão da madrugada e auditoria empresarial local | [Push/CI/correções/limites](docs/revisao-rodada-noturna-2026-10-01.md), [plano V1.2](docs/plano-v1-auditoria-empresa-2026-10-01.md), [implementação e testes pendentes](docs/entrega-auditoria-empresa.md) |
+| Revisão da madrugada e auditoria empresarial local | [Relatório final da manhã](docs/relatorio-manha-2026-10-01.md), [push/CI/correções/limites](docs/revisao-rodada-noturna-2026-10-01.md), [plano V1.2](docs/plano-v1-auditoria-empresa-2026-10-01.md), [implementação e testes pendentes](docs/entrega-auditoria-empresa.md) |
 | Exportação pessoal e QA Windows locais | [Contrato](docs/sdd-v2-exportacao-pessoal.md), [entrega](docs/entrega-exportacao-pessoal.md), [bootstrap e parada do QA](docs/qa-ui-windows.md) |
 | Instalação, variáveis e problemas | [setup abaixo](#setup-local-macoslinux-bash-ou-zsh), [exemplo de ambiente](.env.example), [operação e recuperação](docs/operacao.md), [falhas de acesso](docs/auth.md#falhas-e-limites) |
 

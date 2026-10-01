@@ -4,6 +4,8 @@ atualizado_em: 2026-10-01
 ---
 # Qualidade e testes
 
+Fonte de aplicação dos gates desta manhã `2470624`; [resultados separados da madrugada](../docs/relatorio-manha-2026-10-01.md). Recorte em validação, sem PostgreSQL novo ou jornada real aprovada.
+
 V1.2 em validação: 30 unitários/8 Node/3 avaliador sintético, builds/formatters/publish aprovados; 30 mocks antes e oito auditoria após ajuste (23 regressões +8novos em duas execuções). 222 PostgreSQL descobertos; 15 V1.2 e quatro correção M4 escritos/compilados, não executados por Docker. Oito jornadas reais coletadas (duas novas), sem execução desta manhã. SQL tupla traduzido sem banco, não inferência real. EF CLI não restaurado: check específico de modelo pendente. Plano `18b1500`, correções `d53db83`; [entrega](../docs/entrega-auditoria-empresa.md), [revisão](../docs/revisao-rodada-noturna-2026-10-01.md).
 
 **Revisão da manhã:** CI remoto `36853941018` terminal/failure, backend aprovado/coleta frontend falha. Correção local de manifesto/flags IA explicitamente off; seis jornadas existentes enumeradas após ajuste. M4.1 recebeu quatro casos novos para profissional/contexto/histórico, compilados e revisados, execução pendente por Docker. Não reutilizar 203 PostgreSQL históricos como aprovação da árvore nova. [QA](../docs/qa-ui-windows.md), [limites M4](../docs/entrega-previa-fechamento-data.md).
