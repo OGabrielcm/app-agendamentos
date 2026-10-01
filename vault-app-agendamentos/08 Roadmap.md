@@ -4,6 +4,8 @@ atualizado_em: 2026-10-01
 ---
 # Roadmap de entrega
 
+**Retomada local:** 222 PostgreSQL/oito jornadas reais/backup/EF aprovados para `2470624`; [resultados](../docs/validacao-retomada-docker-2026-10-01.md). Fatia N0.3/A3/D14 adicional sob plano `b45642b`: [restore sintético do esquema v2 atual](../docs/ensaio-restauracao-v2-atual.md), sem concluir massa multicontexto/demo completa, IA real ou demais pacotes. CI remoto novo/UX/integração/publicação ainda abertos. Registros seguintes históricos.
+
 Fonte V1.2 local `2470624`, DoD aberto; [relatório e pendências](../docs/relatorio-manha-2026-10-01.md). Sem novo push/PR/publicação.
 
 V1.2 auditoria empresarial do dono implementada localmente/em validação após plano `18b1500`, correções de revisão `d53db83`. PostgreSQL/jornadas reais aguardam Docker. Auditoria particular/profissional afetado/financeira e restante de V1 continuam próprios recortes; IA real e M4.2-4 seguem abertos. Madrugada enviada em `3e0d22b`, novos commits somente locais, sem PR/deploy. [Entrega](../docs/entrega-auditoria-empresa.md), [revisão](../docs/revisao-rodada-noturna-2026-10-01.md).

@@ -23,4 +23,4 @@ Nenhum novo push, PR, merge, deploy, migration de produção, custo, permissão 
 
 O [roadmap completo](plano-rodada-noturna-2026-10-01.md) permanece: IA real/avaliação; ausência/exceções e fechamento efetivo/resolução/reabertura; edição de séries/unificação; financeiro/condições/planos; auditoria particular/profissional e demais exportações; propriedade/encerramento/retenção; comunicação externa autorizada; documentação, demonstração e defesa. UX e escopo acadêmico aguardam Gabriel; nenhum requisito foi retirado.
 
-Próxima fatia independente: [plano do ensaio v2 atual](plano-ensaio-restauracao-v2-atual.md), ligado a N0.3/A3 e backup/recuperação. Sem alterar produto ou produção.
+Fatia independente seguinte planejada em `b45642b` e implementada/testada: [ensaio v2 atual](ensaio-restauracao-v2-atual.md), com [plano prévio](plano-ensaio-restauracao-v2-atual.md), ligado a N0.3/A3 e backup/recuperação. Restaura também esquema atual e cinco registros sintéticos, sem alterar produto ou produção.

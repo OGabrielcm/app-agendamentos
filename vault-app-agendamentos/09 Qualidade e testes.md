@@ -4,6 +4,8 @@ atualizado_em: 2026-10-01
 ---
 # Qualidade e testes
 
+**Retomada verificada localmente:** 222 PostgreSQL/oito jornadas reais/backup/EF sem drift aprovados no mesmo código `2470624`. Depois, [ensaio do esquema atual](../docs/ensaio-restauracao-v2-atual.md) com 24 migrations/26 tabelas/cinco registros sintéticos e três exclusões/inventário idêntico; um teste com cinco fases/casos negativos, sem inferência IA. UTF-8 Windows reproduzido/corrigido, review independente sem bloqueador. [Evidências e limites](../docs/validacao-retomada-docker-2026-10-01.md). QA próprio encerrado, sem produção; bloqueios abaixo históricos.
+
 Reinício normal autorizado sobre `543baf5`: infraestrutura continuou bloqueada (restart45s, motor15s, stop20s com falha); nenhum teste PostgreSQL/jornada real/backup executado. EF anterior aplicável, sem mudanças de código/schema. Não substituir por resultado histórico ou mocks. [Evidências](../docs/reinicio-docker-autorizado-2026-10-01.md).
 
 Retomada Docker após `e56630b`: **HasPendingModelChanges=false/exit0** pela API EF já instalada, sem conexão. CLI não restaurado permanece requisito do script de backup. Motor Docker sem resposta após abertura/start normais; 222 PostgreSQL/oito jornadas reais/backup não executados. CLIs próprios encerrados, sem recursos alheios interrompidos. [Evidência e autorização pendente](../docs/recuperacao-docker-2026-10-01.md).

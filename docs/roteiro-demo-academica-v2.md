@@ -119,3 +119,7 @@ Retomada de 01/10: a [jornada automatizada real](retomada-rodada-noturna-2026-10
 Para cada Dxx executado: **data/fuso, versão/diff, ambiente, persona sintética, pré-condição, passos, resultado esperado, resultado observado, comando/teste/artefato sanitizado, responsável, limitação**. Abrir capturas para QA visual; captura mobile automatizada não equivale a aparelho físico. Não publicar credenciais/links de cliente nem usar resultados de outro commit como se fossem atuais.
 
 Depois do ensaio, preencher resultados reais e corrigir defeitos sem relaxar testes. O coordenador atualiza `PROGRESS.md`, changelog, README e vault quando afetados; este roteiro não altera esses arquivos nem autoriza publicação. Os critérios do guia estão confirmados pelo coordenador e orientam implementação; conformidade/aceite acadêmico exige atendimento dos itens obrigatórios e avaliação humana. Não presumir aprovação AV2 pelo documento ou pelo total de testes.
+
+## Evidência adicional local para D14
+
+[Ensaio de restauração v2 atual](ensaio-restauracao-v2-atual.md), sobre plano `b45642b`: 24 migrations/26 tabelas/cinco registros sintéticos restaurados com inventário idêntico e três exclusões contextuais; checksum inválido/proteção ausente rejeitados. Usar o log sanitizado e o teste como evidência de engenharia/recuperação; não apresentar como backup real, inferência IA, publicação ou demo inteira concluída.

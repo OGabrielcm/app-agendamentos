@@ -53,6 +53,8 @@ Uma falha interna registra apenas o tipo da exceção e o SQLSTATE do PostgreSQL
 
 ## Backup e recuperação
 
+**Ensaio sintético local do esquema atual:** `scripts/tests/test_backup_restore.py` preserva fases antigas e restaura também a última migration do projeto, com histórico completo, cinco registros relacionados, inventário/fingerprints idênticos e três exclusões contextuais. Rejeita checksum incorreto e proteção ausente. Transporte/leitura SQL usam UTF-8 explícito no Windows. Executar com `python -m unittest discover -s scripts/tests -p test_backup_restore.py -v`, depois de build Release/ferramenta EF declarada/Docker disponíveis; não instala runtimes. [Resultado e limites](ensaio-restauracao-v2-atual.md). Exclusivamente banco descartável: não substitui verificar backup real antes de uma publicação autorizada.
+
 O verificador lê o histórico EF do banco restaurado: exige as duas constraints antigas antes da v2, acrescenta as contextuais durante coexistência e exige somente as três contextuais depois do corte. A ausência de uma proteção exigida continua invalidando o backup, mesmo com inventário idêntico. `python3 scripts/verify-backup.py` reutiliza o snapshot consistente e a mesma restauração isolada do monitor: grava um pacote privado `.tar` com dump/inventário e `work/deploy/backup-verification.json`. Requer a configuração SSH local já existente; não modifica produção.
 
 Usar pg_dump em formato custom no serviço PostgreSQL e baixar o arquivo por canal autenticado. Guardar com acesso restrito, checksum e data. Validar pg_restore em banco descartável antes de depender do backup. Não restaurar sobre a base ativa sem uma decisão explícita de recuperação.

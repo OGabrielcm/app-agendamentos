@@ -1,5 +1,9 @@
 # Progresso do app-agendamentos
 
+## Ensaio do esquema v2 atual — 01/10/2026
+
+Plano `b45642b` antes do código; teste operacional ampliado preserva fases históricas e comprova restore do esquema atual com **24 migrations/26 tabelas/5 registros sintéticos/3 exclusões**, inventário idêntico e casos negativos. UTF-8 explícito corrige falha Windows reproduzida, sem relaxar teste. Review independente `gpt-6.1-sol/high` sem bloqueadores; contagem do log corrigida/re-revisada. [Entrega, comandos e limites](docs/ensaio-restauracao-v2-atual.md). Fatia N0.3/A3/D14 local: não conclui toda a demo ou o roadmap, não muda aplicação/produção.
+
 ## Retomada com motor saudável — 01/10/2026
 
 Gabriel abriu Docker e autorizou retomar. Entrada `c79eac5`/limpa, motor 29.4.3 respondeu. **222/222 PostgreSQL, oito/oito jornadas Chromium com API real, um ensaio de backup/restauração e modelo EF sem drift aprovados**; zero ignorados/retries. QA novo encerrado por identidade; produção/containers alheios preservados, sem reparo/restart/alteração de IPC. Código `2470624` verificado localmente; CI novo/aceite humano/integração/publicação permanecem abertos. [Comandos, resultados e limites](docs/validacao-retomada-docker-2026-10-01.md). Próxima fatia N0.3/A3: [plano de restauração do esquema v2 atual](docs/plano-ensaio-restauracao-v2-atual.md), antes do código. Registros abaixo são históricos.

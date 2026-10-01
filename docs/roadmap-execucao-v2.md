@@ -1,5 +1,7 @@
 # Execução contínua do roadmap v2
 
+**Fatia de verificação N0.3/A3 local, sobre plano `b45642b`:** [ensaio de restauração v2 atual](ensaio-restauracao-v2-atual.md) cobre 24 migrations/26 tabelas/cinco registros sintéticos, três exclusões/inventário idêntico e negativas. Review independente aprovado. Massa multicontexto/demo completa, IA real e demais pacotes continuam abertos; não há publicação/aceite acadêmico.
+
 **Retomada posterior com Docker aberto por Gabriel:** código `2470624` agora verificado localmente com 222 PostgreSQL/oito jornadas reais/backup e EF sem drift. CI remoto novo/aceite humano/integração/publicação continuam abertos. [Evidências](validacao-retomada-docker-2026-10-01.md), [próxima fatia N0.3/A3](plano-ensaio-restauracao-v2-atual.md). Contadores e bloqueios seguintes são históricos.
 
 V1.2 fonte local `2470624`, DoD aberto por PostgreSQL/jornadas reais/CI novo, com [fechamento da manhã](relatorio-manha-2026-10-01.md). Não enviar este commit sob a autorização limitada à madrugada.
