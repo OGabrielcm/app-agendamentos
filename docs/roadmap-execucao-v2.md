@@ -2,6 +2,8 @@
 
 Autorizada por Gabriel em 28/09/2026, incluindo merges autônomos somente deste repositório após revisão e verificações. Não há autorização de gastos novos, IA paga ou exclusão de dados reais.
 
+Planejamento completo da execução local de 01/10/2026: [rodada noturna](plano-rodada-noturna-2026-10-01.md), com dependências, critérios, matriz de estados e prioridade acadêmica/IA local. Os limites específicos dessa sessão mantêm push, PR, merge, deploy e migrações de produção fora da rodada; este link não altera os estados das entregas abaixo.
+
 | Recorte | Estado | Critério principal |
 | --- | --- | --- |
 | Base v2 e corte v1 | Publicado: main5614a97 | Dados compartilhados, sessão e backup verificados. |
