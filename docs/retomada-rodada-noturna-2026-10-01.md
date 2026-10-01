@@ -1,5 +1,7 @@
 # Retomada verificada da rodada noturna — 01/10/2026
 
+Código, testes, QA e contratos da retomada commitados localmente em **`99d0a4e69848bbb07850b0da5088bac979bfff9d`** (`feat: Conclua exportação pessoal e verifique a jornada real`), sobre `9ab1aaf`. O commit documental seguinte fixa esta referência e as notas do vault, sem alterar aplicação. Branch da cópia ativa limpa ao fechar; o checkout original permanece em `9ab1aaf` com suas alterações pendentes intactas. Nenhum envio remoto.
+
 ## Estado recuperado e preservação
 
 O checkout indicado foi encontrado em `C:\Users\Gabriel Cartaxo\Documents\Codex\2026-09-30\task\app-agendamentos-noite`, na branch `feat/gabriel-rodada-noturna`, HEAD `9ab1aaf`. Foram conferidos no Git os commits `9e1e340` (planejamento), `56e76c1` (duplicidades), `e506eb3` (IA readonly) e `9ab1aaf` (documentação), sobre `78891ef`; o merge da PR #33, `fc7eb0b`, está no histórico. Os arquivos de implementação existem e seus diffs correspondem às descrições. O roadmap **não está completo**: o fechamento anterior já registra recortes e inferência real pendentes.
@@ -7,6 +9,8 @@ O checkout indicado foi encontrado em `C:\Users\Gabriel Cartaxo\Documents\Codex\
 Os arquivos `2026-09-30/task/evidence/final-unit.trx` e `final-integration.trx` foram lidos como XML: 30/30 e 161/161 aprovados, zero falhas/ignorados. Eles comprovam esses contadores históricos; não foram tratados como execução desta retomada. Os oito testes frontend, jornadas simuladas e testes do avaliador foram executados novamente e ampliados conforme o recorte abaixo.
 
 O original continha alterações não commitadas de exportação pessoal e QA. Foram preservadas integralmente em cópia isolada, sem stash/reset/commit no original. O checkout ativo desta retomada é `C:\Users\Gabriel Cartaxo\Documents\Codex\2026-10-01\task\app-agendamentos-noite`, mesma branch e histórico, dentro da área gravável autorizada. Não confundir seus novos commits locais com a ponta do original. O clone foi feito por filesystem, sem rede, e seu origin é a cópia local anterior.
+
+Limite de execução verificado no fechamento: Git funciona na conta do sandbox que criou esta cópia; a tentativa de conferência elevada, executada como outra conta, recebeu `dubious ownership`. Nenhum ownership, ACL ou `safe.directory` foi alterado. Para transportar o trabalho sem configurar essas exceções, `work/evidence/retomada-noturna.bundle` contém os commits novos da branch e declara `9ab1aaf` como pré-requisito já existente no original. Bundle validado no sandbox. Importar/aplicar futuramente exige preservar/reconciliar as alterações pendentes do original; nenhuma importação foi executada nesta retomada.
 
 Foram lidos AGENTS, CLAUDE, PROGRESS, padrões aplicáveis, índice de skills, convenções backend, início/estado do vault e plano/fechamento anteriores. Não há comandos locais `/plan` e `/go` implementados no índice/diretórios consultados; seus nomes continuam significando planejar e executar, conforme o plano existente. A execução não criou comandos, delegou agentes nem alterou a seleção de modelo da sessão. O override `gpt-6.1-sol/high` é uma exigência do usuário; este relatório não transforma o registro histórico de configuração em nova comprovação do modelo da plataforma.
 

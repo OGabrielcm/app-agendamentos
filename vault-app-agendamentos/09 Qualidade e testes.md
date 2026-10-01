@@ -4,6 +4,8 @@ atualizado_em: 2026-10-01
 ---
 # Qualidade e testes
 
+Árvore de código/testes/QA comprovada em `99d0a4e`, somente local; [versão verificada e artefatos](../docs/retomada-rodada-noturna-2026-10-01.md).
+
 **Retomada verificada de 01/10 sobre `9ab1aaf`:** build/publish local e formatters aprovados; 30 unitários, 173 integrações PostgreSQL (12 de exportação), 8 testes Node, 12 jornadas Chromium mockadas (20,0s), 2 jornadas com API/PostgreSQL reais desktop/celular (11,1s) e 3 testes HTTP sintéticos do avaliador. Zero ignorados/retries. Start/stop do QA próprios confirmados; sem ACL, instalação ou produção. [Artefatos/commits/limites](../docs/retomada-rodada-noturna-2026-10-01.md). As 14 jornadas históricas e backup Python não foram repetidos; modelo real e revisão humana permanecem pendentes. O bloco seguinte mantém o checkpoint anterior.
 
 **Branch local de 01/10, SDK 10.0.400 / Node 22.23.3 / PostgreSQL 18.6:** build/pacote Release e formatters aprovados; 30 unitários, 161 integrações (incluindo concorrência/schema), 8 testes frontend, 8 jornadas Chromium mockadas sem retry e 3 testes HTTP do avaliador aprovados. Baseline foi 11 unitários/150 integrações. Review identificou revogação de sessão durante inferência; correção reconsulta credencial e foi comprovada por cookie/bearer revogado/expirado e JWT sem sessão. Modelo real, browser com API real da nova UI, aparelho físico e aceite humano não foram comprovados. [Comandos, artefatos e limites](../docs/fechamento-rodada-noturna-2026-10-01.md).

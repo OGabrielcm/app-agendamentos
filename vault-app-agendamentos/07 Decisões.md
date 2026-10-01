@@ -4,6 +4,8 @@ atualizado_em: 2026-10-01
 ---
 # Decisões vigentes
 
+Implementação/testes da ADR-49 em `99d0a4e`, somente local; [versão verificada](../docs/retomada-rodada-noturna-2026-10-01.md).
+
 **Decisão técnica local ADR-49, após checkpoint `9ab1aaf`:** exportação pessoal básica gratuita usa snapshot coerente, DTOs explícitos, limites sem truncamento e reconsulta da credencial após serializar. Não exporta empresa/financeiro/segredos nem implementa exclusão/retenção. [ADR](../ADR.md), [SDD](../docs/sdd-v2-exportacao-pessoal.md), [commits e verificação](../docs/retomada-rodada-noturna-2026-10-01.md). Implementada/testada localmente; sem integração/publicação.
 
 **Decisão técnica local ADR-48:** primeira fase da IA organiza fatos mínimos da própria agenda; lacunas são calculadas pela aplicação em janela explícita. Revalidar credencial e snapshot após inferência, sem escrita. Feature desabilitada por padrão; inferência real/utilidade e fase empresarial continuam abertas. A autorização desta rodada limita o trabalho a commits locais. [ADR](../ADR.md) e [contrato](../docs/sdd-v2-assistente-agenda-local.md).

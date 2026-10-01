@@ -4,6 +4,8 @@ atualizado_em: 2026-10-01
 ---
 # Estado atual
 
+**Versão local da retomada:** código/testes/QA `99d0a4e`, sem PR, integração ou publicação; [evidência e limites](../docs/retomada-rodada-noturna-2026-10-01.md).
+
 **Retomada local verificada de 01/10:** mesma branch em cópia gravável `2026-10-01/task/app-agendamentos-noite`, sobre checkpoint `9ab1aaf`; original/alterações preservados. Exportação pessoal gratuita e QA Windows implementados/testados: 30 unitários, 173 integrações PostgreSQL, 8 testes frontend, 12 jornadas Chromium mockadas, 2 jornadas com API/PostgreSQL reais e 3 testes do avaliador aprovados. Sem integração/publicação ou inferência real. [Relatório atual e commits](../docs/retomada-rodada-noturna-2026-10-01.md). O registro seguinte é a primeira rodada.
 
 **Rodada local de 01/10:** branch `feat/gabriel-rodada-noturna` sobre `main 78891ef`, checkout isolado `app-agendamentos-noite`. Aviso parcial de clientes semelhantes e API/UI da IA somente de leitura implementados; 30 unitários, 161 integrações PostgreSQL, 8 testes frontend, 8 jornadas Chromium mockadas e 3 testes do avaliador aprovados. Inferência real não comprovada: Ollama ausente, feature desabilitada por padrão. Sem push, PR, merge ou publicação. [Fechamento e fontes](../docs/fechamento-rodada-noturna-2026-10-01.md); [roadmap completo](../docs/plano-rodada-noturna-2026-10-01.md). O relato operacional abaixo mantém sua data histórica.

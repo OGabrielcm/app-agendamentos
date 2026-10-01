@@ -2,6 +2,8 @@
 
 ## Retomada verificada da rodada — 01/10/2026
 
+Código/testes/QA e contratos em **`99d0a4e`**, somente na cópia gravável; reconciliação final de referências em commit documental posterior. Checkpoint original `9ab1aaf` preservado.
+
 Commits `9e1e340`, `56e76c1`, `e506eb3`, `9ab1aaf`, base `78891ef` e merge `fc7eb0b` confirmados no checkout indicado. TRXs históricos confirmam 30/30 unitários e 161/161 integrações. Alterações pendentes de exportação/QA preservadas; continuidade em cópia gravável `2026-10-01/task/app-agendamentos-noite`, mesma branch, original intacto.
 
 Exportação pessoal V1 concluída localmente, sem migration ou escrita: **30 unitários, 173 integrações PostgreSQL, 8 testes frontend, 12 jornadas Chromium mockadas, 2 jornadas Chromium com API/PostgreSQL reais e 3 testes do avaliador aprovados**, zero ignorados/retries. Build Release zero erros/avisos, build frontend e formatters aprovados. QA Windows criado/encerrado somente em massa sintética, sem ACL, instalação ou produção. [Retomada e artefatos](docs/retomada-rodada-noturna-2026-10-01.md), [contrato](docs/sdd-v2-exportacao-pessoal.md), [entrega](docs/entrega-exportacao-pessoal.md).
