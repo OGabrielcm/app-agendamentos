@@ -4,6 +4,8 @@ atualizado_em: 2026-10-01
 ---
 # Estado atual
 
+**Reinício normal autorizado após `543baf5`:** comandos restart/stop limitados não recuperaram Docker; stop retornou Failed to stop Docker Desktop, motor sem resposta/WSL Stopped. Código `2470624` preservado, EF já aprovado; 222 PostgreSQL/oito jornadas reais/backup pendentes. Encerramento forçado não autorizado/executado. [Estado e próximo passo](../docs/reinicio-docker-autorizado-2026-10-01.md).
+
 **Retomada Docker posterior a `e56630b`:** aplicativo aberto, motor indisponível/WSL docker-desktop Stopped; tentativas normais limitadas encerradas. Modelo EF aprovado por API existente (sem conexão/instalação); PostgreSQL/jornadas reais/backup ainda pendentes. Autorização para reiniciar somente Docker Desktop solicitada, não presumida. Aplicação `2470624` permanece em validação. [Relatório](../docs/recuperacao-docker-2026-10-01.md).
 
 **Fonte de aplicação local da manhã:** `2470624`, em validação; plano `18b1500`, correções `d53db83`. [Relatório final](../docs/relatorio-manha-2026-10-01.md); remoto conserva apenas madrugada `3e0d22b`. Fechamento documental seguinte sem mudanças de aplicação.

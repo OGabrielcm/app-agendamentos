@@ -4,6 +4,8 @@ atualizado_em: 2026-10-01
 ---
 # Qualidade e testes
 
+Reinício normal autorizado sobre `543baf5`: infraestrutura continuou bloqueada (restart45s, motor15s, stop20s com falha); nenhum teste PostgreSQL/jornada real/backup executado. EF anterior aplicável, sem mudanças de código/schema. Não substituir por resultado histórico ou mocks. [Evidências](../docs/reinicio-docker-autorizado-2026-10-01.md).
+
 Retomada Docker após `e56630b`: **HasPendingModelChanges=false/exit0** pela API EF já instalada, sem conexão. CLI não restaurado permanece requisito do script de backup. Motor Docker sem resposta após abertura/start normais; 222 PostgreSQL/oito jornadas reais/backup não executados. CLIs próprios encerrados, sem recursos alheios interrompidos. [Evidência e autorização pendente](../docs/recuperacao-docker-2026-10-01.md).
 
 Fonte de aplicação dos gates desta manhã `2470624`; [resultados separados da madrugada](../docs/relatorio-manha-2026-10-01.md). Recorte em validação, sem PostgreSQL novo ou jornada real aprovada.

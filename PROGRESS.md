@@ -1,5 +1,9 @@
 # Progresso do app-agendamentos
 
+## Reinício normal especificamente autorizado — 01/10/2026
+
+Gabriel confirmou sim, entrada `543baf5`/limpa. Restart normal expirou45s; alternativa detach/timeout sem resultado útil; health motor timeout15s e WSL docker-desktop Stopped. Stop normal limitado retornou Failed to stop Docker Desktop; processos anteriores preservados, nenhum CLI próprio preso. **Motor não recuperado**, 222 PostgreSQL/oito jornadas reais/backup não executados. EF já aprovado continua válido, código `2470624` não mudou. Encerramento forçado exclusivo de Docker Desktop/backend é outro método e não foi autorizado/executado. [Evidências e próximo passo exato](docs/reinicio-docker-autorizado-2026-10-01.md). Sem push/PR/produção.
+
 ## Recuperação Docker solicitada posteriormente — 01/10/2026
 
 Entrada `e56630b`/árvore limpa no DESKTOP-D7HP3PJ. Aplicativo Docker existente aberto/start normal confirmou already running; motor continuou timeout, WSL docker-desktop Stopped mesmo após /bin/true exit0. Diagnósticos 10–25s com cleanup apenas dos CLIs próprios; sem restart/configuração/instalação. **Modelo EF verificado via Database.HasPendingModelChanges=false/exit0**, sem conexão ou ferramenta nova. 222 PostgreSQL/oito jornadas reais/backup continuam pendentes; autorização adicional solicitada para reiniciar somente Docker Desktop, não presumida. [Evidências, comando EF e próximo passo](docs/recuperacao-docker-2026-10-01.md). Aplicação permanece `2470624`, sem novo push/PR/produção.

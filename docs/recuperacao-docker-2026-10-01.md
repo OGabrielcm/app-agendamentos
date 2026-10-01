@@ -1,5 +1,7 @@
 # Recuperação do Docker existente — 01/10/2026
 
+**Atualização posterior:** autorização específica recebida de Gabriel; [reinício normal tentado e ainda bloqueado](reinicio-docker-autorizado-2026-10-01.md). O estado pendente abaixo é histórico. Motor não recuperado; encerramento forçado é outra ação e não foi executado.
+
 Retomada solicitada por Gabriel no `DESKTOP-D7HP3PJ`. Entrada conferida: HEAD `e56630bbca09d127b385f223a611564762122234`, árvore limpa; aplicação continua `2470624`. Sem alterações posteriores do usuário encontradas, sem push/PR/merge/deploy/produção. [Relatório anterior](relatorio-manha-2026-10-01.md).
 
 ## Tentativas normais, com prazo
