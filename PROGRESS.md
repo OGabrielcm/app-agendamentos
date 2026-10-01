@@ -1,5 +1,78 @@
 # Progresso do app-agendamentos
 
+## Branch publicada e PR #35 em revisão — 01/10/2026
+
+Autorização posterior de Gabriel para seguir até merge substitui a proibição anterior de push/PR. Código/QA `dfc3021` publicado por avanço simples; [PR #35](https://github.com/emmanuelulb/app-agendamentos/pull/35) em rascunho, base `78891ef` preservada. Três revisões independentes Sol/high sem bloqueantes confirmados; CI novo em execução, sem resultado final presumido. Merge condicionado ao esclarecimento de autodeploy/preDeploy Railway; nenhuma ação de produção/permissão/custo executada. [Revisão, evidências e limites](docs/revisao-pr35-2026-10-01.md). Registros anteriores de estado exclusivamente local são históricos.
+
+## Demonstração multicontexto — implementação verificada localmente
+
+Plano `565ed84` antes do código; bootstrap `-Demo` com Alfa/Beta, duas contas QA/papéis distintos, atuação própria aceita e acordos compatíveis. Aviso exclusivo UI QA; guarda readonly de caminho/processos/listeners/container e hash do manifesto antes do login, redirects recusados. **4/4 jornadas reais finais (18,6s)**, segunda sessão independente **1/1 (7,7s)** e **8/8 regressões reais sem Demo (14,1s)** aprovados, sem retries/mocks; reuso de diretório e guarda pós-stop real recusados. Parser/build/Prettier aprovados; revisão independente Solhigh re-revisou P1/P2 corrigidos sem bloqueador. [Entrega, roteiro e limites](docs/demo-multicontexto-local.md). Não conclui demo integral/IA/UX/AV2/roadmap; só local, sem ação remota/produção.
+
+## Demonstração multicontexto local — planejamento
+
+Entrada `600ee7d`/limpa; próxima fatia N0.3/A3 autorizada: duas empresas/papéis distintos com as contas QA existentes, somente dados fictícios. [Plano/aceite antes do código](docs/plano-demo-multicontexto-local.md): bootstrap opt-in, identidade de sessão/aviso explícito, isolamento por recursos, reexecução segura e jornadas reais/stop. Não altera regras de produto, produção, permissões reais ou IA. Implementação/testes ainda pendentes nesta entrada.
+
+## Ensaio do esquema v2 atual — 01/10/2026
+
+Plano `b45642b` antes do código; teste operacional ampliado preserva fases históricas e comprova restore do esquema atual com **24 migrations/26 tabelas/5 registros sintéticos/3 exclusões**, inventário idêntico e casos negativos. UTF-8 explícito corrige falha Windows reproduzida, sem relaxar teste. Review independente `gpt-6.1-sol/high` sem bloqueadores; contagem do log corrigida/re-revisada. [Entrega, comandos e limites](docs/ensaio-restauracao-v2-atual.md). Fatia N0.3/A3/D14 local: não conclui toda a demo ou o roadmap, não muda aplicação/produção.
+
+## Retomada com motor saudável — 01/10/2026
+
+Gabriel abriu Docker e autorizou retomar. Entrada `c79eac5`/limpa, motor 29.4.3 respondeu. **222/222 PostgreSQL, oito/oito jornadas Chromium com API real, um ensaio de backup/restauração e modelo EF sem drift aprovados**; zero ignorados/retries. QA novo encerrado por identidade; produção/containers alheios preservados, sem reparo/restart/alteração de IPC. Código `2470624` verificado localmente; CI novo/aceite humano/integração/publicação permanecem abertos. [Comandos, resultados e limites](docs/validacao-retomada-docker-2026-10-01.md). Próxima fatia N0.3/A3: [plano de restauração do esquema v2 atual](docs/plano-ensaio-restauracao-v2-atual.md), antes do código. Registros abaixo são históricos.
+
+## Reinício normal especificamente autorizado — 01/10/2026
+
+Gabriel confirmou sim, entrada `543baf5`/limpa. Restart normal expirou45s; alternativa detach/timeout sem resultado útil; health motor timeout15s e WSL docker-desktop Stopped. Stop normal limitado retornou Failed to stop Docker Desktop; processos anteriores preservados, nenhum CLI próprio preso. **Motor não recuperado**, 222 PostgreSQL/oito jornadas reais/backup não executados. EF já aprovado continua válido, código `2470624` não mudou. Encerramento forçado exclusivo de Docker Desktop/backend é outro método e não foi autorizado/executado. [Evidências e próximo passo exato](docs/reinicio-docker-autorizado-2026-10-01.md). Sem push/PR/produção.
+
+## Recuperação Docker solicitada posteriormente — 01/10/2026
+
+Entrada `e56630b`/árvore limpa no DESKTOP-D7HP3PJ. Aplicativo Docker existente aberto/start normal confirmou already running; motor continuou timeout, WSL docker-desktop Stopped mesmo após /bin/true exit0. Diagnósticos 10–25s com cleanup apenas dos CLIs próprios; sem restart/configuração/instalação. **Modelo EF verificado via Database.HasPendingModelChanges=false/exit0**, sem conexão ou ferramenta nova. 222 PostgreSQL/oito jornadas reais/backup continuam pendentes; autorização adicional solicitada para reiniciar somente Docker Desktop, não presumida. [Evidências, comando EF e próximo passo](docs/recuperacao-docker-2026-10-01.md). Aplicação permanece `2470624`, sem novo push/PR/produção.
+
+**Versão de aplicação da manhã:** `247062459acad03e31c386ac6f49bd07024158e8`, somente local/em validação; plano `18b1500`, correções `d53db83`. [Relatório final com commits, testes separados e bloqueios](docs/relatorio-manha-2026-10-01.md). Fechamento documental posterior não altera aplicação; remoto da madrugada permanece `3e0d22b`.
+
+## V1.2 — auditoria empresarial local em validação — 01/10/2026
+
+Plano `18b1500` antes do código, correções de revisão `d53db83`; nova API/UI do proprietário com paginação completa/isolamento e ausência de escrita. 30 unitários, oito Node, três avaliador sintético, Release zero avisos/erros, build frontend, formatters e publish aprovados. 30 Chromium simulados passaram antes do ajuste de etiqueta; oito casos de auditoria passaram após ajuste (23 regressões + oito novos verificados em duas execuções). SQL ToQueryString de tupla confirmado sem banco; 222 testes PostgreSQL descobertos, não executados nesta manhã. 15 casos V1.2 e duas jornadas reais escritos/coletados, pendentes por Docker; EF CLI não restaurado neste ambiente, check específico de modelo também pendente. Review independente sem outro defeito estático; DoD aberto, sem CI novo/push/PR/merge/deploy. [Entrega](docs/entrega-auditoria-empresa.md), [revisão e evidências](docs/revisao-rodada-noturna-2026-10-01.md). Registros seguintes históricos.
+
+## Revisão da manhã — 01/10/2026
+
+Push da madrugada especificamente autorizado e confirmado na branch `feat/gabriel-rodada-noturna`: `3e0d22b`, main remota `78891ef`, sem PR/merge/deploy. CI `36853941018` terminou com verify aprovado/frontend falho. Três revisores independentes `gpt-6.1-sol/high` encontraram configuração ausente de manifesto no CI e profissional de outro contexto na prévia M4.1. Correções locais de workflow/bootstrap/serviço; quatro regressões PostgreSQL novas preservam vínculo encerrado e ficam pendentes por motor Docker indisponível. Build Release zero avisos/erros, Node/formatters e coleta de seis jornadas existentes aprovados; coleta não é execução. Novos commits não autorizados para push. [Contrato M4.1](docs/entrega-previa-fechamento-data.md), [QA](docs/qa-ui-windows.md). Registros abaixo são históricos.
+
+**Versão M4.1 verificada:** `6683bbba0d8ea77cfbbc3da051d3efdc8a50f826`, sobre plano `7abab93` e checkpoint preservado `3772ec9`. Fechamento documental posterior sem alteração de aplicação; [consolidado final](docs/relatorio-consolidado-rodada-noturna-2026-10-01.md).
+
+
+## M4.1 — prévia readonly de fechamento de uma data — 01/10/2026
+
+Checkpoint `3772ec9` preservado; plano antes do código `7abab93`. Serviço/controller/DI e UI exclusivos do dono, snapshot com atendimentos/snapshots/séries e propostas entrando/saindo. Sem schema/escrita/fechamento efetivo. **30 unitários, 203 integrações PostgreSQL (17 novos M4), 8 frontend, 23 Chromium simulados, 6 Chromium/API/PostgreSQL reais e 3 avaliador HTTP sintético aprovados**, zero ignorados/retries; Release zero avisos/erros, formatters e publish local aprovados. Review independente `gpt-6.1-sol/high` sem defeito concreto restante após corrigir CompanyId omitido/instante UI. [Entrega](docs/entrega-previa-fechamento-data.md), [consolidado](docs/relatorio-consolidado-rodada-noturna-2026-10-01.md). QA próprio encerrado; original e recursos alheios preservados.
+
+M4.2-4 planejados: contratos de Agendado iniciado, remarcação após cancelamento, resolução de pendência e proposta entrando na data são indispensáveis antes da escrita. Justificativa/bloqueio/avisos/reabertura já aprovados. IA real continua pendente; sem instalação, ação remota ou novo aceite de UX/AV2. Checklist documental aplicado aos contratos/índice/arquitetura/design/API/plano/relatórios/matriz/demo/vault afetados. Registros seguintes mantêm a sua versão histórica.
+
+
+## G1.1 — cancelamento das próximas ocorrências — 01/10/2026
+
+Código/testes/contratos verificados em **`45a0d16`**, sem PR/publicação; referências finais em commit documental posterior.
+
+Plano `0270fcf`, sobre exportação `99d0a4e` e documentação `a9a3f57`. API/prévia/confirmador e UI particulares/empresariais implementados, sem schema novo. **30 unitários, 186 integrações PostgreSQL, 8 frontend, 17 Chromium simulados, 4 Chromium/API/PostgreSQL reais e 3 avaliador sintético aprovados**, zero ignorados/retries; Release/format/publish local aprovados. Revisão independente com `gpt-6.1-sol/high` sem bloqueadores após corrigir ErrorBox. [Entrega](docs/entrega-cancelamento-series.md); [relatório](docs/retomada-rodada-noturna-2026-10-01.md). Original/alterações intactos; sem ação remota ou inferência real.
+
+G1 continua parcial (edição/propostas futuras abertas). G2 exige contrato de unificação; M3 depende de condições/aceite; M4 tem regras gerais e precisa plano maior próprio. IA/runtime, preços/provedor, retenção e aceite humano continuam pendentes. Checklist documental aplicado a README, changelog, arquitetura, API, design, contratos históricos, roteiro/matriz, plano/fechamento e vault, com links conferidos. Registros seguintes são históricos.
+
+## Retomada verificada da rodada — 01/10/2026
+
+Código/testes/QA e contratos em **`99d0a4e`**, somente na cópia gravável; reconciliação final de referências em commit documental posterior. Checkpoint original `9ab1aaf` preservado.
+
+Commits `9e1e340`, `56e76c1`, `e506eb3`, `9ab1aaf`, base `78891ef` e merge `fc7eb0b` confirmados no checkout indicado. TRXs históricos confirmam 30/30 unitários e 161/161 integrações. Alterações pendentes de exportação/QA preservadas; continuidade em cópia gravável `2026-10-01/task/app-agendamentos-noite`, mesma branch, original intacto.
+
+Exportação pessoal V1 concluída localmente, sem migration ou escrita: **30 unitários, 173 integrações PostgreSQL, 8 testes frontend, 12 jornadas Chromium mockadas, 2 jornadas Chromium com API/PostgreSQL reais e 3 testes do avaliador aprovados**, zero ignorados/retries. Build Release zero erros/avisos, build frontend e formatters aprovados. QA Windows criado/encerrado somente em massa sintética, sem ACL, instalação ou produção. [Retomada e artefatos](docs/retomada-rodada-noturna-2026-10-01.md), [contrato](docs/sdd-v2-exportacao-pessoal.md), [entrega](docs/entrega-exportacao-pessoal.md).
+
+Roadmap completo continua aberto: inferência real/modelo local requer aprovação própria para instalação/uso; IA desligada no QA. UX/escopo acadêmico aguardam revisão humana, financeiro/planos/retenção e demais recortes continuam pendentes. Nenhum push, PR, merge, deploy ou mensagem externa. Os registros seguintes preservam seu estado histórico.
+
+## Rodada local — 01/10/2026
+
+Checkout isolado `app-agendamentos-noite`, branch `feat/gabriel-rodada-noturna`, base `78891ef`. Plano completo em `9e1e340`; novos avisos de duplicidades visíveis e primeira fase da IA de agenda implementados localmente. Build e pacote Release sem erros/avisos; formatter .NET aprovado; **30 unitários e 161 integrações PostgreSQL aprovados**, zero ignorados. Frontend: **8 testes Node, build/formatação e 8 jornadas Chromium mockadas** aprovados, sem retries. Avaliador novo Node: sintaxe e **3 testes** aprovados com HTTP sintético. Revisão independente confirmou a correção da revogação/expiração durante inferência. Drift EF conferido pelos testes `SchemaTests`, sem migration nova. [Evidências, limites e continuidade](docs/fechamento-rodada-noturna-2026-10-01.md).
+
+Ollama ausente/loopback recusado: **inferência real e aceite acadêmico continuam pendentes**. Nenhum envio remoto, PR, merge, deploy ou alteração de produção nesta rodada. O roadmap completo permanece aberto; [matriz acadêmica](docs/matriz-entrega-academica-v2.md) e [demo/defesa](docs/roteiro-demo-academica-v2.md) distinguem função, evidência e pendência. Estados abaixo são históricos nas datas indicadas.
+
+
 > Estado corrente em 28/09/2026: a PR #18 foi integrada e a base v2 `5614a97` está publicada para teste interno. O corte, os backups e o monitor foram verificados; Gabriel confirmou o alerta do Mac. A confirmação em aparelho físico ainda está pendente. O piloto empresarial foi integrado e publicado em 5aefd41, com smoke público e backup verificados. A gestão empresarial foi integrada na PR #21 e publicada em `a705e08`; detalhes da publicação estão em `docs/entrega-gestao-empresarial.md`. O cadastro por convite empresarial foi integrado na PR #23 e publicado em `681e9e5`; ver `docs/entrega-cadastro-pelo-convite.md`. Os registros anteriores permanecem históricos.
 
 Estado histórico em 24/09/2026: o MVP funcional e a descoberta v2 aprovada estavam na `main` pelos PRs #1 e #2. A implementação v2 ainda estava em revisões empilhadas (#3–#16), com [revisão única de integração à `main` (PR #17)](https://github.com/emmanuelulb/app-agendamentos/pull/17) em rascunho. A [CI da ponta da cadeia](https://github.com/emmanuelulb/app-agendamentos/actions/runs/35951936971) passou; nenhum recurso v2 havia sido publicado. O plano era [plano-implementacao-v2.md](docs/plano-implementacao-v2.md) e a estratégia de branches está na [revisão de integração](docs/revisao-integracao-v2.md). O histórico abaixo não deve ser lido como estado atual da branch.

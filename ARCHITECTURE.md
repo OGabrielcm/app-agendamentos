@@ -1,5 +1,23 @@
 # Arquitetura do app-agendamentos
 
+V1.2 local em validação: `Companies/CompanyAuditService` e `CompanyAuditsController` consultam eventos com EmpresaId apenas para o dono atual, em RepeatableRead/AsNoTracking por página. DTO explícito, cursor contextual/UTC/Id e ordenação/comparação de tupla PostgreSQL; LEFT JOIN preserva autores nulos/ausentes. Sem entidades, migration, escrita ou mudança da auditoria global. `CompanyAudit` em Empresas descarta respostas antigas e compartilha etiquetas com Operação. [Contrato/testes/limites](docs/entrega-auditoria-empresa.md); PostgreSQL novo pendente por Docker.
+
+`Companies/CompanyClosurePreviewService` e controller dedicado acrescentam GET owner-only da data empresarial, em snapshot RepeatableRead/AsNoTracking. DTOs de atendimentos e propostas entrando/saindo usam snapshots e validam referências incluindo CompanyId vinculado pelo atendimento; inconsistência retorna 409. Sem escrita, entidades ou migration. `CompanyClosurePreview` aparece somente para o dono e descarta respostas antigas. [Contrato M4.1](docs/entrega-previa-fechamento-data.md).
+
+
+## Acréscimos locais — 01/10/2026
+
+`Contexts/SeriesCancellationService` valida gestão por ocorrência e produz fingerprint dos fatos e propostas em snapshot. A confirmação reconsulta em `Serializable` e envolve os cancelamentos individuais, auditoria/fila e commit na mesma transação/`AppDbContext`; erro desfaz todo o lote. Sem schema novo ou mudança do cancelamento público individual. Calendário próprio expõe `SeriesId/SeriesIndex`; UI exige confirmação e descarta respostas antigas. [Contrato e testes](docs/entrega-cancelamento-series.md).
+
+`Accounts/PersonalDataExportService` produz DTOs explícitos do próprio perfil e domínio particular em snapshot PostgreSQL `RepeatableRead`, por `IDbContextFactory`. Valida propriedade e referências antes de projetar; limita cada coleção e a serialização UTF-8 antes do attachment. Uma nova conexão revalida a credencial após serializar. Não grava, não migra schema e não exporta entidades Identity, empresas, comunicação ou financeiro. Minha conta baixa o JSON por ação explícita; desmontagem/troca de conta aborta e descarta respostas antigas. [Contrato](docs/sdd-v2-exportacao-pessoal.md), ADR-49.
+
+O diretório `AI/` implementa duas consultas autenticadas da própria agenda, com snapshot de leitura coerente em PostgreSQL e revalidação após inferência. A credencial original, sessão e acesso são reconsultados antes de publicar. O modelo recebe somente fatos agregados e horários sem clientes, nomes, contatos, preços, notas ou IDs de domínio. O cálculo de lacunas inclui reservas próprias, propostas vigentes e acordos aceitos; a janela diária é informada pela pessoa.
+
+O adaptador chama Ollama exclusivamente em loopback HTTP, sem proxy ou redirecionamento. Sua resposta pode ordenar referências dos fatos: cada referência e classificação deve corresponder exatamente ao snapshot; a aplicação produz o texto final. Limites de entrada, saída, tempo e concorrência reduzem o trabalho solicitado. Nenhum serviço de IA grava no domínio; não há migration nova. A feature é desabilitada por padrão e a inferência real não foi comprovada neste ambiente. Consulta empresarial e avaliação humana continuam futuras. [Contrato](docs/sdd-v2-assistente-agenda-local.md) e [operação/limites](docs/entrega-assistente-agenda-local.md).
+
+No frontend, avisos de possíveis duplicidades usam apenas a lista de clientes visível no contexto atual, sem consulta adicional, unificação ou bloqueio do cadastro. Carga, erro ou troca de contexto retiram sugestões antigas. A API e o payload de cadastro existentes são preservados. [Entrega](docs/entrega-alerta-duplicidades-visiveis.md).
+
+
 **Estado em 29/09/2026:** base v2 `5614a97`, piloto `5aefd41`, gestão empresarial `a705e08`, cadastro por convite `681e9e5`, [comunicação local](docs/entrega-comunicacao-local.md) `bb28b1f` e [proposta de horário](docs/entrega-propostas-atendimento.md) `07e4298` publicados para teste interno. O protótipo foi retirado conforme ADR-36/37; sua arquitetura permanece apenas como histórico.
 
 ## Partes em execução

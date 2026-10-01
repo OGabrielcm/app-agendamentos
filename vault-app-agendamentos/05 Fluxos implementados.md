@@ -1,8 +1,30 @@
 ---
 tags: [agenda, fluxos]
-atualizado_em: 2026-09-30
+atualizado_em: 2026-10-01
 ---
 # Fluxos implementados
+
+Fonte V1.2 local `2470624`; [validação e demonstração real ainda pendente](../docs/relatorio-manha-2026-10-01.md).
+
+Auditoria empresarial V1.2 implementada localmente após plano `18b1500`: dono consulta quem/quando/ação/motivo/referência, continua histórico e atualiza; sem editar/excluir. Desktop/celular verificados por mocks/capturas, API/PostgreSQL real e aceite humano pendentes. [Entrega](../docs/entrega-auditoria-empresa.md). Não confundir implementação com publicação.
+
+**M4.1 demonstrado localmente em `6683bbb`**, sem confirmação persistente/publicação; [versão](../docs/relatorio-consolidado-rodada-noturna-2026-10-01.md).
+
+
+M4.1 local: proprietário consulta impacto de uma data em Empresas; atendimentos Agendado e propostas entrando/saindo, snapshots, série, fuso/instante, vazio/erros. Não fecha/cancela/envia avisos. Testada em desktop/celular com API/PostgreSQL reais. [Entrega](../docs/entrega-previa-fechamento-data.md); [versão](../docs/relatorio-consolidado-rodada-noturna-2026-10-01.md).
+
+
+Fluxo G1.1 verificado localmente em `45a0d16`; sem PR/publicação.
+
+**G1.1 local:** calendário particular/empresarial oferece Cancelar este e próximos para série futura; prévia lista snapshots/propostas, exige confirmar e preserva anteriores/terminais. Resultado incerto exige conferir calendário. [Fluxo/testes](../docs/entrega-cancelamento-series.md). Sem publicação ou edição futura em lote.
+
+
+Exportação e jornada real da retomada em `99d0a4e`, somente local; [versão verificada](../docs/retomada-rodada-noturna-2026-10-01.md).
+
+**Implementado/testado localmente após `9ab1aaf`:** Minha conta → Exportar dados pessoais → download JSON gratuito de perfil, cadastros e agenda particular, com escopo explícito. Senha permanece disponível; erro permite nova tentativa e troca de conta descarta resposta antiga. Download desktop/celular passou com API/PostgreSQL reais. Sem empresas/financeiro, integração ou publicação. [Contrato](../docs/sdd-v2-exportacao-pessoal.md), [commits/evidências](../docs/retomada-rodada-noturna-2026-10-01.md).
+
+**Somente na branch local de 01/10:** cadastro contextual sugere revisar contatos coincidentes, sem impedir novo cadastro. Minha agenda oferece resumo e lacunas particulares com janela explícita; alterar contexto/parâmetros descarta o resultado antigo, e erro de IA preserva agenda manual. Inferência real não verificada. [Duplicidades](../docs/entrega-alerta-duplicidades-visiveis.md), [assistente](../docs/entrega-assistente-agenda-local.md) e [roteiro acadêmico](../docs/roteiro-demo-academica-v2.md).
+
 
 | Fluxo | Estado | Caminho básico |
 | --- | --- | --- |

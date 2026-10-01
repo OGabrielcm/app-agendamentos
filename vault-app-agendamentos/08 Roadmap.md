@@ -1,8 +1,32 @@
 ---
 tags: [agenda, roadmap]
-atualizado_em: 2026-09-30
+atualizado_em: 2026-10-01
 ---
 # Roadmap de entrega
+
+**Retomada local:** 222 PostgreSQL/oito jornadas reais/backup/EF aprovados para `2470624`; [resultados](../docs/validacao-retomada-docker-2026-10-01.md). Fatia N0.3/A3/D14 adicional sob plano `b45642b`: [restore sintético do esquema v2 atual](../docs/ensaio-restauracao-v2-atual.md), sem concluir massa multicontexto/demo completa, IA real ou demais pacotes. CI remoto novo/UX/integração/publicação ainda abertos. Registros seguintes históricos.
+
+Fonte V1.2 local `2470624`, DoD aberto; [relatório e pendências](../docs/relatorio-manha-2026-10-01.md). Sem novo push/PR/publicação.
+
+V1.2 auditoria empresarial do dono implementada localmente/em validação após plano `18b1500`, correções de revisão `d53db83`. PostgreSQL/jornadas reais aguardam Docker. Auditoria particular/profissional afetado/financeira e restante de V1 continuam próprios recortes; IA real e M4.2-4 seguem abertos. Madrugada enviada em `3e0d22b`, novos commits somente locais, sem PR/deploy. [Entrega](../docs/entrega-auditoria-empresa.md), [revisão](../docs/revisao-rodada-noturna-2026-10-01.md).
+
+**M4.1 implementado/testado localmente em `6683bbb`; M4.2-4 planejados**, sem PR/publicação; [plano e contratos](../docs/plano-m4-fechamento-data-2026-10-01.md).
+
+
+M4 próprio planejado em `7abab93` após checkpoint `3772ec9`. M4.1 inventário readonly implementado/testado localmente; M4.2 confirmação/bloqueio, M4.3 resolução/remarcação e M4.4 reabertura continuam planejados. Contratos pendentes: iniciado, remarcação cancelado, resolução recusa/silêncio e proposta entrando sem cancelar original. [Plano](../docs/plano-m4-fechamento-data-2026-10-01.md), [consolidado atual](../docs/relatorio-consolidado-rodada-noturna-2026-10-01.md).
+
+
+G1.1 implementado/testado em `45a0d16`, apenas local, sem PR/publicação; restante planejado.
+
+**G1.1 implementado/testado somente local**, plano `0270fcf`: [cancelamento futuro](../docs/entrega-cancelamento-series.md) fecha esta fatia, não toda manutenção. Edição/propostas futuras, unificação, ausência/fechamento permanecem. M4 possui regras para plano próprio; G2 requer contrato, M3 condições/aceite. [Roadmap/evidências](../docs/retomada-rodada-noturna-2026-10-01.md).
+
+
+Recorte pessoal V1 implementado/testado em `99d0a4e`, somente local; [versão verificada](../docs/retomada-rodada-noturna-2026-10-01.md). O programa permanece aberto.
+
+**Atualização local de 01/10, checkpoint `9ab1aaf`:** [exportação pessoal básica gratuita](../docs/sdd-v2-exportacao-pessoal.md) implementada/testada localmente na branch noturna, com prova UI/API real. Privacidade/administração continua parcial: exportação empresarial/financeira, propriedade, encerramento/exclusão e retenção seguem planejados. [Commits/gates atuais](../docs/retomada-rodada-noturna-2026-10-01.md). Sem integração/publicação e sem inferência real.
+
+**Planejamento completo de 01/10:** [recortes, dependências e critérios](../docs/plano-rodada-noturna-2026-10-01.md). Avanço local em aviso parcial de duplicidades e primeira fase da IA de agenda, sem publicação ou inferência real. Pendências persistentes/unificação, séries futuras, ausência/fechamento, financeiro/planos, privacidade/administração e comunicação externa permanecem no programa; preços/provedor e retenção exigem decisões específicas. [Matriz acadêmica](../docs/matriz-entrega-academica-v2.md) conserva as lacunas.
+
 
 **Feito:** base v2/corte da v1, piloto, gestão empresarial, cadastro por convite e comunicação em caixa local publicados e verificados em contas QA, sem simular assinatura ou entrega de e-mail.
 

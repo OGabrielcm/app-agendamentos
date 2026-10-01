@@ -412,7 +412,7 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
         return company;
     }
 
-    private async Task EnsureCanManage(Guid actor, Guid companyId, Guid professionalId, CancellationToken ct)
+    internal async Task EnsureCanManage(Guid actor, Guid companyId, Guid professionalId, CancellationToken ct)
     {
         if (await companies.HasPermissionAsync(actor, companyId, FuncoesEmpresa.AgendaGerir, ct)) return;
         if (actor == professionalId && await db.VinculosEmpresa.AnyAsync(x => x.EmpresaId == companyId &&

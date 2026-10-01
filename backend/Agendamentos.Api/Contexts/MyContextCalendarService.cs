@@ -7,7 +7,8 @@ namespace Agendamentos.Api.Contexts;
 
 public sealed record MyContextBookingDto(Guid Id, Guid? CompanyId, string? CompanyName,
     string CustomerName, string ServiceName, DateOnly Date, TimeOnly StartTime,
-    TimeOnly EndTime, string Status, bool CancelledByCustomer, string? CancellationNote);
+    TimeOnly EndTime, string Status, bool CancelledByCustomer, string? CancellationNote,
+    Guid? SeriesId = null, int? SeriesIndex = null);
 public sealed record MyContractedBlockDto(Guid CompanyId, string CompanyName, string SpaceName,
     DateOnly Date, TimeOnly StartTime, TimeOnly EndTime);
 public sealed record MyContextCalendarDto(IReadOnlyList<MyContextBookingDto> Bookings,
@@ -36,7 +37,7 @@ public sealed class MyContextCalendarService(AppDbContext db)
             .Select(x => new MyContextBookingDto(x.Id, x.CompanyId,
                 x.CompanyId == null ? null : x.Company!.Nome, x.Customer.Name,
                 x.ServiceName, x.Date, x.StartTime, x.EndTime, x.Status.ToString(),
-                x.CancelledByCustomer, x.CancellationNote))
+                x.CancelledByCustomer, x.CancellationNote, x.SeriesId, x.SeriesIndex))
             .ToListAsync(ct);
 
         var invitationIds = memberships.Where(x => x.AcceptedInvitationId != null)

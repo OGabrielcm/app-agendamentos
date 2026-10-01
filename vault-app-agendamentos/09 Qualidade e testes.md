@@ -1,8 +1,40 @@
 ---
 tags: [agenda, testes, qa]
-atualizado_em: 2026-09-30
+atualizado_em: 2026-10-01
 ---
 # Qualidade e testes
+
+**Demo multicontexto sob plano `565ed84`:** **4/4 reais finais**, 18,6s/zero retries, e **1/1** em segunda sessão nova, 7,7s. Papéis/isolamento/owner-only, guardas/hash/redirecionamento/reuso/pós-stop; parser/build/format e review independente aprovados. Capturas1440/390 inspecionadas, sem assumir dispositivo físico/UX humano. [Roteiro/comandos/resultados](../docs/demo-multicontexto-local.md); backend/modelo anteriores preservados, IA desligada.
+
+**Retomada verificada localmente:** 222 PostgreSQL/oito jornadas reais/backup/EF sem drift aprovados no mesmo código `2470624`. Depois, [ensaio do esquema atual](../docs/ensaio-restauracao-v2-atual.md) com 24 migrations/26 tabelas/cinco registros sintéticos e três exclusões/inventário idêntico; um teste com cinco fases/casos negativos, sem inferência IA. UTF-8 Windows reproduzido/corrigido, review independente sem bloqueador. [Evidências e limites](../docs/validacao-retomada-docker-2026-10-01.md). QA próprio encerrado, sem produção; bloqueios abaixo históricos.
+
+Reinício normal autorizado sobre `543baf5`: infraestrutura continuou bloqueada (restart45s, motor15s, stop20s com falha); nenhum teste PostgreSQL/jornada real/backup executado. EF anterior aplicável, sem mudanças de código/schema. Não substituir por resultado histórico ou mocks. [Evidências](../docs/reinicio-docker-autorizado-2026-10-01.md).
+
+Retomada Docker após `e56630b`: **HasPendingModelChanges=false/exit0** pela API EF já instalada, sem conexão. CLI não restaurado permanece requisito do script de backup. Motor Docker sem resposta após abertura/start normais; 222 PostgreSQL/oito jornadas reais/backup não executados. CLIs próprios encerrados, sem recursos alheios interrompidos. [Evidência e autorização pendente](../docs/recuperacao-docker-2026-10-01.md).
+
+Fonte de aplicação dos gates desta manhã `2470624`; [resultados separados da madrugada](../docs/relatorio-manha-2026-10-01.md). Recorte em validação, sem PostgreSQL novo ou jornada real aprovada.
+
+V1.2 em validação: 30 unitários/8 Node/3 avaliador sintético, builds/formatters/publish aprovados; 30 mocks antes e oito auditoria após ajuste (23 regressões +8novos em duas execuções). 222 PostgreSQL descobertos; 15 V1.2 e quatro correção M4 escritos/compilados, não executados por Docker. Oito jornadas reais coletadas (duas novas), sem execução desta manhã. SQL tupla traduzido sem banco, não inferência real. EF CLI não restaurado: check específico de modelo pendente. Plano `18b1500`, correções `d53db83`; [entrega](../docs/entrega-auditoria-empresa.md), [revisão](../docs/revisao-rodada-noturna-2026-10-01.md).
+
+**Revisão da manhã:** CI remoto `36853941018` terminal/failure, backend aprovado/coleta frontend falha. Correção local de manifesto/flags IA explicitamente off; seis jornadas existentes enumeradas após ajuste. M4.1 recebeu quatro casos novos para profissional/contexto/histórico, compilados e revisados, execução pendente por Docker. Não reutilizar 203 PostgreSQL históricos como aprovação da árvore nova. [QA](../docs/qa-ui-windows.md), [limites M4](../docs/entrega-previa-fechamento-data.md).
+
+**Árvore de aplicação dos gates M4.1: `6683bbb`**, documentos finais fixados posteriormente sem alterar código; [evidências](../docs/relatorio-consolidado-rodada-noturna-2026-10-01.md).
+
+
+M4.1 passagem final: **30 unitários/203 PostgreSQL/8 Node/23 Chromium simulados/6 Chromium/API/PostgreSQL reais/3 avaliador HTTP sintético**, zero ignorados/retries; build Release zero avisos/erros, formatters/publish local aprovados. Review independente `gpt-6.1-sol/high` reconferiu duas correções sem defeito concreto restante. Capturas desktop/celular inspecionadas; sessões próprias encerradas. Não é CI remoto, inferência real ou aceite humano. [Evidências/commits](../docs/relatorio-consolidado-rodada-noturna-2026-10-01.md).
+
+
+Árvore G1.1 dos gates finais: `45a0d16`, somente local; docs de referência posteriores não alteram código.
+
+**G1.1 final local:** 30/186 unitários/integrações PostgreSQL, oito frontend, 17 Chromium/API simulada (24,3s), quatro UI/API/PostgreSQL reais (11,1s), três avaliador HTTP sintético; zero ignorados/retries. Review independente gpt-6.1-sol/high, Release/format/drift/publish local aprovados. Concorrência lote/lote, aceite de proposta e rollback após primeira escrita comprovados. [Fontes/limites](../docs/entrega-cancelamento-series.md). Sem CI remoto/inferência/aparelho físico.
+
+
+Árvore de código/testes/QA comprovada em `99d0a4e`, somente local; [versão verificada e artefatos](../docs/retomada-rodada-noturna-2026-10-01.md).
+
+**Retomada verificada de 01/10 sobre `9ab1aaf`:** build/publish local e formatters aprovados; 30 unitários, 173 integrações PostgreSQL (12 de exportação), 8 testes Node, 12 jornadas Chromium mockadas (20,0s), 2 jornadas com API/PostgreSQL reais desktop/celular (11,1s) e 3 testes HTTP sintéticos do avaliador. Zero ignorados/retries. Start/stop do QA próprios confirmados; sem ACL, instalação ou produção. [Artefatos/commits/limites](../docs/retomada-rodada-noturna-2026-10-01.md). As 14 jornadas históricas e backup Python não foram repetidos; modelo real e revisão humana permanecem pendentes. O bloco seguinte mantém o checkpoint anterior.
+
+**Branch local de 01/10, SDK 10.0.400 / Node 22.23.3 / PostgreSQL 18.6:** build/pacote Release e formatters aprovados; 30 unitários, 161 integrações (incluindo concorrência/schema), 8 testes frontend, 8 jornadas Chromium mockadas sem retry e 3 testes HTTP do avaliador aprovados. Baseline foi 11 unitários/150 integrações. Review identificou revogação de sessão durante inferência; correção reconsulta credencial e foi comprovada por cookie/bearer revogado/expirado e JWT sem sessão. Modelo real, browser com API real da nova UI, aparelho físico e aceite humano não foram comprovados. [Comandos, artefatos e limites](../docs/fechamento-rodada-noturna-2026-10-01.md).
+
 
 **Base publicada:** PR #18 e CI da `main` aprovadas. Smoke no domínio cobriu sessão existente, cliente/serviço/reserva particular, 409 de conflito, série, link do cliente, cancelamento, conclusão/falta, isolamento e remoção da v1. Escritas foram conferidas no PostgreSQL. Backup pré/pós-corte restaurado e inventário comparado.
 

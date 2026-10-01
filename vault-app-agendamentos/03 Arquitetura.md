@@ -1,8 +1,30 @@
 ---
 tags: [agenda, arquitetura]
-atualizado_em: 2026-09-30
+atualizado_em: 2026-10-01
 ---
 # Arquitetura
+
+Fonte V1.2 local `2470624`, em validação; [fechamento/limites](../docs/relatorio-manha-2026-10-01.md).
+
+V1.2 local após plano `18b1500`: CompanyAuditService/controller owner-only, filtro EmpresaId, RepeatableRead/AsNoTracking por página, DTO explícito e cursor de tupla UTC/Id. Sem migration/escrita ou afrouxar operação global. UI compartilha etiquetas e descarta respostas antigas. SQL traduzido sem banco, integração pendente por Docker. [Contrato](../docs/entrega-auditoria-empresa.md), [revisão](../docs/revisao-rodada-noturna-2026-10-01.md).
+
+**M4.1 código/testes em `6683bbb`**, somente local; [contrato e estado](../docs/entrega-previa-fechamento-data.md).
+
+
+M4.1 local: CompanyClosurePreviewService/controller/DI retornam DTOs owner-only em RepeatableRead/AsNoTracking, com validação de CompanyId/referências e snapshots; UI descarta respostas antigas. Sem entidades/migration/SaveChanges. [Contrato](../docs/entrega-previa-fechamento-data.md), [versão e evidências](../docs/relatorio-consolidado-rodada-noturna-2026-10-01.md).
+
+
+Implementação local G1.1 verificada em `45a0d16`; sem PR/publicação.
+
+**G1.1 local:** SeriesCancellationService consulta snapshot/permissões/fingerprint e confirma em Serializable, reutilizando cancelamentos individuais no mesmo DbContext/transação com propostas/fila/auditoria/cota. Sem entity/migration; calendário inclui SeriesId/SeriesIndex. [Contrato](../docs/entrega-cancelamento-series.md).
+
+
+Exportação/QA da retomada em `99d0a4e`, somente local; [versão verificada](../docs/retomada-rodada-noturna-2026-10-01.md).
+
+**Local, após checkpoint `9ab1aaf`:** exportação pessoal em Accounts usa DTOs explícitos, snapshot `RepeatableRead`, validação de referências/limites e reconsulta da credencial; sem migration/escrita e sem empresas/segredos. [SDD](../docs/sdd-v2-exportacao-pessoal.md), ADR-49; [commits e evidências](../docs/retomada-rodada-noturna-2026-10-01.md). Sem integração/publicação.
+
+**Acréscimo local de 01/10:** serviços `AI/` leem a própria agenda em snapshot coerente, minimizam dados antes do modelo Ollama em loopback e revalidam sessão/acesso/fatos ao publicar. Saída é uma ordenação validada de referências; texto final vem dos fatos determinísticos. Nenhuma escrita/migration. Aviso de duplicidades usa somente clientes visíveis do contexto. Feature de IA desabilitada por padrão; modelo real pendente. [Arquitetura atual da branch](../ARCHITECTURE.md) e [SDD](../docs/sdd-v2-assistente-agenda-local.md).
+
 
 ```mermaid
 flowchart LR

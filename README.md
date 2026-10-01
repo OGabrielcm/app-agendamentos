@@ -1,5 +1,17 @@
 # app-agendamentos
 
+M4.1 acrescenta a [prévia de fechamento de uma data](docs/entrega-previa-fechamento-data.md), exclusiva do dono e somente de leitura, com atendimentos/snapshots e propostas entrando/saindo. [Plano M4 antes do código](docs/plano-m4-fechamento-data-2026-10-01.md). Passagem final: 203 integrações PostgreSQL e seis jornadas UI/API reais; confirmação, resolução e reabertura continuam planejadas. [Relatório consolidado atual](docs/relatorio-consolidado-rodada-noturna-2026-10-01.md).
+
+
+## Continuidade local — 01/10/2026
+
+G1.1 acrescenta [cancelamento de este e próximos](docs/entrega-cancelamento-series.md) com prévia e confirmação atômica nas séries particulares/empresariais. [Plano anterior ao código](docs/plano-g1-cancelamento-serie-2026-10-01.md), 186 integrações PostgreSQL e quatro jornadas UI/API reais aprovadas. Somente local; edição futura em lote e o restante do roadmap permanecem abertos.
+
+Branch `feat/gabriel-rodada-noturna`, baseada na `main 78891ef`: [plano completo](docs/plano-rodada-noturna-2026-10-01.md), [matriz acadêmica](docs/matriz-entrega-academica-v2.md), [roteiro de demonstração](docs/roteiro-demo-academica-v2.md) e [fechamento da rodada](docs/fechamento-rodada-noturna-2026-10-01.md). Há [aviso de clientes semelhantes](docs/entrega-alerta-duplicidades-visiveis.md) e [primeira fase da IA local de agenda](docs/entrega-assistente-agenda-local.md). A inferência real ainda precisa ser executada; a feature fica desabilitada por padrão. Estes recortes são locais, sem integração ou publicação.
+
+A [retomada verificada](docs/retomada-rodada-noturna-2026-10-01.md) concluiu a [exportação pessoal básica gratuita](docs/sdd-v2-exportacao-pessoal.md) na Minha conta e a [jornada com API real em desktop/celular](docs/entrega-exportacao-pessoal.md). O [QA Windows](docs/qa-ui-windows.md) usa runtimes existentes e banco sintético descartável, sem alterar permissões. Exportação empresarial/financeira e demais direitos de privacidade continuam pendentes.
+
+
 Sistema de agendamento para atuação particular e empresas com espaços, vínculos e permissões separados. A mesma pessoa usa uma conta para seus diferentes contextos. O protótipo v1 é histórico; a agenda contextual v2 é o modelo ativo desta branch.
 
 ## Status atual
@@ -25,6 +37,9 @@ Sistema de agendamento para atuação particular e empresas com espaços, víncu
 | Estado do código e decisões | [arquitetura](ARCHITECTURE.md), [ADR](ADR.md), [histórico de mudanças](CHANGELOG.md) |
 | Integração das branches v2 à `main` | [revisão de integração](docs/revisao-integracao-v2.md), [progresso](PROGRESS.md) |
 | API e acesso | [contratos HTTP](docs/api.md), [autenticação](docs/auth.md), [contas e sessões](docs/contas-e-sessoes.md) |
+| Revisão da madrugada e auditoria empresarial local | [Relatório final da manhã](docs/relatorio-manha-2026-10-01.md), [push/CI/correções/limites](docs/revisao-rodada-noturna-2026-10-01.md), [plano V1.2](docs/plano-v1-auditoria-empresa-2026-10-01.md), [implementação e testes pendentes](docs/entrega-auditoria-empresa.md) |
+| Exportação pessoal e QA Windows locais | [Contrato](docs/sdd-v2-exportacao-pessoal.md), [entrega](docs/entrega-exportacao-pessoal.md), [bootstrap e parada do QA](docs/qa-ui-windows.md) |
+| Recuperação do motor Docker de testes | [Tentativas iniciais e verificação EF](docs/recuperacao-docker-2026-10-01.md), [reinício normal autorizado e bloqueio restante](docs/reinicio-docker-autorizado-2026-10-01.md) |
 | Instalação, variáveis e problemas | [setup abaixo](#setup-local-macoslinux-bash-ou-zsh), [exemplo de ambiente](.env.example), [operação e recuperação](docs/operacao.md), [falhas de acesso](docs/auth.md#falhas-e-limites) |
 
 As instruções para agentes estão em [AGENTS.md](AGENTS.md); o checklist de documentação anterior aos commits está lá. O [SDD anterior](SDD.md), [requisitos do MVP](REQUISITOS.md) e [RoadMap anterior](RoadMap.md) permanecem como histórico do protótipo, sem rotas ativas. **Atuação** cadastra clientes e serviços por contexto; **Agenda** consulta, cria e registra resultados nos atendimentos particulares e empresariais. As séries mantêm prévia, e o [link do cliente](docs/sdd-v2-link-cliente.md) permite consulta e cancelamento sem conta. **Comunicação** guarda confirmações e lembretes em caixa de testes local; e-mail real ainda não é enviado.
@@ -33,7 +48,7 @@ Os SDDs dos primeiros recortes v2 preservam o contexto da implementação; quand
 
 ## Evolução disponível
 
-Contas, sessões e painel de operação foram reaproveitados na v2. O assistente antigo foi retirado porque criava um segundo caminho para a agenda. A nova função de IA está definida como resumo da agenda e explicação dos períodos livres por modelo local, somente de leitura; ainda não foi implementada. A [entrega anterior](docs/entrega-evolucao.md) permanece como histórico, sem afirmar que suas rotas antigas ainda existem.
+Contas, sessões e painel de operação foram reaproveitados na v2. O assistente antigo foi retirado porque criava um segundo caminho para a agenda. A nova função de IA tem API/UI e adaptador local implementados nesta branch para resumo da agenda e períodos livres, somente de leitura; inferência real ainda não foi comprovada. A [entrega anterior](docs/entrega-evolucao.md) permanece como histórico, sem afirmar que suas rotas antigas ainda existem.
 
 A proposta de horário permite à equipe oferecer alternativa para uma ocorrência e ao cliente decidir pelo link individual. O atendimento original permanece confirmado até o aceite. A proposta gera aviso apenas na caixa local; a antiga rota de remarcação direta responde 409, exigindo migração de clientes da API. A alteração de horários do acordo está integrada com publicação pendente; saída de vínculos foi integrada em `fc7eb0b` pela [PR #33](https://github.com/emmanuelulb/app-agendamentos/pull/33), e ausências e fechamento seguem pendentes. [Entrega e demonstração](docs/entrega-propostas-atendimento.md).
 
@@ -184,3 +199,7 @@ Em banco local descartável, a cadeia de migrations cria o esquema anterior e de
 ## Licença
 
 Projeto de treinamento — uso interno.
+
+## Demonstração multicontexto local
+
+O [roteiro local com duas empresas](docs/demo-multicontexto-local.md) usa `scripts/start-ui-qa.ps1 -Demo`, somente dados fictícios e banco descartável: papéis por empresa, isolamento e UI desktop/celular com aviso explícito. IA fica desligada. Inclui guardas, comandos, reexecução segura e encerramento; não prepara publicação ou produção.

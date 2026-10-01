@@ -1,5 +1,27 @@
 # Contrato HTTP do app-agendamentos
 
+## Prévia de fechamento de uma data — contrato local M4.1
+
+`GET /api/v2/empresas/{companyId}/fechamentos/previa?date=YYYY-MM-DD`, somente proprietário atual, autenticado/no-store. Não exige assinatura/piloto para consultar. Retorna companyId/companyName/date/timeZoneId/queriedAtUtc, bookings com snapshots/série/hasStarted, bookingProposals e incomingProposals vigentes. Snapshot RepeatableRead e whitelist sem contatos/tokens; sem POST/escrita. 400 data ausente/inválida, 404 sem propriedade, 409 PREVIA_INCONSISTENTE. [Campos/regras/testes](entrega-previa-fechamento-data.md).
+
+
+## Cancelamento futuro de série — contrato local G1.1
+
+Nas bases `/api/v2/particular/agendamentos` e `/api/v2/empresas/{companyId}/agendamentos`, `GET /{id}/serie/cancelamento/previa` retorna snapshot com âncora/série/fuso/fingerprint e ocorrências afetadas; `POST /{id}/serie/cancelamento` recebe `{fingerprint}` e devolve `{cancelledIds}`. Exige âncora futura agendada em série e autorização para cada ocorrência. Confirmação serializável cancela todas ou nenhuma, preserva histórico e exige nova prévia se qualquer fato/proposta mudar. Sem migration/cache; 400 inválido, 404 sem acesso, 409 lote indisponível/alterado ou concorrência. [Campos, atomicidade e evidências](entrega-cancelamento-series.md). Cancelamento pelo link do cliente continua individual.
+
+## Exportação pessoal — contrato local de 01/10/2026
+
+`GET /api/v2/minha-conta/exportacao`, cookie/Bearer autenticado, exporta exclusivamente o próprio titular em attachment `dados-pessoais-agenda.json`, `application/json`, sem cache. Não aceita seleção de outra pessoa/contexto. Envelope versão 1, escopo `personal-basic`, perfil e preferências, clientes/serviços particulares inclusive inativos, atendimentos e propostas de todo o histórico. Não inclui dados empresariais, relatórios financeiros, sessões, links ou segredos.
+
+401 para credencial inválida/revogada, 409 `EXPORTACAO_DADOS_INCONSISTENTES` para referências contaminadas, 413 `EXPORTACAO_LIMITE` acima de 10.000 registros por coleção ou 16 MiB UTF-8; nenhum erro fornece attachment parcial. Não há migration ou escrita. [Campos e critérios V01–V10](sdd-v2-exportacao-pessoal.md), [verificação da UI/API](entrega-exportacao-pessoal.md). Implementada e testada localmente; não integrada/publicada.
+
+## Assistente local — contrato da branch de 01/10/2026
+
+Ainda não integrado/publicado. `GET /api/v2/assistente/status` autenticado informa `enabled` e modo `local-readonly`; isso não confirma disponibilidade do modelo. `POST /api/v2/assistente/minha-agenda` autenticado aceita somente `intent`, `from`, `to` e, para `PeriodosLivres`, `windowStart`, `windowEnd`, `minimumMinutes`. Resumo usa `ResumoAgenda`; intervalo máximo de sete dias inclusivos. Campos desconhecidos, IDs de ator/contexto e texto livre são recusados.
+
+Resposta contém fuso, instante da consulta, intenção, fatos e linhas fundamentadas, sem dados identificadores de clientes. Erros relevantes: 400 entrada/janela inválida, 401 credencial revogada/expirada, 409 agenda/acesso alterado durante inferência, 429 limite local, 502 saída do modelo inválida, 503 feature/runtime indisponível. Operação somente de leitura; disponibilidade não dispensa validação de uma futura reserva. [SDD completo](sdd-v2-assistente-agenda-local.md) e [configuração local](entrega-assistente-agenda-local.md).
+
+
 Estado publicado em 29/09/2026: uma conta por pessoa, dados de negócio por atuação particular ou empresa, reservas em `AgendamentosContextuais` e comunicação em caixa local. O protótipo v1 não possui controladores HTTP. Consultar [operação](operacao.md) antes de tocar a base publicada.
 
 ## Convenções
@@ -99,3 +121,6 @@ Convites incluem `spaceName` nos períodos para explicar o acordo antes do vínc
 - `POST /api/v2/convites-empresa/empresa/{companyId}/proprio-profissional` recebe apenas `periods`. O servidor fixa pessoa e papel `Profissional`; o proprietário precisa aceitar o convite em `/meus` antes de atuar. A rota comum continua recusando autoatribuição.
 - `PUT /api/v2/empresas/{companyId}/espacos/{spaceId}` recebe `{nome,ativo}`. Exige `EspacosGerir`, respeita a capacidade ao ativar e responde 409 ao tentar desativar espaço com atendimento futuro, convite vigente ou período aceito ativo. Nenhum atendimento é cancelado automaticamente.
 - DTO de empresa acrescenta `podeGerirCatalogo`. A interface usa esse indicador para `PUT .../catalogo/configuracao`; `GET/PUT .../agenda/configuracao` mantém alteração exclusiva do proprietário. O servidor revalida as permissões.
+## Auditoria empresarial — contrato local V1.2 em validação
+
+`GET /api/v2/empresas/{companyId}/auditoria?limit=50&cursor=...`, autenticado/no-store, somente proprietário atual, sem requisito de assinatura/piloto/gestão global. Página companyId/companyName/timeZoneId/queriedAtUtc/items/nextCursor; item id/autorId/autor/acao/motivo/recursoId/ocorridoEm. Limite 1–100 (padrão 50), cursor contextual versão/instante UTC/Id, ordenação OccurredAt/Id DESC e snapshot por página. Cada página revalida dono; eventos sem EmpresaId não são inferidos. 401 anônimo, 404 sem propriedade, 400 parâmetros/cursor inválidos. Sem escrita ou edição/exclusão de histórico; a rota operacional global conserva AccountManager e seu alcance. [Contrato e validação pendente](entrega-auditoria-empresa.md).

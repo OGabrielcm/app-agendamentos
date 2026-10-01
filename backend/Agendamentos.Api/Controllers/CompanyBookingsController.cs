@@ -8,7 +8,7 @@ namespace Agendamentos.Api.Controllers;
 
 [ApiController, Route("api/v2/empresas/{companyId:guid}/agendamentos"), Authorize,
  ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class CompanyBookingsController(CompanyBookingService bookings) : ControllerBase
+public sealed class CompanyBookingsController(CompanyBookingService bookings, SeriesCancellationService series) : ControllerBase
 {
     private Guid Actor => Guid.TryParse(User.FindFirstValue("sub"), out var id) ? id
         : throw BusinessException.Forbidden();
@@ -56,6 +56,14 @@ public sealed class CompanyBookingsController(CompanyBookingService bookings) : 
     [HttpPut("{id:guid}/concluir")]
     public Task<CompanyBookingDto> Complete(Guid companyId, Guid id, CancellationToken ct) =>
         bookings.FinishAsync(Actor, companyId, id, ContextBookingStatus.Concluido, ct);
+
+    [HttpGet("{id:guid}/serie/cancelamento/previa")]
+    public Task<SeriesCancellationPreview> CancellationPreview(Guid companyId, Guid id, CancellationToken ct) =>
+        series.PreviewAsync(Actor, companyId, id, ct);
+
+    [HttpPost("{id:guid}/serie/cancelamento")]
+    public Task<SeriesCancellationResult> CancelSeries(Guid companyId, Guid id, SeriesCancellationInput input,
+        CancellationToken ct) => series.CancelAsync(Actor, companyId, id, input, ct);
 
     [HttpPut("{id:guid}/nao-compareceu")]
     public Task<CompanyBookingDto> NoShow(Guid companyId, Guid id, CancellationToken ct) =>

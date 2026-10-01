@@ -3,6 +3,7 @@ using Agendamentos.Api.Accounts;
 using Agendamentos.Api.Companies;
 using Agendamentos.Api.Contexts;
 using Agendamentos.Api.Communications;
+using Agendamentos.Api.AI;
 using System.Text.Json.Serialization;
 using Agendamentos.Api.Configuration;
 using Agendamentos.Api.Data;
@@ -51,6 +52,7 @@ builder.Services.AddSingleton<IValidateOptions<AgendaOptions>, AgendaOptionsVali
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<AgendaClock>();
 builder.Services.AddScoped<AccountProvisioner>();
+builder.Services.AddScoped<PersonalDataExportService>();
 builder.Services.AddScoped<CompanyService>();
 builder.Services.AddScoped<CompanyPilotAdministration>();
 builder.Services.AddScoped<CompanyInvitationService>();
@@ -70,8 +72,18 @@ builder.Services.AddScoped<LocalNotificationDispatcher>();
 builder.Services.AddScoped<NotificationManagementService>();
 builder.Services.AddHostedService<LocalNotificationWorker>();
 builder.Services.AddScoped<CompanyBookingService>();
+builder.Services.AddScoped<SeriesCancellationService>();
+builder.Services.AddScoped<CompanyClosurePreviewService>();
+builder.Services.AddScoped<CompanyAuditService>();
 builder.Services.AddScoped<CustomerBookingLinkService>();
 builder.Services.AddScoped<MyContextCalendarService>();
+builder.Services.AddOptions<AgendaAssistantOptions>().BindConfiguration("AgendaAssistant").ValidateOnStart();
+builder.Services.AddSingleton<IValidateOptions<AgendaAssistantOptions>, AgendaAssistantOptionsValidator>();
+builder.Services.AddSingleton<AgendaAssistantQuota>();
+builder.Services.AddScoped<AgendaAssistantService>();
+builder.Services.AddHttpClient<IAgendaAssistantModel, OllamaAgendaAssistantModel>()
+    .ConfigureHttpClient(client => client.Timeout = Timeout.InfiniteTimeSpan)
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false });
 builder.Services.AddDataProtection();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<ApiCounters>();

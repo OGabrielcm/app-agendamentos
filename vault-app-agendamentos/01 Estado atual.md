@@ -1,8 +1,44 @@
 ---
 tags: [agenda, estado]
-atualizado_em: 2026-09-30
+atualizado_em: 2026-10-01
 ---
 # Estado atual
+
+**PR #35 em revisão:** código/QA `dfc3021` publicado na branch após autorização posterior de Gabriel; `main 78891ef` preservada. Três revisões Sol/high sem bloqueantes; CI atualizado em execução, resultado final ainda não presumido. Merge aguarda esclarecimento de impacto Railway. [PR](https://github.com/emmanuelulb/app-agendamentos/pull/35), [evidências/gates](../docs/revisao-pr35-2026-10-01.md). Sem integração/deploy/IA real/aceite UX ou acadêmico. Os estados exclusivamente locais abaixo são históricos.
+
+**Demonstração multicontexto local:** plano `565ed84`; Alfa/Beta com as duas contas QA existentes, papéis/acordos aceitos, aviso de dados fictícios/IA desligada e guarda readonly da sessão. Quatro jornadas reais finais e segunda sessão1/1 aprovados; recusas de reuso/pós-stop comprovadas. [Roteiro/evidências](../docs/demo-multicontexto-local.md). Sem integração/publicação, IA real/UX/AV2 ou roadmap concluídos.
+
+**Ensaio operacional v2 atual local:** plano `b45642b`; restauração aprovada com 24 migrations/26 tabelas/cinco registros sintéticos e três exclusões/inventário idêntico. UTF-8 do teste corrigido no Windows; revisão independente sem bloqueador. [Entrega/evidências](../docs/ensaio-restauracao-v2-atual.md). Aplicação `2470624` preservada, sem novo push/PR/publicação. IA real/UX e restante do programa continuam abertos.
+
+**Retomada com motor saudável:** Gabriel abriu Docker; código `2470624` verificado localmente com **222 PostgreSQL/oito jornadas API real/backup e EF sem drift aprovados**. QA próprio encerrado, sem reparo de IPC ou produção. CI novo/aceite humano/integração/publicação e IA real permanecem pendentes. [Resultados](../docs/validacao-retomada-docker-2026-10-01.md), [plano N0.3/A3 antes do código](../docs/plano-ensaio-restauracao-v2-atual.md). Registros seguintes históricos.
+
+**Reinício normal autorizado após `543baf5`:** comandos restart/stop limitados não recuperaram Docker; stop retornou Failed to stop Docker Desktop, motor sem resposta/WSL Stopped. Código `2470624` preservado, EF já aprovado; 222 PostgreSQL/oito jornadas reais/backup pendentes. Encerramento forçado não autorizado/executado. [Estado e próximo passo](../docs/reinicio-docker-autorizado-2026-10-01.md).
+
+**Retomada Docker posterior a `e56630b`:** aplicativo aberto, motor indisponível/WSL docker-desktop Stopped; tentativas normais limitadas encerradas. Modelo EF aprovado por API existente (sem conexão/instalação); PostgreSQL/jornadas reais/backup ainda pendentes. Autorização para reiniciar somente Docker Desktop solicitada, não presumida. Aplicação `2470624` permanece em validação. [Relatório](../docs/recuperacao-docker-2026-10-01.md).
+
+**Fonte de aplicação local da manhã:** `2470624`, em validação; plano `18b1500`, correções `d53db83`. [Relatório final](../docs/relatorio-manha-2026-10-01.md); remoto conserva apenas madrugada `3e0d22b`. Fechamento documental seguinte sem mudanças de aplicação.
+
+**V1.2 em validação local:** plano `18b1500`, correções `d53db83`; proprietário consulta auditoria empresarial paginada sem escrita. Oito Chromium novos aprovados; 15 PostgreSQL e duas jornadas reais pendentes por Docker, DoD aberto. Novos commits somente locais. [Entrega](../docs/entrega-auditoria-empresa.md), [revisão/push/CI](../docs/revisao-rodada-noturna-2026-10-01.md). Sem novo PR/integração/publicação.
+
+**Revisão da manhã:** madrugada enviada à branch `feat/gabriel-rodada-noturna` em `3e0d22b`, main `78891ef`; sem PR/integração/publicação. CI remoto verify aprovado/frontend falho. Correções de CI/manifesto e contexto profissional M4.1 somente locais, PostgreSQL novo pendente por Docker indisponível. [QA](../docs/qa-ui-windows.md), [prévia corrigida](../docs/entrega-previa-fechamento-data.md). Registros seguintes históricos.
+
+**Versão local M4.1 verificada:** `6683bbb`, sem PR/integração/publicação; referência final em commit documental seguinte. [Relatório](../docs/relatorio-consolidado-rodada-noturna-2026-10-01.md).
+
+
+**M4.1 local posterior a `3772ec9`:** plano `7abab93`, [prévia readonly de uma data empresarial](../docs/entrega-previa-fechamento-data.md) implementada/testada; final 30 unitários/203 PostgreSQL/8 Node/23 Chromium simulados/6 reais/3 avaliador sintético. Sem PR/integração/publicação. QA próprio encerrado; M4.2-4, IA real e restante do programa continuam abertos. [Commits/contratos/decisões atuais](../docs/relatorio-consolidado-rodada-noturna-2026-10-01.md). Registros seguintes são históricos.
+
+
+**Versão G1.1 verificada:** `45a0d16`, somente local, sem PR/integração/publicação.
+
+**G1.1 local:** plano `0270fcf`, [cancelamento futuro](../docs/entrega-cancelamento-series.md) implementado/testado, 30 unitários/186 integrações PostgreSQL, oito frontend, 17 Chromium simulados/quatro UI/API reais, três avaliador sintético. Prévia/permissões/confirmação atômica; sem publicação/inferência real. Edição/unificação/ausência/fechamento e demais recortes abertos. [Versão atual](../docs/retomada-rodada-noturna-2026-10-01.md); registros seguintes históricos.
+
+
+**Versão local da retomada:** código/testes/QA `99d0a4e`, sem PR, integração ou publicação; [evidência e limites](../docs/retomada-rodada-noturna-2026-10-01.md).
+
+**Retomada local verificada de 01/10:** mesma branch em cópia gravável `2026-10-01/task/app-agendamentos-noite`, sobre checkpoint `9ab1aaf`; original/alterações preservados. Exportação pessoal gratuita e QA Windows implementados/testados: 30 unitários, 173 integrações PostgreSQL, 8 testes frontend, 12 jornadas Chromium mockadas, 2 jornadas com API/PostgreSQL reais e 3 testes do avaliador aprovados. Sem integração/publicação ou inferência real. [Relatório atual e commits](../docs/retomada-rodada-noturna-2026-10-01.md). O registro seguinte é a primeira rodada.
+
+**Rodada local de 01/10:** branch `feat/gabriel-rodada-noturna` sobre `main 78891ef`, checkout isolado `app-agendamentos-noite`. Aviso parcial de clientes semelhantes e API/UI da IA somente de leitura implementados; 30 unitários, 161 integrações PostgreSQL, 8 testes frontend, 8 jornadas Chromium mockadas e 3 testes do avaliador aprovados. Inferência real não comprovada: Ollama ausente, feature desabilitada por padrão. Sem push, PR, merge ou publicação. [Fechamento e fontes](../docs/fechamento-rodada-noturna-2026-10-01.md); [roadmap completo](../docs/plano-rodada-noturna-2026-10-01.md). O relato operacional abaixo mantém sua data histórica.
+
 
 O estado operacional abaixo é o último verificado em 29/09/2026. O registro da integração em 30/09 não inclui nova inspeção de produção nem publicação.
 

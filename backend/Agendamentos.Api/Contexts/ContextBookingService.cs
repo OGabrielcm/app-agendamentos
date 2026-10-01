@@ -368,7 +368,7 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
         OccurredAt = time.GetUtcNow().UtcDateTime
     });
 
-    private static BusinessException? DatabaseConflict(Exception error)
+    internal static BusinessException? DatabaseConflict(Exception error)
     {
         for (Exception? current = error; current is not null; current = current.InnerException)
         {

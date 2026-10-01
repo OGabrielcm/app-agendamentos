@@ -471,3 +471,19 @@ Registrar pedido, data desejada e decisão em linha histórica própria. Um pedi
 Gabriel aprovou a conclusão automática do vínculo na data aprovada ou depois, somente quando todos os atendimentos afetados estiverem explicitamente resolvidos, sem novo clique do proprietário. Um atendimento ainda `Agendado` a partir da data aprovada continua pendente mesmo depois de seu horário terminar. Cancelamento, conclusão/falta explícitas ou remarcação/transferência aceita para destino compatível resolvem o impacto; uma proposta pendente não o resolve.
 
 O worker deve filtrar elegibilidade antes do limite do lote para não deixar pedidos bloqueados impedirem os seguintes, preservar a transação serializável e concluir pedido/vínculo/auditoria atomicamente. Dois workers e repetições não podem produzir conclusão duplicada. Gabriel autorizou correções, verificações e merge somente após PR revisada; publicação permanece fora desta rodada. [Contrato](docs/sdd-v2-saida-vinculo.md).
+
+## ADR-48 — Primeira fase da IA ordena fatos de leitura autorizados
+
+**Data:** 2026-10-01. **Estado:** decisão técnica da branch local, sem integração/publicação ou avaliação de modelo real. Implementa a utilidade aprovada em 28/09 de resumo da agenda e períodos livres; não fecha o escopo completo da IA nem o aceite acadêmico.
+
+Começar pela própria agenda e lacunas particulares em janela diária explícita, calculadas deterministicamente com reservas, propostas vigentes e acordos aceitos. Projeções mínimas evitam enviar nomes, contatos, notas, preços e identificadores de domínio. O modelo local Ollama organiza referências dos fatos; cada referência e classificação é validada exatamente uma vez e o texto apresentado é produzido pela aplicação. O papel limitado do modelo evita publicar afirmações novas, mas sua utilidade precisa ser demonstrada e avaliada antes de marcar IA concluída.
+
+O snapshot de leitura PostgreSQL é coerente e termina antes do HTTP. Antes de apresentar a resposta, reconsultar os fatos e a credencial original (conta/stamp/função, sessão revogada/expirada e validade JWT): acesso inválido retorna 401; agenda ou acesso contextual alterado retorna 409. Sem escritas ou migrations. Loopback sem proxy/redirecionamento, limites de tempo/tamanho/concurrência e feature desabilitada por padrão. `qwen3:4b` reutiliza o nome técnico histórico, sem afirmar licença, digest, instalação ou capacidade verificados neste Windows. Consulta empresarial, inferência real, benchmark e aceite humano seguem abertos. [SDD](docs/sdd-v2-assistente-agenda-local.md) e [limites/evidências](docs/entrega-assistente-agenda-local.md).
+
+## ADR-49 — Exportação pessoal básica usa snapshot e projeção explícita
+
+**Data:** 01/10/2026. **Estado:** implementado/testado localmente, sem integração/publicação. Fonte de produto já aprovada: regras v2 §14; contrato em `docs/sdd-v2-exportacao-pessoal.md`.
+
+A exportação gratuita contém exclusivamente perfil, preferências e domínio particular completo deste titular; não representa exportação empresarial/financeira, importação ou política de retenção. DTOs explícitos evitam serializar Identity/navegações/segredos. `IDbContextFactory` abre snapshot PostgreSQL `RepeatableRead`, valida ownership/referências e projeta todo o histórico, com limites por coleção e por bytes sem truncamento. Outra conexão revalida a credencial após serialização para detectar revogação durante a consulta. Sem schema novo, escrita ou auditoria persistida no download.
+
+A UI baixa Blob somente por ação explícita, conserva a senha disponível durante espera/erro e aborta/descarta requisição antiga em troca de conta. Evidência: 12 testes API/PostgreSQL dentro da suíte 173/173 e duas jornadas Chromium desktop/celular com API real. Revisão humana, PR/CI e publicação permanecem posteriores. Demais direitos de privacidade continuam no roadmap; não escolher prazo jurídico ou estratégia destrutiva neste recorte.
