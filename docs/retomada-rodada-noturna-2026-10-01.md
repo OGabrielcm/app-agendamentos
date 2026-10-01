@@ -2,6 +2,8 @@
 
 ## Atualização final — continuidade G1.1
 
+Código/testes/CSS e documentos G1.1 verificados em **`45a0d1652b21dd58d77fb62b8148ecda0dc7f54f`**, após plano `0270fcf`, exportação `99d0a4e` e refs `a9a3f57`. Reconciliação das referências em commit documental seguinte; a árvore da aplicação é a mesma dos gates finais. Nenhuma PR ou publicação.
+
 Após exportação `99d0a4e` e docs `a9a3f57`, plano `0270fcf` e implementação de **cancelamento de este e próximos** em séries particulares/empresariais. [Plano antes do código](plano-g1-cancelamento-serie-2026-10-01.md), [contrato e evidências](entrega-cancelamento-series.md). Versão exata fixada no fechamento Git posterior. Prévia completa, ordem cronológica atual, autorização por ocorrência e confirmação serializável preservam histórico; alteração relevante exige nova prévia e falha desfaz todo o lote.
 
 Passagem final: **30/30 unitários, 186/186 integrações PostgreSQL (13 novos casos), 8/8 frontend, 17/17 Chromium/API simulada (24,3s), 4/4 Chromium/API/PostgreSQL reais (11,1s), 3/3 avaliador HTTP sintético**, zero ignorados/retries. Release zero erros/avisos, formatters, modelo EF sem drift e publish local aprovados. Artefatos `work/evidence/g1-*`; capturas inspecionadas em `work/qa/g1-real-final-20261001/captures/`. QA próprio encerrado. As 14 jornadas legadas e backup Python não foram repetidos; sem schema novo. Nenhuma inferência de produto foi executada.

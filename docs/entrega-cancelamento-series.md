@@ -1,5 +1,7 @@
 # Cancelamento das próximas ocorrências — G1.1
 
+Versão local verificada de código/testes: **`45a0d16`**. Plano anterior `0270fcf`; reconciliação posterior só documental, sem mudança da árvore da aplicação testada.
+
 Implementado e verificado localmente em 01/10/2026, na branch `feat/gabriel-rodada-noturna`, após o plano `0270fcf`, sobre `a9a3f57`. Sem integração, publicação, migration ou inferência real. A versão final está no [relatório consolidado](retomada-rodada-noturna-2026-10-01.md). [Plano anterior ao código](plano-g1-cancelamento-serie-2026-10-01.md).
 
 ## Resultado e contrato

@@ -4,6 +4,8 @@ atualizado_em: 2026-10-01
 ---
 # Roadmap de entrega
 
+G1.1 implementado/testado em `45a0d16`, apenas local, sem PR/publicação; restante planejado.
+
 **G1.1 implementado/testado somente local**, plano `0270fcf`: [cancelamento futuro](../docs/entrega-cancelamento-series.md) fecha esta fatia, não toda manutenção. Edição/propostas futuras, unificação, ausência/fechamento permanecem. M4 possui regras para plano próprio; G2 requer contrato, M3 condições/aceite. [Roadmap/evidências](../docs/retomada-rodada-noturna-2026-10-01.md).
 
 

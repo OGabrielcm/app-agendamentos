@@ -4,6 +4,8 @@ atualizado_em: 2026-10-01
 ---
 # Estado atual
 
+**Versão G1.1 verificada:** `45a0d16`, somente local, sem PR/integração/publicação.
+
 **G1.1 local:** plano `0270fcf`, [cancelamento futuro](../docs/entrega-cancelamento-series.md) implementado/testado, 30 unitários/186 integrações PostgreSQL, oito frontend, 17 Chromium simulados/quatro UI/API reais, três avaliador sintético. Prévia/permissões/confirmação atômica; sem publicação/inferência real. Edição/unificação/ausência/fechamento e demais recortes abertos. [Versão atual](../docs/retomada-rodada-noturna-2026-10-01.md); registros seguintes históricos.
 
 

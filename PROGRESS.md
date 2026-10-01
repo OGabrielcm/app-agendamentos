@@ -2,6 +2,8 @@
 
 ## G1.1 — cancelamento das próximas ocorrências — 01/10/2026
 
+Código/testes/contratos verificados em **`45a0d16`**, sem PR/publicação; referências finais em commit documental posterior.
+
 Plano `0270fcf`, sobre exportação `99d0a4e` e documentação `a9a3f57`. API/prévia/confirmador e UI particulares/empresariais implementados, sem schema novo. **30 unitários, 186 integrações PostgreSQL, 8 frontend, 17 Chromium simulados, 4 Chromium/API/PostgreSQL reais e 3 avaliador sintético aprovados**, zero ignorados/retries; Release/format/publish local aprovados. Revisão independente com `gpt-6.1-sol/high` sem bloqueadores após corrigir ErrorBox. [Entrega](docs/entrega-cancelamento-series.md); [relatório](docs/retomada-rodada-noturna-2026-10-01.md). Original/alterações intactos; sem ação remota ou inferência real.
 
 G1 continua parcial (edição/propostas futuras abertas). G2 exige contrato de unificação; M3 depende de condições/aceite; M4 tem regras gerais e precisa plano maior próprio. IA/runtime, preços/provedor, retenção e aceite humano continuam pendentes. Checklist documental aplicado a README, changelog, arquitetura, API, design, contratos históricos, roteiro/matriz, plano/fechamento e vault, com links conferidos. Registros seguintes são históricos.

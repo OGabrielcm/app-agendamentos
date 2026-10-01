@@ -4,6 +4,8 @@ atualizado_em: 2026-10-01
 ---
 # Fluxos implementados
 
+Fluxo G1.1 verificado localmente em `45a0d16`; sem PR/publicação.
+
 **G1.1 local:** calendário particular/empresarial oferece Cancelar este e próximos para série futura; prévia lista snapshots/propostas, exige confirmar e preserva anteriores/terminais. Resultado incerto exige conferir calendário. [Fluxo/testes](../docs/entrega-cancelamento-series.md). Sem publicação ou edição futura em lote.
 
 

@@ -4,6 +4,8 @@ atualizado_em: 2026-10-01
 ---
 # Arquitetura
 
+Implementação local G1.1 verificada em `45a0d16`; sem PR/publicação.
+
 **G1.1 local:** SeriesCancellationService consulta snapshot/permissões/fingerprint e confirma em Serializable, reutilizando cancelamentos individuais no mesmo DbContext/transação com propostas/fila/auditoria/cota. Sem entity/migration; calendário inclui SeriesId/SeriesIndex. [Contrato](../docs/entrega-cancelamento-series.md).
 
 
