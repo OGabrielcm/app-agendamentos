@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { openQaSession } from "./qa-session";
 
 const manifestPath = process.env.QA_ENV_FILE;
 if (!manifestPath)
@@ -68,22 +69,7 @@ for (const width of [1440, 390]) {
     );
     const startTime = width === 1440 ? "21:00" : "21:30";
     const proposedStartTime = width === 1440 ? "22:00" : "22:30";
-    await page.goto(env.uiUrl + "/#/agenda");
-    await page
-      .getByLabel("E-mail", { exact: true })
-      .fill(env.accounts.staff.email);
-    await page
-      .getByLabel("Senha", { exact: true })
-      .fill(env.accounts.staff.password);
-    const login = page.waitForResponse(
-      (response) => new URL(response.url()).pathname === "/api/auth/login",
-    );
-    await page
-      .getByRole("button", { name: "Entrar na agenda", exact: true })
-      .click();
-    const loginResponse = await login;
-    expect(loginResponse.status()).toBe(200);
-    const session = (await loginResponse.json()) as { accessToken: string };
+    const session = await openQaSession(page, env, "/agenda");
     const headers = {
       Authorization: `Bearer ${session.accessToken}`,
       "X-Agenda-Request": "1",

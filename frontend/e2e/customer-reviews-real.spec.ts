@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { authenticateQaActor, openQaSession } from "./qa-session";
 
 const manifestPath = process.env.QA_ENV_FILE;
 if (!manifestPath)
@@ -56,22 +57,7 @@ for (const width of [1440, 390]) {
     request,
   }, testInfo) => {
     await page.setViewportSize({ width, height: 1000 });
-    await page.goto(env.uiUrl + "/#/atuacao");
-    await page
-      .getByLabel("E-mail", { exact: true })
-      .fill(env.accounts.staff.email);
-    await page
-      .getByLabel("Senha", { exact: true })
-      .fill(env.accounts.staff.password);
-    const login = page.waitForResponse(
-      (response) => new URL(response.url()).pathname === "/api/auth/login",
-    );
-    await page
-      .getByRole("button", { name: "Entrar na agenda", exact: true })
-      .click();
-    const loginResponse = await login;
-    expect(loginResponse.status()).toBe(200);
-    const session = (await loginResponse.json()) as { accessToken: string };
+    const session = await openQaSession(page, env, "/atuacao");
     const headers = {
       Authorization: `Bearer ${session.accessToken}`,
       "X-Agenda-Request": "1",
@@ -188,16 +174,7 @@ for (const width of [1440, 390]) {
     );
     expect(publicBeforeResponse.status()).toBe(200);
     const publicBefore = await publicBeforeResponse.json();
-    const providerLogin = await request.post(env.apiUrl + "/api/auth/login", {
-      data: {
-        email: env.accounts.provider.email,
-        senha: env.accounts.provider.password,
-      },
-    });
-    expect(providerLogin.status()).toBe(200);
-    const providerSession = (await providerLogin.json()) as {
-      accessToken: string;
-    };
+    const providerSession = await authenticateQaActor(env, "provider");
     const denied = await request.post(
       `${env.apiUrl}${endpoint}/${pending!.id}/pessoas-diferentes`,
       {

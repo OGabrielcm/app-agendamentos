@@ -1,6 +1,7 @@
 import { test, expect, type APIRequestContext } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
+import { openQaSession } from "./qa-session";
 
 type QaManifest = {
   uiUrl: string;
@@ -85,25 +86,7 @@ for (const width of [1440, 390]) {
       .toISOString()
       .slice(0, 10);
 
-    await page.goto(`${env.uiUrl}/#/atuacao`);
-    await page
-      .getByLabel("E-mail", { exact: true })
-      .fill(env.accounts.staff.email);
-    await page
-      .getByLabel("Senha", { exact: true })
-      .fill(env.accounts.staff.password);
-    const loginEvent = page.waitForResponse(
-      (response) => new URL(response.url()).pathname === "/api/auth/login",
-    );
-    await page
-      .getByRole("button", { name: "Entrar na agenda", exact: true })
-      .click();
-    const loginResponse = await loginEvent;
-    expect(loginResponse.status()).toBe(200);
-    const session = (await loginResponse.json()) as {
-      accessToken: string;
-      usuario: { id: string; nome: string };
-    };
+    const session = await openQaSession(page, env, "/atuacao");
     const headers = {
       Authorization: `Bearer ${session.accessToken}`,
       "X-Agenda-Request": "1",
