@@ -366,23 +366,24 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
         }
     }
 
-    public async Task<CompanyBookingDto> CancelAsync(Guid actor, Guid companyId, Guid id, CancellationToken ct)
-    {
-        var company = await Company(actor, companyId, false, ct);
-        var booking = await Scheduled(companyId, id, ct);
-        await EnsureCanManage(actor, companyId, booking.ProfessionalId, ct);
-        booking.Status = ContextBookingStatus.Cancelado;
-        booking.CancelledAtUtc = clock.GetUtcNow().UtcDateTime;
-        booking.LateCancellation = booking.StartsAtUtc - booking.CancelledAtUtc.Value <
-            TimeSpan.FromHours(company.CancellationNoticeHours);
-        Audit(actor, companyId, "AgendamentoEmpresa.Cancelado", id);
-        await holds.InvalidateForBookingAsync(id, ct);
-        var customer = await db.ContextCustomers.SingleAsync(x => x.Id == booking.CustomerId &&
-            x.CompanyId == companyId, ct);
-        await notifications.BookingCancelledAsync(booking, customer, ct);
-        await SaveTransition(ct);
-        return await GetAsync(actor, companyId, id, ct);
-    }
+    public Task<CompanyBookingDto> CancelAsync(Guid actor, Guid companyId, Guid id, CancellationToken ct)
+        => ContextBookingService.RunCancellationAsync(db, async () =>
+        {
+            var company = await Company(actor, companyId, false, ct);
+            var booking = await Scheduled(companyId, id, ct);
+            await EnsureCanManage(actor, companyId, booking.ProfessionalId, ct);
+            booking.Status = ContextBookingStatus.Cancelado;
+            booking.CancelledAtUtc = clock.GetUtcNow().UtcDateTime;
+            booking.LateCancellation = booking.StartsAtUtc - booking.CancelledAtUtc.Value <
+                TimeSpan.FromHours(company.CancellationNoticeHours);
+            Audit(actor, companyId, "AgendamentoEmpresa.Cancelado", id);
+            await holds.InvalidateForBookingAsync(id, ct);
+            var customer = await db.ContextCustomers.SingleAsync(x => x.Id == booking.CustomerId &&
+                x.CompanyId == companyId, ct);
+            await notifications.BookingCancelledAsync(booking, customer, ct);
+            await SaveTransition(ct);
+            return await GetAsync(actor, companyId, id, ct);
+        }, ct);
 
     public async Task<CompanyBookingDto> FinishAsync(Guid actor, Guid companyId, Guid id,
         ContextBookingStatus status, CancellationToken ct)
