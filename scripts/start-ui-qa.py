@@ -76,8 +76,8 @@ api(f'/api/v2/convites-empresa/{invitation["id"]}/aceitar',None,professionalToke
 companyCustomer=api(f'/api/v2/empresas/{company["id"]}/clientes',{'name':'Cliente empresa QA','email':'cliente-empresa-qa@example.test','mobile':'00000000001'},token)
 companyService=api(f'/api/v2/empresas/{company["id"]}/servicos',{'name':'Consulta empresa QA','durationMinutes':30,'price':60},token)
 companyBooking=api(f'/api/v2/empresas/{company["id"]}/agendamentos',{'customerId':companyCustomer['id'],'serviceId':companyService['id'],'professionalId':professionalId,'spaceId':space['id'],'date':date,'startTime':'11:00'},token)
-frontenv=os.environ.copy();frontenv['VITE_API_BASE_URL']=apiurl
-frontend=subprocess.Popen(['node',str(ROOT/'frontend/node_modules/vite/bin/vite.js'),'--host','127.0.0.1','--port',str(uiport)],cwd=ROOT/'frontend',env=frontenv,stdout=(STATE/'frontend.log').open('w'),stderr=subprocess.STDOUT,start_new_session=True)
+frontenv=os.environ.copy();frontenv['VITE_API_BASE_URL']=apiurl;frontenv['QA_UI_PORT']=str(uiport)
+frontend=subprocess.Popen(['node',str(ROOT/'frontend/node_modules/vite/bin/vite.js'),'--config','vite.qa.config.ts','--host','127.0.0.1','--port',str(uiport)],cwd=ROOT/'frontend',env=frontenv,stdout=(STATE/'frontend.log').open('w'),stderr=subprocess.STDOUT,start_new_session=True)
 config.update({'uiPid':frontend.pid,'seedDate':date,'personalBookingId':personalBooking['id'],'companyId':company['id'],'companyBookingId':companyBooking['id'],'professionalId':professionalId,'status':'running'});save()
 for _ in range(120):
  try:
