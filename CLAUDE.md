@@ -2,7 +2,7 @@
 
 ## Continuidade cloud — 02/10/2026
 
-G1.2 reutiliza propostas individuais com escolha explícita/preview pura/lote serializável; cancelamentos incluem leituras e invalidação na transação. G2.1 persiste pares de contatos coincidentes por contexto e decisão pessoas diferentes sem unificar, com nova tabela/FKs Restrict e exportação 2. [Contratos, estado, testes e limites](docs/entrega-retomada-cloud-2026-10-02.md), ADR-50/51. Autorização atual: código/testes/docs/vault/commits/push/PR própria; sem merge, publicação ou migrations de produção. Commits em inglês, nenhum comentário novo no código ou dependência de produção sem aprovação. Estados locais da branch não são integração à main nem publicação; histórico abaixo mantém suas datas.
+G1.2 reutiliza propostas individuais com escolha explícita/preview pura/lote serializável; cancelamentos incluem leituras e invalidação na transação. G2.1 persiste pares de contatos coincidentes por contexto e decisão pessoas diferentes sem unificar, com nova tabela/FKs Restrict e exportação 2. [Contratos, estado, testes e limites](docs/entrega-retomada-cloud-2026-10-02.md), ADR-50/51. Autorização atual: código/testes/docs/vault/commits/push/PR própria; sem merge, publicação ou migrations de produção. Commits em inglês, nenhum comentário novo no código ou dependência de produção sem aprovação. [PR #36 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/36) aberta; main `66df678`/PR #35 e CI pós-merge confirmados por API. A branch ainda aguarda integração à main/publicação; histórico abaixo mantém suas datas.
 
 **Regra deste arquivo:** cache que carrega em toda sessão. Mantenha **< 200 linhas**. Sem histórico, sem duplicar valores de outros docs. Se uma regra precisa valer 100% das vezes, transforme em hook, não em texto. Teste de poda por linha: "remover isto causaria erro do agente?"
 
@@ -79,7 +79,7 @@ Ver `skills/INDEX.md` para as skills globais relevantes já instaladas nesta má
 
 ## Ambiente
 
-- **Repo desta cloud:** https://github.com/OGabrielcm/app-agendamentos (fork selecionado, `main 66df678`). A PR #35 foi integrada; publicação não comprovada. Rodada de 02/10 permite branch/PR, sem merge/deploy.
+- **Repo desta cloud:** https://github.com/OGabrielcm/app-agendamentos (fork selecionado, `main 66df678`). PR #35 integrada e CI pós-merge confirmado; PR #36 em rascunho, sem merge/publicação. Rodada de 02/10 permite branch/PR, sem merge/deploy.
 - **Railway:** API e PostgreSQL publicados; operação em docs/operacao.md
 - **Vercel:** interface publicada; acesso em README.md
 - **Time:** 3 pessoas — 2 dedicadas ao backend (C#), 1 ao frontend, divididos por camada

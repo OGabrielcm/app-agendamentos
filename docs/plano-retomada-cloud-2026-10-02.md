@@ -2,6 +2,8 @@
 
 Checkpoint remoto `OGabrielcm/app-agendamentos`, `main 66df67800f77b01aea346afc52fde91579dac988`, conferido por `git ls-remote`. A árvore estava limpa. Branch da rodada: `feat/gabriel-roadmap-continuation`. O histórico comprova integração da PR #35; a consulta independente à PR/CI via API GitHub foi bloqueada pelo proxy. CI pós-merge aprovado é informação do pedido, ainda não reconsultada. Não há comprovação nova da versão publicada.
 
+Checkpoint posterior: acesso à API recuperado, PR #35 merged e [CI pós-merge da main](https://github.com/OGabrielcm/app-agendamentos/actions/runs/36929350671) aprovados confirmados independentemente; main continua em `66df678`. [PR #36 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/36) aberta para esta branch; resultado do CI, implementação e limites na [entrega final](entrega-retomada-cloud-2026-10-02.md). O diagnóstico acima e a matriz abaixo preservam o início da rodada.
+
 Autorização desta rodada: implementar, testar, documentar, atualizar vault, commitar em inglês, enviar branch própria e preparar PR. Sem merge, publicação, migrations de produção, custo, modelo baixado, credenciais ou permissões alteradas. A autorização atual prevalece sobre registros históricos de merge autônomo.
 
 ## Matriz inicial
