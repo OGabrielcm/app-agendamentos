@@ -13,11 +13,15 @@ Estado: contrato definido antes da implementação local; backend/UI implementad
 - V07: somente projeções explícitas `AsNoTracking` em snapshot PostgreSQL `RepeatableRead`; nunca serializar entidades Identity ou navegações. Cada recurso é filtrado pelo dono particular e suas FKs/ator/contexto são verificados. Referência cruzada/contaminação recebe 409 sem arquivo, evitando exportação parcial ou vazamento.
 - V08: nenhuma empresa, vínculo, permissões empresariais, relatório financeiro, auditoria, comunicação, sessão, link, hash, senha, stamps, JWT ou token entra no documento. O perfil exporta apenas campos explicitamente permitidos.
 - V09: máximo de 10.000 registros por coleção e 16 MiB de JSON UTF-8. Exceder qualquer limite recebe 413 sem truncamento e sem começar attachment. Contas maiores precisam de fluxo futuro; não considerar arquivo parcial uma exportação completa.
-- V10: nenhuma migration, alteração de autorização existente, gravação, auditoria persistida ou chamada externa; teste de SQL e contagens/estados comprova leitura. Credencial é consultada novamente em contexto/transação novos após snapshot/serialização; revogação durante consulta impede entrega.
+- V10: o download não executa migration, alteração de autorização, gravação, auditoria persistida ou chamada externa; teste de SQL e contagens/estados comprova leitura. Credencial é consultada novamente em contexto/transação novos após snapshot/serialização; revogação durante consulta impede entrega.
+
+## Extensão de 02/10/2026
+
+G2.1 possui migration aditiva para persistir revisões, aplicada somente em bancos sintéticos nesta rodada. O download continua somente leitura em snapshot com revalidação final da credencial, limites de 10.000 por coleção/16 MiB e 409 sem arquivo diante de referência contaminada. [Entrega e verificações atuais](entrega-retomada-cloud-2026-10-02.md).
 
 ## Documento e contrato técnico
 
-Envelope: `{schemaVersion:1,exportedAtUtc,scope:"personal-basic",profile,settings,customers,services,bookings,proposals}`. Coleções são ordenadas por ID ou cronologia/ID para estabilidade, sem omitir dados. IDs permitem reconciliar referências dentro do arquivo; não são segredos de acesso. Não exportar `PersonalOwnerId`, `CompanyId`, IDs de outras pessoas ou hashes de links.
+Envelope atual: `{schemaVersion:2,exportedAtUtc,scope:"personal-basic",profile,settings,customers,services,bookings,proposals,customerReviews}`. O formato 2 conserva os campos do formato 1 e acrescenta revisões particulares próprias, conforme [G2.1](plano-g2-pendencias-clientes-2026-10-02.md). Cada revisão contém `{id,firstCustomerId,secondCustomerId,emailMatches,mobileMatches,status,createdAtUtc,decidedAtUtc}`; ambas as referências devem pertencer ao titular e ao contexto particular. Pendências e decisões, inclusive clientes inativos, entram sem IDs de autores, contatos duplicados ou fingerprint. Coleções são ordenadas por ID ou cronologia/ID para estabilidade, sem omitir dados. IDs permitem reconciliar referências dentro do arquivo; não são segredos de acesso. Não exportar `PersonalOwnerId`, `CompanyId`, IDs de outras pessoas ou hashes de links.
 
 Perfil contém exclusivamente os campos V03; cliente `{id,name,email,mobile,active}`; serviço `{id,name,durationMinutes,price,active}`. Reservas/propostas usam DTOs dedicados com os campos V05/V06. Preços são dados operacionais particulares já consultáveis no catálogo/atendimento; nenhum indicador de receita, comissão, lucro, despesa ou direito pago é calculado.
 
@@ -33,7 +37,7 @@ Testes reais de API/PostgreSQL: 401 em cookie/Bearer inválidos; exportação va
 
 Fontes de implementação: `Usuario`, `ContextCustomer`, `ContextService`, `ContextBooking`, `BookingChangeProposal`, `ContextBookingSettings`, `AgendaClock`, `AuthenticationSetup` e `BrowserSessions`. Não reutilizar as listagens temporais da agenda para exportar todo o histórico.
 
-## Evidência local
+## Evidência histórica do formato 1
 
 - Build Release com SDK portátil .NET 10.0.400: zero avisos e zero erros.
 - `dotnet test backend/Agendamentos.IntegrationTests/Agendamentos.IntegrationTests.csproj --configuration Release --no-restore --filter FullyQualifiedName~PersonalDataExportTests`: **12 aprovados, 0 falhas, 0 ignorados**, usando HTTP real e PostgreSQL descartável com massa sintética. Cobriu V01–V10 no backend, inclusive revogação durante snapshot em cookie e Bearer, atualização concorrente entre consultas, ausência de SQL de escrita e ambos os limites sem attachment parcial.
@@ -44,7 +48,7 @@ Exemplo sintético de conta vazia, sem telefone armazenado:
 
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "exportedAtUtc": "2026-10-01T00:00:00+00:00",
   "scope": "personal-basic",
   "profile": {
@@ -61,6 +65,7 @@ Exemplo sintético de conta vazia, sem telefone armazenado:
   "customers": [],
   "services": [],
   "bookings": [],
-  "proposals": []
+  "proposals": [],
+  "customerReviews": []
 }
 ```

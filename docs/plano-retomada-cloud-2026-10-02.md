@@ -6,18 +6,18 @@ Autorização desta rodada: implementar, testar, documentar, atualizar vault, co
 
 ## Matriz inicial
 
-| Recorte | Implementado | Integrado | Publicado/verificado | Evidência e pendência |
-| --- | --- | --- | --- | --- |
-| Base contextual, convites, comunicação e propostas individuais | Sim | Sim | Entregas históricas até 29/09; versão atual não verificada | Relatórios existentes; comunicação externa ainda aberta |
-| Escala/saída | Sim | Sim | Não comprovado | ADR-47 e checkpoint operacional; publicação separada |
-| G1 | Criação de séries e cancelamento futuro | PR #35 | Não comprovado | Cancelamento não será reimplementado; propostas futuras nesta rodada |
-| G2 | Alerta entre clientes visíveis | PR #35 | Não comprovado | Pendências persistentes e unificação abertas |
-| M3 | Regras gerais | Sem fluxo implementado | Não | Condição/aprovação do acordo exige contrato |
-| M4 | Prévia somente leitura | PR #35 | Não comprovado | Iniciados, remarcação após cancelamento, pendências e destinos precisam decisão |
-| IA | API/UI/Ollama/avaliador | PR #35 | Inferência real não comprovada | Utilidade, execução e etapa empresarial abertas; desabilitada |
-| Exportação, auditoria e demo Alfa/Beta | Sim, nos limites descritos | PR #35 | Não comprovado | Privacidade integral, financeiro e aceite humano continuam abertos |
+| Recorte                                                        | Implementado                            | Integrado              | Publicado/verificado                                       | Evidência e pendência                                                           |
+| -------------------------------------------------------------- | --------------------------------------- | ---------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Base contextual, convites, comunicação e propostas individuais | Sim                                     | Sim                    | Entregas históricas até 29/09; versão atual não verificada | Relatórios existentes; comunicação externa ainda aberta                         |
+| Escala/saída                                                   | Sim                                     | Sim                    | Não comprovado                                             | ADR-47 e checkpoint operacional; publicação separada                            |
+| G1                                                             | Criação de séries e cancelamento futuro | PR #35                 | Não comprovado                                             | Cancelamento não será reimplementado; propostas futuras nesta rodada            |
+| G2                                                             | Alerta entre clientes visíveis          | PR #35                 | Não comprovado                                             | Pendências persistentes e unificação abertas                                    |
+| M3                                                             | Regras gerais                           | Sem fluxo implementado | Não                                                        | Condição/aprovação do acordo exige contrato                                     |
+| M4                                                             | Prévia somente leitura                  | PR #35                 | Não comprovado                                             | Iniciados, remarcação após cancelamento, pendências e destinos precisam decisão |
+| IA                                                             | API/UI/Ollama/avaliador                 | PR #35                 | Inferência real não comprovada                             | Utilidade, execução e etapa empresarial abertas; desabilitada                   |
+| Exportação, auditoria e demo Alfa/Beta                         | Sim, nos limites descritos              | PR #35                 | Não comprovado                                             | Privacidade integral, financeiro e aceite humano continuam abertos              |
 
-As contagens históricas de 30 unitários/222 PostgreSQL/oito jornadas reais não são resultados desta cloud. O setup anterior verificou builds, 30 unitários, oito Node, três avaliador e 31 Chromium simulados. O acesso ao mirror de containers agora funciona; a nova baseline PostgreSQL está em execução. Fontes oficiais de hospedagem e API GitHub estão inicialmente bloqueadas; requisitos de domínios foram salvos no draft sem alegar aplicação runtime.
+As contagens históricas de 30 unitários/222 PostgreSQL/oito jornadas reais não são resultados desta cloud. O setup anterior verificou builds, 30 unitários, oito Node, três avaliador e 31 Chromium simulados. O acesso ao mirror de containers agora funciona; a baseline PostgreSQL posteriormente passou em 222/222 testes reais. Fontes oficiais de hospedagem e API GitHub estavam inicialmente bloqueadas; requisitos de domínios foram salvos no draft sem alegar aplicação runtime.
 
 ## Contrato G1.2
 
@@ -34,11 +34,15 @@ Resultado: a equipe revisa cada ocorrência futura de “este e próximos”, es
 
 ## Responsáveis e verificação
 
-| Frente | Arquivos permitidos | Conclusão observável |
-| --- | --- | --- |
-| Backend GPT-6.1 Sol/Ultra | BookingChangeProposalService, novo SeriesProposalService e novos testes SeriesProposalTests | DTO/API internos, validação pura da prévia, transação única e provas PostgreSQL |
-| Frontend GPT-6.1 Sol/Ultra | Novo SeriesProposalControl e specs dedicados mocked/real | Lista completa desktop/celular, decisão explícita, confirmação, resposta tardia e erro incerto |
-| Pesquisa GPT-6.1 Sol/Ultra | Documento novo dedicado de hospedagem/IA após atribuição | Fontes oficiais ou bloqueio explicitado, compatibilidade e recomendação sem decisão presumida |
-| Coordenador | Controllers, Program, integração da página, alteração mínima no acesso interno à leitura de G1.1, documentos centrais/estado/vault, commits/branch/PR | Diff integrado, revisão independente e resultados verificáveis |
+| Frente                     | Arquivos permitidos                                                                                                                                   | Conclusão observável                                                                           |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Backend GPT-6.1 Sol/Ultra  | BookingChangeProposalService, novo SeriesProposalService e novos testes SeriesProposalTests                                                           | DTO/API internos, validação pura da prévia, transação única e provas PostgreSQL                |
+| Frontend GPT-6.1 Sol/Ultra | Novo SeriesProposalControl e specs dedicados mocked/real                                                                                              | Lista completa desktop/celular, decisão explícita, confirmação, resposta tardia e erro incerto |
+| Pesquisa GPT-6.1 Sol/Ultra | Documento novo dedicado de hospedagem/IA após atribuição                                                                                              | Fontes oficiais ou bloqueio explicitado, compatibilidade e recomendação sem decisão presumida  |
+| Coordenador                | Controllers, Program, integração da página, alteração mínima no acesso interno à leitura de G1.1, documentos centrais/estado/vault, commits/branch/PR | Diff integrado, revisão independente e resultados verificáveis                                 |
 
 Não editar arquivo de outra frente. Backend/frontend passam a implementar somente após este contrato. Testes e serviços finais coordenados com dados sintéticos isolados. Sem schema/dependência de produção nova. Revisão de autorização/concorrência por agente diferente do implementador. Builds, formatters, unitários, PostgreSQL real, drift, publish local, testes UI reais e simulados; organizar TRXs e evidências em `work/qa`. Os demais recortes avançam somente se seus contratos tiverem regras suficientes; decisões indispensáveis são consolidadas ao final.
+
+## Resultado posterior
+
+G1.2 implementado/testado na branch, com transações de cancelamento ampliadas nos três serviços após disputa reproduzida. G2.1 avançou depois de seu [contrato próprio](plano-g2-pendencias-clientes-2026-10-02.md); o schema novo pertence a G2, preservando G1 sem migration. [Matriz, evidências e decisões atuais](entrega-retomada-cloud-2026-10-02.md). Sem merge/publicação; estados iniciais acima preservam a sequência e não substituem o relatório final.

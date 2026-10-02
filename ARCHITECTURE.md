@@ -1,9 +1,16 @@
 # Arquitetura do app-agendamentos
 
+## Continuidade cloud — 02/10/2026
+
+G1.2 reutiliza propostas individuais com escolha explícita/preview pura/lote serializável; cancelamentos incluem leituras e invalidação na transação. G2.1 persiste pares de contatos coincidentes por contexto e decisão pessoas diferentes sem unificar, com nova tabela/FKs Restrict e exportação 2. [Contratos, estado, testes e limites](docs/entrega-retomada-cloud-2026-10-02.md), ADR-50/51. Autorização atual: código/testes/docs/vault/commits/push/PR própria; sem merge, publicação ou migrations de produção. Commits em inglês, nenhum comentário novo no código ou dependência de produção sem aprovação. Estados locais da branch não são integração à main nem publicação; histórico abaixo mantém suas datas.
+
+## Estado integrado e evolução cloud — 02/10/2026
+
+A PR #35 integra as adições de 01/10 em `main 66df678`; publicação não comprovada. G1.2 adiciona prévia e criação atômica de propostas explícitas para ocorrências futuras de uma série, reutilizando decisões individuais, snapshots e regras de reserva. Contrato e responsabilidade em [plano da retomada](docs/plano-retomada-cloud-2026-10-02.md); validação integrada ainda em execução. Sem schema/dependência de produção nova. Os checkpoints locais abaixo são históricos.
+
 V1.2 local em validação: `Companies/CompanyAuditService` e `CompanyAuditsController` consultam eventos com EmpresaId apenas para o dono atual, em RepeatableRead/AsNoTracking por página. DTO explícito, cursor contextual/UTC/Id e ordenação/comparação de tupla PostgreSQL; LEFT JOIN preserva autores nulos/ausentes. Sem entidades, migration, escrita ou mudança da auditoria global. `CompanyAudit` em Empresas descarta respostas antigas e compartilha etiquetas com Operação. [Contrato/testes/limites](docs/entrega-auditoria-empresa.md); PostgreSQL novo pendente por Docker.
 
 `Companies/CompanyClosurePreviewService` e controller dedicado acrescentam GET owner-only da data empresarial, em snapshot RepeatableRead/AsNoTracking. DTOs de atendimentos e propostas entrando/saindo usam snapshots e validam referências incluindo CompanyId vinculado pelo atendimento; inconsistência retorna 409. Sem escrita, entidades ou migration. `CompanyClosurePreview` aparece somente para o dono e descarta respostas antigas. [Contrato M4.1](docs/entrega-previa-fechamento-data.md).
-
 
 ## Acréscimos locais — 01/10/2026
 
@@ -16,7 +23,6 @@ O diretório `AI/` implementa duas consultas autenticadas da própria agenda, co
 O adaptador chama Ollama exclusivamente em loopback HTTP, sem proxy ou redirecionamento. Sua resposta pode ordenar referências dos fatos: cada referência e classificação deve corresponder exatamente ao snapshot; a aplicação produz o texto final. Limites de entrada, saída, tempo e concorrência reduzem o trabalho solicitado. Nenhum serviço de IA grava no domínio; não há migration nova. A feature é desabilitada por padrão e a inferência real não foi comprovada neste ambiente. Consulta empresarial e avaliação humana continuam futuras. [Contrato](docs/sdd-v2-assistente-agenda-local.md) e [operação/limites](docs/entrega-assistente-agenda-local.md).
 
 No frontend, avisos de possíveis duplicidades usam apenas a lista de clientes visível no contexto atual, sem consulta adicional, unificação ou bloqueio do cadastro. Carga, erro ou troca de contexto retiram sugestões antigas. A API e o payload de cadastro existentes são preservados. [Entrega](docs/entrega-alerta-duplicidades-visiveis.md).
-
 
 **Estado em 29/09/2026:** base v2 `5614a97`, piloto `5aefd41`, gestão empresarial `a705e08`, cadastro por convite `681e9e5`, [comunicação local](docs/entrega-comunicacao-local.md) `bb28b1f` e [proposta de horário](docs/entrega-propostas-atendimento.md) `07e4298` publicados para teste interno. O protótipo foi retirado conforme ADR-36/37; sua arquitetura permanece apenas como histórico.
 
@@ -69,7 +75,7 @@ Na comunicação publicada, `NotificationPlanner` acrescenta jobs na mesma grava
 
 A migration `RetireLegacyPrototype` remove `Agendamentos`, `Clientes`, `Servicos`, `Prestadores`, `ServicoDisponibilidades` e as colunas globais `AspNetUsers.Papel`/`PrestadorId`. `AspNetUsers`, sessões, links de acesso, auditoria e operações permanecem. Não existe API ou tela que escreva nas tabelas anteriores; migrations históricas continuam versionadas para criar um banco vazio antes de aplicar a migration de retirada. O ensaio com base populada e a ordem de publicação constam no [blueprint](docs/blueprint-cutover-v2.md).
 
-O assistente local ligado às rotas antigas foi retirado. A nova função de IA foi definida como resumo da agenda e explicação de períodos livres por modelo local, somente de leitura; ainda não foi implementada nem publicada. O formulário manual contextual continua disponível.
+O assistente local ligado às rotas antigas foi retirado. A nova função de IA foi definida como resumo da agenda e explicação de períodos livres por modelo local, somente de leitura; sua primeira fase de leitura foi integrada pela PR #35; inferência real e publicação permanecem não comprovadas. O formulário manual contextual continua disponível.
 
 Na gestão empresarial publicada, o dono pode propor e aceitar seus próprios períodos profissionais sem alterar a propriedade da empresa. A manutenção de espaços usa transação serializável e protege atendimentos futuros e acordos; a UI apenas apresenta permissões, enquanto o serviço decide cada escrita. Não houve alteração de esquema neste recorte.
 
@@ -77,4 +83,4 @@ Na gestão empresarial publicada, o dono pode propor e aceitar seus próprios pe
 
 A SPA tem Agenda, Atuação, Empresas, Comunicação, Minha conta e, para gestor global, Contas da equipe/Operação. `#/agenda-v2` continua como alias de leitura para `#/agenda`; links públicos do atendimento usam rota própria sem login. A conta autenticada não carrega agenda antiga antes de abrir a v2. Empresa criada pela API começa em rascunho com `AssinaturaAtiva=false`; a CLI pode habilitar `PilotoAtivo` sem simular assinatura. `CompanyAccess` centraliza a operação por assinatura ou piloto; a auditoria guarda o motivo do procedimento.
 
-Backend e PostgreSQL rodam no Railway; frontend estático na Vercel com encaminhamento `/api`. O corte da v1 e o piloto empresarial já foram publicados. `migrate` é comando administrativo: `Program` não altera schema no startup HTTP. O *pre-deploy* automático foi retirado da configuração versionada da API; a migration destrutiva do corte foi executada somente depois de parar a instância antiga. Saúde, backup, restauração e monitoramento continuam separados; o agente operacional no Mac depende de computador ligado e conectado. Validação real e limites em [operação](docs/operacao.md).
+Backend e PostgreSQL rodam no Railway; frontend estático na Vercel com encaminhamento `/api`. O corte da v1 e o piloto empresarial já foram publicados. `migrate` é comando administrativo: `Program` não altera schema no startup HTTP. O _pre-deploy_ automático foi retirado da configuração versionada da API; a migration destrutiva do corte foi executada somente depois de parar a instância antiga. Saúde, backup, restauração e monitoramento continuam separados; o agente operacional no Mac depende de computador ligado e conectado. Validação real e limites em [operação](docs/operacao.md).

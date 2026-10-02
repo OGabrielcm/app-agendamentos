@@ -1,5 +1,9 @@
 # Instruções para agentes neste repositório
 
+## Continuidade cloud — 02/10/2026
+
+G1.2 reutiliza propostas individuais com escolha explícita/preview pura/lote serializável; cancelamentos incluem leituras e invalidação na transação. G2.1 persiste pares de contatos coincidentes por contexto e decisão pessoas diferentes sem unificar, com nova tabela/FKs Restrict e exportação 2. [Contratos, estado, testes e limites](docs/entrega-retomada-cloud-2026-10-02.md), ADR-50/51. Autorização atual: código/testes/docs/vault/commits/push/PR própria; sem merge, publicação ou migrations de produção. Commits em inglês, nenhum comentário novo no código ou dependência de produção sem aprovação. Estados locais da branch não são integração à main nem publicação; histórico abaixo mantém suas datas.
+
 Estas orientações valem para todo o projeto, inclusive em novos chats. Leia `CLAUDE.md` para o contexto existente, `PROGRESS.md` para continuidade e os arquivos aplicáveis em `padroes/`. Preserve as instruções e decisões existentes; não reinicie etapas concluídas.
 
 ## Organização documental

@@ -21,11 +21,11 @@ Bases `/api/v2/particular/clientes/revisoes` e `/api/v2/empresas/{companyId}/cli
 
 ## Responsáveis e critério de conclusão
 
-| Responsável | Arquivos | Critério |
-| --- | --- | --- |
-| Backend G2 Sol/Ultra | Nova entidade/configuração CustomerDuplicateReview, novo serviço CustomerDuplicateReviewService, novos testes CustomerDuplicateReviewTests | Detecção, decisões, autorização e paginação; testes PostgreSQL reais |
-| Coordenador | ContextCustomerService, AppDbContext/DI/controllers, migration/snapshot, exportação/contratos/testes associados e documentos centrais/vault | Composição transacional, schema aditivo revisado, exportação e validação integrada |
-| Frontend Sol/Ultra depois de concluir G1 | Novo CustomerDuplicateReviewPanel e specs dedicados | Lista/paginação/histórico, confirmação explícita, estados tardios/erros, desktop/celular |
-| Coordenador | Integração ContextWorkspacePage, commits/branch/PR | Sem edição simultânea, diff e evidências finais |
+| Responsável                              | Arquivos                                                                                                                                    | Critério                                                                                 |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Backend G2 Sol/Ultra                     | Nova entidade/configuração CustomerDuplicateReview, novo serviço CustomerDuplicateReviewService, novos testes CustomerDuplicateReviewTests  | Detecção, decisões, autorização e paginação; testes PostgreSQL reais                     |
+| Coordenador                              | ContextCustomerService, AppDbContext/DI/controllers, migration/snapshot, exportação/contratos/testes associados e documentos centrais/vault | Composição transacional, schema aditivo revisado, exportação e validação integrada       |
+| Frontend Sol/Ultra depois de concluir G1 | Novo CustomerDuplicateReviewPanel e specs dedicados                                                                                         | Lista/paginação/histórico, confirmação explícita, estados tardios/erros, desktop/celular |
+| Coordenador                              | Integração ContextWorkspacePage, commits/branch/PR                                                                                          | Sem edição simultânea, diff e evidências finais                                          |
 
 G1 e G2 não compartilham arquivos de implementação atribuídos, mas builds/migrations/testes finais serão coordenados. A migration é aditiva e `Down` não pode apagar decisões. Aplicação apenas em bancos sintéticos desta cloud. Testar par repetido, contextos distintos, cadastro urgente, contato corrigido, inativos, referências contaminadas, cliente oculto, decisões/criações concorrentes, revogação e exportação própria. Confirmar preservação de todas as associações e executar restauração com schema atual. G2 completo, unificação, backfill, política de retenção e publicação não serão declarados concluídos por esta fatia.

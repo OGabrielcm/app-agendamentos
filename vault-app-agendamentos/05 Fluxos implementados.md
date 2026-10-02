@@ -1,8 +1,13 @@
 ---
 tags: [agenda, fluxos]
-atualizado_em: 2026-10-01
+atualizado_em: 2026-10-02
 ---
+
 # Fluxos implementados
+
+## Continuidade cloud — 02/10/2026
+
+Main `66df678` integra PR #35; a branch de continuidade acrescenta G1.2 propostas futuras, correção de cancelamento concorrente, G2.1 revisão durável/pessoas diferentes e exportação pessoal de formato 2. [Entrega/matriz/evidências atuais](../docs/entrega-retomada-cloud-2026-10-02.md), [demo](../docs/roteiro-demo-academica-v2.md), [decisões de hospedagem/IA](../docs/decisoes-hospedagem-ia-2026-10-02.md). Sem merge/publicação; CI novo, IA real e aceite humano sem comprovação. Unificação/backfill, M3, M4 escrita/resolução/reabertura e demais pacotes continuam abertos. [Contratos G1](../docs/plano-retomada-cloud-2026-10-02.md) e [G2](../docs/plano-g2-pendencias-clientes-2026-10-02.md), ADR-50/51. Estados abaixo preservam o histórico; “somente local” de PR #35 foi superado quanto à integração pelo Git, não quanto à publicação.
 
 Fonte V1.2 local `2470624`; [validação e demonstração real ainda pendente](../docs/relatorio-manha-2026-10-01.md).
 
@@ -10,14 +15,11 @@ Auditoria empresarial V1.2 implementada localmente após plano `18b1500`: dono c
 
 **M4.1 demonstrado localmente em `6683bbb`**, sem confirmação persistente/publicação; [versão](../docs/relatorio-consolidado-rodada-noturna-2026-10-01.md).
 
-
 M4.1 local: proprietário consulta impacto de uma data em Empresas; atendimentos Agendado e propostas entrando/saindo, snapshots, série, fuso/instante, vazio/erros. Não fecha/cancela/envia avisos. Testada em desktop/celular com API/PostgreSQL reais. [Entrega](../docs/entrega-previa-fechamento-data.md); [versão](../docs/relatorio-consolidado-rodada-noturna-2026-10-01.md).
-
 
 Fluxo G1.1 verificado localmente em `45a0d16`; sem PR/publicação.
 
 **G1.1 local:** calendário particular/empresarial oferece Cancelar este e próximos para série futura; prévia lista snapshots/propostas, exige confirmar e preserva anteriores/terminais. Resultado incerto exige conferir calendário. [Fluxo/testes](../docs/entrega-cancelamento-series.md). Sem publicação ou edição futura em lote.
-
 
 Exportação e jornada real da retomada em `99d0a4e`, somente local; [versão verificada](../docs/retomada-rodada-noturna-2026-10-01.md).
 
@@ -25,19 +27,18 @@ Exportação e jornada real da retomada em `99d0a4e`, somente local; [versão ve
 
 **Somente na branch local de 01/10:** cadastro contextual sugere revisar contatos coincidentes, sem impedir novo cadastro. Minha agenda oferece resumo e lacunas particulares com janela explícita; alterar contexto/parâmetros descarta o resultado antigo, e erro de IA preserva agenda manual. Inferência real não verificada. [Duplicidades](../docs/entrega-alerta-duplicidades-visiveis.md), [assistente](../docs/entrega-assistente-agenda-local.md) e [roteiro acadêmico](../docs/roteiro-demo-academica-v2.md).
 
-
-| Fluxo | Estado | Caminho básico |
-| --- | --- | --- |
-| Conta e sessão | Publicado | Gestor convida, pessoa define senha, entra e recupera acesso por link emitido pelo gestor. Sessão pode ser revogada. |
-| Particular | Publicado | Atuação cadastra cliente/serviço; Agenda mostra compromissos, cria, propõe outro horário para aceite do cliente, cancela, conclui ou registra falta. |
-| Série | Publicado | Prévia mostra datas/conflitos; confirmação revalida e grava todas as ocorrências escolhidas. Edição futura em lote ainda falta. |
-| Cliente sem conta | Publicado | Link exclusivo consulta e cancela um atendimento. Compartilhamento por WhatsApp é manual. |
-| Empresa | Publicado para teste interno | Criar empresa/espaço; convites para contas existentes ou novas por link manual, aceite/recusa/revogação e funções por vínculo. Dono pode propor e aceitar atuação profissional; espaços e políticas são mantidos pela interface. Operação exige assinatura ou piloto ativado pela CLI. |
-| Comunicação | Publicado para teste interno | Agenda cria confirmação/lembretes na fila; processador captura na caixa local; tela autorizada mostra estados, falha, reenvio e correção. Nenhum e-mail chega ao cliente. |
-| Proposta de horário | Publicado para teste interno | Equipe oferece alternativa e aviso local; cliente aceita/recusa pelo link, original fica válido até o aceite. Revogação e expiração liberam a alternativa. A rota direta antiga responde 409. |
-| Transferência empresarial | Publicada para teste interno | Proprietário/`AgendaGerir` propõe profissional/espaço de destino compatível; cliente compara e aceita pelo link. Mesmo atendimento e preço/duração, origem preservada no histórico. |
-| Alteração dos horários do acordo | Integrada à `main`; não publicada | Dono propõe escala completa, profissional compara/aceita; reservas futuras afetadas devem ser resolvidas antes da nova vigência. Railway pausou deploys, e a API publicada continua na versão anterior. |
-| Saída do vínculo | Integrada em `fc7eb0b` pela [PR #33](https://github.com/emmanuelulb/app-agendamentos/pull/33); fora da produção | Profissional pede data, dono aprova/recusa; data aprovada bloqueia novas reservas sem apagar as antigas. Worker encerra automaticamente na data ou depois, apenas com resolução explícita de todos os afetados; horário passado e proposta pendente não resolvem atendimento `Agendado`. |
+| Fluxo                            | Estado                                                                                                          | Caminho básico                                                                                                                                                                                                                                                                           |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Conta e sessão                   | Publicado                                                                                                       | Gestor convida, pessoa define senha, entra e recupera acesso por link emitido pelo gestor. Sessão pode ser revogada.                                                                                                                                                                     |
+| Particular                       | Publicado                                                                                                       | Atuação cadastra cliente/serviço; Agenda mostra compromissos, cria, propõe outro horário para aceite do cliente, cancela, conclui ou registra falta.                                                                                                                                     |
+| Série                            | Publicado                                                                                                       | Prévia mostra datas/conflitos; confirmação revalida e grava todas as ocorrências escolhidas. Edição futura em lote ainda falta.                                                                                                                                                          |
+| Cliente sem conta                | Publicado                                                                                                       | Link exclusivo consulta e cancela um atendimento. Compartilhamento por WhatsApp é manual.                                                                                                                                                                                                |
+| Empresa                          | Publicado para teste interno                                                                                    | Criar empresa/espaço; convites para contas existentes ou novas por link manual, aceite/recusa/revogação e funções por vínculo. Dono pode propor e aceitar atuação profissional; espaços e políticas são mantidos pela interface. Operação exige assinatura ou piloto ativado pela CLI.   |
+| Comunicação                      | Publicado para teste interno                                                                                    | Agenda cria confirmação/lembretes na fila; processador captura na caixa local; tela autorizada mostra estados, falha, reenvio e correção. Nenhum e-mail chega ao cliente.                                                                                                                |
+| Proposta de horário              | Publicado para teste interno                                                                                    | Equipe oferece alternativa e aviso local; cliente aceita/recusa pelo link, original fica válido até o aceite. Revogação e expiração liberam a alternativa. A rota direta antiga responde 409.                                                                                            |
+| Transferência empresarial        | Publicada para teste interno                                                                                    | Proprietário/`AgendaGerir` propõe profissional/espaço de destino compatível; cliente compara e aceita pelo link. Mesmo atendimento e preço/duração, origem preservada no histórico.                                                                                                      |
+| Alteração dos horários do acordo | Integrada à `main`; não publicada                                                                               | Dono propõe escala completa, profissional compara/aceita; reservas futuras afetadas devem ser resolvidas antes da nova vigência. Railway pausou deploys, e a API publicada continua na versão anterior.                                                                                  |
+| Saída do vínculo                 | Integrada em `fc7eb0b` pela [PR #33](https://github.com/emmanuelulb/app-agendamentos/pull/33); fora da produção | Profissional pede data, dono aprova/recusa; data aprovada bloqueia novas reservas sem apagar as antigas. Worker encerra automaticamente na data ou depois, apenas com resolução explícita de todos os afetados; horário passado e proposta pendente não resolvem atendimento `Agendado`. |
 
 Exemplo de demonstração: entrar, cadastrar um cliente e serviço particulares, escolher data futura, criar atendimento, conferir conflito em tentativa simultânea, gerar link e cancelar como cliente em janela isolada. Para empresa, usar **somente uma empresa de demonstração autorizada**, ativar piloto pela operação e seguir convite → aceite → cadastro → atendimento. Não habilitar assinatura fictícia.
 

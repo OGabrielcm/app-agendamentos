@@ -1,5 +1,9 @@
 # CLAUDE.md — Cache do projeto
 
+## Continuidade cloud — 02/10/2026
+
+G1.2 reutiliza propostas individuais com escolha explícita/preview pura/lote serializável; cancelamentos incluem leituras e invalidação na transação. G2.1 persiste pares de contatos coincidentes por contexto e decisão pessoas diferentes sem unificar, com nova tabela/FKs Restrict e exportação 2. [Contratos, estado, testes e limites](docs/entrega-retomada-cloud-2026-10-02.md), ADR-50/51. Autorização atual: código/testes/docs/vault/commits/push/PR própria; sem merge, publicação ou migrations de produção. Commits em inglês, nenhum comentário novo no código ou dependência de produção sem aprovação. Estados locais da branch não são integração à main nem publicação; histórico abaixo mantém suas datas.
+
 **Regra deste arquivo:** cache que carrega em toda sessão. Mantenha **< 200 linhas**. Sem histórico, sem duplicar valores de outros docs. Se uma regra precisa valer 100% das vezes, transforme em hook, não em texto. Teste de poda por linha: "remover isto causaria erro do agente?"
 
 ---
@@ -24,38 +28,38 @@ Mudanças nessas três áreas passam pelo gate de review (`/code-review` ou `/se
 
 ## Docs deste projeto (contratos e memória)
 
-| Arquivo | Papel | Carregue quando |
-|---|---|---|
-| PRD original (externo, não versionado) | Fonte original de produto | Não presumir acesso; usar REQUISITOS.md + decisões aprovadas do ADR como base disponível |
-| `REQUISITOS.md` | Levantamento formal de Requisitos Funcionais (RF) e Não Funcionais (RNF) | Entrega acadêmica de requisitos; conferir cobertura antes de implementar |
-| `SDD.md` | Contrato técnico histórico do protótipo v1 | Comparar decisões antigas; não usar como API atual |
-| `ADR.md` | Log append-only de decisões arquiteturais | Antes de propor mudança que contraria decisão existente |
-| `ARCHITECTURE.md` | Snapshot de como o sistema É hoje | Entender o estado atual sem inferir do código |
-| `KNOWLEDGE.md` | HD append-only — histórico, glossário, tentativas que falharam | Antes de propor solução parecida com algo já tentado |
-| `RoadMap.md` | Plano de entregas por resultado e dependência | Localizar em qual etapa estamos |
-| `PROGRESS.md` | Estado ativo da rodada atual | Ao iniciar/retomar/fechar qualquer task da rodada |
-| `docs/blueprint-cutover-v2.md` | Escopo, riscos e verificação do corte v1 | Antes de editar domínio, esquema ou deploy |
-| `vault-app-agendamentos/00 Inicio.md` | Memória Obsidian com estado, fontes e próximos recortes | Ao retomar ou fechar mudança relevante |
-| `docs/auth.md` | Notas de auth (JWT, claims, decisões) | Mexer em autenticação (fase 3) |
-| `docs/fluxo-telas.md` | Mapa de navegação e fluxos de decisão das telas | Base para prototipação no Figma (fase 5) ou ao discutir UX de qualquer tela |
-| `docs/smoke-test.md` | Procedimento de smoke test | Verificar produção após deploy (fase 7) |
-| `DESIGN.md` | Fonte única de marca/tom visual | Tokens e comportamento da interface implementada |
+| Arquivo                                | Papel                                                                    | Carregue quando                                                                          |
+| -------------------------------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| PRD original (externo, não versionado) | Fonte original de produto                                                | Não presumir acesso; usar REQUISITOS.md + decisões aprovadas do ADR como base disponível |
+| `REQUISITOS.md`                        | Levantamento formal de Requisitos Funcionais (RF) e Não Funcionais (RNF) | Entrega acadêmica de requisitos; conferir cobertura antes de implementar                 |
+| `SDD.md`                               | Contrato técnico histórico do protótipo v1                               | Comparar decisões antigas; não usar como API atual                                       |
+| `ADR.md`                               | Log append-only de decisões arquiteturais                                | Antes de propor mudança que contraria decisão existente                                  |
+| `ARCHITECTURE.md`                      | Snapshot de como o sistema É hoje                                        | Entender o estado atual sem inferir do código                                            |
+| `KNOWLEDGE.md`                         | HD append-only — histórico, glossário, tentativas que falharam           | Antes de propor solução parecida com algo já tentado                                     |
+| `RoadMap.md`                           | Plano de entregas por resultado e dependência                            | Localizar em qual etapa estamos                                                          |
+| `PROGRESS.md`                          | Estado ativo da rodada atual                                             | Ao iniciar/retomar/fechar qualquer task da rodada                                        |
+| `docs/blueprint-cutover-v2.md`         | Escopo, riscos e verificação do corte v1                                 | Antes de editar domínio, esquema ou deploy                                               |
+| `vault-app-agendamentos/00 Inicio.md`  | Memória Obsidian com estado, fontes e próximos recortes                  | Ao retomar ou fechar mudança relevante                                                   |
+| `docs/auth.md`                         | Notas de auth (JWT, claims, decisões)                                    | Mexer em autenticação (fase 3)                                                           |
+| `docs/fluxo-telas.md`                  | Mapa de navegação e fluxos de decisão das telas                          | Base para prototipação no Figma (fase 5) ou ao discutir UX de qualquer tela              |
+| `docs/smoke-test.md`                   | Procedimento de smoke test                                               | Verificar produção após deploy (fase 7)                                                  |
+| `DESIGN.md`                            | Fonte única de marca/tom visual                                          | Tokens e comportamento da interface implementada                                         |
 
 ---
 
 ## Padrões (carregar sob demanda — NÃO estão neste arquivo)
 
-| Arquivo | Carregue quando |
-|---|---|
-| `padroes/refatoracao.md` | for tocar código que já existe e funciona |
-| `padroes/documentos.md` | for criar/editar qualquer .md de contrato ou memória |
-| `padroes/engenharia.md` | for escrever ou revisar código |
-| `padroes/verificacao.md` | for marcar qualquer coisa como concluída |
-| `padroes/agentes.md` | for delegar, paralelizar ou escolher modelo |
-| `padroes/git.md` | for commitar ou abrir PR |
+| Arquivo                                     | Carregue quando                                                    |
+| ------------------------------------------- | ------------------------------------------------------------------ |
+| `padroes/refatoracao.md`                    | for tocar código que já existe e funciona                          |
+| `padroes/documentos.md`                     | for criar/editar qualquer .md de contrato ou memória               |
+| `padroes/engenharia.md`                     | for escrever ou revisar código                                     |
+| `padroes/verificacao.md`                    | for marcar qualquer coisa como concluída                           |
+| `padroes/agentes.md`                        | for delegar, paralelizar ou escolher modelo                        |
+| `padroes/git.md`                            | for commitar ou abrir PR                                           |
 | Referência antiga a `padroes/proibicoes.md` | Arquivo ausente; não presumir instruções que não estão disponíveis |
-| `padroes/contexto.md` | quando a sessão ficar longa ou o agente repetir erro |
-| `skills/INDEX.md` | antes de tarefa que tenha skill dedicada |
+| `padroes/contexto.md`                       | quando a sessão ficar longa ou o agente repetir erro               |
+| `skills/INDEX.md`                           | antes de tarefa que tenha skill dedicada                           |
 
 ---
 
@@ -75,7 +79,7 @@ Ver `skills/INDEX.md` para as skills globais relevantes já instaladas nesta má
 
 ## Ambiente
 
-- **Repo:** https://github.com/emmanuelulb/app-agendamentos (privado, branch `main`)
+- **Repo desta cloud:** https://github.com/OGabrielcm/app-agendamentos (fork selecionado, `main 66df678`). A PR #35 foi integrada; publicação não comprovada. Rodada de 02/10 permite branch/PR, sem merge/deploy.
 - **Railway:** API e PostgreSQL publicados; operação em docs/operacao.md
 - **Vercel:** interface publicada; acesso em README.md
 - **Time:** 3 pessoas — 2 dedicadas ao backend (C#), 1 ao frontend, divididos por camada

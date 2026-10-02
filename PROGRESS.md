@@ -1,5 +1,9 @@
 # Progresso do app-agendamentos
 
+## Continuidade cloud — 02/10/2026
+
+`OGabrielcm/app-agendamentos` conferido em `main 66df678`, PR #35 integrada pelo Git. Branch própria `feat/gabriel-roadmap-continuation`: G1.2 propostas futuras por ocorrência, correção de cancelamento concorrente e G2.1 revisões duráveis/pessoas diferentes com exportação pessoal de formato 2 implementados. [Entrega, matriz, evidências e decisões](docs/entrega-retomada-cloud-2026-10-02.md), [demo](docs/roteiro-demo-academica-v2.md), [hospedagem/IA](docs/decisoes-hospedagem-ia-2026-10-02.md). A composição local não equivale a integração à main; publicação/CI novo/aceite humano/IA real continuam sem comprovação. M3/M4 escrita, unificação, financeiro/planos e demais recortes permanecem abertos. Verificação final cloud: 30 unitários, 267 PostgreSQL, oito Node, três avaliador sintético, 67 Chromium simulados e seis jornadas reais, mais restauração atual, aprovados. Sem merge ou publicação nesta rodada. Os registros seguintes preservam o histórico e suas autorizações antigas.
+
 ## Branch publicada e PR #35 em revisão — 01/10/2026
 
 Autorização posterior de Gabriel para seguir até merge substitui a proibição anterior de push/PR. Código/QA `dfc3021` publicado por avanço simples; [PR #35](https://github.com/emmanuelulb/app-agendamentos/pull/35) em rascunho, base `78891ef` preservada. Três revisões independentes Sol/high sem bloqueantes confirmados; CI novo em execução, sem resultado final presumido. Merge condicionado ao esclarecimento de autodeploy/preDeploy Railway; nenhuma ação de produção/permissão/custo executada. [Revisão, evidências e limites](docs/revisao-pr35-2026-10-01.md). Registros anteriores de estado exclusivamente local são históricos.
@@ -40,13 +44,11 @@ Push da madrugada especificamente autorizado e confirmado na branch `feat/gabrie
 
 **Versão M4.1 verificada:** `6683bbba0d8ea77cfbbc3da051d3efdc8a50f826`, sobre plano `7abab93` e checkpoint preservado `3772ec9`. Fechamento documental posterior sem alteração de aplicação; [consolidado final](docs/relatorio-consolidado-rodada-noturna-2026-10-01.md).
 
-
 ## M4.1 — prévia readonly de fechamento de uma data — 01/10/2026
 
 Checkpoint `3772ec9` preservado; plano antes do código `7abab93`. Serviço/controller/DI e UI exclusivos do dono, snapshot com atendimentos/snapshots/séries e propostas entrando/saindo. Sem schema/escrita/fechamento efetivo. **30 unitários, 203 integrações PostgreSQL (17 novos M4), 8 frontend, 23 Chromium simulados, 6 Chromium/API/PostgreSQL reais e 3 avaliador HTTP sintético aprovados**, zero ignorados/retries; Release zero avisos/erros, formatters e publish local aprovados. Review independente `gpt-6.1-sol/high` sem defeito concreto restante após corrigir CompanyId omitido/instante UI. [Entrega](docs/entrega-previa-fechamento-data.md), [consolidado](docs/relatorio-consolidado-rodada-noturna-2026-10-01.md). QA próprio encerrado; original e recursos alheios preservados.
 
 M4.2-4 planejados: contratos de Agendado iniciado, remarcação após cancelamento, resolução de pendência e proposta entrando na data são indispensáveis antes da escrita. Justificativa/bloqueio/avisos/reabertura já aprovados. IA real continua pendente; sem instalação, ação remota ou novo aceite de UX/AV2. Checklist documental aplicado aos contratos/índice/arquitetura/design/API/plano/relatórios/matriz/demo/vault afetados. Registros seguintes mantêm a sua versão histórica.
-
 
 ## G1.1 — cancelamento das próximas ocorrências — 01/10/2026
 
@@ -72,22 +74,21 @@ Checkout isolado `app-agendamentos-noite`, branch `feat/gabriel-rodada-noturna`,
 
 Ollama ausente/loopback recusado: **inferência real e aceite acadêmico continuam pendentes**. Nenhum envio remoto, PR, merge, deploy ou alteração de produção nesta rodada. O roadmap completo permanece aberto; [matriz acadêmica](docs/matriz-entrega-academica-v2.md) e [demo/defesa](docs/roteiro-demo-academica-v2.md) distinguem função, evidência e pendência. Estados abaixo são históricos nas datas indicadas.
 
-
 > Estado corrente em 28/09/2026: a PR #18 foi integrada e a base v2 `5614a97` está publicada para teste interno. O corte, os backups e o monitor foram verificados; Gabriel confirmou o alerta do Mac. A confirmação em aparelho físico ainda está pendente. O piloto empresarial foi integrado e publicado em 5aefd41, com smoke público e backup verificados. A gestão empresarial foi integrada na PR #21 e publicada em `a705e08`; detalhes da publicação estão em `docs/entrega-gestao-empresarial.md`. O cadastro por convite empresarial foi integrado na PR #23 e publicado em `681e9e5`; ver `docs/entrega-cadastro-pelo-convite.md`. Os registros anteriores permanecem históricos.
 
 Estado histórico em 24/09/2026: o MVP funcional e a descoberta v2 aprovada estavam na `main` pelos PRs #1 e #2. A implementação v2 ainda estava em revisões empilhadas (#3–#16), com [revisão única de integração à `main` (PR #17)](https://github.com/emmanuelulb/app-agendamentos/pull/17) em rascunho. A [CI da ponta da cadeia](https://github.com/emmanuelulb/app-agendamentos/actions/runs/35951936971) passou; nenhum recurso v2 havia sido publicado. O plano era [plano-implementacao-v2.md](docs/plano-implementacao-v2.md) e a estratégia de branches está na [revisão de integração](docs/revisao-integracao-v2.md). O histórico abaixo não deve ser lido como estado atual da branch.
 
 Estado em 08/09/2026: **sete fases concluídas**. Gabriel autorizou a continuidade até a entrega e o envio à branch remota. O [registro anterior ao fechamento](PROGRESS-historico-2026-09-08.md) foi preservado como histórico, não como estado atual.
 
-| Fase | Resultado | Evidência |
-|---|---|---|
-| 1 - Contratos | Concluída | ADR, SDD e matriz de aceite; commit 8169672 |
-| 2 - Base | Concluída | docs/fase-2-validacao.md; commit 6da25d9 |
-| 3 - Acesso e cadastros | Concluída | docs/fase-3-validacao.md; commit 93b6e07 |
-| 4 - Agendamento | Concluída | docs/fase-4-validacao.md; commit 23c24d4 |
-| 5 - Interface | Concluída | React/Vite, seis testes UI em duas passagens e ciclo adicional UI10 |
-| 6 - Validação | Concluída | 135 testes backend, 14 cenários finais aprovados e CI verde |
-| 7 - Publicação | Concluída | Vercel/Railway, smoke HTTPS e backup restaurado com inventário idêntico |
+| Fase                   | Resultado | Evidência                                                               |
+| ---------------------- | --------- | ----------------------------------------------------------------------- |
+| 1 - Contratos          | Concluída | ADR, SDD e matriz de aceite; commit 8169672                             |
+| 2 - Base               | Concluída | docs/fase-2-validacao.md; commit 6da25d9                                |
+| 3 - Acesso e cadastros | Concluída | docs/fase-3-validacao.md; commit 93b6e07                                |
+| 4 - Agendamento        | Concluída | docs/fase-4-validacao.md; commit 23c24d4                                |
+| 5 - Interface          | Concluída | React/Vite, seis testes UI em duas passagens e ciclo adicional UI10     |
+| 6 - Validação          | Concluída | 135 testes backend, 14 cenários finais aprovados e CI verde             |
+| 7 - Publicação         | Concluída | Vercel/Railway, smoke HTTPS e backup restaurado com inventário idêntico |
 
 Aplicação publicada: f245898. CI aprovado em efe2d73, sem diferença de código de aplicação em relação ao publicado. A atualização final seguinte altera somente documentação. [Entrega e limites](docs/entrega-final.md).
 
