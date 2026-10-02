@@ -255,7 +255,7 @@ for (const width of [1440, 390]) {
     );
     await download.saveAs(filename);
     const data = JSON.parse(await readFile(filename, "utf8"));
-    expect(data.schemaVersion).toBe(1);
+    expect(data.schemaVersion).toBe(2);
     expect(data.scope).toBe("personal-basic");
     expect(data.profile.id).toBe(session.usuario.id);
     expect(data.profile.nome).toBe(session.usuario.nome);

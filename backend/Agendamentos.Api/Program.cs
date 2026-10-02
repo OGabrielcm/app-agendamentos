@@ -61,6 +61,7 @@ builder.Services.AddScoped<MembershipExitService>();
 builder.Services.AddHostedService<MembershipExitWorker>();
 builder.Services.AddScoped<CompanyOnboardingService>();
 builder.Services.AddScoped<ContextCustomerService>();
+builder.Services.AddScoped<CustomerDuplicateReviewService>();
 builder.Services.AddScoped<ContextServiceService>();
 builder.Services.AddScoped<ContextBookingService>();
 builder.Services.AddScoped<BookingProposalHoldPolicy>();

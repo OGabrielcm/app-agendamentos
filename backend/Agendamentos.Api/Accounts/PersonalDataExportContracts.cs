@@ -47,7 +47,10 @@ public sealed record PersonalExportProposal(Guid Id, Guid BookingId, Guid Custom
     DateTime OriginalStartsAtUtc, DateTime OriginalEndsAtUtc, DateOnly Date,
     TimeOnly StartTime, TimeOnly EndTime, DateTime StartsAtUtc, DateTime EndsAtUtc,
     string Status, DateTime CreatedAtUtc, DateTime ExpiresAtUtc, DateTime? DecidedAtUtc);
+public sealed record PersonalExportCustomerReview(Guid Id, Guid FirstCustomerId, Guid SecondCustomerId,
+    bool EmailMatches, bool MobileMatches, string Status, DateTime CreatedAtUtc, DateTime? DecidedAtUtc);
 public sealed record PersonalDataExport(int SchemaVersion, DateTimeOffset ExportedAtUtc, string Scope,
     PersonalExportProfile Profile, PersonalExportSettings Settings,
     IReadOnlyList<PersonalExportCustomer> Customers, IReadOnlyList<PersonalExportService> Services,
-    IReadOnlyList<PersonalExportBooking> Bookings, IReadOnlyList<PersonalExportProposal> Proposals);
+    IReadOnlyList<PersonalExportBooking> Bookings, IReadOnlyList<PersonalExportProposal> Proposals,
+    IReadOnlyList<PersonalExportCustomerReview> CustomerReviews);

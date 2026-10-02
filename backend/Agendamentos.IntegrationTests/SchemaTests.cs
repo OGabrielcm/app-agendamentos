@@ -171,7 +171,7 @@ public sealed class SchemaTests(PostgresFixture fixture) : DatabaseTest(fixture)
         var connection = await Fixture.CreateEmptyDatabaseAsync();
         await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
             .UseNpgsql(connection).Options);
-        await db.Database.MigrateAsync();
+        await db.GetService<IMigrator>().MigrateAsync("20260929183135_AddCompanyMembershipExits");
         var migrations = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
         var error = await Assert.ThrowsAsync<NotSupportedException>(() => db.GetService<IMigrator>()
             .MigrateAsync("20260929123723_AddCompanyAgreementChanges"));
@@ -194,6 +194,29 @@ public sealed class SchemaTests(PostgresFixture fixture) : DatabaseTest(fixture)
     }
 
     [Fact]
+    public async Task CustomerReviewHistoryCannotBeDropped()
+    {
+        var connection = await Fixture.CreateEmptyDatabaseAsync();
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
+            .UseNpgsql(connection).Options);
+        await db.Database.MigrateAsync();
+        var migrations = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
+        var error = await Assert.ThrowsAsync<NotSupportedException>(() => db.GetService<IMigrator>()
+            .MigrateAsync("20260929183135_AddCompanyMembershipExits"));
+        Assert.Contains("revisões de clientes", error.Message);
+        Assert.Equal(migrations, (await db.Database.GetAppliedMigrationsAsync()).ToArray());
+        Assert.Equal(1, await db.Database.SqlQueryRaw<int>("""
+            SELECT COUNT(*)::int AS "Value" FROM information_schema.tables
+            WHERE table_schema = 'public' AND table_name = 'RevisoesClientesSemelhantes'
+            """).SingleAsync());
+        Assert.Equal(4, await db.Database.SqlQueryRaw<int>("""
+            SELECT COUNT(*)::int AS "Value" FROM pg_constraint
+            WHERE conname LIKE 'CK_RevisaoClientes_%'
+            """).SingleAsync());
+        Assert.False(db.Database.HasPendingModelChanges());
+    }
+
+    [Fact]
     public async Task TransferOriginMigrationBackfillsExistingProposal()
     {
         var connection = await Fixture.CreateEmptyDatabaseAsync();
@@ -201,30 +224,41 @@ public sealed class SchemaTests(PostgresFixture fixture) : DatabaseTest(fixture)
             .UseNpgsql(connection).Options);
         await db.GetService<IMigrator>().MigrateAsync("20260929071359_AddBookingProposalNotifications");
         await using var api = new TestApi(connection);
-        var (_, email, password) = await api.AccountAsync();
-        using var client = api.CreateClient();
-        client.DefaultRequestHeaders.Authorization = new("Bearer",
-            await api.LoginAsync(client, email, password));
-        var customer = (await (await client.PostAsJsonAsync("/api/v2/particular/clientes", new
+        var (actor, _, _) = await api.AccountAsync();
+        var customer = new ContextCustomer
         {
-            name = "Cliente histórico",
-            email = "historico-proposta@example.test",
-            mobile = "11999999999"
-        })).Content.ReadFromJsonAsync<ContextCustomerDto>())!;
-        var service = (await (await client.PostAsJsonAsync("/api/v2/particular/servicos", new
+            PersonalOwnerId = actor.Id,
+            RegisteredById = actor.Id,
+            Name = "Cliente histórico",
+            Email = "historico-proposta@example.test",
+            Mobile = "11999999999"
+        };
+        var service = new ContextService
         {
-            name = "Consulta histórica",
-            durationMinutes = 30,
-            price = 40m
-        })).Content.ReadFromJsonAsync<ContextServiceDto>())!;
+            PersonalOwnerId = actor.Id,
+            Name = "Consulta histórica",
+            DurationMinutes = 30,
+            Price = 40m
+        };
         var date = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(4));
-        var booking = (await (await client.PostAsJsonAsync("/api/v2/particular/agendamentos", new
+        var booking = new ContextBooking
         {
-            customerId = customer.Id,
-            serviceId = service.Id,
-            date,
-            startTime = "10:00"
-        })).Content.ReadFromJsonAsync<ContextBookingDto>())!;
+            PersonalOwnerId = actor.Id,
+            ProfessionalId = actor.Id,
+            Customer = customer,
+            Service = service,
+            ServiceName = service.Name,
+            DurationMinutes = service.DurationMinutes,
+            Price = service.Price,
+            Date = date,
+            StartTime = new(10, 0),
+            EndTime = new(10, 30),
+            StartsAtUtc = date.ToDateTime(new(10, 0), DateTimeKind.Utc),
+            EndsAtUtc = date.ToDateTime(new(10, 30), DateTimeKind.Utc),
+            CreatedAtUtc = DateTime.UtcNow
+        };
+        db.ContextBookings.Add(booking);
+        await db.SaveChangesAsync();
         var proposalId = Guid.NewGuid();
         Assert.Equal(1, await db.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO "PropostasMudancaAtendimento"

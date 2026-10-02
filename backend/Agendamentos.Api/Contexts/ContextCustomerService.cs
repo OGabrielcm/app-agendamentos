@@ -1,10 +1,12 @@
 using System.ComponentModel.DataAnnotations;
+using System.Data;
 using Agendamentos.Api.Accounts;
 using Agendamentos.Api.Companies;
 using Agendamentos.Api.Communications;
 using Agendamentos.Api.Data;
 using Agendamentos.Api.Services;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Agendamentos.Api.Contexts;
 
@@ -22,7 +24,7 @@ public sealed record UpdateContextCustomerInput(
 public sealed record ContextCustomerDto(Guid Id, string Name, string Email, string Mobile, bool Active);
 
 public sealed class ContextCustomerService(AppDbContext db, CompanyService companies,
-    NotificationPlanner notifications, TimeProvider clock)
+    NotificationPlanner notifications, CustomerDuplicateReviewService reviews, TimeProvider clock)
 {
     public Task<IReadOnlyList<ContextCustomerDto>> PersonalListAsync(Guid actor, CancellationToken ct) =>
         ListAsync(db.ContextCustomers.Where(x => x.PersonalOwnerId == actor), ct);
@@ -30,7 +32,10 @@ public sealed class ContextCustomerService(AppDbContext db, CompanyService compa
     public Task<ContextCustomerDto> PersonalGetAsync(Guid actor, Guid id, CancellationToken ct) =>
         GetAsync(db.ContextCustomers.Where(x => x.PersonalOwnerId == actor), id, ct);
 
-    public async Task<ContextCustomerDto> PersonalCreateAsync(Guid actor, CreateContextCustomerInput input, CancellationToken ct)
+    public Task<ContextCustomerDto> PersonalCreateAsync(Guid actor, CreateContextCustomerInput input, CancellationToken ct) =>
+        InTransactionAsync(() => PersonalCreateCoreAsync(actor, input, ct), ct);
+
+    private async Task<ContextCustomerDto> PersonalCreateCoreAsync(Guid actor, CreateContextCustomerInput input, CancellationToken ct)
     {
         var data = Validate(input.Name, input.Email, input.Mobile);
         var customer = new ContextCustomer
@@ -44,10 +49,15 @@ public sealed class ContextCustomerService(AppDbContext db, CompanyService compa
         db.ContextCustomers.Add(customer);
         Audit(actor, null, "ClienteContextual.Criado", customer.Id);
         await db.SaveChangesAsync(ct);
+        await reviews.DetectAsync(customer, actor, ct);
+        await db.SaveChangesAsync(ct);
         return Map(customer);
     }
 
-    public async Task<ContextCustomerDto> PersonalUpdateAsync(Guid actor, Guid id, UpdateContextCustomerInput input, CancellationToken ct)
+    public Task<ContextCustomerDto> PersonalUpdateAsync(Guid actor, Guid id, UpdateContextCustomerInput input, CancellationToken ct) =>
+        InTransactionAsync(() => PersonalUpdateCoreAsync(actor, id, input, ct), ct);
+
+    private async Task<ContextCustomerDto> PersonalUpdateCoreAsync(Guid actor, Guid id, UpdateContextCustomerInput input, CancellationToken ct)
     {
         var data = Validate(input.Name, input.Email, input.Mobile);
         var customer = await db.ContextCustomers.SingleOrDefaultAsync(x => x.Id == id && x.PersonalOwnerId == actor, ct)
@@ -57,6 +67,8 @@ public sealed class ContextCustomerService(AppDbContext db, CompanyService compa
         Apply(customer, data, input.Active ?? throw BusinessException.Invalid());
         Audit(actor, null, "ClienteContextual.Atualizado", id);
         await SaveCustomerUpdate(ct);
+        await reviews.DetectAsync(customer, actor, ct);
+        await db.SaveChangesAsync(ct);
         return Map(customer);
     }
 
@@ -72,7 +84,10 @@ public sealed class ContextCustomerService(AppDbContext db, CompanyService compa
         return await GetAsync(CompanyCustomers(actor, companyId, canManage), id, ct);
     }
 
-    public async Task<ContextCustomerDto> CompanyCreateAsync(Guid actor, Guid companyId, CreateContextCustomerInput input, CancellationToken ct)
+    public Task<ContextCustomerDto> CompanyCreateAsync(Guid actor, Guid companyId, CreateContextCustomerInput input, CancellationToken ct) =>
+        InTransactionAsync(() => CompanyCreateCoreAsync(actor, companyId, input, ct), ct);
+
+    private async Task<ContextCustomerDto> CompanyCreateCoreAsync(Guid actor, Guid companyId, CreateContextCustomerInput input, CancellationToken ct)
     {
         var company = await companies.GetAsync(actor, companyId, ct);
         if (company.ProprietarioId != actor &&
@@ -94,10 +109,15 @@ public sealed class ContextCustomerService(AppDbContext db, CompanyService compa
         db.ContextCustomers.Add(customer);
         Audit(actor, companyId, "ClienteContextual.Criado", customer.Id);
         await db.SaveChangesAsync(ct);
+        await reviews.DetectAsync(customer, actor, ct);
+        await db.SaveChangesAsync(ct);
         return Map(customer);
     }
 
-    public async Task<ContextCustomerDto> CompanyUpdateAsync(Guid actor, Guid companyId, Guid id, UpdateContextCustomerInput input, CancellationToken ct)
+    public Task<ContextCustomerDto> CompanyUpdateAsync(Guid actor, Guid companyId, Guid id, UpdateContextCustomerInput input, CancellationToken ct) =>
+        InTransactionAsync(() => CompanyUpdateCoreAsync(actor, companyId, id, input, ct), ct);
+
+    private async Task<ContextCustomerDto> CompanyUpdateCoreAsync(Guid actor, Guid companyId, Guid id, UpdateContextCustomerInput input, CancellationToken ct)
     {
         var company = await companies.GetAsync(actor, companyId, ct);
         if (!await companies.HasPermissionAsync(actor, companyId, FuncoesEmpresa.ClientesGerir, ct))
@@ -112,7 +132,39 @@ public sealed class ContextCustomerService(AppDbContext db, CompanyService compa
         Apply(customer, data, input.Active ?? throw BusinessException.Invalid());
         Audit(actor, companyId, "ClienteContextual.Atualizado", id);
         await SaveCustomerUpdate(ct);
+        await reviews.DetectAsync(customer, actor, ct);
+        await db.SaveChangesAsync(ct);
         return Map(customer);
+    }
+
+    private async Task<ContextCustomerDto> InTransactionAsync(Func<Task<ContextCustomerDto>> operation,
+        CancellationToken ct)
+    {
+        await using var transaction = db.Database.CurrentTransaction is null
+            ? await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct) : null;
+        try
+        {
+            var result = await operation();
+            if (transaction is not null) await transaction.CommitAsync(ct);
+            return result;
+        }
+        catch (Exception error) when (Concurrent(error))
+        {
+            throw new BusinessException(409, "CONCORRENCIA_REPETIR",
+                "O cadastro ou uma revisão mudou ao mesmo tempo. Atualize e tente novamente.");
+        }
+    }
+
+    private static bool Concurrent(Exception error)
+    {
+        for (Exception? current = error; current is not null; current = current.InnerException)
+        {
+            if (current is DbUpdateConcurrencyException) return true;
+            if (current is PostgresException postgres && postgres.SqlState is
+                PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.DeadlockDetected or
+                PostgresErrorCodes.UniqueViolation) return true;
+        }
+        return false;
     }
 
     private async Task SaveCustomerUpdate(CancellationToken ct)
