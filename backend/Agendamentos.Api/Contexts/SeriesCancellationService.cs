@@ -60,7 +60,7 @@ public sealed class SeriesCancellationService(AppDbContext db, ContextBookingSer
         }
     }
 
-    private async Task<SeriesCancellationPreview> ReadAsync(Guid actor, Guid? companyId,
+    internal async Task<SeriesCancellationPreview> ReadAsync(Guid actor, Guid? companyId,
         Guid anchorId, CancellationToken ct)
     {
         if (companyId is Guid company) await companies.GetAsync(actor, company, ct);
