@@ -1,0 +1,9 @@
+# Revisão dos mocks de direitos do plano — 05/10/2026
+
+Fonte anterior: `468651acbe29e8ec58fe1a63d43fa260e9b61dc3`, PR #42. Na tentativa 3 da [CI 37364142350](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37364142350), o backend passou, mas `npm run test:mock` teve 14 falhas e 71 casos aprovados. As falhas pertenciam aos testes de auditoria empresarial (8) e prévia de fechamento (6).
+
+A reprodução de um caso original confirmou `TypeError` em `PlanRightsPanel`: os fixtures genéricos respondiam `[]` ao novo GET de direitos, e o painel esperava o objeto com `pendingReasons`. O backend fornece essa coleção não nula. Os dois arquivos agora respondem à rota exata de cada empresa com o DTO completo de direitos `Inactive`, preservando os flags anteriores de assinatura/piloto/operação inativos, papéis e assertions. A assertion adicional comprova o estado inativo visível junto dos painéis de leitura do proprietário; não adiciona cobertura de ciclo expirado.
+
+Verificação real com Chromium local: caso original falhou antes da alteração; recorte corrigido **14/14** em 18,1 s e suíte completa **85/85** em 116,4 s, sem falhas, skips, resultados flaky ou retries. Prettier e revisão independente dos arquivos/evidências aprovados. Artefatos locais em `/tmp/orchestrator-finance-mock-evidence/`: `baseline.json`, screenshot/contexto, `fixed.json`, `full.json`, logs, diff e diagnóstico; ficam fora do Git. O launcher ignorado somente escolhe o Chromium instalado e isola os recursos de QA.
+
+A alteração é restrita aos dois fixtures e a este registro. Aplicação, backend, dependências, thresholds e workflow permanecem com o mesmo código. CI remota no novo HEAD precisa concluir antes de aprovação final; resultados anteriores não são atribuídos a um SHA novo. O HOLD por processo de migration antes do startup no Railway segue independente, sem migration manual de produção autorizada/executada.

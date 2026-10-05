@@ -60,6 +60,27 @@ async function app(page: Page, query: (route: Route) => Promise<void>) {
         },
       });
     if (path === "/api/v2/empresas") return respond(route, companies);
+    const company = companies.find(
+      (item) => path === `/api/v2/empresas/${item.id}/direitos`,
+    );
+    if (company)
+      return respond(route, {
+        context: "Company",
+        state: "Inactive",
+        evaluatedAtUtc: "2030-10-01T14:00:00Z",
+        paidCycle: null,
+        monthlyBookingLimit: null,
+        spaceLimit: company.limiteEspacos,
+        canCreateBookings: false,
+        canCreateInvitations: company.acesso === "Proprietario",
+        canCreateFinancialEntries: false,
+        canReadFinancialHistory: company.acesso === "Proprietario",
+        canExportFinancialData: company.acesso === "Proprietario",
+        canGeneratePaidFinancialReport: false,
+        debtState: "Unknown",
+        pendingReasons: ["PAYMENT_INTEGRATION_PENDING", "DEBT_STATUS_UNKNOWN"],
+        benefitFromCompanyId: null,
+      });
     if (path === "/api/v2/fuso-horario")
       return respond(route, { timeZoneId: "Etc/UTC" });
     if (path.endsWith("/auditoria")) return query(route);
@@ -74,6 +95,9 @@ async function app(page: Page, query: (route: Route) => Promise<void>) {
   await page
     .getByRole("combobox", { name: "Empresa", exact: true })
     .selectOption(companies[0].id);
+  await expect(
+    page.getByText("Empresa sem operação habilitada", { exact: true }),
+  ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Auditoria da empresa", exact: true }),
   ).toBeVisible();
