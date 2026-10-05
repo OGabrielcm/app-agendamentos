@@ -1,5 +1,9 @@
 # Progresso do app-agendamentos
 
+## Isolamento do QA real — 05/10/2026
+
+[Runner e evidências](docs/qa-real-isolado-2026-10-05.md): cada arquivo real executa uma vez, com restart guardado da API QA, PostgreSQL preservado e zero retries. Fonte main `367c9fa`: 39 testes reais aprovados e quatro skips condicionais em 23 arquivos; 11 testes do runner/guard e prova viva do limiter/restart aprovados. A suíte completa iniciou antes do reforço final do guard; gate focado posterior validou a entrada final. Sem alteração da aplicação ou limite de autenticação. CI da ponta e merge exigem consulta separada.
+
 ## Checkpoint de coordenação consolidado — 05/10/2026
 
 O [checkpoint atual](docs/checkpoint-orquestracao-2026-10-05.md) reúne merges #38/#40/#37, resultados finais de #39/#41/CI da main e evidências proporcionais de composição, séries, notificações e fundação financeira. A #42 está aprovada localmente/publicada no GitHub, em **MERGE HOLD** pelo processo de migrations antes do startup no Railway ainda não verificado. Nenhuma migration manual de produção autorizada/executada.

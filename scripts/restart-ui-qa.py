@@ -1,6 +1,7 @@
 """Restart only an owned local QA API after rebuilding; retain its PostgreSQL data."""
 from pathlib import Path
 import argparse,hashlib,json,os,secrets,signal,subprocess,time,urllib.request
+from ui_qa_process import validate_api_process
 ROOT=Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('manifest',type=Path)
@@ -14,8 +15,9 @@ config=json.loads(manifest.read_text());url=config['apiUrl']
 if not url.startswith('http://127.0.0.1:') or not config['container'].startswith('agendamentos-ui-qa-'):
  raise SystemExit('Manifesto não corresponde a QA isolado')
 dll=ROOT/'backend/Agendamentos.Api/bin/Release/net10.0/Agendamentos.Api.dll'
-pid=config['apiPid'];command=subprocess.run(['ps','-p',str(pid),'-o','command='],capture_output=True,text=True).stdout.strip()
-if str(dll) not in command:raise SystemExit('Processo não corresponde à API de QA; nenhuma alteração realizada')
+pid=config['apiPid']
+try:validate_api_process(pid,dll)
+except ValueError:raise SystemExit('Processo não corresponde à API de QA; nenhuma alteração realizada')
 password=dict(line.split('=',1) for line in (manifest.parent/'postgres.env').read_text().splitlines() if '=' in line)['POSTGRES_PASSWORD']
 env=os.environ.copy();env.pop('PORT',None)
 env.update({'ConnectionStrings__Default':f'Host=127.0.0.1;Port={config["pgPort"]};Database=agendamentos;Username=agendamentos;Password={password}',
@@ -27,6 +29,8 @@ if args.migrate:
 if args.grant_manager:
  result=subprocess.run(['dotnet',str(dll),'grant-account-admin','--email',config['accounts']['staff']['email']],cwd=ROOT,env=env,capture_output=True,text=True)
  if result.returncode:raise SystemExit('Permissão de gestor QA não foi concedida; API anterior preservada.')
+try:validate_api_process(pid,dll)
+except ValueError:raise SystemExit('Processo não corresponde à API de QA; nenhuma alteração realizada')
 os.kill(pid,signal.SIGTERM)
 for _ in range(50):
  state=subprocess.run(['ps','-p',str(pid),'-o','stat='],capture_output=True,text=True).stdout.strip()
