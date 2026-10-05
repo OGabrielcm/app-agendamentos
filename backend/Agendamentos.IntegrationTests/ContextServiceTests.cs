@@ -28,6 +28,81 @@ public sealed class ContextServiceTests(PostgresFixture fixture) : DatabaseTest(
         new { name, durationMinutes = 45, price };
 
     [Fact]
+    public async Task ReturningAttendantCannotEditHistoricallyOwnedProfessionalServiceWithoutCurrentGrant()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString);
+        var (owner, _) = await User(api);
+        var (user, email, password) = await api.AccountAsync();
+        using var attendant = api.CreateClient();
+        attendant.DefaultRequestHeaders.Authorization = new("Bearer", await api.LoginAsync(attendant, email, password));
+        using (owner)
+        {
+            var company = (await (await owner.PostAsJsonAsync("/api/v2/empresas", new { nome = "Retorno" }))
+                .Content.ReadFromJsonAsync<EmpresaDto>())!;
+            (await owner.PutAsJsonAsync($"/api/v2/empresas/{company.Id}/catalogo/configuracao",
+                new { modoCatalogo = "PorProfissional" })).EnsureSuccessStatusCode();
+            var membership = new VinculoEmpresa
+            {
+                EmpresaId = company.Id,
+                UsuarioId = user.Id,
+                Papel = PapelVinculo.Profissional,
+                Estado = EstadoVinculo.Ativo
+            };
+            await using (var db = Fixture.CreateContext())
+            {
+                await db.Empresas.Where(x => x.Id == company.Id)
+                    .ExecuteUpdateAsync(set => set.SetProperty(x => x.PilotoAtivo, true));
+                db.VinculosEmpresa.Add(membership);
+                await db.SaveChangesAsync();
+            }
+            var path = $"/api/v2/empresas/{company.Id}/servicos";
+            var service = (await (await attendant.PostAsJsonAsync(path, Service("Serviço histórico")))
+                .Content.ReadFromJsonAsync<ContextServiceDto>())!;
+            var permission = $"/api/v2/empresas/{company.Id}/vinculos/{membership.Id}/funcoes/{FuncoesEmpresa.CatalogoGerir}";
+            (await owner.PutAsJsonAsync(permission, new { conceder = true })).EnsureSuccessStatusCode();
+            await using (var db = Fixture.CreateContext())
+                await db.VinculosEmpresa.Where(x => x.Id == membership.Id)
+                    .ExecuteUpdateAsync(set => set.SetProperty(x => x.Estado, EstadoVinculo.Encerrado));
+            var invitationResponse = await owner.PostAsJsonAsync($"/api/v2/convites-empresa/empresa/{company.Id}",
+                new { email, role = "Atendente", periods = Array.Empty<object>() });
+            invitationResponse.EnsureSuccessStatusCode();
+            var invitation = (await invitationResponse.Content.ReadFromJsonAsync<CompanyInvitationDto>())!;
+            (await attendant.PostAsync($"/api/v2/convites-empresa/{invitation.Id}/aceitar", null)).EnsureSuccessStatusCode();
+            int auditCount;
+            await using (var db = Fixture.CreateContext())
+            {
+                var returned = await db.VinculosEmpresa.SingleAsync(x => x.Id == membership.Id);
+                Assert.Equal(PapelVinculo.Atendente, returned.Papel);
+                Assert.Equal(EstadoVinculo.Ativo, returned.Estado);
+                Assert.Equal(invitation.Id, returned.AcceptedInvitationId);
+                Assert.False(await db.PermissoesVinculo.AnyAsync(x => x.VinculoId == membership.Id));
+                auditCount = await db.AuditEvents.CountAsync();
+            }
+            var update = new { name = "Edição indevida", durationMinutes = 60, price = 999m, active = false };
+            Assert.Equal(HttpStatusCode.NotFound,
+                (await attendant.PutAsJsonAsync($"{path}/{service.Id}", update)).StatusCode);
+            Assert.False(Assert.Single((await attendant.GetFromJsonAsync<ContextServiceDto[]>(path))!).CanEdit);
+            Assert.False((await attendant.GetFromJsonAsync<ContextServiceDto>($"{path}/{service.Id}"))!.CanEdit);
+            await using (var db = Fixture.CreateContext())
+            {
+                var unchanged = await db.ContextServices.SingleAsync(x => x.Id == service.Id);
+                Assert.Equal(service.Name, unchanged.Name);
+                Assert.Equal(service.Price, unchanged.Price);
+                Assert.Equal(service.DurationMinutes, unchanged.DurationMinutes);
+                Assert.True(unchanged.Active);
+                Assert.Equal(auditCount, await db.AuditEvents.CountAsync());
+            }
+            (await owner.PutAsJsonAsync(permission, new { conceder = true })).EnsureSuccessStatusCode();
+            Assert.True((await attendant.GetFromJsonAsync<ContextServiceDto>($"{path}/{service.Id}"))!.CanEdit);
+            (await attendant.PutAsJsonAsync($"{path}/{service.Id}", update)).EnsureSuccessStatusCode();
+            (await owner.PutAsJsonAsync(permission, new { conceder = false })).EnsureSuccessStatusCode();
+            Assert.False((await attendant.GetFromJsonAsync<ContextServiceDto>($"{path}/{service.Id}"))!.CanEdit);
+            Assert.Equal(HttpStatusCode.NotFound,
+                (await attendant.PutAsJsonAsync($"{path}/{service.Id}", update)).StatusCode);
+        }
+    }
+
+    [Fact]
     public async Task DeadlockWhenCreatingCompanyServiceDoesNotWrite()
     {
         await using var api = new TestApi(Fixture.ConnectionString, services =>

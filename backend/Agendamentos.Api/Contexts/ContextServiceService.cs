@@ -27,10 +27,10 @@ public sealed record ContextCatalogAccessDto(string Mode, bool CanCreate, bool C
 public sealed class ContextServiceService(AppDbContext db, CompanyService companies, TimeProvider clock)
 {
     public Task<IReadOnlyList<ContextServiceDto>> PersonalListAsync(Guid actor, CancellationToken ct) =>
-        ListAsync(db.ContextServices.Where(x => x.PersonalOwnerId == actor), actor, true, ct);
+        ListAsync(db.ContextServices.Where(x => x.PersonalOwnerId == actor), actor, true, false, ct);
 
     public Task<ContextServiceDto> PersonalGetAsync(Guid actor, Guid id, CancellationToken ct) =>
-        GetAsync(db.ContextServices.Where(x => x.PersonalOwnerId == actor), id, actor, true, ct);
+        GetAsync(db.ContextServices.Where(x => x.PersonalOwnerId == actor), id, actor, true, false, ct);
 
     public async Task<ContextServiceDto> PersonalCreateAsync(Guid actor, CreateContextServiceInput input, CancellationToken ct)
     {
@@ -63,7 +63,8 @@ public sealed class ContextServiceService(AppDbContext db, CompanyService compan
     {
         var company = await companies.GetAsync(actor, companyId, ct);
         var canManage = await companies.HasPermissionAsync(actor, companyId, FuncoesEmpresa.CatalogoGerir, ct);
-        return await ListAsync(await VisibleServices(actor, company, ct), actor, canManage, ct);
+        var canEditOwn = await CanEditOwn(actor, company, ct);
+        return await ListAsync(await VisibleServices(actor, company, ct), actor, canManage, canEditOwn, ct);
     }
 
     public async Task<ContextCatalogAccessDto> CompanyAccessAsync(Guid actor, Guid companyId, CancellationToken ct)
@@ -81,7 +82,8 @@ public sealed class ContextServiceService(AppDbContext db, CompanyService compan
     {
         var company = await companies.GetAsync(actor, companyId, ct);
         var canManage = await companies.HasPermissionAsync(actor, companyId, FuncoesEmpresa.CatalogoGerir, ct);
-        return await GetAsync(await VisibleServices(actor, company, ct), id, actor, canManage, ct);
+        var canEditOwn = await CanEditOwn(actor, company, ct);
+        return await GetAsync(await VisibleServices(actor, company, ct), id, actor, canManage, canEditOwn, ct);
     }
 
     public async Task<ContextServiceDto> CompanyCreateAsync(Guid actor, Guid companyId, CreateContextServiceInput input, CancellationToken ct)
@@ -133,7 +135,7 @@ public sealed class ContextServiceService(AppDbContext db, CompanyService compan
         var service = await db.ContextServices.SingleOrDefaultAsync(x => x.Id == id && x.CompanyId == companyId, ct)
             ?? throw BusinessException.NotFound();
         var canManage = await companies.HasPermissionAsync(actor, companyId, FuncoesEmpresa.CatalogoGerir, ct);
-        if (!canManage && (company.ModoCatalogo != nameof(ModoCatalogo.PorProfissional) || service.ProfessionalOwnerId != actor))
+        if (!canManage && (service.ProfessionalOwnerId != actor || !await CanEditOwn(actor, company, ct)))
             throw BusinessException.NotFound();
         Apply(service, data, input.Active ?? throw BusinessException.Invalid());
         Audit(actor, companyId, "ServicoContextual.Atualizado", id);
@@ -154,18 +156,22 @@ public sealed class ContextServiceService(AppDbContext db, CompanyService compan
         owner == actor ? Task.FromResult(true) : db.VinculosEmpresa.AnyAsync(x => x.EmpresaId == companyId &&
             x.UsuarioId == actor && x.Papel == PapelVinculo.Profissional && x.Estado == EstadoVinculo.Ativo, ct);
 
+    private async Task<bool> CanEditOwn(Guid actor, EmpresaDto company, CancellationToken ct) =>
+        company.ModoCatalogo == nameof(ModoCatalogo.PorProfissional) &&
+        await IsProfessional(actor, company.Id, company.ProprietarioId, ct);
+
     private static async Task<IReadOnlyList<ContextServiceDto>> ListAsync(
-        IQueryable<ContextService> query, Guid actor, bool canManage, CancellationToken ct) =>
+        IQueryable<ContextService> query, Guid actor, bool canManage, bool canEditOwn, CancellationToken ct) =>
         await query.AsNoTracking().OrderBy(x => x.Name).ThenBy(x => x.Id)
             .Select(x => new ContextServiceDto(x.Id, x.Name, x.DurationMinutes, x.Price, x.Active,
-                x.ProfessionalOwnerId, canManage || x.ProfessionalOwnerId == actor))
+                x.ProfessionalOwnerId, canManage || canEditOwn && x.ProfessionalOwnerId == actor))
             .ToListAsync(ct);
 
     private static async Task<ContextServiceDto> GetAsync(
-        IQueryable<ContextService> query, Guid id, Guid actor, bool canManage, CancellationToken ct) =>
+        IQueryable<ContextService> query, Guid id, Guid actor, bool canManage, bool canEditOwn, CancellationToken ct) =>
         await query.AsNoTracking().Where(x => x.Id == id)
             .Select(x => new ContextServiceDto(x.Id, x.Name, x.DurationMinutes, x.Price, x.Active,
-                x.ProfessionalOwnerId, canManage || x.ProfessionalOwnerId == actor))
+                x.ProfessionalOwnerId, canManage || canEditOwn && x.ProfessionalOwnerId == actor))
             .SingleOrDefaultAsync(ct) ?? throw BusinessException.NotFound();
 
     private static (string Name, int DurationMinutes, decimal Price) Validate(string name, int? duration, decimal? price)
