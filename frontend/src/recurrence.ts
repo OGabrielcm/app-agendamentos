@@ -1,4 +1,4 @@
-import { moveDay } from "./time";
+import { moveDay } from "./time.ts";
 
 export type RecurrenceFrequency =
   | "weekly"
@@ -10,6 +10,9 @@ export type MissingMonthDay = "last" | "skip";
 
 const dayOfWeek = (date: string) => new Date(date + "T12:00:00Z").getUTCDay();
 
+export const isValidRecurrenceCount = (count: number) =>
+  Number.isInteger(count) && count >= 2 && count <= 120;
+
 export function recurrenceDates(
   firstDate: string,
   count: number,
@@ -17,7 +20,7 @@ export function recurrenceDates(
   weekdays: number[],
   missingMonthDay: MissingMonthDay,
 ): string[] {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(firstDate) || count < 2 || count > 120)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(firstDate) || !isValidRecurrenceCount(count))
     return [];
   if (frequency === "weekdays") {
     if (!weekdays.length) return [];

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { Api } from "../api";
 import { ApiError, json, message, uncertainMessage, useQuery } from "../api";
 import {
+  isValidRecurrenceCount,
   recurrenceDates,
   type MissingMonthDay,
   type RecurrenceFrequency,
@@ -366,6 +367,7 @@ export default function PersonalBookingCreate({
                   type="number"
                   min={2}
                   max={120}
+                  step={1}
                   value={count}
                   onChange={(event) => setCount(Number(event.target.value))}
                 />
@@ -375,8 +377,7 @@ export default function PersonalBookingCreate({
                 type="button"
                 disabled={
                   busy ||
-                  count < 2 ||
-                  count > 120 ||
+                  !isValidRecurrenceCount(count) ||
                   (frequency === "weekdays" && !weekdays.length)
                 }
                 onClick={buildSeries}
