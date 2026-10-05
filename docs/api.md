@@ -1,10 +1,20 @@
 # Contrato HTTP do app-agendamentos
 
+## Termos monetários e captura — fatia dependente #44
+
+Contrato v1 implementado nesta branch e em QA local, dependente da fundação v0.2 `468651a` da #42 em MERGE HOLD; não presumir integração/publicação. [Contrato, precisão e limites](contrato-termos-monetarios-snapshot-2026-10-05.md), [entrega e evidências](entrega-termos-monetarios-snapshot-2026-10-05.md).
+
+O POST existente de termos financeiros aceita `monetaryTerms` opcional: `{rentCents,rentPeriod,commissionPercent,commissionBasis,settlementPeriod}`. Pares completos ou nulos, pelo menos aluguel/comissão explícitos; moeda fixa BRL. DTO acrescenta `monetaryTerms`, com moeda e períodos, e estado `Known`/`Unknown`. Se a raiz já tem termos monetários aceitos, omiti-los na nova proposta responde 409 `TERMOS_MONETARIOS_OBRIGATORIOS`, sem apagar o acordo. Aceite/recusa/revogação e avisos preservam seus endpoints e autorização; recusa histórica corrigida permanece. Uma vigência monetária anterior a outra versão já aceita sem valores na raiz responde 409 `TERMOS_VIGENCIA_MONETARIA_INCOMPATIVEL`. Cortes de calendário não são inferidos.
+
+`GET /api/v2/financeiro/atendimentos/{bookingId}/snapshot` retorna captura persistida mínima: estado `Known`/`Unknown`/`Personal`, data/preço originais, contexto/profissional/raiz/versão e condições capturadas; marcação anterior sem captura retorna `LegacyUnknown` com valores originais nulos. `attributionNeedsReview` mantém incerteza após qualquer transferência profissional, inclusive ida e volta. Não expor valores pelo DTO amplo da agenda: somente `canReadFinancialSnapshot` orienta a interface e não substitui autorização do GET.
+
+Titular particular, proprietário atual, profissional original da captura ou permissão atual `FinanceiroDashboardLer` podem consultar; credencial e propriedade/permissão revalidadas antes da entrega. Só histórico mínimo próprio após saída; 404 para falta de acesso, 401 para credencial revogada, 409 para origem inconsistente. Respostas no-store. Nenhum endpoint de recebimento, despesa, exportação financeira ou acerto nesta fatia.
+
 ## Prévias de privacidade — schema 1, em revisão
 
 `GET /api/v2/minha-conta/previa-exclusao` inventaria somente a conta autenticada; `GET /api/v2/empresas/{companyId}/previa-encerramento-definitivo` exige proprietário atual, inclusive com operação inativa. Respostas sem cache com contagens, pendências, finalidades e referências mínimas, sempre `readonly:true`, `canExecute:false`, `eligibility:"indeterminada"`. Snapshot PostgreSQL readonly e revalidação atual de credencial/propriedade antes da entrega. 401 credencial inválida/revogada; 404 empresa ausente/outro proprietário; 413 mais de 1.000 referências, sem documento parcial. Nenhuma execução destrutiva/escrita/migration. [Contrato completo e dependências](contrato-paralelo-privacidade-2026-10-05.md), [entrega](entrega-privacidade-inventario-2026-10-05.md).
 
-## Direitos e condições futuras — frente financeira de 05/10/2026
+## Direitos e condições futuras — fundação v0.2 de 05/10/2026 (histórico)
 
 Primeira fundação implementada e verificada localmente na branch `feat/cloud-financeiro-2026-10-05`, sem publicação. [Contrato, maturidade e critérios](contrato-paralelo-financeiro-planos-2026-10-05.md). Todas as rotas exigem autenticação e retornam `Cache-Control: no-store`.
 
@@ -24,7 +34,7 @@ Primeira fundação implementada e verificada localmente na branch `feat/cloud-f
 
 DTO de direitos distingue criar lançamentos, consultar histórico, exportar dados e emitir relatório financeiro pago. `paidCycle` informa origem explícita e intervalo UTC semiaberto; `debtState: "Unknown"` nunca comprova dívida zero. Não há endpoint de ativar ciclo pago nem de processar cobrança. Piloto não libera financeiro pago. Exportação pessoal schema 2 permanece gratuita e distinta.
 
-Versões retornam `versionNumber`, `effectiveFrom`, `requiresAbsenceApproval`, `status`, instantes de proposta/decisão, `canAccept`, `agreementInvitationId`, `belongsToCurrentAgreement` e `monetaryTermsState: "PendingDecision"`. Somente condição de ausência integra esta fundação; aceitar não aceita valores/comissão/aluguel. Entradas incompletas ou campos monetários não suportados retornam 400; recurso/contexto/função indisponível retorna 404; proposta respondida, concorrência ou vigência não futura retorna 409. Autorizações e gravações de decisão/auditoria/aviso são transacionais. Ausência de versão não significa dispensa de aprovação; o 404 de `/vigente` usa `TERMOS_SEM_VERSAO_VIGENTE`.
+Na fundação v0.2 sem esta extensão, versões retornam `versionNumber`, `effectiveFrom`, `requiresAbsenceApproval`, `status`, instantes de proposta/decisão, `canAccept`, `agreementInvitationId`, `belongsToCurrentAgreement` e `monetaryTermsState: "PendingDecision"`. A fatia #44 descrita acima estende esse DTO para `Known`/`Unknown` e condições monetárias opcionais. Somente condição de ausência integra a fundação v0.2 original; aceitar não aceita valores/comissão/aluguel. Entradas incompletas ou campos monetários não suportados retornam 400; recurso/contexto/função indisponível retorna 404; proposta respondida, concorrência ou vigência não futura retorna 409. Autorizações e gravações de decisão/auditoria/aviso são transacionais. Ausência de versão não significa dispensa de aprovação; o 404 de `/vigente` usa `TERMOS_SEM_VERSAO_VIGENTE`.
 
 ## Prévia de fechamento de uma data — contrato local M4.1
 

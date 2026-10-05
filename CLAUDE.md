@@ -1,5 +1,9 @@
 # CLAUDE.md — Cache do projeto
 
+## Termos monetários e snapshot — 05/10/2026
+
+[PR #44 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/44), branch `feat/cloud-finance-terms-snapshot-2026-10-05`, dependente da fundação v0.2 da #42 no SHA `468651a`. Main consultada inicialmente `3278a45`/checkpoint #43; fetch final `367c9fa`, sem merge/rebase; fundação não integrada, **MERGE HOLD** por processo de migration antes do startup de produção não verificado. Recusa histórica já corrigida preservada, sem reaplicar P2. [Contrato v1](docs/contrato-termos-monetarios-snapshot-2026-10-05.md) publicado em `9c636d3`; [entrega e retomada](docs/entrega-termos-monetarios-snapshot-2026-10-05.md). Código `96c0c2e` implementado e verificado localmente; revisão/CI remotos pendentes. F1/F2 seguem em entregas separadas. Sem migration de produção, cobrança, custos ou merge próprio.
+
 ## Orquestração ativa — 05/10/2026
 
 Gabriel autorizou o orquestrador a revisar, integrar e fechar justificadamente PRs em `OGabrielcm/app-agendamentos`; Dev #01/#02/#03 mantêm suas atribuições e não fazem merge. [Plano](docs/orquestracao-cloud-2026-10-05.md), [consulta e retomada](docs/protocolo-revisao-cloud-2026-10-05.md). PR #36 integrada em `c21acd7`, CI pós-merge aprovado; publicação/schema não verificados. Orientações históricas abaixo são superadas quanto a esse estado/autorização.

@@ -2,6 +2,8 @@
 
 ## Ainda não lançado
 
+- Termos monetários e snapshot implementados e verificados localmente na PR #44, dependente da fundação #42 em MERGE HOLD. Contrato publicado antes do código; calendário sem cortes, sem cobrança/lançamento automático. [Entrega](docs/entrega-termos-monetarios-snapshot-2026-10-05.md).
+
 - Orquestração cloud ativada: autorização do coordenador para revisão/merge/fechamento, fila por dependências e protocolo dos três Devs para consultar contratos e revisões. Distingue consulta durante execução de retomada de chat inativo; nenhuma automação/gatilho de chat foi instalada. [Plano](docs/orquestracao-cloud-2026-10-05.md), [protocolo](docs/protocolo-revisao-cloud-2026-10-05.md).
 
 - G2.2 acrescenta prévia autorizada de unificação: sobrevivente e origem explícita de nome/e-mail/celular/situação, contagem das associações e conflitos. PostgreSQL READ ONLY, sem resolver revisões, alterar clientes ou confirmar unificação; sem migration/dependência nova. [Contrato](docs/contrato-paralelo-agenda-2026-10-05.md).

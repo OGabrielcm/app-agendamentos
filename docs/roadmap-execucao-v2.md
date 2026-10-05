@@ -1,5 +1,9 @@
 # Execução contínua do roadmap v2
 
+## Termos monetários e snapshot — 05/10/2026
+
+[PR #44](https://github.com/OGabrielcm/app-agendamentos/pull/44), fatia dependente da #42 no SHA `468651a` em MERGE HOLD. [Contrato v1](contrato-termos-monetarios-snapshot-2026-10-05.md) publicado antes do código; código `96c0c2e` implementado/verificado localmente, revisão/CI remotos pendentes. Main inicial `3278a45`/checkpoint #43, fetch final `367c9fa` e reviews consultados; sem merge/rebase. Captura por nova marcação conserva origem e não libera atribuição após transferência por igualdade de IDs. Próximas entregas pequenas: F1 recebimento integral/correção/devolução, F2 despesa única; cortes de recorrência/acertos, exportação financeira, relatórios e cobrança continuam pendentes. [Entrega/retomada](entrega-termos-monetarios-snapshot-2026-10-05.md). Sem merge próprio ou ação de produção.
+
 ## Frente agenda/cadastros — 05/10/2026
 
 Base remota `c21acd7` integra PR #36 e CI pós-merge passou; publicação/schema de produção não verificados. [Contrato paralelo G2.2 v0.1](contrato-paralelo-agenda-2026-10-05.md) publicado em `22b7706`; prévia sem escrita implementada/verificada localmente, confirmação persistente depende de representação durável e referências financeiras reais ainda não implementadas; contrato financeiro v0.1 consumido por leitura em `387753372407e3751c33d659c81c7c55bcbbd6cc`, sem integração/QA. G3 independente segue em fatia isolada de validação de quantidade inteira de séries, preservando G1.2. M2/M3 aguardam contrato comum de acordo/condições versionadas; as quatro decisões pendentes de M4 foram apresentadas a Gabriel e não são consideradas aprovadas sem resposta. Estados anteriores conservam sua data.
