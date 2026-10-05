@@ -102,8 +102,7 @@ jobs:
       - run: dotnet restore Agendamentos.slnx --locked-mode
       - run: dotnet build backend/Agendamentos.Api -c Release --no-restore
       - run: python3 scripts/start-ui-qa.py
-      - run: npm run test:e2e
-        working-directory: frontend
+      - run: python3 scripts/run-ui-qa-tests.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
