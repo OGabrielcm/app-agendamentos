@@ -18,6 +18,10 @@ Gabriel ativou o coordenador com autorização de revisão, merge e fechamento j
 
 A base `c21acd7ce9ee2aa2532d5130eca4051c0d56641e` integra a PR #36, com [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962); registros anteriores aberta/sem merge são históricos. Na branch `feat/cloud-agenda-2026-10-05`, o [contrato paralelo v0.1](../docs/contrato-paralelo-agenda-2026-10-05.md) define prévia autorizada com sobrevivente e origem explícita de cada campo, associações e conflitos, sem escrita. Implementada e verificada localmente; confirmação persistente e integração financeira permanecem pendentes. Nenhum merge/publicação/schema de produção foi executado nesta frente. [Entrega, SHA, testes e composição](../docs/entrega-agenda-g22-2026-10-05.md).
 
+## V1.3 particular — 05/10/2026
+
+Código verificado `f8ee4f0`, [PR #39 draft](https://github.com/OGabrielcm/app-agendamentos/pull/39), base `c21acd7`: 83 PostgreSQL selecionados/54 novos, 30 unitários e quatro Chromium reais aprovados, revisão independente sem bugs pendentes. [Evidências e limites](../docs/entrega-auditoria-particular-2026-10-05.md); CI/composição pendentes, QA próprio encerrado. Inventário/PR #37 separado; auditoria profissional/exportação empresarial/políticas abertos. PR #36 integrada com CI pós-merge aprovado; histórico abaixo não representa estado atual de integração. Sem publicação/schema de produção verificado.
+
 ## Revisão da PR #36 — 05/10/2026
 
 Gabriel solicitou integrar a PR antes das novas frentes. Revisões sem bloqueantes confirmados e regressão PostgreSQL de proposta individual concorrente com lote aprovada 1/1, sem modificar produção/schema. Ele confirmou publicação automática ativa; merge depende de pausa ou publicação autorizada/preparada. [Revisão e limites atuais](../docs/revisao-pr36-2026-10-05.md), [resultado final da PR](https://github.com/OGabrielcm/app-agendamentos/pull/36). Após integração confirmada, as três frentes partem da main resultante; estados seguintes são históricos.
