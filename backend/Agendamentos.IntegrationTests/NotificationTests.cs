@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Net;
 using System.Net.Http.Json;
 using Agendamentos.Api.Communications;
@@ -5,8 +6,10 @@ using Agendamentos.Api.Companies;
 using Agendamentos.Api.Contexts;
 using Agendamentos.Api.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Npgsql;
 
 namespace Agendamentos.IntegrationTests;
 
@@ -208,15 +211,101 @@ public sealed class NotificationTests(PostgresFixture fixture) : DatabaseTest(fi
             date,
             startTime = "10:00"
         })).EnsureSuccessStatusCode();
-        await using var first = api.Services.CreateAsyncScope();
-        await using var second = api.Services.CreateAsyncScope();
         var attempts = await Task.WhenAll(
-            first.ServiceProvider.GetRequiredService<LocalNotificationDispatcher>().ProcessDueAsync(1, default),
-            second.ServiceProvider.GetRequiredService<LocalNotificationDispatcher>().ProcessDueAsync(1, default));
+            DispatchNextWorkerCycleAsync(api), DispatchNextWorkerCycleAsync(api));
         Assert.Equal(1, attempts.Sum());
+        Assert.Equal(0, await DispatchNextWorkerCycleAsync(api));
         await using var db = Fixture.CreateContext();
-        Assert.Single(await db.LocalInboxEntries.ToArrayAsync());
-        Assert.Equal(1, await db.NotificationJobs.CountAsync(x => x.Status == NotificationStatus.Captured));
+        var inbox = Assert.Single(await db.LocalInboxEntries.ToArrayAsync());
+        var jobs = await db.NotificationJobs.ToArrayAsync();
+        Assert.Equal(3, jobs.Length);
+        var captured = Assert.Single(jobs, x => x.Status == NotificationStatus.Captured);
+        Assert.Equal(NotificationKind.Confirmation, captured.Kind);
+        Assert.Equal(captured.Id, inbox.JobId);
+        Assert.Equal(1, captured.AttemptCount);
+        Assert.Null(captured.FailureCode);
+        Assert.All(jobs.Where(x => x.Id != captured.Id), job =>
+        {
+            Assert.Equal(NotificationStatus.Queued, job.Status);
+            Assert.Equal(0, job.AttemptCount);
+            Assert.Null(job.FailureCode);
+        });
+        Assert.False(await db.AuditEvents.AnyAsync(x => x.Action == "Comunicacao.FalhaPersistente"));
+    }
+
+    [Fact]
+    public async Task RejectedClaimRetriesWithFreshContextWithoutRecordingCaptureFailure()
+    {
+        var gate = new ClaimSnapshotGate();
+        await using var api = new TestApi(Fixture.ConnectionString, services =>
+            services.AddSingleton(new DbContextOptionsBuilder<AppDbContext>()
+                .UseNpgsql(Fixture.ConnectionString).AddInterceptors(gate).Options));
+        var (owner, _) = await User(api);
+        using var ownerClient = owner;
+        var (customer, service) = await Catalog(owner);
+        var date = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(3));
+        var response = await owner.PostAsJsonAsync("/api/v2/particular/agendamentos", new
+        {
+            customerId = customer.Id,
+            serviceId = service.Id,
+            date,
+            startTime = "10:00"
+        });
+        response.EnsureSuccessStatusCode();
+        var booking = (await response.Content.ReadFromJsonAsync<ContextBookingDto>())!;
+        Guid confirmationId;
+        DateTime nextAttemptAtUtc;
+        await using (var db = Fixture.CreateContext())
+        {
+            var job = await db.NotificationJobs.SingleAsync(x => x.BookingId == booking.Id &&
+                x.Kind == NotificationKind.Confirmation);
+            confirmationId = job.Id;
+            nextAttemptAtUtc = job.NextAttemptAtUtc;
+        }
+        await using (var scope = api.Services.CreateAsyncScope())
+        {
+            var rejected = scope.ServiceProvider.GetRequiredService<LocalNotificationDispatcher>()
+                .ProcessDueAsync(1, default);
+            try
+            {
+                var jobId = await gate.Reached.Task.WaitAsync(TimeSpan.FromSeconds(20));
+                Assert.Equal(confirmationId, jobId);
+                await using var writer = Fixture.CreateContext();
+                Assert.Equal(1, await writer.Database.ExecuteSqlInterpolatedAsync($"""
+                    UPDATE "NotificationJobs" SET "RecipientEmail" = "RecipientEmail" WHERE "Id" = {jobId}
+                    """));
+            }
+            finally { gate.Release.TrySetResult(); }
+            var error = await Assert.ThrowsAnyAsync<Exception>(async () => await rejected);
+            Assert.Equal(PostgresErrorCodes.SerializationFailure, PostgresConcurrencyCode(error));
+        }
+        await using (var db = Fixture.CreateContext())
+        {
+            var job = await db.NotificationJobs.SingleAsync(x => x.BookingId == booking.Id &&
+                x.Kind == NotificationKind.Confirmation);
+            Assert.Equal(NotificationStatus.Queued, job.Status);
+            Assert.Equal(0, job.AttemptCount);
+            Assert.Null(job.FailureCode);
+            Assert.Null(job.CapturedAtUtc);
+            Assert.Equal(nextAttemptAtUtc, job.NextAttemptAtUtc);
+            Assert.False(await db.LocalInboxEntries.AnyAsync());
+            Assert.False(await db.AuditEvents.AnyAsync(x => x.Action == "Comunicacao.FalhaPersistente"));
+        }
+        Assert.Equal(1, await DispatchNextWorkerCycleAsync(api));
+        Assert.Equal(0, await DispatchNextWorkerCycleAsync(api));
+        await using var evidence = Fixture.CreateContext();
+        var captured = await evidence.NotificationJobs.SingleAsync(x => x.BookingId == booking.Id &&
+            x.Kind == NotificationKind.Confirmation);
+        Assert.Equal(NotificationStatus.Captured, captured.Status);
+        Assert.Equal(1, captured.AttemptCount);
+        Assert.Null(captured.FailureCode);
+        Assert.NotNull(captured.CapturedAtUtc);
+        Assert.Equal(captured.Id, Assert.Single(await evidence.LocalInboxEntries.ToArrayAsync()).JobId);
+        Assert.Equal(2, await evidence.NotificationJobs.CountAsync(x => x.Status == NotificationStatus.Queued &&
+            x.AttemptCount == 0 && x.FailureCode == null));
+        Assert.False(await evidence.AuditEvents.AnyAsync(x => x.Action == "Comunicacao.FalhaPersistente"));
+        Assert.Equal(ContextBookingStatus.Agendado,
+            await evidence.ContextBookings.Where(x => x.Id == booking.Id).Select(x => x.Status).SingleAsync());
     }
 
     [Fact]
@@ -441,6 +530,55 @@ public sealed class NotificationTests(PostgresFixture fixture) : DatabaseTest(fi
             x => Assert.Equal("novo-cliente@example.test", x.RecipientEmail));
         Assert.Equal("novo-cliente@example.test", await db.ContextCustomers
             .Where(x => x.Id == customer.Id).Select(x => x.Email).SingleAsync());
+    }
+
+    private static async Task<int> DispatchNextWorkerCycleAsync(TestApi api)
+    {
+        for (var cycle = 0; ; cycle++)
+        {
+            await using var scope = api.Services.CreateAsyncScope();
+            try
+            {
+                return await scope.ServiceProvider.GetRequiredService<LocalNotificationDispatcher>()
+                    .ProcessDueAsync(1, default);
+            }
+            catch (Exception error) when (cycle < 2 && PostgresConcurrencyCode(error) is not null)
+            {
+            }
+        }
+    }
+
+    private static string? PostgresConcurrencyCode(Exception error)
+    {
+        for (Exception? current = error; current is not null; current = current.InnerException)
+            if (current is PostgresException postgres && postgres.SqlState is
+                PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.DeadlockDetected)
+                return postgres.SqlState;
+        return null;
+    }
+
+    private sealed class ClaimSnapshotGate : DbCommandInterceptor
+    {
+        private int _claims;
+        public TaskCompletionSource<Guid> Reached { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command,
+            CommandEventData eventData, InterceptionResult<DbDataReader> result, CancellationToken ct = default)
+        {
+            if (command.CommandText.Contains("FOR UPDATE SKIP LOCKED", StringComparison.Ordinal) &&
+                Interlocked.Increment(ref _claims) == 1)
+            {
+                await using var snapshot = command.Connection!.CreateCommand();
+                snapshot.Transaction = command.Transaction;
+                snapshot.CommandText = """
+                    SELECT "Id" FROM "NotificationJobs" WHERE "Kind" = 'Confirmation' AND "Status" = 'Queued'
+                    """;
+                Reached.TrySetResult((Guid)(await snapshot.ExecuteScalarAsync(ct))!);
+                await Release.Task.WaitAsync(TimeSpan.FromSeconds(20), ct);
+            }
+            return result;
+        }
     }
 
     private sealed class SwitchableSink : ILocalNotificationSink
