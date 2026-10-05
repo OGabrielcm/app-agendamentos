@@ -1,6 +1,6 @@
 # Correção da entrada monetária — PR #44
 
-Base local `9dd91f6aa47213653855b106c902bcdecaca172b`, branch `feat/orchestrator-money-composition-2026-10-05`; clone compartilhado separado do checkout original. A composição com o HEAD final da fundação #42 ainda está pendente. Sem push, merge remoto ou mudança de ADR, schema, dependências ou regras financeiras nesta preparação.
+Base local `9dd91f6aa47213653855b106c902bcdecaca172b`, branch `feat/orchestrator-money-composition-2026-10-05`; clone compartilhado separado do checkout original. Preparação inicialmente sem composição da fundação #42, push ou merge remoto. A [composição local e seus gates](composicao-termos-monetarios-fundacao-2026-10-05.md) registram a integração posterior, preservando schema, dependências e regras financeiras.
 
 O P2 foi reproduzido com `keyboard.insertText` no Chromium: `maxLength` cortava `0000000000001,239` para `0000000000001,23` e `00000,12345` para `00000,1234`; o formulário habilitado enviava `rentCents:123` e `commissionPercent:0.1234`. A correção remove somente os dois limites de caracteres, preservando o texto completo para os parsers exatos existentes. Precisão excedente bloqueia a proposta; valores válidos e limites continuam preservados.
 

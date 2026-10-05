@@ -4,6 +4,12 @@
 
 - Termos monetários e snapshot implementados e verificados localmente na PR #44, dependente da fundação #42 em MERGE HOLD. Contrato publicado antes do código; calendário sem cortes, sem cobrança/lançamento automático. [Entrega](docs/entrega-termos-monetarios-snapshot-2026-10-05.md).
 
+- PR #45: exportação empresarial operacional básica pelo dono atual, com contatos empresariais e metadados, snapshot readonly/revalidação e limites sem truncamento. Financeiro/auditorias excluídos. [Contrato](docs/contrato-exportacao-empresarial-operacional-2026-10-05.md) e [estado/evidências](docs/entrega-exportacao-empresarial-operacional-2026-10-05.md); em revisão, sem publicação comprovada.
+
+- G3 catálogo: edição de serviço historicamente próprio exige vínculo atual de profissional ativo em `PorProfissional`, salvo proprietário da empresa ou `CatalogoGerir` vigente. Retorno como atendente sem concessão recebe `canEdit:false` e PUT 404. Snapshots de reservas, propostas e histórico conservam o contrato existente após edição/inativação. [Contrato](docs/contrato-agenda-g3-catalogo-2026-10-05.md), [evidências e limites](docs/entrega-agenda-g3-catalogo-2026-10-05.md). Fatia independente, sem migration ou publicação; não encerra G3.
+
+- Consolidado o [checkpoint de coordenação de 05/10](docs/checkpoint-orquestracao-2026-10-05.md): integrações #38/#40/#37, resultados de #39/#41 e CI da main, correção somente de testes de notificações e próximas retomadas. Fundação financeira #42 aprovada localmente e publicada no GitHub, com merge retido pelo processo de migrations/publicação não verificado. Nenhuma declaração de produção ou automação de retomada dos chats.
+
 - Orquestração cloud ativada: autorização do coordenador para revisão/merge/fechamento, fila por dependências e protocolo dos três Devs para consultar contratos e revisões. Distingue consulta durante execução de retomada de chat inativo; nenhuma automação/gatilho de chat foi instalada. [Plano](docs/orquestracao-cloud-2026-10-05.md), [protocolo](docs/protocolo-revisao-cloud-2026-10-05.md).
 
 - G2.2 acrescenta prévia autorizada de unificação: sobrevivente e origem explícita de nome/e-mail/celular/situação, contagem das associações e conflitos. PostgreSQL READ ONLY, sem resolver revisões, alterar clientes ou confirmar unificação; sem migration/dependência nova. [Contrato](docs/contrato-paralelo-agenda-2026-10-05.md).

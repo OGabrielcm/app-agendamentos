@@ -3,6 +3,9 @@ tags: [agenda, testes, qa]
 atualizado_em: 2026-10-05
 ---
 
+## Exportação empresarial operacional básica — 05/10/2026
+
+Fatia independente Dev #03 na [PR #45 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/45), base `3278a454ea9ff4697d19d16b86faa011a02bb3a9`, com GPT-6.1 Sol / Ultra. [Contrato v1](../docs/contrato-exportacao-empresarial-operacional-2026-10-05.md) publicado cedo em `049e217`; [resultado, SHAs, verificações e retomada](../docs/entrega-exportacao-empresarial-operacional-2026-10-05.md) distinguem implementação local, revisão/CI e integração. A base consome #37/`706fd355` e #39/`dec0c027`, preservando a correção dos testes de notificações. Financeiro #42 em HOLD não foi consumido; exportação financeira e auditoria profissional temporal permanecem recortes próprios. Sem schema novo ou produção; merge/fechamento ficam com o orquestrador.
 
 ## Administração e privacidade — 05/10/2026
 
@@ -11,6 +14,10 @@ Verificação final local: 30 unitários, 296 PostgreSQL (28 novos incluídos), 
 Base atual `c21acd7` confirma PR #36 integrada e [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962); descrições antigas de PR aberta são históricas. Primeira fatia readonly de inventário/prévia da conta e encerramento empresarial definitivo na [PR #37 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/37), sem migration/escrita/destruição. Financeiro desconhecido, resolução de agenda e política/estratégia de retenção impedem declarar elegibilidade. [Contrato](../docs/contrato-paralelo-privacidade-2026-10-05.md), [comportamento, evidências e pendências](../docs/entrega-privacidade-inventario-2026-10-05.md). Sem merge/publicação desta fatia; produção não verificada.
 
 # Qualidade e testes
+
+## Checkpoint de composição e CI — 05/10/2026
+
+[Contagens, artefatos e resultados finais](../docs/checkpoint-orquestracao-2026-10-05.md): auditoria com 106 PostgreSQL distintos (93+14, um comum), séries com 18 Node/quatro jornadas reais/SQL e correção somente de testes de notificações (falha original 7/8; final 9/9 e duas execuções focadas 2/2). Fundação financeira inclui QA/restauração local, com CI final não presumida e **MERGE HOLD** pelo processo de migrations/publicação. Os resultados locais anteriores abaixo conservam seu escopo e data; não substituem CI/produção.
 
 ## Auditoria particular — 05/10/2026
 

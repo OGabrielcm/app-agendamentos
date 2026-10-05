@@ -4,6 +4,14 @@
 
 [PR #44 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/44), branch `feat/cloud-finance-terms-snapshot-2026-10-05`, dependente da fundação v0.2 da #42 no SHA `468651a`. Main consultada inicialmente `3278a45`/checkpoint #43; fetch final `367c9fa`, sem merge/rebase; fundação não integrada, **MERGE HOLD** por processo de migration antes do startup de produção não verificado. Recusa histórica já corrigida preservada, sem reaplicar P2. [Contrato v1](docs/contrato-termos-monetarios-snapshot-2026-10-05.md) publicado em `9c636d3`; [entrega e retomada](docs/entrega-termos-monetarios-snapshot-2026-10-05.md). Código `96c0c2e` implementado e verificado localmente; revisão/CI remotos pendentes. F1/F2 seguem em entregas separadas. Sem migration de produção, cobrança, custos ou merge próprio.
 
+## Exportação empresarial operacional básica — 05/10/2026
+
+Fatia independente Dev #03 na [PR #45 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/45), base `3278a454ea9ff4697d19d16b86faa011a02bb3a9`, com GPT-6.1 Sol / Ultra. [Contrato v1](docs/contrato-exportacao-empresarial-operacional-2026-10-05.md) publicado cedo em `049e217`; [resultado, SHAs, verificações e retomada](docs/entrega-exportacao-empresarial-operacional-2026-10-05.md) distinguem implementação local, revisão/CI e integração. A base consome #37/`706fd355` e #39/`dec0c027`, preservando a correção dos testes de notificações. Financeiro #42 em HOLD não foi consumido; exportação financeira e auditoria profissional temporal permanecem recortes próprios. Sem schema novo ou produção; merge/fechamento ficam com o orquestrador.
+
+## Checkpoint atual — 05/10/2026
+
+Consumir o [checkpoint de coordenação](docs/checkpoint-orquestracao-2026-10-05.md), a main efetiva e o protocolo antes de retomar. Resultados de integração/CI e fila atual ficam no checkpoint; #42 mantém gate de migrations/publicação. Preservar trabalho e não repetir P2 corrigidos. Os blocos datados abaixo registram consultas anteriores; comentários não retomam os três chats inativos.
+
 ## Orquestração ativa — 05/10/2026
 
 Gabriel autorizou o orquestrador a revisar, integrar e fechar justificadamente PRs em `OGabrielcm/app-agendamentos`; Dev #01/#02/#03 mantêm suas atribuições e não fazem merge. [Plano](docs/orquestracao-cloud-2026-10-05.md), [consulta e retomada](docs/protocolo-revisao-cloud-2026-10-05.md). PR #36 integrada em `c21acd7`, CI pós-merge aprovado; publicação/schema não verificados. Orientações históricas abaixo são superadas quanto a esse estado/autorização.
@@ -107,7 +115,7 @@ Ver `skills/INDEX.md` para as skills globais relevantes já instaladas nesta má
 
 ## Ambiente
 
-- **Repo desta cloud:** https://github.com/OGabrielcm/app-agendamentos (fork selecionado, `main 66df678`). PR #35 integrada e CI pós-merge confirmado; PR #36 em rascunho, sem merge/publicação. Rodada de 02/10 permite branch/PR, sem merge/deploy.
+- **Repo desta cloud:** https://github.com/OGabrielcm/app-agendamentos. Integrações, CI e dependências vigentes no [checkpoint](docs/checkpoint-orquestracao-2026-10-05.md); autorização do orquestrador no plano ativo. Não inferir publicação/schema de produção.
 - **Railway:** API e PostgreSQL publicados; operação em docs/operacao.md
 - **Vercel:** interface publicada; acesso em README.md
 - **Time:** 3 pessoas — 2 dedicadas ao backend (C#), 1 ao frontend, divididos por camada

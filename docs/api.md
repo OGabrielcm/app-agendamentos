@@ -10,6 +10,10 @@ O POST existente de termos financeiros aceita `monetaryTerms` opcional: `{rentCe
 
 Titular particular, proprietário atual, profissional original da captura ou permissão atual `FinanceiroDashboardLer` podem consultar; credencial e propriedade/permissão revalidadas antes da entrega. Só histórico mínimo próprio após saída; 404 para falta de acesso, 401 para credencial revogada, 409 para origem inconsistente. Respostas no-store. Nenhum endpoint de recebimento, despesa, exportação financeira ou acerto nesta fatia.
 
+## Exportação empresarial operacional básica
+
+`GET /api/v2/empresas/{companyId}/exportacao-operacional`, cookie/Bearer, somente dono atual mesmo com assinatura/piloto inativos. JSON attachment `dados-operacionais-empresa.json`, schema 1, scope `company-operational-basic`; coleções e campos na [whitelist v1](contrato-exportacao-empresarial-operacional-2026-10-05.md). Inclui contatos dos clientes empresariais e metadados de comunicação; exclui login/perfil particular, mensagens, segredos, financeiro e auditorias. 401 credencial inválida/revogada, 404 sem propriedade, 409 `EXPORTACAO_DADOS_INCONSISTENTES`, 413 `EXPORTACAO_LIMITE` acima de 10.000 por coleção ou 16 MiB UTF-8. Todos os status no-store/no-cache, sem arquivo parcial ou escrita. [Evidências e limites](entrega-exportacao-empresarial-operacional-2026-10-05.md).
+
 ## Prévias de privacidade — schema 1, em revisão
 
 `GET /api/v2/minha-conta/previa-exclusao` inventaria somente a conta autenticada; `GET /api/v2/empresas/{companyId}/previa-encerramento-definitivo` exige proprietário atual, inclusive com operação inativa. Respostas sem cache com contagens, pendências, finalidades e referências mínimas, sempre `readonly:true`, `canExecute:false`, `eligibility:"indeterminada"`. Snapshot PostgreSQL readonly e revalidação atual de credencial/propriedade antes da entrega. 401 credencial inválida/revogada; 404 empresa ausente/outro proprietário; 413 mais de 1.000 referências, sem documento parcial. Nenhuma execução destrutiva/escrita/migration. [Contrato completo e dependências](contrato-paralelo-privacidade-2026-10-05.md), [entrega](entrega-privacidade-inventario-2026-10-05.md).
@@ -106,6 +110,8 @@ Na data aprovada ou depois, o worker conclui automaticamente somente após resol
 
 Cliente novo: `{name,email,mobile}`; atualização acrescenta `active` obrigatório. Serviço novo: `{name,durationMinutes,price}`; atualização acrescenta `active`. Cada cliente e serviço pertence exclusivamente à pessoa ou empresa. Serviço empresarial pode pertencer a um profissional quando a empresa escolhe catálogo `PorProfissional`; `GET .../servicos/acesso` informa o direito da tela. Contratos completos em [clientes](sdd-v2-clientes-contextuais.md), [serviços](sdd-v2-servicos-contextuais.md) e [convites](sdd-v2-convites-horarios.md).
 
+`canEdit` de serviço empresarial e PUT consideram a função vigente: proprietário da empresa, concessão atual de `CatalogoGerir` ou profissional ativo editando o próprio serviço em `PorProfissional`. Proprietário histórico que retorna como atendente sem concessão recebe `canEdit:false` e PUT 404. Edição/inativação não muda snapshots de reservas anteriores; propostas continuam exigindo aceite e revalidação conforme o [contrato G3](contrato-agenda-g3-catalogo-2026-10-05.md).
+
 ## Agenda contextual
 
 | Rota base                                   | Operações                                                                                               | Condição principal                                                                                                                                 |
@@ -171,7 +177,6 @@ G1.2 usa as bases `/api/v2/particular/agendamentos/{bookingId}/serie/propostas` 
 G2.1 usa `/api/v2/particular/clientes/revisoes` e `/api/v2/empresas/{companyId}/clientes/revisoes`: GET com `status=Pending|Different` e `cursor` opcional retorna até 50 pares e `nextCursor`; POST `/{id}/pessoas-diferentes` recebe `{fingerprint}` e confirma somente esse par. Lista e decisão são no-store, particulares próprias ou empresariais sob `ClientesGerir`/propriedade. EmpresaDto expõe `podeGerirClientes` para a guarda da interface; a API revalida o acesso. Cadastro urgente preserva seu DTO e não revela contatos ocultos. Sem rota de confirmação de unificação. [Contrato completo](plano-g2-pendencias-clientes-2026-10-02.md).
 
 Exportação pessoal retorna formato 2 com `customerReviews`, conservando os campos anteriores, limites e snapshot/credencial final. [SDD](sdd-v2-exportacao-pessoal.md).
-
 
 ### G2.2 — prévia autorizada de unificação (branch em revisão)
 

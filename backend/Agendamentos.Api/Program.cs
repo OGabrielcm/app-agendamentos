@@ -60,6 +60,7 @@ builder.Services.AddScoped<CompanyService>();
 builder.Services.AddScoped<PlanEntitlementService>();
 builder.Services.AddScoped<FinancialTermsService>();
 builder.Services.AddScoped<BookingFinancialSnapshotService>();
+builder.Services.AddScoped<CompanyOperationalDataExportService>();
 builder.Services.AddScoped<CompanyPilotAdministration>();
 builder.Services.AddScoped<CompanyInvitationService>();
 builder.Services.AddScoped<MembershipExitPolicy>();
@@ -140,6 +141,7 @@ app.Use(async (context, next) =>
 app.UseRouting();
 app.UseMiddleware<Agendamentos.Api.Privacy.PrivacyInventoryResponseCache>();
 app.UseMiddleware<PersonalAuditResponseCache>();
+app.UseMiddleware<CompanyOperationalDataExportResponseCache>();
 app.UseCors("Frontend");
 app.UseMiddleware<BrowserRequestGuard>();
 app.UseAuthentication();
