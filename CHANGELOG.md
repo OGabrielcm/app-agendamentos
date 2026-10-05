@@ -4,6 +4,8 @@
 
 - PR #45: exportação empresarial operacional básica pelo dono atual, com contatos empresariais e metadados, snapshot readonly/revalidação e limites sem truncamento. Financeiro/auditorias excluídos. [Contrato](docs/contrato-exportacao-empresarial-operacional-2026-10-05.md) e [estado/evidências](docs/entrega-exportacao-empresarial-operacional-2026-10-05.md); em revisão, sem publicação comprovada.
 
+- G3 catálogo: edição de serviço historicamente próprio exige vínculo atual de profissional ativo em `PorProfissional`, salvo proprietário da empresa ou `CatalogoGerir` vigente. Retorno como atendente sem concessão recebe `canEdit:false` e PUT 404. Snapshots de reservas, propostas e histórico conservam o contrato existente após edição/inativação. [Contrato](docs/contrato-agenda-g3-catalogo-2026-10-05.md), [evidências e limites](docs/entrega-agenda-g3-catalogo-2026-10-05.md). Fatia independente, sem migration ou publicação; não encerra G3.
+
 - Consolidado o [checkpoint de coordenação de 05/10](docs/checkpoint-orquestracao-2026-10-05.md): integrações #38/#40/#37, resultados de #39/#41 e CI da main, correção somente de testes de notificações e próximas retomadas. Fundação financeira #42 aprovada localmente e publicada no GitHub, com merge retido pelo processo de migrations/publicação não verificado. Nenhuma declaração de produção ou automação de retomada dos chats.
 
 - Orquestração cloud ativada: autorização do coordenador para revisão/merge/fechamento, fila por dependências e protocolo dos três Devs para consultar contratos e revisões. Distingue consulta durante execução de retomada de chat inativo; nenhuma automação/gatilho de chat foi instalada. [Plano](docs/orquestracao-cloud-2026-10-05.md), [protocolo](docs/protocolo-revisao-cloud-2026-10-05.md).
@@ -13,6 +15,8 @@
 - Inventário e prévias readonly da conta/encerramento empresarial definitivo, owner-only para empresa e sem execução destrutiva. Contagens incluem agenda, vínculos, comunicações/capturas, autoria e referências; elegibilidade indeterminada enquanto financeiro/resolução/política/backups não estão definidos e integrados. [Contrato](docs/contrato-paralelo-privacidade-2026-10-05.md), [entrega/validação](docs/entrega-privacidade-inventario-2026-10-05.md), PR #37 em rascunho. Sem migration, merge ou publicação.
 
 - Consulta readonly/paginada em Minha conta para operações particulares existentes, com associação de ação/recurso/contexto, referências verificadas e autores nulos identificados sem inventar usuários de clientes. [Contrato V1.3](docs/contrato-auditoria-particular-2026-10-05.md), [entrega/validação](docs/entrega-auditoria-particular-2026-10-05.md), [PR #39 draft](https://github.com/OGabrielcm/app-agendamentos/pull/39). Não integrada/publicada.
+
+- G3 séries: o gerador e os formulários particular/empresarial exigem quantidade inteira de 2 a 120, bloqueando frações sem arredondar. Frequências e decisões de mês ausente preservadas; API continua recebendo a lista escolhida. [Contrato e verificação](docs/contrato-agenda-g3-series-2026-10-05.md). Fatia em revisão, sem publicação.
 
 - Revisão da PR #36: acrescentada regressão PostgreSQL determinística para proposta individual que vence antes do INSERT do lote; HTTP 409, rollback integral do lote e originais preservados. Autorização de integração e acionamento automático de publicação reconciliados, sem alteração da aplicação ou migration. [Revisão](docs/revisao-pr36-2026-10-05.md).
 

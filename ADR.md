@@ -528,7 +528,7 @@ ActorId indica autoria, não a pessoa afetada. A leitura particular combina uma 
 
 Snapshot PostgreSQL RepeatableRead/READ ONLY, DTO explícito e cursor por titular/contexto/instante/ID mantêm leitura paginada sem escrita. Verificação de credencial previamente existente na exportação pessoal passa ao seu record compartilhado, sem mudar fatos, claims, esquema ou resposta da exportação 2; nova conexão revalida a credencial após leitura. Nenhuma migration ou nova permissão empresarial. Auditoria profissional com reservas transferidas exige associação temporal própria; preservação mínima não concede acesso empresarial após saída. [Evidências e limites](docs/entrega-auditoria-particular-2026-10-05.md).
 
-## ADR-55 — Exportação empresarial operacional básica separa o recorte financeiro
+## ADR-56 — Exportação empresarial operacional básica separa o recorte financeiro
 
 Data: 2026-10-05. Estado: implementação na PR #45; integração pendente.
 

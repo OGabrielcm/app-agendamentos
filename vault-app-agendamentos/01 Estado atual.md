@@ -13,6 +13,10 @@ Base atual `c21acd7` confirma PR #36 integrada e [CI pós-merge aprovado](https:
 
 # Estado atual
 
+## Dev #01 — lifecycle G3 — retomada de 05/10/2026
+
+Fatia independente na branch `feat/cloud-agenda-g3-catalog-2026-10-05`, base `3278a454` preservada: dono histórico de serviço que retorna como atendente sem gestão não pode editar; snapshots, série/histórico e propostas conservam o contrato após alteração/inativação de catálogo. [Contrato](../docs/contrato-agenda-g3-catalogo-2026-10-05.md), [evidências/SHAs/gates e retomada](../docs/entrega-agenda-g3-catalogo-2026-10-05.md). Nova consulta confirma #41 integrada na main `367c9fa`, com CI verify/frontend aprovado na ponta27b8; parser não consumido/reaplicado nesta base local. G3 inteiro, unificação durável e M2/M3/M4 permanecem abertos; merge/fechamento desta fatia ficam com o orquestrador. Nenhuma publicação/schema de produção verificado. As notas abaixo são consultas históricas.
+
 ## Orquestração ativa — 05/10/2026
 
 Gabriel mantém o coordenador responsável por revisão, merge e fechamento justificado das PRs; os três Devs mantêm desenvolvimento/testes/PRs. [Checkpoint vigente](../docs/checkpoint-orquestracao-2026-10-05.md) reúne #38/#40/#37 integradas, resultados finais de #39/#41 e CI da main. #42 permanece em **MERGE HOLD** pelo processo de migrations/publicação não verificado. [Plano ativo](../docs/orquestracao-cloud-2026-10-05.md) e [consulta/retomada](../docs/protocolo-revisao-cloud-2026-10-05.md). Chats Dev inativos, sem ferramenta para enviar/retomar; comentários não os acordam. Consumir main/SHAs finais e não refazer P2 corrigidos. Blocos abaixo são checkpoints anteriores; publicação/schema de produção permanecem sem verificação.
@@ -24,6 +28,10 @@ A base `c21acd7ce9ee2aa2532d5130eca4051c0d56641e` integra a PR #36, com [CI pós
 ## V1.3 particular — 05/10/2026
 
 Código verificado `f8ee4f0`, [PR #39 draft](https://github.com/OGabrielcm/app-agendamentos/pull/39), base `c21acd7`: 83 PostgreSQL selecionados/54 novos, 30 unitários e quatro Chromium reais aprovados, revisão independente sem bugs pendentes. [Evidências e limites](../docs/entrega-auditoria-particular-2026-10-05.md); CI/composição pendentes, QA próprio encerrado. Inventário/PR #37 separado; auditoria profissional/exportação empresarial/políticas abertos. PR #36 integrada com CI pós-merge aprovado; histórico abaixo não representa estado atual de integração. Sem publicação/schema de produção verificado.
+
+## G3 — quantidade de séries — 05/10/2026
+
+**Em revisão:** branch própria `feat/cloud-agenda-g3-series-2026-10-05`, base `c21acd7` com PR #36 integrada e CI pós-merge aprovado; referências anteriores à PR aberta são históricas. Contrato antes do código `4619973`; [comportamento e evidências G3](../docs/contrato-agenda-g3-series-2026-10-05.md). Quantidade do gerador particular/empresarial passa a exigir inteiro de 2–120 sem arredondamento, preservando variantes e escolhas da lista. **15 Node e quatro jornadas reais desktop/celular particular/empresa aprovados**, zero retries, com confirmação SQL no banco descartável; build/Prettier aprovados. Sem publicação ou schema novo. G3 completo, unificação e M2/M3/M4 continuam recortes distintos pendentes.
 
 ## Revisão da PR #36 — 05/10/2026
 
