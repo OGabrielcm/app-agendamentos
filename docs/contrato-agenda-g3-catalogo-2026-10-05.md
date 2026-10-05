@@ -1,8 +1,8 @@
 # Contrato G3 — catálogo histórico e snapshots — 05/10/2026
 
-Versão **0.1**. Maturidade: **implementável, anterior ao código; reprodução e verificação pendentes**. Branch `feat/cloud-agenda-g3-catalog-2026-10-05`, base `3278a454ea9ff4697d19d16b86faa011a02bb3a9`. Contratos consumidos da main: [serviços contextuais](sdd-v2-servicos-contextuais.md), [propostas](sdd-v2-propostas-atendimento.md), [transferência](sdd-v2-transferencia-atendimento.md), [regras §7](regras-negocio-v2.md) e [checkpoint/protocolo](checkpoint-orquestracao-2026-10-05.md). Configuração selecionada GPT-6.1 Sol/Ultra; identidade efetiva do runtime não exposta independentemente.
+Versão **0.2**. Maturidade: **implementado e verificado localmente; integração/CI remoto separados**. Contrato v0.1 anterior ao código publicado em `4695183cff6de8bba0c1cd6c9aa9c6f9933886d7`. Branch `feat/cloud-agenda-g3-catalog-2026-10-05`, base `3278a454ea9ff4697d19d16b86faa011a02bb3a9`. Contratos consumidos da main: [serviços contextuais](sdd-v2-servicos-contextuais.md), [propostas](sdd-v2-propostas-atendimento.md), [transferência](sdd-v2-transferencia-atendimento.md), [regras §7](regras-negocio-v2.md) e [checkpoint/protocolo](checkpoint-orquestracao-2026-10-05.md). Configuração selecionada GPT-6.1 Sol/Ultra; identidade efetiva do runtime não exposta independentemente.
 
-As PRs #39 e #40 estão integradas nesta base. A #41 não está integrada: seu parser P2 já corrigido/revisado em `27b8c7c4735e9793ea4af4b7bcd950400b7e135b` não é consumido nem reaplicado. A #42 financeira mantém MERGE HOLD e não é dependência desta fatia. Nenhum merge/CI comprova publicação ou schema de produção.
+As PRs #39 e #40 estão integradas nesta base. A #41 não faz parte da base local: seu parser P2 corrigido/revisado em `27b8c7c4735e9793ea4af4b7bcd950400b7e135b` não é consumido nem reaplicado. Nova consulta confirmou sua integração pelo orquestrador em `367c9fafa3d1ed6c5e8d3ab92e798e2451544783`, após verify/frontend aprovados; esta branch permanece preservada sem merge/rebase. A #42 financeira mantém MERGE HOLD no checkpoint e não é dependência desta fatia. Nenhum merge/CI comprova publicação ou schema de produção.
 
 ## Lacuna e correção fechada
 
@@ -30,3 +30,7 @@ Transferência a outro profissional continua exigindo serviço ativo centralizad
 - Gates e revisão independente proporcionais pelo coordenador antes da PR. Documentação/vault distinguem baseline, candidato local, integrado e publicado; SHA final/CI não são presumidos.
 
 Arquivos compartilhados: somente documentação central afetada, a cargo do coordenador. Sem AppDbContext, Program/DI, snapshot, migration, navegação ou CSS. Correção de elegibilidade e prova de snapshots podem ser commits lógicos separados; código/testes/contrato pertencem a este checkout, sem tocar branches anteriores. Autorizado commit em inglês, push/PR própria; merge fica com o orquestrador, sem publicação, migrations de produção, custo ou alterações de credenciais/dados reais.
+
+## Resultado verificado
+
+Fonte `7ba4f1c1c031bd058b5273d35674191f0ebca441`: reprodução baseline 200 indevido, correção atual e 6 autorizações/9 lifecycle PostgreSQL aprovados. Gates finais: 371 PostgreSQL (10 novos incluídos), 30 unitários, oito Node, duas jornadas Chromium reais desktop/celular, backup/restauração, Release/format/EF sem drift/publish local e revisão independente aprovados. Zero ignorados/retries nos conjuntos declarados. Nenhum defeito de snapshots foi encontrado; a matriz comprova comportamento existente. [Comandos, artefatos, reparos de testes, SHAs e limites](entrega-agenda-g3-catalogo-2026-10-05.md).

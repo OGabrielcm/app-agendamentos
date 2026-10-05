@@ -1,5 +1,7 @@
 # Execução contínua do roadmap v2
 
+Retomada Dev #01 em 05/10/2026: [fatia G3 de catálogo histórico/snapshots](contrato-agenda-g3-catalogo-2026-10-05.md) implementa somente a autorização atual já aprovada e comprova o lifecycle existente; [entrega, evidências e limites](entrega-agenda-g3-catalogo-2026-10-05.md). Não conclui G3 completo. #41 foi integrada pelo orquestrador em `367c9fa`; esta fatia preserva sua base `3278a454`, sem consumir o parser. Demais recortes e decisões permanecem conforme os planos abaixo.
+
 ## Fila atual de coordenação — 05/10/2026
 
 [Checkpoint de integrações, CI e evidências](checkpoint-orquestracao-2026-10-05.md): #38/#40/#37 integradas; resultados finais de #39/#41 registrados ali. Fundação financeira #42 em **MERGE HOLD** pelo processo de migrations/publicação não verificado. Retomar G3 catálogo/snapshots, F1/F2 termos monetários/snapshot e exportação empresarial operacional básica, respeitando contratos/dependências. Unificação durável/M2/M3 requerem contrato financeiro versionado; M4 mantém quatro decisões pendentes. Blocos anteriores conservam suas datas; não declarar o programa v2 concluído.

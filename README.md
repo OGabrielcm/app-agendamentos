@@ -1,5 +1,9 @@
 # app-agendamentos
 
+## G3 — catálogo e snapshots — 05/10/2026
+
+Fatia independente de autorização atual do catálogo histórico e preservação de reservas/propostas após edição/inativação. [Contrato antes do código](docs/contrato-agenda-g3-catalogo-2026-10-05.md), [evidências, SHAs e limites](docs/entrega-agenda-g3-catalogo-2026-10-05.md). Base local `3278a454` preservada; nova main consultada `367c9fa` confirma #41 integrada pelo orquestrador, sem reaplicar seu parser. Esta fatia aguarda revisão/integração própria e não encerra G3. Os blocos seguintes mantêm seus checkpoints anteriores; CI/merge não comprovam produção.
+
 ## Coordenação atual — 05/10/2026
 
 [Checkpoint das PRs, CI, evidências e próximas retomadas](docs/checkpoint-orquestracao-2026-10-05.md): #38/#40/#37 integradas; resultados finais de #39/#41 registrados ali. A #42 mantém **MERGE HOLD** até verificar o processo de migrations antes do startup no provedor. O checkpoint prevalece sobre estados de consultas anteriores nos blocos abaixo; integração/CI não comprovam produção.
