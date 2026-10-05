@@ -299,7 +299,11 @@ for (const width of [1440, 390]) {
           .getByRole("combobox", { name: "Empresa", exact: true })
           .selectOption(company.id);
         await expect(
-          guest.getByRole("heading", { name: company.nome, exact: true }),
+          guest.getByRole("heading", {
+            name: company.nome,
+            level: 2,
+            exact: true,
+          }),
         ).toBeVisible();
       }
       await expect(
