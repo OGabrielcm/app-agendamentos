@@ -9,6 +9,8 @@ atualizado_em: 2026-10-05
 
 Base integrada `c21acd7`, árvore inicial limpa, branch `feat/cloud-financeiro-2026-10-05`; contrato publicado em `3877533`. Primeira fundação P1/P2/F3 verificada localmente com direitos distintos, piloto separado de pagamento, condições futuras de ausência e histórico mínimo próprio. Baseline isolado 268/268 PostgreSQL; ponta 280/280 PostgreSQL, 30/30 unitários, duas jornadas reais e restauração aprovados, revisão independente sem bloqueador. [Entrega e retomada](../docs/entrega-financeiro-planos-fundacao-2026-10-05.md). [Contrato](../docs/contrato-paralelo-financeiro-planos-2026-10-05.md), [progresso/evidências](../PROGRESS.md). Precisão/arredondamento/seleção temporal aprovados; dias de corte de acertos pendentes, sem cobrança processada, merge ou publicação desta frente.
 
+[PR #42 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/42); código verificado `eaf8597`, conexões compartilhadas separadas. Composição de documentos concorrentes/revisão/merge ficam com o orquestrador; CI remoto não comprovado. Reconsultar PR e contratos na retomada.
+
 ## Revisão da PR #36 — 05/10/2026
 
 Gabriel solicitou integrar a PR antes das novas frentes. Revisões sem bloqueantes confirmados e regressão PostgreSQL de proposta individual concorrente com lote aprovada 1/1, sem modificar produção/schema. Ele confirmou publicação automática ativa; merge depende de pausa ou publicação autorizada/preparada. [Revisão e limites atuais](../docs/revisao-pr36-2026-10-05.md), [resultado final da PR](https://github.com/OGabrielcm/app-agendamentos/pull/36). Após integração confirmada, as três frentes partem da main resultante; estados seguintes são históricos.
