@@ -50,6 +50,10 @@ As instruções para agentes estão em [AGENTS.md](AGENTS.md); o checklist de do
 
 Os SDDs dos primeiros recortes v2 preservam o contexto da implementação; quando descrevem uma branch empilhada ou rota antiga, consulte o [contrato HTTP vigente](docs/api.md) e o [SDD de propostas](docs/sdd-v2-propostas-atendimento.md) para o comportamento publicado.
 
+## Orquestração das frentes cloud
+
+Agenda/cadastros, financeiro/planos e administração/privacidade trabalham em branches próprias; o orquestrador revisa e integra uma fatia por vez. [Plano ativo e autorização](docs/orquestracao-cloud-2026-10-05.md), [como consultar revisões e retomar cada chat](docs/protocolo-revisao-cloud-2026-10-05.md). Comentários de PR não retomam chats automaticamente.
+
 ## Evolução disponível
 
 Contas, sessões e painel de operação foram reaproveitados na v2. O assistente antigo foi retirado porque criava um segundo caminho para a agenda. A nova função de IA tem API/UI e adaptador local implementados nesta branch para resumo da agenda e períodos livres, somente de leitura; inferência real ainda não foi comprovada. A [entrega anterior](docs/entrega-evolucao.md) permanece como histórico, sem afirmar que suas rotas antigas ainda existem.

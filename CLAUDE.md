@@ -1,5 +1,9 @@
 # CLAUDE.md — Cache do projeto
 
+## Orquestração ativa — 05/10/2026
+
+Gabriel autorizou o orquestrador a revisar, integrar e fechar justificadamente PRs em `OGabrielcm/app-agendamentos`; Dev #01/#02/#03 mantêm suas atribuições e não fazem merge. [Plano](docs/orquestracao-cloud-2026-10-05.md), [consulta e retomada](docs/protocolo-revisao-cloud-2026-10-05.md). PR #36 integrada em `c21acd7`, CI pós-merge aprovado; publicação/schema não verificados. Orientações históricas abaixo são superadas quanto a esse estado/autorização.
+
 ## Integração da PR #36 — 05/10/2026
 
 Merge da PR #36 solicitado por Gabriel antes das três novas frentes. Publicação automática ativa em pelo menos um provedor; concluir gates e confirmar pausa ou rodada de publicação autorizada antes de integrar. [Revisão e limites atuais](docs/revisao-pr36-2026-10-05.md), resultado final na PR. Estados de 02/10 abaixo mantêm sua data.
