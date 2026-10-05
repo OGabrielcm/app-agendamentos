@@ -1,5 +1,9 @@
 # app-agendamentos
 
+## Coordenação atual — 05/10/2026
+
+[Checkpoint das PRs, CI, evidências e próximas retomadas](docs/checkpoint-orquestracao-2026-10-05.md): #38/#40/#37 integradas; resultados finais de #39/#41 registrados ali. A #42 mantém **MERGE HOLD** até verificar o processo de migrations antes do startup no provedor. O checkpoint prevalece sobre estados de consultas anteriores nos blocos abaixo; integração/CI não comprovam produção.
+
 ## G2.2 — prévia de unificação — 05/10/2026
 
 A base `c21acd7ce9ee2aa2532d5130eca4051c0d56641e` integra a PR #36, com [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962); registros anteriores aberta/sem merge são históricos. Na branch `feat/cloud-agenda-2026-10-05`, o [contrato paralelo v0.1](docs/contrato-paralelo-agenda-2026-10-05.md) define prévia autorizada com sobrevivente e origem explícita de cada campo, associações e conflitos, sem escrita. Implementada e verificada localmente; confirmação persistente e integração financeira permanecem pendentes. Nenhum merge/publicação/schema de produção foi executado nesta frente. [Entrega, SHA, testes e composição](docs/entrega-agenda-g22-2026-10-05.md).
@@ -62,7 +66,7 @@ Os SDDs dos primeiros recortes v2 preservam o contexto da implementação; quand
 
 ## Orquestração das frentes cloud
 
-Agenda/cadastros, financeiro/planos e administração/privacidade trabalham em branches próprias; o orquestrador revisa e integra uma fatia por vez. [Plano ativo e autorização](docs/orquestracao-cloud-2026-10-05.md), [como consultar revisões e retomar cada chat](docs/protocolo-revisao-cloud-2026-10-05.md). Comentários de PR não retomam chats automaticamente.
+Agenda/cadastros, financeiro/planos e administração/privacidade trabalham em branches próprias; o orquestrador revisa e integra uma fatia por vez. [Plano ativo e autorização](docs/orquestracao-cloud-2026-10-05.md), [checkpoint e fila atual](docs/checkpoint-orquestracao-2026-10-05.md), [como consultar revisões e retomar cada chat](docs/protocolo-revisao-cloud-2026-10-05.md). Comentários de PR não retomam chats automaticamente.
 
 ## Evolução disponível
 

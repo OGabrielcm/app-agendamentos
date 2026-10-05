@@ -1,5 +1,13 @@
 # Progresso do app-agendamentos
 
+## Checkpoint de coordenação consolidado — 05/10/2026
+
+O [checkpoint atual](docs/checkpoint-orquestracao-2026-10-05.md) reúne merges #38/#40/#37, resultados finais de #39/#41/CI da main e evidências proporcionais de composição, séries, notificações e fundação financeira. A #42 está aprovada localmente/publicada no GitHub, em **MERGE HOLD** pelo processo de migrations antes do startup no Railway ainda não verificado. Nenhuma migration manual de produção autorizada/executada.
+
+Próximas retomadas: Dev #01 lifecycle de catálogo/snapshots G3; Dev #02 termos monetários/snapshot F1/F2; Dev #03 exportação empresarial operacional básica e associação temporal da auditoria profissional. Consumir main/protocolo/SHAs finais; não refazer P2 corrigidos. Os três chats estão inativos, sem ferramenta para enviá-los/retomá-los. Blocos abaixo preservam seus checkpoints anteriores.
+
+Consolidação exclusivamente documental: novo checkpoint e apontadores em AGENTS, CLAUDE, PROGRESS, README, CHANGELOG, plano de orquestração, roadmap e vault 00/01/09; sem mudança na aplicação ou repetição de testes de aplicação. Prettier do novo checkpoint aprovado, links locais novos/alterados conferidos sem erro e CLAUDE com 131 linhas.
+
 ## Ativação do orquestrador — 05/10/2026
 
 Gabriel ativou coordenação/revisão e autorizou merge/fechamento justificado das PRs pelo orquestrador neste repositório. [Plano ativo](docs/orquestracao-cloud-2026-10-05.md), [protocolo realista de consulta e retomada](docs/protocolo-revisao-cloud-2026-10-05.md). PR #36 integrada em `c21acd7`, [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962); produção continua sem verificação. As três branches publicaram contratos; [PR #37](https://github.com/OGabrielcm/app-agendamentos/pull/37) em rascunho acompanha privacidade e ainda estava em implementação no checkpoint inicial. Autorização recente prevalece sobre as restrições históricas abaixo para o orquestrador.

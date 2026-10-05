@@ -1,5 +1,9 @@
 # Instruções para agentes neste repositório
 
+## Checkpoint atual de coordenação — 05/10/2026
+
+[Checkpoint de coordenação](docs/checkpoint-orquestracao-2026-10-05.md) registra as PRs #38/#40/#37 integradas, os resultados finais de #39/#41 e o CI da main. A fundação financeira #42 permanece em **MERGE HOLD** até confirmar o processo de migrations antes do startup no provedor. Ao retomar, consumir a main efetiva e o protocolo; não reaplicar os P2 corrigidos. Os três chats Dev estão inativos e comentários não os retomam. Blocos datados abaixo preservam consultas anteriores; merge/CI não comprovam produção.
+
 ## Orquestração ativada — 05/10/2026
 
 Gabriel ativou **Cloud Agent - Orquestrador** para coordenar e revisar as três frentes, com autorização de merge e fechamento justificado de PRs em `OGabrielcm/app-agendamentos`, após revisão/evidências proporcionais. Esta autorização substitui as restrições anteriores de merge para o orquestrador; Dev #01/#02/#03 continuam responsáveis por implementar, testar e publicar suas PRs, sem merge próprio. Commits em inglês; demais limites de produção, custos, credenciais e dados reais permanecem. [Plano ativo](docs/orquestracao-cloud-2026-10-05.md) e [protocolo de consulta/retomada](docs/protocolo-revisao-cloud-2026-10-05.md).
