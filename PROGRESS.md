@@ -1,5 +1,9 @@
 # Progresso do app-agendamentos
 
+## G3 — catálogo histórico e snapshots — contrato antes do código, 05/10/2026
+
+Branch isolada `feat/cloud-agenda-g3-catalog-2026-10-05`, base limpa `3278a454` com #39/#40 integradas; #41/parser revisado não consumidos e #42 permanece MERGE HOLD. [Contrato implementável v0.1](docs/contrato-agenda-g3-catalogo-2026-10-05.md): remover elegibilidade indevida de edição do serviço histórico quando ex-profissional retorna como atendente sem `CatalogoGerir`, sem alterar permissões persistidas ou regras do convite; comprovar lifecycle de snapshots nas propostas particular/centralizado/PorProfissional. Baseline do coordenador: 29 PostgreSQL, Release zero avisos/erros, frontend build/Prettier aprovados. Reprodução do defeito, correção e matriz/jornadas ainda pendentes. Sem dependência financeira, nova transição, migration, publicação ou merge próprio.
+
 ## Checkpoint de coordenação consolidado — 05/10/2026
 
 O [checkpoint atual](docs/checkpoint-orquestracao-2026-10-05.md) reúne merges #38/#40/#37, resultados finais de #39/#41/CI da main e evidências proporcionais de composição, séries, notificações e fundação financeira. A #42 está aprovada localmente/publicada no GitHub, em **MERGE HOLD** pelo processo de migrations antes do startup no Railway ainda não verificado. Nenhuma migration manual de produção autorizada/executada.
