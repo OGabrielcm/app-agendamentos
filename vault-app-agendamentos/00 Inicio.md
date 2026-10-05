@@ -1,10 +1,14 @@
 ---
 aliases: [Mapa do projeto]
 tags: [agenda, entrada]
-atualizado_em: 2026-10-02
+atualizado_em: 2026-10-05
 ---
 
 # app-agendamentos · mapa do projeto
+
+## Frente financeira — 05/10/2026
+
+PR #36 integrada em `c21acd7`. Branch própria `feat/cloud-financeiro-2026-10-05`, contrato publicado em `3877533`; direitos/contexto/ciclo e condição futura de ausência verificados localmente. [Entrega e retomada](../docs/entrega-financeiro-planos-fundacao-2026-10-05.md). [Contrato normativo](../docs/contrato-paralelo-financeiro-planos-2026-10-05.md) e [estado de execução](../PROGRESS.md). Valores/cálculos e demais fatias financeiras permanecem abertos. Sem merge/publicação desta frente; estados anteriores conservam suas datas.
 
 ## Continuidade cloud — 02/10/2026
 

@@ -1,5 +1,11 @@
 # Arquitetura do app-agendamentos
 
+## Fundação financeira verificada localmente — 05/10/2026
+
+Branch `feat/cloud-financeiro-2026-10-05` sobre base integrada `c21acd7`. O domínio `Finance` separa ciclos pagos com origem/evidência de piloto e flags históricas, avalia capacidades por contexto/função/vigência e conecta a política às operações de agenda/cota/capacidade. Direitos de consulta/exportação permanecem distintos de criar lançamentos e gerar relatório pago. Não há integração de provedor ou rota que declare pagamento.
+
+`FinancialTermsVersions` registra versões futuras de aprovação de ausência, aceite/recusa/revogação e autoria; `FinancialTermsNotices` persiste avisos locais com as decisões e auditoria na mesma transação serializável. Valores, cálculo e vinculação monetária aos snapshots de atendimento seguem na próxima fatia. Precisão/arredondamento/seleção temporal aprovados no ADR-52; dias de corte de acertos pendentes. A migration nova é aditiva e destinada apenas ao QA isolado desta frente; sua composição final será revista na integração. [Contrato e critérios](docs/contrato-paralelo-financeiro-planos-2026-10-05.md). Publicação/schema de produção não foram verificados.
+
 ## Continuidade cloud — 02/10/2026
 
 G1.2 reutiliza propostas individuais com escolha explícita/preview pura/lote serializável; cancelamentos incluem leituras e invalidação na transação. G2.1 persiste pares de contatos coincidentes por contexto e decisão pessoas diferentes sem unificar, com nova tabela/FKs Restrict e exportação 2. [Contratos, estado, testes e limites](docs/entrega-retomada-cloud-2026-10-02.md), ADR-50/51. Autorização atual: código/testes/docs/vault/commits/push/PR própria; sem merge, publicação ou migrations de produção. Commits em inglês, nenhum comentário novo no código ou dependência de produção sem aprovação. Estados locais da branch não são integração à main nem publicação; histórico abaixo mantém suas datas.

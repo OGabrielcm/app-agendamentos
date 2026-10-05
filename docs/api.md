@@ -1,5 +1,27 @@
 # Contrato HTTP do app-agendamentos
 
+## Direitos e condições futuras — frente financeira de 05/10/2026
+
+Primeira fundação implementada e verificada localmente na branch `feat/cloud-financeiro-2026-10-05`, sem publicação. [Contrato, maturidade e critérios](contrato-paralelo-financeiro-planos-2026-10-05.md). Todas as rotas exigem autenticação e retornam `Cache-Control: no-store`.
+
+| Método e rota | Comportamento |
+| --- | --- |
+| `GET /api/v2/particular/direitos` | Direitos do próprio titular, cota, benefício financeiro e pendências |
+| `GET /api/v2/empresas/{companyId}/direitos` | Direitos por empresa e funções atuais do ator, capacidade e ciclo |
+| `GET /api/v2/empresas/{companyId}/termos-financeiros/vinculos` | Vínculos profissionais atuais ou com histórico de condições, visíveis ao proprietário ou ao próprio titular |
+| `GET /api/v2/empresas/{companyId}/vinculos/{membershipId}/termos-financeiros` | Histórico de versões de condição de ausência |
+| `POST` na mesma rota | Proprietário propõe `{effectiveFrom,requiresAbsenceApproval}`, ambos explícitos; 201 |
+| `GET` na mesma rota + `/vigente?date=YYYY-MM-DD` | Versão aceita válida na data; 404 se desconhecida |
+| `POST` na mesma rota + `/{id}/aceitar` ou `/recusar` | Profissional destinatário decide proposta pendente |
+| `POST` na mesma rota + `/{id}/revogar` | Proprietário revoga somente proposta pendente |
+| `GET /api/v2/financeiro/avisos` | Avisos locais do destinatário autenticado |
+| `PUT /api/v2/financeiro/avisos/{id}/lido` | Destinatário confirma leitura idempotente |
+| `GET /api/v2/financeiro/meus-acordos` | Projeção mínima das próprias condições, inclusive após saída; sem acesso empresarial geral |
+
+DTO de direitos distingue criar lançamentos, consultar histórico, exportar dados e emitir relatório financeiro pago. `paidCycle` informa origem explícita e intervalo UTC semiaberto; `debtState: "Unknown"` nunca comprova dívida zero. Não há endpoint de ativar ciclo pago nem de processar cobrança. Piloto não libera financeiro pago. Exportação pessoal schema 2 permanece gratuita e distinta.
+
+Versões retornam `versionNumber`, `effectiveFrom`, `requiresAbsenceApproval`, `status`, instantes de proposta/decisão, `canAccept`, `agreementInvitationId`, `belongsToCurrentAgreement` e `monetaryTermsState: "PendingDecision"`. Somente condição de ausência integra esta fundação; aceitar não aceita valores/comissão/aluguel. Entradas incompletas ou campos monetários não suportados retornam 400; recurso/contexto/função indisponível retorna 404; proposta respondida, concorrência ou vigência não futura retorna 409. Autorizações e gravações de decisão/auditoria/aviso são transacionais. Ausência de versão não significa dispensa de aprovação; o 404 de `/vigente` usa `TERMOS_SEM_VERSAO_VIGENTE`.
+
 ## Prévia de fechamento de uma data — contrato local M4.1
 
 `GET /api/v2/empresas/{companyId}/fechamentos/previa?date=YYYY-MM-DD`, somente proprietário atual, autenticado/no-store. Não exige assinatura/piloto para consultar. Retorna companyId/companyName/date/timeZoneId/queriedAtUtc, bookings com snapshots/série/hasStarted, bookingProposals e incomingProposals vigentes. Snapshot RepeatableRead e whitelist sem contatos/tokens; sem POST/escrita. 400 data ausente/inválida, 404 sem propriedade, 409 PREVIA_INCONSISTENTE. [Campos/regras/testes](entrega-previa-fechamento-data.md).

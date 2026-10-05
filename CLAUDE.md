@@ -1,5 +1,9 @@
 # CLAUDE.md — Cache do projeto
 
+## Frente financeira — 05/10/2026
+
+Base comum `c21acd7`, PR #36 integrada. Branch `feat/cloud-financeiro-2026-10-05`; [contrato financeiro](docs/contrato-paralelo-financeiro-planos-2026-10-05.md), estado em PROGRESS. Direitos por contexto/ciclo e condição futura de ausência verificados localmente (280 PostgreSQL, 30 unitários, duas jornadas reais e restore); valores/cálculos não implementados, cortes de calendário pendentes. Sem merge, publicação, produção ou custos nesta frente. Autorização da PR #36 era específica. Registros anteriores conservam suas datas.
+
 ## Integração da PR #36 — 05/10/2026
 
 Merge da PR #36 solicitado por Gabriel antes das três novas frentes. Publicação automática ativa em pelo menos um provedor; concluir gates e confirmar pausa ou rodada de publicação autorizada antes de integrar. [Revisão e limites atuais](docs/revisao-pr36-2026-10-05.md), resultado final na PR. Estados de 02/10 abaixo mantêm sua data.

@@ -1,9 +1,13 @@
 ---
 tags: [agenda, roadmap]
-atualizado_em: 2026-10-02
+atualizado_em: 2026-10-05
 ---
 
 # Roadmap de entrega
+
+## Frente financeira — 05/10/2026
+
+Base `c21acd7` integra PR #36. Direitos P1/P2 e condição de ausência versionada F3 verificadas localmente na branch própria; [contrato da frente](../docs/contrato-paralelo-financeiro-planos-2026-10-05.md). Recebimentos F1, despesas F2, valores/acertos F3, relatórios F4, escolha futura completa P2 e cobrança P3 permanecem abertos. Precisão/arredondamento/seleção temporal aprovados; acertos por calendário com dias de corte pendentes; integração real depende de preço/provedor/ambiente autorizados. Sem merge/publicação ou pagamento processado.
 
 ## Continuidade cloud — 02/10/2026
 

@@ -1,5 +1,9 @@
 # Execução contínua do roadmap v2
 
+## Frente financeira e planos — 05/10/2026
+
+PR #36 integrada em `c21acd7`; branch própria `feat/cloud-financeiro-2026-10-05`. Fundação P1/P2 de direitos/ciclo/capacidade e F3 de condição futura de ausência verificados localmente (280 PostgreSQL, 30 unitários, duas jornadas reais e restauração), com [contrato publicado para agenda/privacidade](contrato-paralelo-financeiro-planos-2026-10-05.md). Não fecha financeiro/planos: F1 recebimentos, F2 despesas, valores/acertos F3, dashboard/relatórios F4, fluxo completo de escolha futura P2 e cobrança P3 continuam abertos. Estado de dívida desconhecido não libera transferência. Sem merge, publicação ou migration de produção. Estados anteriores de PR #36 aberta são históricos.
+
 ## Estado reconciliado — 02/10/2026
 
 A main `66df678` integra PR #35; merge e CI pós-merge confirmados por API. G1.2 propostas futuras e G2.1 revisões duráveis/pessoas diferentes estão implementados e compostos na branch `feat/gabriel-roadmap-continuation`, com exportação 2 e correção de cancelamento concorrente; [PR #36 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/36) aberta, com CI/evidências registrados na entrega; ainda sem merge/publicação. [Matriz atual de todos os recortes, evidências desta cloud e decisões](entrega-retomada-cloud-2026-10-02.md), [demo atualizada](roteiro-demo-academica-v2.md). G2 unificação/backfill, M3, M4 escrita/resolução/reabertura, financeiro/planos, IA real, publicação e aceite humano permanecem abertos. As notas e contagens seguintes são registros históricos; afirmações anteriores de “local/sem integração” para PR #35 foram superadas quanto à integração à main e ao CI pós-merge, sem comprovar publicação.
