@@ -2,6 +2,8 @@
 
 ## Administração e privacidade — 05/10/2026
 
+Aplicação testada/publicada em `6bf54ae7cb233afa6c5f40170f32ac4a0da1fd5a`: feature `987c34d`, conexões/documentos compartilhados `6bf54ae`, contrato cedo `0ca05a3`; PR #37 em rascunho e branch original preservada sem troca/rebase/merge. CI remoto/revisões após push pertencem ao checkpoint de entrega.
+
 Verificação final local: 30 unitários, 296 PostgreSQL (28 novos incluídos), oito Node, cinco jornadas de privacidade e seis regressões UI/API reais aprovados; zero falhas/ignorados/retries nos recortes declarados. Formatter, build/publish Release local, EF sem drift, links e revisão independente aprovados. [Detalhes e artefatos](docs/entrega-privacidade-inventario-2026-10-05.md). CI remoto e integração são estados próprios, sem merge/publicação nesta execução.
 
 Base atual `c21acd7` confirma PR #36 integrada e [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962); descrições antigas de PR aberta são históricas. Primeira fatia readonly de inventário/prévia da conta e encerramento empresarial definitivo na [PR #37 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/37), sem migration/escrita/destruição. Financeiro desconhecido, resolução de agenda e política/estratégia de retenção impedem declarar elegibilidade. [Contrato](docs/contrato-paralelo-privacidade-2026-10-05.md), [comportamento, evidências e pendências](docs/entrega-privacidade-inventario-2026-10-05.md). Sem merge/publicação desta fatia; produção não verificada.

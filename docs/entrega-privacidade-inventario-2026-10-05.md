@@ -37,3 +37,11 @@ Conexões compartilhadas mínimas em commit separado: DI `Program.cs`; render `M
 V1 residual permanece aberto: auditoria particular precisa distinguir eventos contextuais dos globais (EmpresaId nulo não identifica sozinho contexto); auditoria profissional requer vínculo entre ação e agenda/histórico afetado, pois ActorId não significa pessoa afetada; exportação empresarial operacional exige contrato próprio e a completude financeira depende do inventário da frente 2. Não recriar exportação gratuita nem auditoria do dono. V2 final depende dívida/ciclo/assinatura/renovação e revalidação exclusiva; V4 depende política por finalidade/obrigação/prazo e backups; V3 execução depende resolução de compromissos e política/recuperação aprovadas, só QA sintético.
 
 Sem merge, deploy, migration de produção, custo, download de modelo, eliminação real ou transporte externo. Esta fatia não conclui a frente inteira, pagamento processado, inferência de IA, UX global nem aceite humano.
+
+## Checkpoint de aplicação e entrega
+
+Árvore de aplicação testada e publicada em `6bf54ae7cb233afa6c5f40170f32ac4a0da1fd5a`: feature `987c34d` e conexões compartilhadas `6bf54ae`. Contrato foi publicado cedo em `0ca05a3`. Arquivos de aplicação/testes permanecem idênticos aos verificados; este fechamento documental não altera o código. Branch original preservada, sem troca, rebase ou merge.
+
+Compartilhados tocados: `Program.cs` (DI + callback cache restrito), `MyAccountPage.tsx` e `CompanyWorkspaceSettings.tsx` (somente import/render), `ADR.md`, `AGENTS.md`, `ARCHITECTURE.md`, `CHANGELOG.md`, `CLAUDE.md`, `PROGRESS.md`, `README.md`, `docs/api.md`, `docs/roadmap-execucao-v2.md` e notas vault 00/01/05/09. Sem AppDbContext, migration, snapshot, rotas gerais ou CSS. Composição dos documentos contra atualizações paralelas pertence à integração, sem sobrescrever o protocolo novo.
+
+Ponto seguro desta execução: primeira fatia local verificada e publicada para revisão na PR em rascunho. Revisões remotas e CI devem ser consultados após o push pela execução da frente 3, com resposta autorizada por Gabriel contendo SHA/evidência; comentário não acorda execução inativa. Nenhuma nova branch/fatia é iniciada neste checkpoint. Retenção, financeiro e resolução permanecem impeditivos para qualquer elegibilidade ou execução; V1 residual, V2/V4/V3 continuam descritos acima.
