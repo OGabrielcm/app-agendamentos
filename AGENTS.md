@@ -1,5 +1,10 @@
 # Instruções para agentes neste repositório
 
+## Administração e privacidade — 05/10/2026
+
+Base atual `c21acd7` confirma PR #36 integrada e [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962); descrições antigas de PR aberta são históricas. Primeira fatia readonly de inventário/prévia da conta e encerramento empresarial definitivo na [PR #37 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/37), sem migration/escrita/destruição. Financeiro desconhecido, resolução de agenda e política/estratégia de retenção impedem declarar elegibilidade. [Contrato](docs/contrato-paralelo-privacidade-2026-10-05.md), [comportamento, evidências e pendências](docs/entrega-privacidade-inventario-2026-10-05.md). Sem merge/publicação desta fatia; produção não verificada.
+
+
 ## Integração da PR #36 — 05/10/2026
 
 Gabriel solicitou corrigir e integrar a PR #36 antes das novas frentes; essa autorização substitui a restrição de merge desta PR no repositório atual. Ele confirmou publicação automática ativa em pelo menos um provedor: concluir revisão/CI primeiro e confirmar pausa do acionamento ou preparar uma publicação explicitamente autorizada antes do merge. Nenhuma publicação, migration de produção, custo ou alteração de configuração foi autorizada por esse pedido. [Revisão, regressão real, limites de acesso e continuidade](docs/revisao-pr36-2026-10-05.md); a descrição da [PR #36](https://github.com/OGabrielcm/app-agendamentos/pull/36) registra o resultado final. As autorizações e estados de 02/10 abaixo conservam sua data.

@@ -1,5 +1,10 @@
 # app-agendamentos
 
+## Administração e privacidade — 05/10/2026
+
+Base atual `c21acd7` confirma PR #36 integrada e [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962); descrições antigas de PR aberta são históricas. Primeira fatia readonly de inventário/prévia da conta e encerramento empresarial definitivo na [PR #37 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/37), sem migration/escrita/destruição. Financeiro desconhecido, resolução de agenda e política/estratégia de retenção impedem declarar elegibilidade. [Contrato](docs/contrato-paralelo-privacidade-2026-10-05.md), [comportamento, evidências e pendências](docs/entrega-privacidade-inventario-2026-10-05.md). Sem merge/publicação desta fatia; produção não verificada.
+
+
 ## Revisão da PR #36 — 05/10/2026
 
 Gabriel solicitou a integração da PR #36 antes das novas implementações. Revisões e nova regressão PostgreSQL de proposta individual concorrente com lote concluídas sem bloqueante confirmado; publicação automática ativa exige pausa ou rodada de publicação autorizada antes do merge. [Revisão, evidências e limites atuais](docs/revisao-pr36-2026-10-05.md); [PR #36](https://github.com/OGabrielcm/app-agendamentos/pull/36) contém o resultado final de CI/integração. Os registros de 02/10 seguintes são históricos.

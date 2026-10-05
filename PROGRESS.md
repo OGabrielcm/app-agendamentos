@@ -1,5 +1,12 @@
 # Progresso do app-agendamentos
 
+## Administração e privacidade — 05/10/2026
+
+Verificação final local: 30 unitários, 296 PostgreSQL (28 novos incluídos), oito Node, cinco jornadas de privacidade e seis regressões UI/API reais aprovados; zero falhas/ignorados/retries nos recortes declarados. Formatter, build/publish Release local, EF sem drift, links e revisão independente aprovados. [Detalhes e artefatos](docs/entrega-privacidade-inventario-2026-10-05.md). CI remoto e integração são estados próprios, sem merge/publicação nesta execução.
+
+Base atual `c21acd7` confirma PR #36 integrada e [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962); descrições antigas de PR aberta são históricas. Primeira fatia readonly de inventário/prévia da conta e encerramento empresarial definitivo na [PR #37 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/37), sem migration/escrita/destruição. Financeiro desconhecido, resolução de agenda e política/estratégia de retenção impedem declarar elegibilidade. [Contrato](docs/contrato-paralelo-privacidade-2026-10-05.md), [comportamento, evidências e pendências](docs/entrega-privacidade-inventario-2026-10-05.md). Sem merge/publicação desta fatia; produção não verificada.
+
+
 ## Revisão e integração da PR #36 — 05/10/2026
 
 Gabriel solicitou corrigir e integrar a PR pendente antes das novas implementações. PR #36 única aberta, checkpoint `f1f8196`, main `66df678`, sem conflitos; CI `verify`/`frontend` aprovado nesse SHA. Três revisões independentes das respectivas áreas sem bloqueantes confirmados. Nova regressão de proposta individual concorrente com lote aprovada 1/1 em PostgreSQL real, com HTTP 409 e preservação atômica; código de produção/migrations preservados. [Relatório e comando](docs/revisao-pr36-2026-10-05.md). Gabriel confirmou autopublicação ligada em pelo menos um provedor; merge depende da pausa desse acionamento ou da preparação de publicação autorizada. A descrição da PR registra CI do HEAD final e eventual integração; nenhum resultado futuro é presumido. Os três novos chats aguardam esta base integrada.

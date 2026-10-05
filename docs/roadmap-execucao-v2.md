@@ -1,5 +1,10 @@
 # Execução contínua do roadmap v2
 
+## Administração e privacidade — 05/10/2026
+
+Base atual `c21acd7` confirma PR #36 integrada e [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962); descrições antigas de PR aberta são históricas. Primeira fatia readonly de inventário/prévia da conta e encerramento empresarial definitivo na [PR #37 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/37), sem migration/escrita/destruição. Financeiro desconhecido, resolução de agenda e política/estratégia de retenção impedem declarar elegibilidade. [Contrato](contrato-paralelo-privacidade-2026-10-05.md), [comportamento, evidências e pendências](entrega-privacidade-inventario-2026-10-05.md). Sem merge/publicação desta fatia; produção não verificada.
+
+
 ## Estado reconciliado — 02/10/2026
 
 A main `66df678` integra PR #35; merge e CI pós-merge confirmados por API. G1.2 propostas futuras e G2.1 revisões duráveis/pessoas diferentes estão implementados e compostos na branch `feat/gabriel-roadmap-continuation`, com exportação 2 e correção de cancelamento concorrente; [PR #36 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/36) aberta, com CI/evidências registrados na entrega; ainda sem merge/publicação. [Matriz atual de todos os recortes, evidências desta cloud e decisões](entrega-retomada-cloud-2026-10-02.md), [demo atualizada](roteiro-demo-academica-v2.md). G2 unificação/backfill, M3, M4 escrita/resolução/reabertura, financeiro/planos, IA real, publicação e aceite humano permanecem abertos. As notas e contagens seguintes são registros históricos; afirmações anteriores de “local/sem integração” para PR #35 foram superadas quanto à integração à main e ao CI pós-merge, sem comprovar publicação.

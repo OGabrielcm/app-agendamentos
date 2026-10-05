@@ -503,3 +503,12 @@ Disputas com cancelamento individual exigem que suas leituras e invalidação da
 Detectar pares canônicos do mesmo contexto na transação serializável de criar/editar cliente. Coincidência usa a normalização de e-mail/celular existente, inclui inativos e não prova identidade. Registrar flags, referências, contexto, autor/instante e estado; nunca copiar contatos no registro, transferir associações ou bloquear cadastro urgente. Par único e decisão Different persistem quando contatos mudam; não há backfill nem reabertura automática.
 
 Somente titular particular ou proprietário/ClientesGerir empresarial lista e decide; confirmar pessoas diferentes revalida ambas as referências, autorização e fingerprint dos fatos apresentados. Histórico/auditoria persistem sem unificação ou exclusão. Schema aditivo com FKs Restrict, checks e unicidade; Down recusa apagamento de decisões. Exportação particular passa ao formato 2 com DTO próprio para revisões, snapshot e revalidação final da credencial, preservando limites.
+
+
+## ADR-52 — Inventário readonly não concede elegibilidade de exclusão ou encerramento
+
+**Data:** 05/10/2026. **Estado:** implementado na PR #37 em rascunho, em validação/revisão, sem merge/publicação. [Contrato schema 1](docs/contrato-paralelo-privacidade-2026-10-05.md), regras v2 §14 e primeira fatia autorizada por Gabriel.
+
+Exclusão da conta e encerramento definitivo empresarial são fluxos distintos. Antes de execução, expor inventário agregado das entidades existentes, pendências por estado e referências mínimas próprias; nunca transformar ausência de integração financeira em dívida zero ou inventar prazo/obrigação de retenção. Prévias sempre indeterminadas e não executáveis até financeiro, resolução de compromissos e política/estratégia de backups estarem compostos. Backups externos ficam como dependência sem contagem operacional verificada.
+
+Reutilizar exportação pessoal schema 2 e auditoria do proprietário sem ampliar acesso empresarial. Snapshot RepeatableRead em transação PostgreSQL READ ONLY; credencial e propriedade revalidadas em nova transação atual antes da entrega. Nenhuma escrita, evento de auditoria de leitura, aviso, migration ou execução destrutiva nesta fatia. Contagens podem se sobrepor por finalidade; referências limitadas sem truncamento. Autorizações e disputas de futuras mutações serão revalidadas na transação delas.
