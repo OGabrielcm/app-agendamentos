@@ -5,6 +5,10 @@ atualizado_em: 2026-10-05
 
 # Estado atual
 
+## G3 — quantidade de séries — 05/10/2026
+
+**Em revisão:** branch própria `feat/cloud-agenda-g3-series-2026-10-05`, base `c21acd7` com PR #36 integrada e CI pós-merge aprovado; referências anteriores à PR aberta são históricas. Contrato antes do código `4619973`; [comportamento e evidências G3](../docs/contrato-agenda-g3-series-2026-10-05.md). Quantidade do gerador particular/empresarial passa a exigir inteiro de 2–120 sem arredondamento, preservando variantes e escolhas da lista. **15 Node e quatro jornadas reais desktop/celular particular/empresa aprovados**, zero retries, com confirmação SQL no banco descartável; build/Prettier aprovados. Sem publicação ou schema novo. G3 completo, unificação e M2/M3/M4 continuam recortes distintos pendentes.
+
 ## Revisão da PR #36 — 05/10/2026
 
 Gabriel solicitou integrar a PR antes das novas frentes. Revisões sem bloqueantes confirmados e regressão PostgreSQL de proposta individual concorrente com lote aprovada 1/1, sem modificar produção/schema. Ele confirmou publicação automática ativa; merge depende de pausa ou publicação autorizada/preparada. [Revisão e limites atuais](../docs/revisao-pr36-2026-10-05.md), [resultado final da PR](https://github.com/OGabrielcm/app-agendamentos/pull/36). Após integração confirmada, as três frentes partem da main resultante; estados seguintes são históricos.

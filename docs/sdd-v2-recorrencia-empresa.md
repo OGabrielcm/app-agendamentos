@@ -1,5 +1,7 @@
 # Recorte v2: criação de série na agenda da empresa
 
+Atualização G3 de 05/10/2026: o gerador da interface exige quantidade **inteira de 2 a 120** e bloqueia frações sem arredondar; a API preserva a lista explícita de 1–120 ocorrências escolhidas e o aceite de redução. [Contrato desta fatia](contrato-agenda-g3-series-2026-10-05.md), em revisão, sem publicação.
+
 Atualização local de 01/10/2026: [G1.1](entrega-cancelamento-series.md) cancela este e próximos com gestão por ocorrência e confirmação atômica; transferência sem permissão recusa todo o lote antes de mostrar dados. Sem schema/publicação; edição futura aberta. Limites seguintes históricos; [API atual](api.md).
 
 

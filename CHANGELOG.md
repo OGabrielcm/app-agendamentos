@@ -2,6 +2,8 @@
 
 ## Ainda não lançado
 
+- G3 séries: o gerador e os formulários particular/empresarial exigem quantidade inteira de 2 a 120, bloqueando frações sem arredondar. Frequências e decisões de mês ausente preservadas; API continua recebendo a lista escolhida. [Contrato e verificação](docs/contrato-agenda-g3-series-2026-10-05.md). Fatia em revisão, sem publicação.
+
 - Revisão da PR #36: acrescentada regressão PostgreSQL determinística para proposta individual que vence antes do INSERT do lote; HTTP 409, rollback integral do lote e originais preservados. Autorização de integração e acionamento automático de publicação reconciliados, sem alteração da aplicação ou migration. [Revisão](docs/revisao-pr36-2026-10-05.md).
 
 - Continuidade cloud: G1.2 cria propostas de horário para ocorrências futuras de uma série com escolha explícita por linha, prévia sem escrita, confirmação atômica e aceite individual. Cancelamentos individuais passam a incluir leituras e invalidação de propostas em transação serializável, corrigindo disputa reproduzida em PostgreSQL.

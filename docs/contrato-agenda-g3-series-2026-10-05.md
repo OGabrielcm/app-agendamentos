@@ -1,6 +1,6 @@
 # Contrato G3 — quantidade e variantes de séries — 05/10/2026
 
-Versão **0.1**. Maturidade: **implementável, anterior ao código; verificação pendente**. Branch `feat/cloud-agenda-g3-series-2026-10-05`, baseada em `c21acd7ce9ee2aa2532d5130eca4051c0d56641e`. A PR #36 está integrada e seu [CI pós-merge](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962) passou; publicação e schema de produção não foram verificados. Modelo desta fatia: GPT-6.1 Sol, reasoning Ultra.
+Versão **0.2**. Maturidade: **implementada e verificada localmente, em revisão**. O contrato v0.1 anterior ao código está em `4619973`. Branch `feat/cloud-agenda-g3-series-2026-10-05`, baseada em `c21acd7ce9ee2aa2532d5130eca4051c0d56641e`. A PR #36 está integrada e seu [CI pós-merge](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962) passou; publicação e schema de produção não foram verificados. Configuração selecionada desta fatia: GPT-6.1 Sol, reasoning Ultra; a identidade efetiva do runtime não é exposta independentemente pelas ferramentas.
 
 ## Comportamento e aceite
 
@@ -22,3 +22,21 @@ Preço, duração e nome já são snapshots em `ContextBookingService` e `Compan
 - Build frontend, Prettier e revisão independente antes da PR; conexão Chromium do ambiente somente em configuração temporária ignorada. Não alterar ferramentas de produção, dependências, migrations ou backend.
 
 Arquivos compartilhados: documentos centrais afetados pelo registro final; sem AppDbContext, DI, snapshot, migration, navegação ou CSS. Autorizado código/testes/docs, commit em inglês, push e PR própria em rascunho; merge/publicação permanecem fora desta rodada.
+
+## Resultado verificado — 05/10/2026
+
+`isValidRecurrenceCount` valida o helper e os dois botões; os inputs informam passo inteiro. O import `.ts` do helper permite executar o código de produção diretamente nos testes Node, com a opção `allowImportingTsExtensions` já existente. Nenhuma dependência foi acrescentada.
+
+- Baseline Node: 14 testes aprovados e um fracionário falhou com `2.5` retornando duas datas. Depois da correção, **15/15 Node**, build frontend e Prettier completo aprovados.
+- API existente: restore congelado e build Release aprovados, zero avisos/erros. QA próprio iniciado com PostgreSQL 18.6 descartável e IA desligada; não compartilha processos, banco, portas ou CORS da outra fatia.
+- **4/4 jornadas Chromium reais aprovadas em 14,0 s**, zero retries/ignorados: particular e empresa, desktop 1440 px e celular 390 px. Entradas `2.5`, `119.5`, vazia, `1` e `121` não montam datas nem enviam POST de série. Quantidade 3 gera a lista semanal exata, prévia HTTP 200, confirmação 201 e leitura HTTP 200 de cada ID com snapshots/índices preservados. Capturas desktop e celular inspecionadas; sem overflow horizontal.
+- Consulta SQL direta do banco sintético confirma oito séries/três ocorrências por série, 24 reservas, índices `[1,2,3]`, duração 30/preço 55/status Agendado coerentes. Inclui quatro séries da rodada que chegou à persistência antes de corrigir uma expectativa de formato do teste e quatro da passagem final.
+
+As duas falhas iniciais foram do teste: seletor exato de label com opções e expectativa `HH:mm:ss` versus resposta real `HH:mm`. Corrigidos usando combos por papel/nome e horário `HH:mm`, sem modificar a aplicação, suprimir asserções ou habilitar retries. O fixture procura horários livres nas três datas e pode ser reexecutado sem apagar registros. Evidência local preservada em `work/qa/g3-series/`, resultado final `playwright-results-verified.json`; manifesto privado em `work/ui-qa-agenda-g3-20261005/environment.json`.
+
+Comandos principais: `npm test`, `npm run build`, `npm run format:check`; jornada `QA_ENV_FILE=<manifesto-local> QA_RESULTS_FILE=<resultado-local> npx playwright test --config ../work/qa/g3-series/playwright-real.config.ts series-count-real.spec.ts`. O wrapper temporário usa `/usr/bin/chromium`; não altera ferramentas de produção. Revisão independente do guard/formulários sem defeito confirmado, informada pelo coordenador; revisão final/CI/PR e SHA final são completados pelo coordenador. Não há alegação de G3 completo, integração financeira ou publicação.
+
+
+Fonte de aplicação/testes verificada: `58e6e0e31923fe17f1bcf342682df3fa6dd4246f`; commit documental posterior preserva esses fontes. Revisão independente em contexto limpo concluiu sem gap confirmado pendente. Documentação central/SDDs/vault em commit separado; conexões de formulário restritas aos dois criadores existentes, sem navegação ou CSS.
+
+A main avançou para `80c9c20d735a47c73dc0d20898acc14efe58d6e6` pela PR #38 documental. O protocolo publicado foi lido no remoto; base original/branch preservadas, sem merge/rebase. Composição dos documentos compartilhados e merge permanecem com o orquestrador; PR/CI e revisões remotas são registrados na descrição da PR e resposta de entrega. Esta fatia G3 não consome endpoints financeiros nem depende de contratos financeiros simulados.
