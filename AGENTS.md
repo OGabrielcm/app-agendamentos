@@ -1,5 +1,13 @@
 # Instruções para agentes neste repositório
 
+## Orquestração ativada — 05/10/2026
+
+Gabriel ativou **Cloud Agent - Orquestrador** para coordenar e revisar as três frentes, com autorização de merge e fechamento justificado de PRs em `OGabrielcm/app-agendamentos`, após revisão/evidências proporcionais. Esta autorização substitui as restrições anteriores de merge para o orquestrador; Dev #01/#02/#03 continuam responsáveis por implementar, testar e publicar suas PRs, sem merge próprio. Commits em inglês; demais limites de produção, custos, credenciais e dados reais permanecem. [Plano ativo](docs/orquestracao-cloud-2026-10-05.md) e [protocolo de consulta/retomada](docs/protocolo-revisao-cloud-2026-10-05.md).
+
+A PR #36 foi integrada em `c21acd7ce9ee2aa2532d5130eca4051c0d56641e`, com [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962). Publicação/schema de produção não foram verificados. Registros anteriores abaixo conservam suas datas.
+
+Ao iniciar/retomar, antes de consumir dependência e depois de publicar uma fatia, consultar o protocolo, os contratos no Git e as revisões da própria PR. Comentários não acionam nem retomam chats automaticamente; um registro no repositório também não atualiza o contexto de uma execução que ainda não o leu.
+
 ## G2.2 — prévia de unificação — 05/10/2026
 
 A base `c21acd7ce9ee2aa2532d5130eca4051c0d56641e` integra a PR #36, com [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962); registros anteriores aberta/sem merge são históricos. Na branch `feat/cloud-agenda-2026-10-05`, o [contrato paralelo v0.1](docs/contrato-paralelo-agenda-2026-10-05.md) define prévia autorizada com sobrevivente e origem explícita de cada campo, associações e conflitos, sem escrita. Implementada e verificada localmente; confirmação persistente e integração financeira permanecem pendentes. Nenhum merge/publicação/schema de produção foi executado nesta frente. [Entrega, SHA, testes e composição](docs/entrega-agenda-g22-2026-10-05.md).
