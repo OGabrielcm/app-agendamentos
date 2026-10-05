@@ -1,5 +1,10 @@
 # Contrato HTTP do app-agendamentos
 
+## Prévias de privacidade — schema 1, em revisão
+
+`GET /api/v2/minha-conta/previa-exclusao` inventaria somente a conta autenticada; `GET /api/v2/empresas/{companyId}/previa-encerramento-definitivo` exige proprietário atual, inclusive com operação inativa. Respostas sem cache com contagens, pendências, finalidades e referências mínimas, sempre `readonly:true`, `canExecute:false`, `eligibility:"indeterminada"`. Snapshot PostgreSQL readonly e revalidação atual de credencial/propriedade antes da entrega. 401 credencial inválida/revogada; 404 empresa ausente/outro proprietário; 413 mais de 1.000 referências, sem documento parcial. Nenhuma execução destrutiva/escrita/migration. [Contrato completo e dependências](contrato-paralelo-privacidade-2026-10-05.md), [entrega](entrega-privacidade-inventario-2026-10-05.md).
+
+
 ## Prévia de fechamento de uma data — contrato local M4.1
 
 `GET /api/v2/empresas/{companyId}/fechamentos/previa?date=YYYY-MM-DD`, somente proprietário atual, autenticado/no-store. Não exige assinatura/piloto para consultar. Retorna companyId/companyName/date/timeZoneId/queriedAtUtc, bookings com snapshots/série/hasStarted, bookingProposals e incomingProposals vigentes. Snapshot RepeatableRead e whitelist sem contatos/tokens; sem POST/escrita. 400 data ausente/inválida, 404 sem propriedade, 409 PREVIA_INCONSISTENTE. [Campos/regras/testes](entrega-previa-fechamento-data.md).
@@ -120,6 +125,10 @@ Convites incluem `spaceName` nos períodos para explicar o acordo antes do vínc
 - `PUT /api/v2/empresas/{companyId}/espacos/{spaceId}` recebe `{nome,ativo}`. Exige `EspacosGerir`, respeita a capacidade ao ativar e responde 409 ao tentar desativar espaço com atendimento futuro, convite vigente ou período aceito ativo. Nenhum atendimento é cancelado automaticamente.
 - DTO de empresa acrescenta `podeGerirCatalogo`. A interface usa esse indicador para `PUT .../catalogo/configuracao`; `GET/PUT .../agenda/configuracao` mantém alteração exclusiva do proprietário. O servidor revalida as permissões.
 
+## Auditoria particular operacional — V1.3
+
+`GET /api/v2/particular/auditoria?limit=50&cursor=...`, autenticado/no-store, somente titular, sem requisito de plano. Página `{scope:"personal-operational",timeZoneId,queriedAtUtc,items,nextCursor}`; itens `{id,autorId,autor,acao,recursoTipo,recursoId,ocorridoEm}`, sem motivo livre/contatos. Allowlist exata e ResourceId associado ao recurso particular próprio, não ActorId sozinho; referências contaminadas recebem 409 `AUDITORIA_DADOS_INCONSISTENTES` sem página. Limite 1–100; 400 parâmetros/cursor inválidos ou alheios, 401 credencial inválida/revogada. Snapshot readonly por página, ordenação OccurredAt/Id DESC e revalidação final em conexão nova. [Contrato completo](contrato-auditoria-particular-2026-10-05.md), [evidências e limites](entrega-auditoria-particular-2026-10-05.md). Não inclui auditoria empresarial/global, exportação ou relatório financeiro.
+
 ## Auditoria empresarial — contrato local V1.2 em validação
 
 `GET /api/v2/empresas/{companyId}/auditoria?limit=50&cursor=...`, autenticado/no-store, somente proprietário atual, sem requisito de assinatura/piloto/gestão global. Página companyId/companyName/timeZoneId/queriedAtUtc/items/nextCursor; item id/autorId/autor/acao/motivo/recursoId/ocorridoEm. Limite 1–100 (padrão 50), cursor contextual versão/instante UTC/Id, ordenação OccurredAt/Id DESC e snapshot por página. Cada página revalida dono; eventos sem EmpresaId não são inferidos. 401 anônimo, 404 sem propriedade, 400 parâmetros/cursor inválidos. Sem escrita ou edição/exclusão de histórico; a rota operacional global conserva AccountManager e seu alcance. [Contrato e validação pendente](entrega-auditoria-empresa.md).
@@ -128,6 +137,11 @@ Convites incluem `spaceName` nos períodos para explicar o acordo antes do vínc
 
 G1.2 usa as bases `/api/v2/particular/agendamentos/{bookingId}/serie/propostas` e `/api/v2/empresas/{companyId}/agendamentos/{bookingId}/serie/propostas`: GET `ocorrencias`, POST `previa` e POST na base. Cada ocorrência futura precisa de escolha explícita `keep`/`propose`; confirmação inclui o fingerprint da prévia e cria todas as propostas ou nenhuma. Cada cliente decide cada proposta pelo link individual existente; o original permanece válido. [Payloads, autorização e limites](plano-retomada-cloud-2026-10-02.md).
 
-G2.1 usa `/api/v2/particular/clientes/revisoes` e `/api/v2/empresas/{companyId}/clientes/revisoes`: GET com `status=Pending|Different` e `cursor` opcional retorna até 50 pares e `nextCursor`; POST `/{id}/pessoas-diferentes` recebe `{fingerprint}` e confirma somente esse par. Lista e decisão são no-store, particulares próprias ou empresariais sob `ClientesGerir`/propriedade. EmpresaDto expõe `podeGerirClientes` para a guarda da interface; a API revalida o acesso. Cadastro urgente preserva seu DTO e não revela contatos ocultos. Sem rota de unificação. [Contrato completo](plano-g2-pendencias-clientes-2026-10-02.md).
+G2.1 usa `/api/v2/particular/clientes/revisoes` e `/api/v2/empresas/{companyId}/clientes/revisoes`: GET com `status=Pending|Different` e `cursor` opcional retorna até 50 pares e `nextCursor`; POST `/{id}/pessoas-diferentes` recebe `{fingerprint}` e confirma somente esse par. Lista e decisão são no-store, particulares próprias ou empresariais sob `ClientesGerir`/propriedade. EmpresaDto expõe `podeGerirClientes` para a guarda da interface; a API revalida o acesso. Cadastro urgente preserva seu DTO e não revela contatos ocultos. Sem rota de confirmação de unificação. [Contrato completo](plano-g2-pendencias-clientes-2026-10-02.md).
 
 Exportação pessoal retorna formato 2 com `customerReviews`, conservando os campos anteriores, limites e snapshot/credencial final. [SDD](sdd-v2-exportacao-pessoal.md).
+
+
+### G2.2 — prévia autorizada de unificação (branch em revisão)
+
+`POST /api/v2/particular/clientes/revisoes/{id}/previa-unificacao` e `POST /api/v2/empresas/{companyId}/clientes/revisoes/{id}/previa-unificacao` recebem `{fingerprint,survivorCustomerId,fields:{name,email,mobile,active}}`, com fonte `First|Second` explícita em cada campo. Titular/proprietário/ClientesGerir atuais consultam resultado proposto, diferenças, contagens de associações e conflitos; detalhes de agenda/financeiro e tokens não são projetados. Resposta no-store, snapshot PostgreSQL READ ONLY e revalidação do acesso após leitura. 400 para escolhas inválidas, 404 para recurso/acesso indisponível, 409 para revisão/fingerprint alterado ou referências inconsistentes. Não grava clientes/revisões/avisos/auditoria; fingerprint da prévia é resumo consultivo, não token de confirmação. [Contrato v0.1 e limites](contrato-paralelo-agenda-2026-10-05.md).

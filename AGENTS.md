@@ -1,5 +1,25 @@
 # Instruções para agentes neste repositório
 
+## Orquestração ativada — 05/10/2026
+
+Gabriel ativou **Cloud Agent - Orquestrador** para coordenar e revisar as três frentes, com autorização de merge e fechamento justificado de PRs em `OGabrielcm/app-agendamentos`, após revisão/evidências proporcionais. Esta autorização substitui as restrições anteriores de merge para o orquestrador; Dev #01/#02/#03 continuam responsáveis por implementar, testar e publicar suas PRs, sem merge próprio. Commits em inglês; demais limites de produção, custos, credenciais e dados reais permanecem. [Plano ativo](docs/orquestracao-cloud-2026-10-05.md) e [protocolo de consulta/retomada](docs/protocolo-revisao-cloud-2026-10-05.md).
+
+A PR #36 foi integrada em `c21acd7ce9ee2aa2532d5130eca4051c0d56641e`, com [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962). Publicação/schema de produção não foram verificados. Registros anteriores abaixo conservam suas datas.
+
+Ao iniciar/retomar, antes de consumir dependência e depois de publicar uma fatia, consultar o protocolo, os contratos no Git e as revisões da própria PR. Comentários não acionam nem retomam chats automaticamente; um registro no repositório também não atualiza o contexto de uma execução que ainda não o leu.
+
+## G2.2 — prévia de unificação — 05/10/2026
+
+A base `c21acd7ce9ee2aa2532d5130eca4051c0d56641e` integra a PR #36, com [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962); registros anteriores aberta/sem merge são históricos. Na branch `feat/cloud-agenda-2026-10-05`, o [contrato paralelo v0.1](docs/contrato-paralelo-agenda-2026-10-05.md) define prévia autorizada com sobrevivente e origem explícita de cada campo, associações e conflitos, sem escrita. Implementada e verificada localmente; confirmação persistente e integração financeira permanecem pendentes. Nenhum merge/publicação/schema de produção foi executado nesta frente. [Entrega, SHA, testes e composição](docs/entrega-agenda-g22-2026-10-05.md).
+
+## Administração e privacidade — 05/10/2026
+
+Base atual `c21acd7` confirma PR #36 integrada e [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962); descrições antigas de PR aberta são históricas. Primeira fatia readonly de inventário/prévia da conta e encerramento empresarial definitivo na [PR #37 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/37), sem migration/escrita/destruição. Financeiro desconhecido, resolução de agenda e política/estratégia de retenção impedem declarar elegibilidade. [Contrato](docs/contrato-paralelo-privacidade-2026-10-05.md), [comportamento, evidências e pendências](docs/entrega-privacidade-inventario-2026-10-05.md). Sem merge/publicação desta fatia; produção não verificada.
+
+## Auditoria particular suplementar — 05/10/2026
+
+V1.3 verificada localmente na branch `feat/cloud-privacidade-auditoria-2026-10-05`, código `f8ee4f0`, base comum `c21acd7`, [PR #39 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/39). [Contrato v1](docs/contrato-auditoria-particular-2026-10-05.md), [evidências e composição](docs/entrega-auditoria-particular-2026-10-05.md): 54 novos/83 PostgreSQL selecionados, 30 unitários e quatro Chromium reais aprovados; revisão independente nesta execução Dev #03 sem bugs pendentes. CI/composição ficam pendentes para o orquestrador externo; Devs não fazem merge. PR #36 integrada com CI pós-merge aprovado; estados antigos abaixo são históricos. Inventário readonly/PR #37 independente. Sem publicação, migrations de produção, dados reais ou custos; não abrir acesso empresarial após saída por inferência de preservação mínima.
+
 ## Integração da PR #36 — 05/10/2026
 
 Gabriel solicitou corrigir e integrar a PR #36 antes das novas frentes; essa autorização substitui a restrição de merge desta PR no repositório atual. Ele confirmou publicação automática ativa em pelo menos um provedor: concluir revisão/CI primeiro e confirmar pausa do acionamento ou preparar uma publicação explicitamente autorizada antes do merge. Nenhuma publicação, migration de produção, custo ou alteração de configuração foi autorizada por esse pedido. [Revisão, regressão real, limites de acesso e continuidade](docs/revisao-pr36-2026-10-05.md); a descrição da [PR #36](https://github.com/OGabrielcm/app-agendamentos/pull/36) registra o resultado final. As autorizações e estados de 02/10 abaixo conservam sua data.

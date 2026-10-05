@@ -1,5 +1,21 @@
 # CLAUDE.md — Cache do projeto
 
+## Orquestração ativa — 05/10/2026
+
+Gabriel autorizou o orquestrador a revisar, integrar e fechar justificadamente PRs em `OGabrielcm/app-agendamentos`; Dev #01/#02/#03 mantêm suas atribuições e não fazem merge. [Plano](docs/orquestracao-cloud-2026-10-05.md), [consulta e retomada](docs/protocolo-revisao-cloud-2026-10-05.md). PR #36 integrada em `c21acd7`, CI pós-merge aprovado; publicação/schema não verificados. Orientações históricas abaixo são superadas quanto a esse estado/autorização.
+
+## G2.2 — prévia de unificação — 05/10/2026
+
+A base `c21acd7ce9ee2aa2532d5130eca4051c0d56641e` integra a PR #36, com [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962); registros anteriores aberta/sem merge são históricos. Na branch `feat/cloud-agenda-2026-10-05`, o [contrato paralelo v0.1](docs/contrato-paralelo-agenda-2026-10-05.md) define prévia autorizada com sobrevivente e origem explícita de cada campo, associações e conflitos, sem escrita. Implementada e verificada localmente; confirmação persistente e integração financeira permanecem pendentes. Nenhum merge/publicação/schema de produção foi executado nesta frente. [Entrega, SHA, testes e composição](docs/entrega-agenda-g22-2026-10-05.md).
+
+## Administração e privacidade — 05/10/2026
+
+Base atual `c21acd7` confirma PR #36 integrada e [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962); descrições antigas de PR aberta são históricas. Primeira fatia readonly de inventário/prévia da conta e encerramento empresarial definitivo na [PR #37 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/37), sem migration/escrita/destruição. Financeiro desconhecido, resolução de agenda e política/estratégia de retenção impedem declarar elegibilidade. [Contrato](docs/contrato-paralelo-privacidade-2026-10-05.md), [comportamento, evidências e pendências](docs/entrega-privacidade-inventario-2026-10-05.md). Sem merge/publicação desta fatia; produção não verificada.
+
+## Auditoria particular suplementar — 05/10/2026
+
+V1.3 verificada localmente na branch `feat/cloud-privacidade-auditoria-2026-10-05`, código `f8ee4f0`, base `c21acd7`, [PR #39 draft](https://github.com/OGabrielcm/app-agendamentos/pull/39). [Contrato e limites](docs/contrato-auditoria-particular-2026-10-05.md), [testes/review/composição](docs/entrega-auditoria-particular-2026-10-05.md). CI/composição pendentes; sem publicação/merge/migration. PR #36 integrada; estados antigos conservam data. Auditoria própria associa ação/recurso/contexto, não apenas ActorId; preservar inventário/PR #37 separado.
+
 ## Integração da PR #36 — 05/10/2026
 
 Merge da PR #36 solicitado por Gabriel antes das três novas frentes. Publicação automática ativa em pelo menos um provedor; concluir gates e confirmar pausa ou rodada de publicação autorizada antes de integrar. [Revisão e limites atuais](docs/revisao-pr36-2026-10-05.md), resultado final na PR. Estados de 02/10 abaixo mantêm sua data.

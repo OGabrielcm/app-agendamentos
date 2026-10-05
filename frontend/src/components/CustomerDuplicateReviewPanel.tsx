@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ApiError, json, message, uncertainMessage } from "../api";
 import type { Api } from "../api";
 import { ErrorBox } from "./UI";
+import CustomerMergePreviewControl from "./CustomerMergePreviewControl";
 
 type Customer = {
   id: string;
@@ -38,6 +39,7 @@ function Panel({ api, basePath, reloadKey }: Props) {
   const [status, setStatus] = useState<"Pending" | "Different">("Pending");
   const [page, setPage] = useState<ReviewPage | null>(null);
   const [selected, setSelected] = useState<Review | null>(null);
+  const [previewSelected, setPreviewSelected] = useState<Review | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -50,6 +52,7 @@ function Panel({ api, basePath, reloadKey }: Props) {
     writing.current = false;
     setPage(null);
     setSelected(null);
+    setPreviewSelected(null);
     setBusy(false);
     setRetryMore(false);
     setNotice("");
@@ -71,6 +74,7 @@ function Panel({ api, basePath, reloadKey }: Props) {
     setError("");
     setNotice("");
     setSelected(null);
+    setPreviewSelected(null);
     setRetryMore(more);
     if (!more) setPage(null);
     try {
@@ -107,6 +111,7 @@ function Panel({ api, basePath, reloadKey }: Props) {
     setStatus(value);
     setPage(null);
     setSelected(null);
+    setPreviewSelected(null);
     setBusy(false);
     setError("");
     setNotice("");
@@ -174,7 +179,8 @@ function Panel({ api, basePath, reloadKey }: Props) {
         Contatos coincidentes não confirmam que os cadastros sejam da mesma
         pessoa. Revise cada par; o atendimento urgente continua permitido.
         Confirmar pessoas diferentes conserva clientes e histórico. A unificação
-        de cadastros ainda não está disponível.
+        de cadastros ainda não está disponível. Você pode consultar uma prévia
+        sem alterar dados.
       </p>
       <label>
         Estado das revisões
@@ -277,18 +283,34 @@ function Panel({ api, basePath, reloadKey }: Props) {
                       </button>
                     </div>
                   ) : (
-                    <button
-                      type="button"
-                      className="button secondary"
-                      disabled={busy || uncertain}
-                      onClick={() => {
-                        setSelected(item);
-                        setError("");
-                        setNotice("");
-                      }}
-                    >
-                      Marcar como pessoas diferentes
-                    </button>
+                    <div>
+                      <button
+                        type="button"
+                        className="button secondary"
+                        disabled={busy || uncertain}
+                        onClick={() => {
+                          setSelected(item);
+                          setPreviewSelected(null);
+                          setError("");
+                          setNotice("");
+                        }}
+                      >
+                        Marcar como pessoas diferentes
+                      </button>
+                      <button
+                        type="button"
+                        className="button secondary"
+                        disabled={busy || uncertain}
+                        onClick={() => {
+                          setPreviewSelected(item);
+                          setSelected(null);
+                          setError("");
+                          setNotice("");
+                        }}
+                      >
+                        Prévia de unificação
+                      </button>
+                    </div>
                   )}
                 </article>
               ))}
@@ -300,6 +322,25 @@ function Panel({ api, basePath, reloadKey }: Props) {
                 : "Nenhuma decisão de pessoas diferentes neste contexto."}
             </p>
           )}
+          {previewSelected ? (
+            <CustomerMergePreviewControl
+              key={`${previewSelected.id}:${previewSelected.fingerprint}`}
+              api={api}
+              basePath={basePath}
+              review={previewSelected}
+              onClose={() => setPreviewSelected(null)}
+              onUnavailable={(failure) => {
+                setPage(null);
+                setSelected(null);
+                setPreviewSelected(null);
+                setRetryMore(false);
+                setError(
+                  message(failure) +
+                    " Consulte as revisões novamente antes de consultar outra prévia.",
+                );
+              }}
+            />
+          ) : null}
           {page.nextCursor ? (
             <button
               type="button"
