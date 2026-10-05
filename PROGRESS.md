@@ -1,5 +1,9 @@
 # Progresso do app-agendamentos
 
+## G3 — quantidade e variantes de séries — contrato antes do código, 05/10/2026
+
+Checkout/branch isolados `feat/cloud-agenda-g3-series-2026-10-05`, base limpa `c21acd7ce9ee2aa2532d5130eca4051c0d56641e`. A PR #36 foi integrada e seu CI pós-merge passou, conforme a base fornecida por Gabriel; notas anteriores sobre PR aberta são históricas. [Contrato implementável v0.1](docs/contrato-agenda-g3-series-2026-10-05.md): impedir montagem de quantidade fracionária sem arredondamento, com validação única e variantes aprovadas preservadas. Baseline reproduzido por Node: quantidade 2.5 monta duas datas. Código/Node/build/jornadas reais desktop/celular ainda pendentes. Sem mudança no backend, schema ou produção; sem integração/publicação, sem contrato financeiro simulado. G3 completo e lifecycle restante do catálogo permanecem abertos.
+
 ## Revisão e integração da PR #36 — 05/10/2026
 
 Gabriel solicitou corrigir e integrar a PR pendente antes das novas implementações. PR #36 única aberta, checkpoint `f1f8196`, main `66df678`, sem conflitos; CI `verify`/`frontend` aprovado nesse SHA. Três revisões independentes das respectivas áreas sem bloqueantes confirmados. Nova regressão de proposta individual concorrente com lote aprovada 1/1 em PostgreSQL real, com HTTP 409 e preservação atômica; código de produção/migrations preservados. [Relatório e comando](docs/revisao-pr36-2026-10-05.md). Gabriel confirmou autopublicação ligada em pelo menos um provedor; merge depende da pausa desse acionamento ou da preparação de publicação autorizada. A descrição da PR registra CI do HEAD final e eventual integração; nenhum resultado futuro é presumido. Os três novos chats aguardam esta base integrada.
