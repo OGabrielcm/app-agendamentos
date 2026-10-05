@@ -94,11 +94,19 @@ public sealed class CompanyPilotTests(PostgresFixture fixture) : DatabaseTest(fi
         var booking = (await created.Content.ReadFromJsonAsync<CompanyBookingDto>())!;
         await Set(company.Id, false, "Encerrar teste interno");
         Assert.Equal(HttpStatusCode.Conflict, (await owner.PostAsJsonAsync(path, payload)).StatusCode);
-        Assert.Equal(HttpStatusCode.Conflict, (await owner.PostAsJsonAsync($"{path}/{booking.Id}/propostas", new { date, startTime = "11:00" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await owner.PostAsJsonAsync($"{path}/{booking.Id}/propostas", new { date, startTime = "11:00" })).StatusCode);
+        await using (var resolution = Fixture.CreateContext())
+        {
+            Assert.Equal(booking.Id, (await resolution.ContextBookings.SingleAsync()).Id);
+            var proposal = await resolution.BookingChangeProposals.SingleAsync();
+            Assert.Equal(booking.Id, proposal.BookingId);
+            Assert.Equal(BookingProposalStatus.Pending, proposal.Status);
+        }
         Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync($"{path}/{booking.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await owner.PutAsync($"{path}/{booking.Id}/cancelar", null)).StatusCode);
         await using var db = Fixture.CreateContext();
         Assert.Equal(ContextBookingStatus.Cancelado, (await db.ContextBookings.SingleAsync()).Status);
+        Assert.Equal(BookingProposalStatus.Invalidated, (await db.BookingChangeProposals.SingleAsync()).Status);
         Assert.Equal(EstadoVinculo.Ativo, (await db.VinculosEmpresa.SingleAsync()).Estado);
         Assert.Equal(2, await db.AuditEvents.CountAsync(x => x.Action.StartsWith("Empresa.Piloto")));
     }

@@ -6,6 +6,10 @@ const actions: Record<string, string> = {
   AcessoDefinido: "Senha definida",
   SenhaAlterada: "Senha alterada",
   GestorProvisionadoCLI: "Gestão de contas concedida",
+  "TermosFinanceiros.Propostos": "Condição do vínculo proposta",
+  "TermosFinanceiros.Aceitos": "Condição do vínculo aceita",
+  "TermosFinanceiros.Recusados": "Condição do vínculo recusada",
+  "TermosFinanceiros.Revogados": "Proposta de condição revogada",
 };
 export function auditActionLabel(
   action: string,

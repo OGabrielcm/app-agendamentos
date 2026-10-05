@@ -273,14 +273,18 @@ public sealed class BookingChangeProposalTests(PostgresFixture fixture) : Databa
         {
             var row = await db.Empresas.SingleAsync(x => x.Id == company.Id);
             row.PilotoAtivo = false;
+            var membership = await db.VinculosEmpresa.SingleAsync(x => x.EmpresaId == company.Id &&
+                x.UsuarioId == professionalUser.Id);
+            membership.Estado = EstadoVinculo.Encerrado;
             await db.SaveChangesAsync();
         }
         Assert.Equal(HttpStatusCode.Conflict, (await customerBrowser.PostAsJsonAsync(
             "/api/v2/cliente/atendimento/proposta/aceitar", new { link.Token })).StatusCode);
         await using (var db = Fixture.CreateContext())
         {
-            var row = await db.Empresas.SingleAsync(x => x.Id == company.Id);
-            row.PilotoAtivo = true;
+            var membership = await db.VinculosEmpresa.SingleAsync(x => x.EmpresaId == company.Id &&
+                x.UsuarioId == professionalUser.Id);
+            membership.Estado = EstadoVinculo.Ativo;
             await db.SaveChangesAsync();
         }
         Assert.Equal(HttpStatusCode.OK, (await customerBrowser.PostAsJsonAsync(

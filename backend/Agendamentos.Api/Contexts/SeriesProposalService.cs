@@ -2,6 +2,7 @@ using System.Data;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Agendamentos.Api.Data;
+using Agendamentos.Api.Finance;
 using Agendamentos.Api.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -210,6 +211,20 @@ public sealed class SeriesProposalService(AppDbContext db, SeriesCancellationSer
         var companies = await db.Empresas.AsNoTracking().Where(x => x.Id == companyId)
             .Select(x => new { x.Id, x.ProprietarioId, x.AssinaturaAtiva, x.PilotoAtivo, x.ModoCatalogo, x.AllowCustomerOverlap })
             .ToListAsync(ct);
+        var now = clock.GetUtcNow().UtcDateTime;
+        var paidCycles = await db.Set<SubscriptionPaidCycle>().AsNoTracking().Where(x =>
+                companyId != null && x.CompanyId == companyId || x.PersonalOwnerId == actor ||
+                x.PersonalOwnerId != null && professionalIds.Contains(x.PersonalOwnerId.Value))
+            .OrderBy(x => x.Id).Select(x => new
+            {
+                x.Id,
+                x.PersonalOwnerId,
+                x.CompanyId,
+                x.SpaceLimit,
+                x.StartsAtUtc,
+                x.EndsAtUtc,
+                active = x.StartsAtUtc <= now && x.EndsAtUtc > now
+            }).ToListAsync(ct);
         var spaces = await db.EspacosEmpresa.AsNoTracking().Where(x => spaceIds.Contains(x.Id))
             .OrderBy(x => x.Id).Select(x => new { x.Id, x.EmpresaId, x.Ativo }).ToListAsync(ct);
         var memberships = await db.VinculosEmpresa.AsNoTracking().Where(x =>
@@ -254,6 +269,7 @@ public sealed class SeriesProposalService(AppDbContext db, SeriesCancellationSer
             customers,
             accounts,
             companies,
+            paidCycles,
             spaces,
             memberships,
             permissions,

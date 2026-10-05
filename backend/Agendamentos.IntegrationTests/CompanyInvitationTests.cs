@@ -86,7 +86,7 @@ public sealed class CompanyInvitationTests(PostgresFixture fixture) : DatabaseTe
         await using (var db = Fixture.CreateContext())
         {
             var row = await db.Empresas.SingleAsync(x => x.Id == company.Id);
-            row.AssinaturaAtiva = true;
+            row.PilotoAtivo = true;
             await db.SaveChangesAsync();
         }
         var options = (await owner.GetFromJsonAsync<CompanyBookingOptionsDto>(

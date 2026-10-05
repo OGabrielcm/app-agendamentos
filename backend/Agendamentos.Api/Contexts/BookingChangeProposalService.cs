@@ -4,6 +4,7 @@ using Agendamentos.Api.Accounts;
 using Agendamentos.Api.Companies;
 using Agendamentos.Api.Communications;
 using Agendamentos.Api.Data;
+using Agendamentos.Api.Finance;
 using Agendamentos.Api.Services;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -57,7 +58,7 @@ public sealed class BookingChangeProposalService(AppDbContext db, CompanyService
             var booking = await db.ContextBookings.SingleOrDefaultAsync(x => x.Id == bookingId &&
                 (companyId.HasValue ? x.CompanyId == companyId : x.PersonalOwnerId == actor), ct)
                 ?? throw BusinessException.NotFound();
-            await EnsureOperatorAsync(actor, companyId, booking, false, ct);
+            await EnsureOperatorAsync(actor, companyId, booking, ct);
             var proposal = await ProposalsWithNames().SingleOrDefaultAsync(x =>
                 x.BookingId == bookingId && x.Status == BookingProposalStatus.Pending, ct)
                 ?? throw new BusinessException(409, "PROPOSTA_INDISPONIVEL",
@@ -110,7 +111,7 @@ public sealed class BookingChangeProposalService(AppDbContext db, CompanyService
                     "A proposta venceu ou o atendimento mudou. Consulte a situação atual.");
             if (accept)
             {
-                await EnsureOperationEnabledAsync(booking, ct);
+                await EnsurePersonalAccountEnabledAsync(booking, ct);
                 await EnsureSlotAllowedAsync(booking, proposal.ProfessionalId, proposal.SpaceId,
                     proposal.Date, proposal.StartTime,
                     proposal.EndTime, proposal.StartsAtUtc, proposal.EndsAtUtc, ct);
@@ -164,16 +165,9 @@ public sealed class BookingChangeProposalService(AppDbContext db, CompanyService
         }
     }
 
-    private async Task EnsureOperationEnabledAsync(ContextBooking booking, CancellationToken ct)
+    private async Task EnsurePersonalAccountEnabledAsync(ContextBooking booking, CancellationToken ct)
     {
-        if (booking.CompanyId is Guid companyId)
-        {
-            var company = await db.Empresas.AsNoTracking().SingleAsync(x => x.Id == companyId, ct);
-            if (!company.OperacaoHabilitada)
-                throw new BusinessException(409, "ASSINATURA_INATIVA",
-                    "A empresa precisa de assinatura ou piloto ativo para confirmar outro horário.");
-        }
-        else if (!await db.Users.AnyAsync(x => x.Id == booking.PersonalOwnerId &&
+        if (booking.PersonalOwnerId is Guid owner && !await db.Users.AnyAsync(x => x.Id == owner &&
             x.AccessEnabled && !x.PendingInvitation, ct))
             throw new BusinessException(409, "CONTA_INATIVA",
                 "Este atendimento não pode ser alterado agora.");
@@ -185,7 +179,7 @@ public sealed class BookingChangeProposalService(AppDbContext db, CompanyService
         var booking = await db.ContextBookings.AsNoTracking().SingleOrDefaultAsync(x =>
             x.Id == bookingId && (companyId.HasValue ? x.CompanyId == companyId :
                 x.PersonalOwnerId == actor), ct) ?? throw BusinessException.NotFound();
-        await EnsureOperatorAsync(actor, companyId, booking, false, ct);
+        await EnsureOperatorAsync(actor, companyId, booking, ct);
         var proposal = await ProposalsWithNames().AsNoTracking()
             .Where(x => x.BookingId == bookingId)
             .OrderByDescending(x => x.CreatedAtUtc).ThenByDescending(x => x.Id)
@@ -228,7 +222,7 @@ public sealed class BookingChangeProposalService(AppDbContext db, CompanyService
             .SingleOrDefaultAsync(x => x.Id == bookingId &&
                 (companyId.HasValue ? x.CompanyId == companyId : x.PersonalOwnerId == actor), ct)
             ?? throw BusinessException.NotFound();
-        await EnsureOperatorAsync(actor, companyId, booking, true, ct);
+        await EnsureOperatorAsync(actor, companyId, booking, ct);
         var now = clock.GetUtcNow().UtcDateTime;
         if (booking.Status != ContextBookingStatus.Agendado || booking.StartsAtUtc <= now)
             throw new BusinessException(409, "PROPOSTA_INDISPONIVEL",
@@ -319,7 +313,7 @@ public sealed class BookingChangeProposalService(AppDbContext db, CompanyService
     }
 
     private async Task EnsureOperatorAsync(Guid actor, Guid? companyId,
-        ContextBooking booking, bool requireOperation, CancellationToken ct)
+        ContextBooking booking, CancellationToken ct)
     {
         if (companyId is not Guid company)
         {
@@ -327,10 +321,7 @@ public sealed class BookingChangeProposalService(AppDbContext db, CompanyService
                 !x.PendingInvitation, ct)) throw BusinessException.NotFound();
             return;
         }
-        var companyData = await companies.GetAsync(actor, company, ct);
-        if (requireOperation && !companyData.OperacaoHabilitada)
-            throw new BusinessException(409, "ASSINATURA_INATIVA",
-                "A empresa precisa de assinatura ou piloto ativo para propor outro horário.");
+        await companies.GetAsync(actor, company, ct);
         if (await companies.HasPermissionAsync(actor, company, FuncoesEmpresa.AgendaGerir, ct)) return;
         if (actor == booking.ProfessionalId && await db.VinculosEmpresa.AnyAsync(x =>
             x.EmpresaId == company && x.UsuarioId == actor &&
@@ -372,12 +363,13 @@ public sealed class BookingChangeProposalService(AppDbContext db, CompanyService
         {
             if (professionalId != booking.ProfessionalId || spaceId is not null)
                 throw BusinessException.Invalid();
-            if (booking.Date.Year != date.Year || booking.Date.Month != date.Month)
+            if ((booking.Date.Year != date.Year || booking.Date.Month != date.Month) &&
+                !await PlanEntitlementPolicy.HasPersonalPaidCycleAsync(db, booking.PersonalOwnerId!.Value, clock.GetUtcNow().UtcDateTime, ct))
             {
                 var month = new DateOnly(date.Year, date.Month, 1);
                 var next = month.AddMonths(1);
                 if (await db.ContextBookings.CountAsync(x => x.PersonalOwnerId == booking.PersonalOwnerId &&
-                    x.Date >= month && x.Date < next && x.Status != ContextBookingStatus.Cancelado, ct) >= 30)
+                    x.Date >= month && x.Date < next && x.Status != ContextBookingStatus.Cancelado, ct) >= PlanEntitlementService.FreeMonthlyBookingLimit)
                     throw new BusinessException(409, "LIMITE_AGENDAMENTOS",
                         "O plano gratuito permite 30 atendimentos particulares por mês.");
             }

@@ -93,6 +93,7 @@ def verify_booking_constraints(sql):
     personal = '20260923224701_AddContextBookings'
     company = '20260923233804_AddCompanyBookings'
     retirement = '20260928152848_RetireLegacyPrototype'
+    finance = '20261005181534_AddPlanRightsAndFinancialTermConditions'
     if legacy not in migrations or (retirement in migrations and not {personal, company}.issubset(migrations)):
         raise ValueError('Histórico de migrations de agendamento não reconhecido')
     expected = []
@@ -102,6 +103,10 @@ def verify_booking_constraints(sql):
         expected.extend([('AgendamentosContextuais', 'excl_v2_profissional'), ('AgendamentosContextuais', 'excl_v2_espaco')])
     if company in migrations:
         expected.append(('AgendamentosContextuais', 'excl_v2_cliente_empresa'))
+    expected_finance = []
+    if finance in migrations:
+        expected_finance.extend([('SubscriptionPaidCycles', 'excl_paid_cycle_personal'),
+                                 ('SubscriptionPaidCycles', 'excl_paid_cycle_company')])
     # Conferir também tabela, schema, tipo e validação evita aceitar apenas um nome coincidente.
     actual = {tuple(item) for item in json.loads(sql("""
         SELECT COALESCE(json_agg(json_build_array(t.relname, c.conname)), '[]'::json)
@@ -111,7 +116,9 @@ def verify_booking_constraints(sql):
         """))}
     if not set(expected).issubset(actual):
         raise ValueError('Constraints de agendamento ausentes para a versão do backup')
-    return len(expected)
+    if not set(expected_finance).issubset(actual):
+        raise ValueError('Constraints de ciclos financeiros ausentes para a versão do backup')
+    return len(expected) + len(expected_finance)
 
 def verify_restore(config, package, expected_sha=None):
     package = Path(package)

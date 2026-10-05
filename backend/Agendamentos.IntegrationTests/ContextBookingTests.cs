@@ -345,7 +345,7 @@ public sealed class ContextBookingTests(PostgresFixture fixture) : DatabaseTest(
         using var ownerClient = owner;
         using var firstClient = first;
         using var secondClient = second;
-        var company = new Empresa { Nome = "Estúdio", ProprietarioId = ownerId, AssinaturaAtiva = true };
+        var company = new Empresa { Nome = "Estúdio", ProprietarioId = ownerId, PilotoAtivo = true };
         var spaces = new[]
         {
             new EspacoEmpresa { EmpresaId = company.Id, Nome = "Sala A" },
