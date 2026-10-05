@@ -1,5 +1,9 @@
 # Progresso do app-agendamentos
 
+## Fixtures da composição financeira/exportação — 05/10/2026
+
+A CI de `c23fb337` aprovou backend e falhou somente nos quatro novos mocks de exportação. [Reprodução e correção](docs/correcao-fixtures-exportacao-financeiro-2026-10-05.md): fixture de `/direitos` agora retorna o DTO completo `Inactive`, sem alterar assertions/aplicação. Baseline 4/4 falhos; após correção, 4/4 afetados e 89/89 mocks completos aprovados, sem retries/skips/flaky. Prettier, diff e revisão independente aprovados; CI nova do candidato ainda pendente. Os 98 PostgreSQL anteriores não foram repetidos com esse ajuste exclusivo de fixture. HOLD factual de migrations #42/#44 preservado.
+
 ## Composição local financeiro/exportação — 05/10/2026
 
 Base própria `2cd282b`, fundação `842514f` e exportação/catálogo/séries `729cbd3`. [Correção e evidências](docs/composicao-financeiro-exportacao-operacional-2026-10-05.md): exportação reutiliza `PlanEntitlementPolicy` para capacidade/operação no mesmo snapshot readonly e instante, sem ampliar o envelope/grants/schema. Fix `33c1374`; baseline original reproduziu flag legada `true` indevida; final 98/98 PostgreSQL proporcional aprovado, incluindo seis novos estados e regressões de exportação/catálogo/direitos, TRXs conferidos em revisão independente. Merge local `43a942ab` consome infraestrutura #47/`4e18db5`, com backend/frontend idênticos antes/depois e documentos preservados; 98 testes não repetidos. Restore locked/ferramenta local/Release zero avisos-erros/formatter completo/EF sem drift/publish local aprovados com logs primários em `work/qa/finance-export-composition-final/`. Sem push/merge remoto/publicação; HOLD factual #42 preservado. Blocos anteriores conservam bases e datas.
