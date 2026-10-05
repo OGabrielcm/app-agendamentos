@@ -507,7 +507,9 @@ test("409 real não baixa arquivo e retry recupera empresa sem assinatura ou pil
   await page
     .getByRole("combobox", { name: "Empresa", exact: true })
     .selectOption(company.id);
-  await expect(page.getByText(/Rascunho sem assinatura ativa/)).toBeVisible();
+  await expect(
+    page.getByText("Empresa sem operação habilitada", { exact: true }),
+  ).toBeVisible();
   const button = panel(page).getByRole("button", {
     name: "Baixar dados operacionais da empresa",
     exact: true,

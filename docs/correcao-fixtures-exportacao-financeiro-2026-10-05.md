@@ -10,4 +10,12 @@ Depois da correção, quatro casos afetados aprovados em 7,7s e a suíte complet
 
 Artefatos locais sanitizados em `/tmp/orchestrator-company-export-mock-evidence/`: patch `fixture-fix.diff`, JSONs, logs, screenshots e `changed-files.json`. Mocks comprovam o comportamento da interface com callbacks sintéticos; não são prova de API ou persistência real. Os 98 PostgreSQL da correção de política não foram repetidos, pois o backend e a interface de produção permanecem idênticos.
 
-Publicação do candidato corrigido exige consulta de CI nova. **#42/#44 mantêm MERGE HOLD** pelo comando efetivo de migrations antes do startup no Railway ainda não confirmado; esta correção não verifica ou configura produção.
+## Expectativa de estado na jornada real de exportação
+
+A CI renovada de `39d28d060672e1ecc6acb7e0b32157db83f85d9a`, [push 37389074223](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37389074223), aprovou backend e mocks, mas registrou 48 jornadas reais aprovadas, uma falha e quatro skips condicionais. O arquivo de exportação tinha três passes e uma falha. A assertion da empresa inativa ainda esperava `Rascunho sem assinatura ativa`; `PlanRightsPanel` já apresenta `Empresa sem operação habilitada`.
+
+A reprodução isolada confirmou uma falha em 17,7s nessa assertion, com o estado correto e o botão de exportação presentes no DOM. Somente a assertion foi atualizada para o texto exato. O arquivo real completo passou **4/4 em 9,1s**, zero retries, skips, flaky ou erros. Preservados: desktop/celular, whitelist, headers no-store, exclusão de contas/senhas/atendimento particular, ausência de arquivo no 409 real, restauração da referência em finally e recuperação 200/download. Revisão independente conferiu o diff e os JSONs.
+
+Hash SHA256 da spec corrigida: `d9dbc5cf3c1f06f9834a0ee87f4db70e02103ac28242ae8e878cba42689228be`. Evidências locais sanitizadas em `/tmp/orchestrator-company-export-real-evidence/`, incluindo `baseline.json`, `final.json`, `privacy-headers.json` e `state-assertion-fix.diff`. PostgreSQL, API e Chromium próprios; nenhum recurso de produção ou outro checkout foi usado. A aplicação e os mocks não mudaram com esta assertion, e os 98 PostgreSQL e 89 mocks anteriores não foram repetidos.
+
+Publicação do candidato corrigido exige consulta de CI nova. **#42/#44 mantêm MERGE HOLD** pelo comando efetivo de migrations antes do startup no Railway ainda não confirmado; estas correções não verificam ou configuram produção.

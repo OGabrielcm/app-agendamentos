@@ -1,5 +1,9 @@
 # Progresso do app-agendamentos
 
+## Estado efetivo na exportação real — 05/10/2026
+
+A CI de `39d28d0` aprovou backend/mocks e falhou em uma de 49 jornadas reais porque a exportação ainda esperava o texto antigo da empresa inativa. [Reprodução e correção](docs/correcao-fixtures-exportacao-financeiro-2026-10-05.md): baseline isolado falho; somente a assertion mudou para `Empresa sem operação habilitada`. As quatro jornadas reais de exportação passaram com API/PostgreSQL/Chromium, sem retries/skips/flaky; 409 sem arquivo e recuperação/download preservados. Revisão independente aprovada, aplicação/mocks idênticos; CI renovada ainda pendente. HOLD factual financeiro permanece.
+
 ## Fixtures da composição financeira/exportação — 05/10/2026
 
 A CI de `c23fb337` aprovou backend e falhou somente nos quatro novos mocks de exportação. [Reprodução e correção](docs/correcao-fixtures-exportacao-financeiro-2026-10-05.md): fixture de `/direitos` agora retorna o DTO completo `Inactive`, sem alterar assertions/aplicação. Baseline 4/4 falhos; após correção, 4/4 afetados e 89/89 mocks completos aprovados, sem retries/skips/flaky. Prettier, diff e revisão independente aprovados; CI nova do candidato ainda pendente. Os 98 PostgreSQL anteriores não foram repetidos com esse ajuste exclusivo de fixture. HOLD factual de migrations #42/#44 preservado.
