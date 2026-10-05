@@ -24,7 +24,23 @@ Depois da restauração da correção, **98/98 PostgreSQL aprovados**, zero falh
 
 Os seis estados novos são flag legada, ciclo ativo inclusive no início, ciclo expirado exclusive no fim, ciclo futuro, piloto e capacidade excedida. Cada caso verifica o endpoint real, a whitelist, isolamento de outra empresa, invariância de todas as tabelas e leitura readonly no mesmo contexto/snapshot. O relógio avança um minuto entre leituras para comprovar que os dois campos continuam avaliados no instante exportado. Revisão independente estática e conferência dos TRXs sem bloqueador concreto.
 
-Restore locked, build Release sem avisos/erros e formatter dos dois arquivos aprovados antes desta consolidação; essas saídas iniciais não foram persistidas em log. Os gates completos e seus logs primários serão registrados depois da composição com a infraestrutura #47, sem repetir os 98 testes se backend/frontend forem preservados.
+Restore locked, build Release sem avisos/erros e formatter dos dois arquivos aprovados antes desta consolidação; essas saídas iniciais não foram persistidas em log. Os gates completos foram executados novamente na composição final abaixo, com logs primários.
+
+## Infraestrutura integrada localmente e gates finais
+
+Correção e evidências commitadas em `33c1374277226d7012c099f88d725d448dd4f1e7`. Infraestrutura #47 já revisada, candidato `4e18db5cb4b5efdbadb6efe5ffc1436442e1118a`, integrada por merge local `--no-ff` em `43a942ab2bfb4ee5291650bba21570d13fdd3eb6`, sem conflito. Documentação de ambas as frentes preservada. Backend/frontend idênticos antes/depois dessa merge: árvores `75aaf2483129863f36caa318073179b79e34d562` e `8e61d7e596db7b8a9ff8102f8e6dc15c1ace3913`. Prova: `work/qa/finance-export-composition-final/tree-invariance.log`. Contra `2cd282b`, os únicos arquivos de backend/frontend alterados são o exporter corrigido e o novo teste de seis estados. Os 98 testes não foram repetidos após a merge de infraestrutura.
+
+Gates completos executados no merge `43a942ab`, todos com exit 0, comandos/stdout/stderr e tempos persistidos em `work/qa/finance-export-composition-final/`:
+
+- `restore.log`: restore locked, projetos atualizados;
+- `tool-restore.log`: ferramenta local EF 10.0.11 restaurada;
+- `build.log`: solução Release, `-m:1 --disable-build-servers -nodeReuse:false`, zero avisos/erros;
+- `format.log`: formatter completo `--verify-no-changes --no-restore`;
+- `ef-model.log`: `has-pending-model-changes --configuration Release --no-build`, modelo sem alterações; design time usa conexão sintética local sem banco e não aplica migrations;
+- `publish.log`: pacote Release local em `work/qa/finance-export-composition-final/publish/`, sem implantação;
+- `gates.json`: exit codes e durações dos seis comandos.
+
+O checkpoint documental posterior somente registra essa execução e preserva as árvores de aplicação verificadas. Logs, TRXs e pacote são artefatos locais ignorados pelo Git; não foram publicados nem enviados como dados de produção.
 
 ## Limites e retomada
 
