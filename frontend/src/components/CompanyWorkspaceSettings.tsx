@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { ApiError, json, message, uncertainMessage, useQuery } from "../api";
 import type { Api } from "../api";
 import { ErrorBox, Modal, Spinner } from "./UI";
+import PrivacyInventoryPreview from "./PrivacyInventoryPreview";
 
 type Space = { id: string; nome: string; ativo: boolean };
 type Company = {
@@ -275,6 +276,13 @@ export function CompanyWorkspaceSettings({
       ) : null}
       <ErrorBox>{error}</ErrorBox>
       {notice ? <p role="status">{notice}</p> : null}
+      {company.acesso === "Proprietario" ? (
+        <PrivacyInventoryPreview
+          api={api}
+          scope="empresa"
+          subjectId={company.id}
+        />
+      ) : null}
     </div>
   );
 }

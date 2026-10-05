@@ -1,5 +1,10 @@
 # Contrato HTTP do app-agendamentos
 
+## Prévias de privacidade — schema 1, em revisão
+
+`GET /api/v2/minha-conta/previa-exclusao` inventaria somente a conta autenticada; `GET /api/v2/empresas/{companyId}/previa-encerramento-definitivo` exige proprietário atual, inclusive com operação inativa. Respostas sem cache com contagens, pendências, finalidades e referências mínimas, sempre `readonly:true`, `canExecute:false`, `eligibility:"indeterminada"`. Snapshot PostgreSQL readonly e revalidação atual de credencial/propriedade antes da entrega. 401 credencial inválida/revogada; 404 empresa ausente/outro proprietário; 413 mais de 1.000 referências, sem documento parcial. Nenhuma execução destrutiva/escrita/migration. [Contrato completo e dependências](contrato-paralelo-privacidade-2026-10-05.md), [entrega](entrega-privacidade-inventario-2026-10-05.md).
+
+
 ## Prévia de fechamento de uma data — contrato local M4.1
 
 `GET /api/v2/empresas/{companyId}/fechamentos/previa?date=YYYY-MM-DD`, somente proprietário atual, autenticado/no-store. Não exige assinatura/piloto para consultar. Retorna companyId/companyName/date/timeZoneId/queriedAtUtc, bookings com snapshots/série/hasStarted, bookingProposals e incomingProposals vigentes. Snapshot RepeatableRead e whitelist sem contatos/tokens; sem POST/escrita. 400 data ausente/inválida, 404 sem propriedade, 409 PREVIA_INCONSISTENTE. [Campos/regras/testes](entrega-previa-fechamento-data.md).

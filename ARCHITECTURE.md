@@ -4,6 +4,10 @@
 
 `CustomerDuplicateReviewService` parcial acrescenta a prévia de unificação nas rotas de revisão existentes, usando snapshot PostgreSQL RepeatableRead/READ ONLY, projeções explícitas, validação de contexto das associações e autorização de gestão reconsultada após o snapshot. `CustomerMergePreviewControl` integra o painel de revisão existente, exige todas as escolhas e invalida a resposta quando elas mudam. Sem entidades/migrations/DI, escrita, transporte externo ou confirmação. [Contrato](docs/contrato-paralelo-agenda-2026-10-05.md), ADR-52. Implementada e verificada localmente na branch própria; integração/publicação pendentes.
 
+## Administração e privacidade — 05/10/2026
+
+Base atual `c21acd7` confirma PR #36 integrada e [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962); descrições antigas de PR aberta são históricas. Primeira fatia readonly de inventário/prévia da conta e encerramento empresarial definitivo na [PR #37 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/37), sem migration/escrita/destruição. Financeiro desconhecido, resolução de agenda e política/estratégia de retenção impedem declarar elegibilidade. [Contrato](docs/contrato-paralelo-privacidade-2026-10-05.md), [comportamento, evidências e pendências](docs/entrega-privacidade-inventario-2026-10-05.md). Sem merge/publicação desta fatia; produção não verificada.
+
 ## Continuidade cloud — 02/10/2026
 
 G1.2 reutiliza propostas individuais com escolha explícita/preview pura/lote serializável; cancelamentos incluem leituras e invalidação na transação. G2.1 persiste pares de contatos coincidentes por contexto e decisão pessoas diferentes sem unificar, com nova tabela/FKs Restrict e exportação 2. [Contratos, estado, testes e limites](docs/entrega-retomada-cloud-2026-10-02.md), ADR-50/51. Autorização atual: código/testes/docs/vault/commits/push/PR própria; sem merge, publicação ou migrations de produção. Commits em inglês, nenhum comentário novo no código ou dependência de produção sem aprovação. Estados locais da branch não são integração à main nem publicação; histórico abaixo mantém suas datas.
