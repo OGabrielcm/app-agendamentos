@@ -6,6 +6,20 @@ const actions: Record<string, string> = {
   AcessoDefinido: "Senha definida",
   SenhaAlterada: "Senha alterada",
   GestorProvisionadoCLI: "Gestão de contas concedida",
+  "PropostaAtendimento.Criada": "Proposta de atendimento criada",
+  "PropostaAtendimento.Revogada": "Proposta de atendimento revogada",
+  "PropostaAtendimento.AceitaPeloCliente": "Proposta aceita pelo cliente",
+  "PropostaAtendimento.RecusadaPeloCliente": "Proposta recusada pelo cliente",
+  "PropostaAtendimento.Expirada": "Proposta de atendimento expirada",
+  "PropostaAtendimento.Invalidada": "Proposta de atendimento invalidada",
+  "SerieParticular.Criada": "Série particular criada",
+  "AgendaParticular.PrazoAlterado": "Prazo da agenda particular alterado",
+  "ClienteSemelhante.Detectado": "Possível cliente semelhante detectado",
+  "ClienteSemelhante.PessoasDiferentes":
+    "Clientes confirmados como pessoas diferentes",
+  "Comunicacao.DestinatarioCorrigido": "Destinatário da comunicação corrigido",
+  "Comunicacao.ReenvioSolicitado": "Reenvio de comunicação solicitado",
+  "Comunicacao.FalhaPersistente": "Falha persistente na comunicação",
 };
 export function auditActionLabel(
   action: string,

@@ -5,6 +5,7 @@ import type { Api } from "../api";
 import type { User } from "../types";
 import { ErrorBox } from "../components/UI";
 import PersonalDataExport from "../components/PersonalDataExport";
+import PersonalAudit from "../components/PersonalAudit";
 export default function MyAccountPage({
   api,
   user,
@@ -121,6 +122,7 @@ export default function MyAccountPage({
         </form>
       </div>
       <PersonalDataExport key={user.id} api={api} />
+      <PersonalAudit key={user.id} api={api} />
     </section>
   );
 }
