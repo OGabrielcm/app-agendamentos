@@ -30,7 +30,8 @@ public sealed record CompanyBookingDto(Guid Id, Guid CompanyId, Guid Professiona
     Guid ServiceId, string ServiceName, int DurationMinutes,
     decimal Price, DateOnly Date, TimeOnly StartTime, TimeOnly EndTime, string Status,
     bool? LateCancellation, bool CustomerOverlapApproved, bool CanManage,
-    Guid? SeriesId, int? SeriesIndex, bool CancelledByCustomer, string? CancellationNote);
+    Guid? SeriesId, int? SeriesIndex, bool CancelledByCustomer, string? CancellationNote,
+    bool CanReadFinancialSnapshot = false);
 public sealed record CompanyPeriodOptionDto(Guid SpaceId, string SpaceName,
     TimeOnly StartsAt, TimeOnly EndsAt);
 public sealed record CompanyProfessionalOptionDto(Guid Id, string Name,
@@ -44,7 +45,8 @@ public sealed record CompanyBookingOptionsDto(bool CanCreate, bool SubscriptionA
 
 public sealed class CompanyBookingService(AppDbContext db, CompanyService companies,
     AgendaClock agendaClock, NotificationPlanner notifications,
-    BookingProposalHoldPolicy holds, MembershipExitPolicy exits, TimeProvider clock)
+    BookingProposalHoldPolicy holds, MembershipExitPolicy exits, TimeProvider clock,
+    BookingFinancialSnapshotService financialSnapshots)
 {
     public async Task<CompanyBookingOptionsDto> OptionsAsync(Guid actor, Guid companyId,
         DateOnly date, CancellationToken ct)
@@ -162,6 +164,7 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
                 AllowCustomerOverlap = exception
             };
             db.ContextBookings.Add(booking);
+            await financialSnapshots.CaptureAsync(actor, booking, membership, ct);
             Audit(actor, companyId, exception ? "AgendamentoEmpresa.SimultaneidadeConfirmada" :
                 "AgendamentoEmpresa.Criado", booking.Id);
             notifications.BookingCreated(booking, customer);
@@ -318,6 +321,7 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
             var customer = await db.ContextCustomers.SingleAsync(x =>
                 x.Id == input.CustomerId!.Value && x.CompanyId == companyId, ct);
             var seriesId = Guid.NewGuid();
+            var membership = await ProfessionalMembership(companyId, input.ProfessionalId!.Value, ct);
             var created = new List<ContextBooking>(preview.Occurrences.Count);
             foreach (var occurrence in preview.Occurrences)
             {
@@ -347,6 +351,7 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
                     SeriesIndex = occurrence.Index
                 };
                 db.ContextBookings.Add(booking);
+                await financialSnapshots.CaptureAsync(actor, booking, membership, ct);
                 created.Add(booking);
                 Audit(actor, companyId, occurrence.CustomerOverlapApproved ?
                     "AgendamentoEmpresa.SimultaneidadeConfirmada" : "AgendamentoEmpresa.Criado",
@@ -507,14 +512,20 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
             OccurredAt = clock.GetUtcNow().UtcDateTime
         });
 
-    private static IQueryable<CompanyBookingDto> Select(IQueryable<ContextBooking> bookings,
+    private IQueryable<CompanyBookingDto> Select(IQueryable<ContextBooking> bookings,
         Guid actor, bool canManageAny) =>
         bookings.Select(x => new CompanyBookingDto(x.Id, x.CompanyId!.Value, x.ProfessionalId,
             x.SpaceId!.Value, x.Professional.Nome, x.Space!.Nome, x.CustomerId, x.Customer.Name,
             x.ServiceId, x.ServiceName,
             x.DurationMinutes, x.Price, x.Date, x.StartTime, x.EndTime, x.Status.ToString(),
             x.LateCancellation, x.AllowCustomerOverlap, canManageAny || x.ProfessionalId == actor,
-            x.SeriesId, x.SeriesIndex, x.CancelledByCustomer, x.CancellationNote));
+            x.SeriesId, x.SeriesIndex, x.CancelledByCustomer, x.CancellationNote,
+            x.Company!.ProprietarioId == actor || db.Set<BookingFinancialSnapshot>().Any(s =>
+                s.BookingId == x.Id && s.OriginalProfessionalId == actor) ||
+            x.ProfessionalId == actor && !db.Set<BookingFinancialSnapshot>().Any(s => s.BookingId == x.Id) ||
+            db.PermissoesVinculo.Any(p => p.Vinculo.EmpresaId == x.CompanyId &&
+                p.Vinculo.UsuarioId == actor && p.Vinculo.Estado == EstadoVinculo.Ativo &&
+                p.Funcao == FuncoesEmpresa.FinanceiroDashboardLer && p.Permitida)));
 
     private static BusinessException? DatabaseConflict(Exception error)
     {

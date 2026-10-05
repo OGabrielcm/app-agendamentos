@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Agendamentos.Api.Companies;
 using Agendamentos.Api.Contexts;
+using Agendamentos.Api.Data;
 using Agendamentos.Api.Finance;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -356,9 +357,14 @@ public sealed class PlanEntitlementTests(PostgresFixture fixture) : DatabaseTest
             SELECT COUNT(*)::int AS "Value" FROM pg_constraint
             WHERE conname IN ('excl_paid_cycle_personal', 'excl_paid_cycle_company')
             """).SingleAsync());
+        var baselineConnection = await Fixture.CreateEmptyDatabaseAsync();
+        await using var baseline = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(baselineConnection).Options);
+        await baseline.GetService<IMigrator>().MigrateAsync("20261005181534_AddPlanRightsAndFinancialTermConditions");
+        var baselineApplied = (await baseline.Database.GetAppliedMigrationsAsync()).ToArray();
         var error = await Assert.ThrowsAsync<NotSupportedException>(() =>
-            db.GetService<IMigrator>().MigrateAsync("20261002143730_AddCustomerDuplicateReviews"));
+            baseline.GetService<IMigrator>().MigrateAsync("20261002143730_AddCustomerDuplicateReviews"));
         Assert.Contains("ciclos pagos e condições aceitas", error.Message);
+        Assert.Equal(baselineApplied, (await baseline.Database.GetAppliedMigrationsAsync()).ToArray());
         Assert.Equal(applied, (await db.Database.GetAppliedMigrationsAsync()).ToArray());
     }
 

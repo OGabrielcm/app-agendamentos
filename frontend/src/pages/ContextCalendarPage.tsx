@@ -10,6 +10,7 @@ import BookingChangeProposalControl from "../components/BookingChangeProposalCon
 import SeriesCancellationControl from "../components/SeriesCancellationControl";
 import SeriesProposalControl from "../components/SeriesProposalControl";
 import AgendaAssistant from "../components/AgendaAssistant";
+import BookingFinancialSnapshot from "../components/BookingFinancialSnapshot";
 import { dateLabel, moveDay, officeStamp, today } from "../time";
 
 type Company = {
@@ -33,6 +34,7 @@ type OwnBooking = {
   status: string;
   cancelledByCustomer: boolean;
   cancellationNote: string | null;
+  canReadFinancialSnapshot: boolean;
 };
 type ContractedBlock = {
   companyId: string;
@@ -63,6 +65,7 @@ type CompanyBooking = {
   canManage: boolean;
   cancelledByCustomer: boolean;
   cancellationNote: string | null;
+  canReadFinancialSnapshot: boolean;
 };
 
 const emptyCalendar: OwnCalendar = { bookings: [], contractedBlocks: [] };
@@ -349,6 +352,13 @@ export default function ContextCalendarPage({ api }: { api: Api }) {
                               ? `: ${item.cancellationNote}`
                               : "."}
                           </p>
+                        ) : null}
+                        {item.canReadFinancialSnapshot ? (
+                          <BookingFinancialSnapshot
+                            key={`snapshot:${contextId}:${item.id}`}
+                            api={api}
+                            bookingId={item.id}
+                          />
                         ) : null}
                       </div>
                       {item.status === "Agendado" &&

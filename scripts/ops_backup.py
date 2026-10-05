@@ -118,6 +118,18 @@ def verify_booking_constraints(sql):
         raise ValueError('Constraints de agendamento ausentes para a versão do backup')
     if not set(expected_finance).issubset(actual):
         raise ValueError('Constraints de ciclos financeiros ausentes para a versão do backup')
+    if '20261005220758_AddMonetaryTermsAndBookingFinancialSnapshots' in migrations:
+        required_checks = {('FinancialTermsVersions', 'CK_FinancialTermsVersion_Monetary')}
+        required_checks.update(('BookingFinancialSnapshots', 'CK_BookingFinancialSnapshot_' + suffix)
+                               for suffix in ('Context', 'Price', 'Version', 'State', 'Money'))
+        actual_checks = {tuple(item) for item in json.loads(sql("""
+            SELECT COALESCE(json_agg(json_build_array(t.relname, c.conname)), '[]'::json)
+            FROM pg_constraint c JOIN pg_class t ON t.oid = c.conrelid
+            JOIN pg_namespace n ON n.oid = t.relnamespace
+            WHERE n.nspname = 'public' AND c.contype = 'c' AND c.convalidated;
+            """))}
+        if not required_checks.issubset(actual_checks):
+            raise ValueError('Constraints de termos monetários ou capturas financeiras ausentes')
     return len(expected) + len(expected_finance)
 
 def verify_restore(config, package, expected_sha=None):

@@ -85,7 +85,8 @@ public sealed class MembershipExitTests(PostgresFixture fixture) : DatabaseTest(
                     provider.GetRequiredService<AgendaClock>(),
                     provider.GetRequiredService<NotificationPlanner>(),
                     provider.GetRequiredService<BookingProposalHoldPolicy>(),
-                    provider.GetRequiredService<MembershipExitPolicy>(), time));
+                    provider.GetRequiredService<MembershipExitPolicy>(), time,
+                    provider.GetRequiredService<Agendamentos.Api.Finance.BookingFinancialSnapshotService>()));
             });
         var (owner, _, _) = await User(api);
         var (professional, professionalId, email) = await User(api);
