@@ -12,6 +12,10 @@ Base atual `c21acd7` confirma PR #36 integrada e [CI pós-merge aprovado](https:
 
 # Qualidade e testes
 
+## Checkpoint de composição e CI — 05/10/2026
+
+[Contagens, artefatos e resultados finais](../docs/checkpoint-orquestracao-2026-10-05.md): auditoria com 106 PostgreSQL distintos (93+14, um comum), séries com 18 Node/quatro jornadas reais/SQL e correção somente de testes de notificações (falha original 7/8; final 9/9 e duas execuções focadas 2/2). Fundação financeira inclui QA/restauração local, com CI final não presumida e **MERGE HOLD** pelo processo de migrations/publicação. Os resultados locais anteriores abaixo conservam seu escopo e data; não substituem CI/produção.
+
 ## Auditoria particular — 05/10/2026
 
 V1.3 verificada localmente em `f8ee4f0`, PR #39 draft: 54 novos/83 PostgreSQL selecionados, 30 unitários, oito Node, quatro Chromium reais, Release/formatters/publish local/EF sem drift e revisão independente aprovados. [TRX/JSON reais e capturas inspecionados; P2 cache e falha inicial EF corrigidos](../docs/entrega-auditoria-particular-2026-10-05.md). CI/composição pendentes; QA próprio encerrado/evidências preservadas. Nenhum dado real/credencial pertence a este vault.

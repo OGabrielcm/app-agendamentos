@@ -2,6 +2,8 @@
 
 ## Ainda não lançado
 
+- Consolidado o [checkpoint de coordenação de 05/10](docs/checkpoint-orquestracao-2026-10-05.md): integrações #38/#40/#37, resultados de #39/#41 e CI da main, correção somente de testes de notificações e próximas retomadas. Fundação financeira #42 aprovada localmente e publicada no GitHub, com merge retido pelo processo de migrations/publicação não verificado. Nenhuma declaração de produção ou automação de retomada dos chats.
+
 - Orquestração cloud ativada: autorização do coordenador para revisão/merge/fechamento, fila por dependências e protocolo dos três Devs para consultar contratos e revisões. Distingue consulta durante execução de retomada de chat inativo; nenhuma automação/gatilho de chat foi instalada. [Plano](docs/orquestracao-cloud-2026-10-05.md), [protocolo](docs/protocolo-revisao-cloud-2026-10-05.md).
 
 - G2.2 acrescenta prévia autorizada de unificação: sobrevivente e origem explícita de nome/e-mail/celular/situação, contagem das associações e conflitos. PostgreSQL READ ONLY, sem resolver revisões, alterar clientes ou confirmar unificação; sem migration/dependência nova. [Contrato](docs/contrato-paralelo-agenda-2026-10-05.md).

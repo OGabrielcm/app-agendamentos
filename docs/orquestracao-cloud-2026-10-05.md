@@ -6,6 +6,12 @@ Repositório: OGabrielcm/app-agendamentos.
 Base inicial: c21acd7ce9ee2aa2532d5130eca4051c0d56641e.
 A PR #36 está integrada; publicação e schema de produção continuam sem verificação.
 
+## Checkpoint vigente e próxima fila — 05/10/2026
+
+O [checkpoint consolidado](checkpoint-orquestracao-2026-10-05.md) registra #38/#40/#37 integradas, os resultados finais da sequência #39 → #41 e o CI da main. #42 mantém **MERGE HOLD**: publicação automática confirmada e processo de migrations antes do startup no Railway não verificado; nenhuma migration manual de produção autorizada/executada.
+
+Os três chats Dev estão inativos, sem ferramenta para enviá-los/retomá-los. Encaminhar as orientações do checkpoint para consumirem main/protocolo/SHAs finais, sem refazer P2 corrigidos. Próximas fatias independentes: catálogo/snapshots G3, termos monetários/snapshot F1/F2 e exportação empresarial operacional básica/associações temporais da auditoria profissional. Dependências financeiras exigem contrato versionado e SHA explícito; os estados de ativação abaixo são históricos.
+
 ## Responsáveis e identificação
 
 | Chat                       | Escopo                            | Branch acordada                                  | Primeira entrega                                       |

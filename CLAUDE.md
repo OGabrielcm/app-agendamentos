@@ -1,5 +1,9 @@
 # CLAUDE.md — Cache do projeto
 
+## Checkpoint atual — 05/10/2026
+
+Consumir o [checkpoint de coordenação](docs/checkpoint-orquestracao-2026-10-05.md), a main efetiva e o protocolo antes de retomar. Resultados de integração/CI e fila atual ficam no checkpoint; #42 mantém gate de migrations/publicação. Preservar trabalho e não repetir P2 corrigidos. Os blocos datados abaixo registram consultas anteriores; comentários não retomam os três chats inativos.
+
 ## Orquestração ativa — 05/10/2026
 
 Gabriel autorizou o orquestrador a revisar, integrar e fechar justificadamente PRs em `OGabrielcm/app-agendamentos`; Dev #01/#02/#03 mantêm suas atribuições e não fazem merge. [Plano](docs/orquestracao-cloud-2026-10-05.md), [consulta e retomada](docs/protocolo-revisao-cloud-2026-10-05.md). PR #36 integrada em `c21acd7`, CI pós-merge aprovado; publicação/schema não verificados. Orientações históricas abaixo são superadas quanto a esse estado/autorização.
@@ -99,7 +103,7 @@ Ver `skills/INDEX.md` para as skills globais relevantes já instaladas nesta má
 
 ## Ambiente
 
-- **Repo desta cloud:** https://github.com/OGabrielcm/app-agendamentos (fork selecionado, `main 66df678`). PR #35 integrada e CI pós-merge confirmado; PR #36 em rascunho, sem merge/publicação. Rodada de 02/10 permite branch/PR, sem merge/deploy.
+- **Repo desta cloud:** https://github.com/OGabrielcm/app-agendamentos. Integrações, CI e dependências vigentes no [checkpoint](docs/checkpoint-orquestracao-2026-10-05.md); autorização do orquestrador no plano ativo. Não inferir publicação/schema de produção.
 - **Railway:** API e PostgreSQL publicados; operação em docs/operacao.md
 - **Vercel:** interface publicada; acesso em README.md
 - **Time:** 3 pessoas — 2 dedicadas ao backend (C#), 1 ao frontend, divididos por camada

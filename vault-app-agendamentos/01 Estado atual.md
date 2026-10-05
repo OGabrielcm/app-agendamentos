@@ -12,7 +12,7 @@ Base atual `c21acd7` confirma PR #36 integrada e [CI pós-merge aprovado](https:
 
 ## Orquestração ativa — 05/10/2026
 
-Gabriel ativou o coordenador com autorização de revisão, merge e fechamento justificado das PRs; os três Devs mantêm desenvolvimento/testes/PRs. PR #36 integrada em `c21acd7`, [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962); publicação/schema permanecem sem verificação. [Plano ativo](../docs/orquestracao-cloud-2026-10-05.md), [consulta/retomada](../docs/protocolo-revisao-cloud-2026-10-05.md). Contratos das três branches publicados e PR #37 em rascunho no checkpoint inicial. Registro documental de ativação em revisão até integração da respectiva PR; comentários não acordam chats e nenhuma automação de retomada foi instalada. Estados anteriores abaixo são históricos.
+Gabriel mantém o coordenador responsável por revisão, merge e fechamento justificado das PRs; os três Devs mantêm desenvolvimento/testes/PRs. [Checkpoint vigente](../docs/checkpoint-orquestracao-2026-10-05.md) reúne #38/#40/#37 integradas, resultados finais de #39/#41 e CI da main. #42 permanece em **MERGE HOLD** pelo processo de migrations/publicação não verificado. [Plano ativo](../docs/orquestracao-cloud-2026-10-05.md) e [consulta/retomada](../docs/protocolo-revisao-cloud-2026-10-05.md). Chats Dev inativos, sem ferramenta para enviar/retomar; comentários não os acordam. Consumir main/SHAs finais e não refazer P2 corrigidos. Blocos abaixo são checkpoints anteriores; publicação/schema de produção permanecem sem verificação.
 
 ## G2.2 — prévia de unificação — 05/10/2026
 
