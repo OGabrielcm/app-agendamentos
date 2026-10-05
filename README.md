@@ -1,5 +1,9 @@
 # app-agendamentos
 
+## G2.2 — prévia de unificação — 05/10/2026
+
+A base `c21acd7ce9ee2aa2532d5130eca4051c0d56641e` integra a PR #36, com [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962); registros anteriores aberta/sem merge são históricos. Na branch `feat/cloud-agenda-2026-10-05`, o [contrato paralelo v0.1](docs/contrato-paralelo-agenda-2026-10-05.md) define prévia autorizada com sobrevivente e origem explícita de cada campo, associações e conflitos, sem escrita. Implementada e verificada localmente; confirmação persistente e integração financeira permanecem pendentes. Nenhum merge/publicação/schema de produção foi executado nesta frente. [Entrega, SHA, testes e composição](docs/entrega-agenda-g22-2026-10-05.md).
+
 ## Revisão da PR #36 — 05/10/2026
 
 Gabriel solicitou a integração da PR #36 antes das novas implementações. Revisões e nova regressão PostgreSQL de proposta individual concorrente com lote concluídas sem bloqueante confirmado; publicação automática ativa exige pausa ou rodada de publicação autorizada antes do merge. [Revisão, evidências e limites atuais](docs/revisao-pr36-2026-10-05.md); [PR #36](https://github.com/OGabrielcm/app-agendamentos/pull/36) contém o resultado final de CI/integração. Os registros de 02/10 seguintes são históricos.

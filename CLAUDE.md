@@ -4,6 +4,10 @@
 
 Gabriel autorizou o orquestrador a revisar, integrar e fechar justificadamente PRs em `OGabrielcm/app-agendamentos`; Dev #01/#02/#03 mantêm suas atribuições e não fazem merge. [Plano](docs/orquestracao-cloud-2026-10-05.md), [consulta e retomada](docs/protocolo-revisao-cloud-2026-10-05.md). PR #36 integrada em `c21acd7`, CI pós-merge aprovado; publicação/schema não verificados. Orientações históricas abaixo são superadas quanto a esse estado/autorização.
 
+## G2.2 — prévia de unificação — 05/10/2026
+
+A base `c21acd7ce9ee2aa2532d5130eca4051c0d56641e` integra a PR #36, com [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962); registros anteriores aberta/sem merge são históricos. Na branch `feat/cloud-agenda-2026-10-05`, o [contrato paralelo v0.1](docs/contrato-paralelo-agenda-2026-10-05.md) define prévia autorizada com sobrevivente e origem explícita de cada campo, associações e conflitos, sem escrita. Implementada e verificada localmente; confirmação persistente e integração financeira permanecem pendentes. Nenhum merge/publicação/schema de produção foi executado nesta frente. [Entrega, SHA, testes e composição](docs/entrega-agenda-g22-2026-10-05.md).
+
 ## Integração da PR #36 — 05/10/2026
 
 Merge da PR #36 solicitado por Gabriel antes das três novas frentes. Publicação automática ativa em pelo menos um provedor; concluir gates e confirmar pausa ou rodada de publicação autorizada antes de integrar. [Revisão e limites atuais](docs/revisao-pr36-2026-10-05.md), resultado final na PR. Estados de 02/10 abaixo mantêm sua data.

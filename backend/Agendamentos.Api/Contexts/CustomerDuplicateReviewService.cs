@@ -19,7 +19,7 @@ public sealed record CustomerDuplicateReviewItem(Guid Id, string Status, DateTim
 public sealed record CustomerDuplicateReviewPage(IReadOnlyList<CustomerDuplicateReviewItem> Items, string? NextCursor);
 public sealed record ConfirmDifferentCustomersInput(string? Fingerprint);
 
-public sealed class CustomerDuplicateReviewService(AppDbContext db, CompanyService companies, TimeProvider clock)
+public sealed partial class CustomerDuplicateReviewService(AppDbContext db, CompanyService companies, TimeProvider clock)
 {
     public async Task DetectAsync(ContextCustomer customer, Guid actor, CancellationToken ct)
     {
