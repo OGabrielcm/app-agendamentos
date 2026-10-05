@@ -14,16 +14,16 @@ G1.2, G2.1, exportação pessoal schema 2 e auditoria exclusiva do proprietário
 
 ## Evidência real
 
-| Verificação | Resultado | Artefato local ignorado pelo Git |
-| --- | --- | --- |
-| Baseline isolado `c21acd7` | 268/268 PostgreSQL, zero falhas/ignorados, 4m35s | `work/qa/finance-base-c21acd7/*.trx` |
-| Backend final | 280/280 PostgreSQL, zero falhas/ignorados, 5m10s | `work/qa/finance-final-all/*.trx` |
-| Novos planos/condições | 7 + 5 testes PostgreSQL incluídos nos 280; período, cota, capacidade, propriedade, funções, concorrência, histórico e Down | `work/qa/finance-slice/finance-plans-final.trx`, `finance-terms.trx` |
-| Unitários | 30/30 | `work/qa/finance-unit/*.trx` |
-| UI real | 2/2 Chromium, 1440/390 px, zero retries, 10,7s | `work/qa/finance-real-final/results.json`, `artifacts/*/*.png` |
-| Restauração das novas coleções preenchidas | 30 tabelas, cinco exclusões, inventário idêntico; um ciclo sintético, quatro versões e oito avisos | `work/qa/finance-restore/result.json` |
-| Regressão histórica de backup | Legado/coexistência/corte/piloto/atual; 26 migrations, 30 tabelas, cinco exclusões, nove registros sintéticos; checksum/constraint falsa de mesmo nome/constraint de agenda ausente rejeitados | `scripts/tests/test_backup_restore.py` executado em PostgreSQL descartável, 68s |
-| Gates | Build Release zero avisos/erros; .NET format; EF sem drift; frontend build/Prettier e um arquivo de testes Node aprovados | Saídas de comandos desta execução |
+| Verificação                                | Resultado                                                                                                                                                                                      | Artefato local ignorado pelo Git                                                |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Baseline isolado `c21acd7`                 | 268/268 PostgreSQL, zero falhas/ignorados, 4m35s                                                                                                                                               | `work/qa/finance-base-c21acd7/*.trx`                                            |
+| Backend final                              | 280/280 PostgreSQL, zero falhas/ignorados, 5m10s                                                                                                                                               | `work/qa/finance-final-all/*.trx`                                               |
+| Novos planos/condições                     | 7 + 5 testes PostgreSQL incluídos nos 280; período, cota, capacidade, propriedade, funções, concorrência, histórico e Down                                                                     | `work/qa/finance-slice/finance-plans-final.trx`, `finance-terms.trx`            |
+| Unitários                                  | 30/30                                                                                                                                                                                          | `work/qa/finance-unit/*.trx`                                                    |
+| UI real                                    | 2/2 Chromium, 1440/390 px, zero retries, 10,7s                                                                                                                                                 | `work/qa/finance-real-final/results.json`, `artifacts/*/*.png`                  |
+| Restauração das novas coleções preenchidas | 30 tabelas, cinco exclusões, inventário idêntico; um ciclo sintético, quatro versões e oito avisos                                                                                             | `work/qa/finance-restore/result.json`                                           |
+| Regressão histórica de backup              | Legado/coexistência/corte/piloto/atual; 26 migrations, 30 tabelas, cinco exclusões, nove registros sintéticos; checksum/constraint falsa de mesmo nome/constraint de agenda ausente rejeitados | `scripts/tests/test_backup_restore.py` executado em PostgreSQL descartável, 68s |
+| Gates                                      | Build Release zero avisos/erros; .NET format; EF sem drift; frontend build/Prettier e um arquivo de testes Node aprovados                                                                      | Saídas de comandos desta execução                                               |
 
 No desktop, o teste encaminhou um aceite real à API e descartou somente sua resposta. PostgreSQL ficou `Accepted`; UI bloqueou reenvio, consultou o estado e reconciliou. O teste não fabrica resposta de persistência. A restauração usa dados exclusivamente sintéticos e confere fingerprints de todas as tabelas; pacote privado permanece em `work`, sem publicar dump ou credenciais.
 
@@ -33,11 +33,11 @@ Testes existentes que ativavam a operação por booleano passaram a usar piloto 
 
 Migration local provisória `20261005181534_AddPlanRightsAndFinancialTermConditions`: três tabelas, FKs Restrict, checks/unicidade e duas exclusões de período. Down recusa apagar condições/ciclos. Não altera migrations anteriores nem o schema de produção; aplicação nesta execução somente em bancos descartáveis.
 
-| Coleção | Contexto/referências | Preservação e dependência |
-| --- | --- | --- |
-| `SubscriptionPaidCycles` | Titular particular ou empresa; origem/evidência/intervalo/capacidade | Ciclo acompanha empresa na propriedade; não contém meio de pagamento. Dívida permanece desconhecida |
+| Coleção                  | Contexto/referências                                                                | Preservação e dependência                                                                               |
+| ------------------------ | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `SubscriptionPaidCycles` | Titular particular ou empresa; origem/evidência/intervalo/capacidade                | Ciclo acompanha empresa na propriedade; não contém meio de pagamento. Dívida permanece desconhecida     |
 | `FinancialTermsVersions` | Vínculo, raiz de convite aceita, autores de proposta/decisão e condição de ausência | Histórico não é apagado ou herdado por novo acordo. Não referencia clientes ou calcula aluguel/comissão |
-| `FinancialTermsNotices` | Versão e destinatário; tipo/instante/leitura | Transacional com decisão; projeção mínima própria, sem detalhes de outro contexto |
+| `FinancialTermsNotices`  | Versão e destinatário; tipo/instante/leitura                                        | Transacional com decisão; projeção mínima própria, sem detalhes de outro contexto                       |
 
 Essas são as referências financeiras reais desta fatia para inventário/transferência/retenção. Não existem ainda tabelas de pagamentos, despesas, comissões ou acertos. Exportação pessoal schema 2 não foi ampliada para um relatório financeiro; dívida/inventário indisponível nunca libera execução destrutiva.
 
@@ -56,3 +56,19 @@ Gabriel aprovou BRL/centavos, comissão até quatro casas, arredondamento por la
 Antes de publicar/retomar, consultar a PR própria: comentários gerais, reviews e linhas, CI e SHA. Ajustes técnicos autorizados recebem teste proporcional, push e resposta com SHA/evidência. Merge/fechamento pertencem ao orquestrador. Não trocar branch/merge/rebase nesta entrega. Chat inativo precisa de retomada explícita; não prometer monitoramento fora da execução. Consulta pós-publicação: PR draft #42, código `eaf8597`, checkpoint publicado `54d2fb4`; nenhum comentário/review/linha na consulta inicial. GitHub indica `mergeable:false` contra main `80c9c20`; há edições concorrentes de documentação central (AGENTS/CLAUDE/PROGRESS/vault/CHANGELOG), a compor pelo orquestrador preservando ambos os registros. Não foi realizado merge/rebase local. A consulta de workflows de pull_request não encontrou execução; CI remoto não é declarado aprovado. Reconsultar estado/SHA/checks e pedidos técnicos na retomada.
 
 Ferramentas novas desta cloud: .NET 10.0.400/EF 10.0.11, Node 22.23.3 e Docker 28.4.0. Skill onboarding solicitada indisponível; seguido README/runtime. Download Chromium recusado por domínio; usado Chromium 151 já instalado. Implementação/revisão delegadas selecionaram `gpt-6.1-sol` com reasoning `ultra`; identidade do orquestrador raiz não é exposta. IA do produto, e-mail externo, UX global e produção continuam fora desta entrega.
+
+## Composição e correção pelo orquestrador
+
+O candidato `be2ba8382e0fd152a2f5b72acd02209c6f3c4eb8` compõe a fonte `35063df` com agenda, inventário, auditoria e precisão de séries `3d3596e`. ADR financeiro provisório reconciliado para 55; decisões históricas preservadas. Revisões independentes da composição de aplicação/documentos aprovadas; CLAUDE 131 linhas. Modelo, migration e domínio financeiro permanecem idênticos à fonte revisada, com snapshot composto sem drift.
+
+P2 de recusa histórica corrigido em `MyFinancialAgreements`: qualquer proposta própria Pending pode ser recusada depois da saída ou mudança para Atendente, por confirmação explícita. O aceite continua no fluxo empresarial elegível. Seleção atual, guard síncrono de envio único e recuperação de resultado incerto preservam as decisões; não ampliam acesso empresarial. Nova jornada real testa revogação concorrente com 409, cancelamento da confirmação, resposta perdida após POST real, reconciliação, recusa durável e uma auditoria/aviso.
+
+Validação local: Release sem avisos/erros, 30 unitários e 372 PostgreSQL na composição original aprovados, zero falhas/ignorados (8m45s). Depois houve somente correção do teste de concorrência da caixa local em `cca8bc9`, com [justificativa e evidências](revisao-concorrencia-notificacoes-2026-10-05.md); código de produto não mudou. EF sem drift, formatter Program.cs, 18 casos Node individuais, frontend build/Prettier aprovados.
+
+Quatro jornadas financeiras distintas aprovadas com API/PostgreSQL e Chromium instalado: direitos/aceite desktop/celular, recusa após saída desktop e após reingresso como Atendente celular. A primeira execução passou três de quatro; o seletor ambíguo da heading móvel foi corrigido em `88ad334` para a heading h2 do contexto empresarial, sem alterar a aplicação, e a reexecução passou um de um (47,3s). Resultados em `work/qa/orchestrator/finance-real/results.json` e `finance-history-rerun/results.json`; não contar a tentativa falha como aprovação.
+
+Backup/restauração histórico aprovado em PostgreSQL descartável: 26 migrations, 30 tabelas, cinco exclusões, fingerprints idênticos e proteções negativas comprovadas. Ensaio adicional da composição preenchida restaurou um ciclo `SyntheticTest`, nove versões e 17 avisos, com inventário idêntico; resultado em `work/qa/orchestrator/finance-restore/result.json`, pacote privado preservado. API/UI de QA encerradas por identidade; banco sintético e evidências preservados. Nenhum pagamento real ou dado de produção.
+
+A API passa a consultar as três tabelas novas também ao verificar direitos de agenda. Docker/startup HTTP não aplica migrations; não há configuração Railway versionada que comprove pre-deploy. Como a publicação automática está ligada e o processo efetivo de migration do provedor não foi confirmado, a PR #42 aguarda essa informação antes do merge. Não foi executada migration manual nem alterada configuração de produção. A confirmação da publicação/schema é distinta de CI e merge.
+
+No candidato `cca8bc9e06c037b4295c32494ef4aa5fbfc89bbd`, novo build Release e nove testes PostgreSQL de notificações passaram (10s, zero falhas/ignorados), incluindo a regressão determinística de transação rejeitada; formatter do arquivo aprovado. TRX em `work/qa/orchestrator/notification-finance-composition/`. Estes testes complementam os 372 anteriores, sem presumir que a suíte completa da ponta final já passou no CI.
