@@ -1,5 +1,11 @@
 # Progresso do app-agendamentos
 
+## Frente 1 — contrato G2.2 — 05/10/2026
+
+Base remota buscada e confirmada: `c21acd7ce9ee2aa2532d5130eca4051c0d56641e`; árvore inicial limpa, branch própria `feat/cloud-agenda-2026-10-05`. A PR #36 está integrada, com [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962); as descrições anteriores aberta/sem merge são históricas. Produção e schema não foram verificados. [Contrato paralelo v0.1](docs/contrato-paralelo-agenda-2026-10-05.md) publicado antes do código: sobrevivente/campos explícitos, prévia autorizada sem escrita, associações/conflitos e dependências para confirmação. Implementação/testes ainda em andamento. Merge/publicação/migrations de produção não autorizados.
+
+Ambiente preparado pelo README e `cloud-environment-runtime`; `cloud-environment-onboarding:setup` não foi encontrado entre as skills disponíveis ou no checkout. .NET 10.0.400 e Node 22.23.3 instalados em `/workspace/.tools`, Docker 28.4.0 saudável. Restore bloqueado por lockfiles e build Release do baseline aprovados sem warnings; build/Node/Prettier frontend aprovados. Baseline PostgreSQL em andamento. Modelo solicitado e opção despachada para implementação: `gpt-6.1-sol`, esforço `ultra`; identidade efetiva do runtime não exposta para conferência independente. Sem nova dependência de produção/comentário de código. Contrato financeiro ainda ausente na consulta remota inicial; integração não presumida.
+
 ## Revisão e integração da PR #36 — 05/10/2026
 
 Gabriel solicitou corrigir e integrar a PR pendente antes das novas implementações. PR #36 única aberta, checkpoint `f1f8196`, main `66df678`, sem conflitos; CI `verify`/`frontend` aprovado nesse SHA. Três revisões independentes das respectivas áreas sem bloqueantes confirmados. Nova regressão de proposta individual concorrente com lote aprovada 1/1 em PostgreSQL real, com HTTP 409 e preservação atômica; código de produção/migrations preservados. [Relatório e comando](docs/revisao-pr36-2026-10-05.md). Gabriel confirmou autopublicação ligada em pelo menos um provedor; merge depende da pausa desse acionamento ou da preparação de publicação autorizada. A descrição da PR registra CI do HEAD final e eventual integração; nenhum resultado futuro é presumido. Os três novos chats aguardam esta base integrada.
