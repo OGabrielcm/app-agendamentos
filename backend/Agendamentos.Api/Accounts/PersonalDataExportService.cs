@@ -19,7 +19,7 @@ public sealed class PersonalDataExportService(IDbContextFactory<AppDbContext> fa
         using var output = new BoundedOutput(ByteLimit);
         await JsonSerializer.SerializeAsync(output, document, json.Value.JsonSerializerOptions, ct);
         await using var check = await factory.CreateDbContextAsync(ct);
-        await VerifyCredentialAsync(check, credential, ct);
+        await credential.VerifyAsync(check, clock, ct);
         ct.ThrowIfCancellationRequested();
         return output.ToArray();
     }
@@ -29,7 +29,7 @@ public sealed class PersonalDataExportService(IDbContextFactory<AppDbContext> fa
         var actor = credential.Actor;
         await using var db = await factory.CreateDbContextAsync(ct);
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
-        await VerifyCredentialAsync(db, credential, ct);
+        await credential.VerifyAsync(db, clock, ct);
         var exportedAt = clock.GetUtcNow();
         var profile = await db.Users.AsNoTracking().Where(x => x.Id == actor)
             .Select(x => new PersonalExportProfile(x.Id, x.Nome, x.Email, x.EmailConfirmed, x.PhoneNumber))
@@ -82,20 +82,6 @@ public sealed class PersonalDataExportService(IDbContextFactory<AppDbContext> fa
                 x.DecidedAtUtc)).ToListAsync(ct);
         CheckCount(reviews.Count);
         return new(2, exportedAt, "personal-basic", profile, settings, customers, services, bookings, proposals, reviews);
-    }
-
-    private async Task VerifyCredentialAsync(AppDbContext db, PersonalExportCredential credential, CancellationToken ct)
-    {
-        var account = await db.Users.AsNoTracking().Where(x => x.Id == credential.Actor)
-            .Select(x => new { x.AccessEnabled, x.PendingInvitation, x.SecurityStamp, x.CanManageUsers }).SingleOrDefaultAsync(ct);
-        var now = clock.GetUtcNow();
-        if (account is null || !account.AccessEnabled || account.PendingInvitation ||
-            account.SecurityStamp != credential.SecurityStamp || account.CanManageUsers != credential.CanManageUsers ||
-            credential.ExpiresAtUnixSeconds is long expiry && expiry <= now.ToUnixTimeSeconds())
-            throw PersonalExportCredential.Unauthorized();
-        if (credential.SessionId is Guid sid && !await db.BrowserSessions.AsNoTracking().AnyAsync(x =>
-            x.Id == sid && x.UserId == credential.Actor && x.RevokedAt == null && x.ExpiresAt > now.UtcDateTime &&
-            x.SecurityStamp == account.SecurityStamp, ct)) throw PersonalExportCredential.Unauthorized();
     }
 
     private static void CheckCount(int count)
