@@ -504,7 +504,6 @@ Detectar pares canônicos do mesmo contexto na transação serializável de cria
 
 Somente titular particular ou proprietário/ClientesGerir empresarial lista e decide; confirmar pessoas diferentes revalida ambas as referências, autorização e fingerprint dos fatos apresentados. Histórico/auditoria persistem sem unificação ou exclusão. Schema aditivo com FKs Restrict, checks e unicidade; Down recusa apagamento de decisões. Exportação particular passa ao formato 2 com DTO próprio para revisões, snapshot e revalidação final da credencial, preservando limites.
 
-
 ## ADR-52 — Prévia de unificação mantém a decisão e as associações intactas
 
 **Data:** 05/10/2026. **Estado:** implementada e verificada localmente na branch `feat/cloud-agenda-2026-10-05`, sem integração/publicação.
@@ -528,3 +527,13 @@ Reutilizar exportação pessoal schema 2 e auditoria do proprietário sem amplia
 ActorId indica autoria, não a pessoa afetada. A leitura particular combina uma allowlist exata com ResourceId associado ao tipo de recurso particular próprio e EmpresaId nulo. Validar também reservas/propostas/séries/revisões/comunicações e suas referências antes de paginar; contexto contaminado ou autor externo associado a recurso próprio recebe 409 sem página. Não inferir associação de ações globais/desconhecidas nem projetar Identity, contatos, motivo livre ou corpo de avisos. Eventos de cliente sem usuário e processamento automático conservam autorId nulo com identificação específica; invalidação sem autor registrado não inventa atribuição.
 
 Snapshot PostgreSQL RepeatableRead/READ ONLY, DTO explícito e cursor por titular/contexto/instante/ID mantêm leitura paginada sem escrita. Verificação de credencial previamente existente na exportação pessoal passa ao seu record compartilhado, sem mudar fatos, claims, esquema ou resposta da exportação 2; nova conexão revalida a credencial após leitura. Nenhuma migration ou nova permissão empresarial. Auditoria profissional com reservas transferidas exige associação temporal própria; preservação mínima não concede acesso empresarial após saída. [Evidências e limites](docs/entrega-auditoria-particular-2026-10-05.md).
+
+## ADR-56 — Exportação empresarial operacional básica separa o recorte financeiro
+
+Data: 2026-10-05. Estado: implementação na PR #45; integração pendente.
+
+O proprietário atual pode obter cópia da operação empresarial mesmo após inatividade, conforme regras v2 §12–14. Exportação pessoal e auditoria do dono já existem. A fundação financeira #42 mantém HOLD e não pode ser tratada como integrada ou dívida zero.
+
+Decisão: formato empresarial próprio schema 1 com whitelist explícita de cadastros, agenda, acordos e metadados de comunicação. Contatos de clientes empresariais fazem parte do cadastro autorizado; contatos de login e dados particulares são excluídos. Snapshot PostgreSQL readonly e nova verificação da credencial/propriedade precedem a entrega; referências contaminadas ou limites integrais geram erro sem attachment. Cache é impedido antes da autenticação, conforme correção já integrada em #37/#39.
+
+Consequências: preços armazenados são snapshots operacionais, sem cálculo financeiro. Exclusões são declaradas no envelope. Não há schema/migration, escrita, relatório financeiro ou permissão para membro após saída. Auditoria profissional depende de associações temporais próprias e retenção/exclusão executável continuam bloqueadas. [Contrato](docs/contrato-exportacao-empresarial-operacional-2026-10-05.md), [evidências/SHAs](docs/entrega-exportacao-empresarial-operacional-2026-10-05.md). Número novo sujeito à composição de outras PRs pelo orquestrador, sem reescrever ADRs históricos.

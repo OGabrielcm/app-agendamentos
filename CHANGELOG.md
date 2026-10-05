@@ -2,6 +2,8 @@
 
 ## Ainda não lançado
 
+- PR #45: exportação empresarial operacional básica pelo dono atual, com contatos empresariais e metadados, snapshot readonly/revalidação e limites sem truncamento. Financeiro/auditorias excluídos. [Contrato](docs/contrato-exportacao-empresarial-operacional-2026-10-05.md) e [estado/evidências](docs/entrega-exportacao-empresarial-operacional-2026-10-05.md); em revisão, sem publicação comprovada.
+
 - G3 catálogo: edição de serviço historicamente próprio exige vínculo atual de profissional ativo em `PorProfissional`, salvo proprietário da empresa ou `CatalogoGerir` vigente. Retorno como atendente sem concessão recebe `canEdit:false` e PUT 404. Snapshots de reservas, propostas e histórico conservam o contrato existente após edição/inativação. [Contrato](docs/contrato-agenda-g3-catalogo-2026-10-05.md), [evidências e limites](docs/entrega-agenda-g3-catalogo-2026-10-05.md). Fatia independente, sem migration ou publicação; não encerra G3.
 
 - Consolidado o [checkpoint de coordenação de 05/10](docs/checkpoint-orquestracao-2026-10-05.md): integrações #38/#40/#37, resultados de #39/#41 e CI da main, correção somente de testes de notificações e próximas retomadas. Fundação financeira #42 aprovada localmente e publicada no GitHub, com merge retido pelo processo de migrations/publicação não verificado. Nenhuma declaração de produção ou automação de retomada dos chats.

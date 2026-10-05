@@ -1,5 +1,9 @@
 # app-agendamentos
 
+## Exportação empresarial operacional básica — 05/10/2026
+
+Fatia independente Dev #03 na [PR #45 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/45), base `3278a454ea9ff4697d19d16b86faa011a02bb3a9`, com GPT-6.1 Sol / Ultra. [Contrato v1](docs/contrato-exportacao-empresarial-operacional-2026-10-05.md) publicado cedo em `049e217`; [resultado, SHAs, verificações e retomada](docs/entrega-exportacao-empresarial-operacional-2026-10-05.md) distinguem implementação local, revisão/CI e integração. A base consome #37/`706fd355` e #39/`dec0c027`, preservando a correção dos testes de notificações. Financeiro #42 em HOLD não foi consumido; exportação financeira e auditoria profissional temporal permanecem recortes próprios. Sem schema novo ou produção; merge/fechamento ficam com o orquestrador.
+
 ## G3 — catálogo e snapshots — 05/10/2026
 
 Fatia independente de autorização atual do catálogo histórico e preservação de reservas/propostas após edição/inativação. [Contrato antes do código](docs/contrato-agenda-g3-catalogo-2026-10-05.md), [evidências, SHAs e limites](docs/entrega-agenda-g3-catalogo-2026-10-05.md). Base local `3278a454` preservada; nova main consultada `367c9fa` confirma #41 integrada pelo orquestrador, sem reaplicar seu parser. Esta fatia aguarda revisão/integração própria e não encerra G3. Os blocos seguintes mantêm seus checkpoints anteriores; CI/merge não comprovam produção.

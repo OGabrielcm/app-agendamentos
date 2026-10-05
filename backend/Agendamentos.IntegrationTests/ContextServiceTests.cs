@@ -83,6 +83,14 @@ public sealed class ContextServiceTests(PostgresFixture fixture) : DatabaseTest(
                 (await attendant.PutAsJsonAsync($"{path}/{service.Id}", update)).StatusCode);
             Assert.False(Assert.Single((await attendant.GetFromJsonAsync<ContextServiceDto[]>(path))!).CanEdit);
             Assert.False((await attendant.GetFromJsonAsync<ContextServiceDto>($"{path}/{service.Id}"))!.CanEdit);
+            var exportPath = $"/api/v2/empresas/{company.Id}/exportacao-operacional";
+            var exported = (await owner.GetFromJsonAsync<JsonElement>(exportPath));
+            Assert.Equal(user.Id, Assert.Single(exported.GetProperty("services").EnumerateArray())
+                .GetProperty("professionalOwnerId").GetGuid());
+            var exportedMembership = Assert.Single(exported.GetProperty("memberships").EnumerateArray());
+            Assert.Equal("Atendente", exportedMembership.GetProperty("role").GetString());
+            Assert.Equal("Ativo", exportedMembership.GetProperty("status").GetString());
+            Assert.Equal(HttpStatusCode.NotFound, (await attendant.GetAsync(exportPath)).StatusCode);
             await using (var db = Fixture.CreateContext())
             {
                 var unchanged = await db.ContextServices.SingleAsync(x => x.Id == service.Id);

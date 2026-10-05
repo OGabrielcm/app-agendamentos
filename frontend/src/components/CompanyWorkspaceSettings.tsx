@@ -4,6 +4,7 @@ import { ApiError, json, message, uncertainMessage, useQuery } from "../api";
 import type { Api } from "../api";
 import { ErrorBox, Modal, Spinner } from "./UI";
 import PrivacyInventoryPreview from "./PrivacyInventoryPreview";
+import CompanyOperationalDataExport from "./CompanyOperationalDataExport";
 
 type Space = { id: string; nome: string; ativo: boolean };
 type Company = {
@@ -276,6 +277,9 @@ export function CompanyWorkspaceSettings({
       ) : null}
       <ErrorBox>{error}</ErrorBox>
       {notice ? <p role="status">{notice}</p> : null}
+      {company.acesso === "Proprietario" ? (
+        <CompanyOperationalDataExport api={api} companyId={company.id} />
+      ) : null}
       {company.acesso === "Proprietario" ? (
         <PrivacyInventoryPreview
           api={api}
