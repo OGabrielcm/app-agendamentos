@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Agendamentos.Api.Accounts;
 using Agendamentos.Api.Finance;
 using Agendamentos.Api.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -18,11 +19,11 @@ public sealed class FinancialTermsController(FinancialTermsService terms) : Cont
 
     [HttpGet("api/v2/empresas/{companyId:guid}/vinculos/{membershipId:guid}/termos-financeiros")]
     public Task<IReadOnlyList<FinancialTermsDto>> List(Guid companyId, Guid membershipId,
-        CancellationToken ct) => terms.ListAsync(Actor, companyId, membershipId, ct);
+        CancellationToken ct) => terms.ListAsync(PersonalExportCredential.FromPrincipal(User), companyId, membershipId, ct);
 
     [HttpGet("api/v2/empresas/{companyId:guid}/vinculos/{membershipId:guid}/termos-financeiros/vigente")]
     public Task<FinancialTermsDto> Effective(Guid companyId, Guid membershipId,
-        [FromQuery] DateOnly? date, CancellationToken ct) => terms.EffectiveAsync(Actor,
+        [FromQuery] DateOnly? date, CancellationToken ct) => terms.EffectiveAsync(PersonalExportCredential.FromPrincipal(User),
             companyId, membershipId, date ?? throw BusinessException.Invalid(), ct);
 
     [HttpPost("api/v2/empresas/{companyId:guid}/vinculos/{membershipId:guid}/termos-financeiros")]
@@ -51,7 +52,7 @@ public sealed class FinancialTermsController(FinancialTermsService terms) : Cont
 
     [HttpGet("api/v2/financeiro/meus-acordos")]
     public Task<IReadOnlyList<MyFinancialAgreementDto>> MyAgreements(CancellationToken ct) =>
-        terms.MyAgreementsAsync(Actor, ct);
+        terms.MyAgreementsAsync(PersonalExportCredential.FromPrincipal(User), ct);
 
     [HttpPut("api/v2/financeiro/avisos/{id:guid}/lido")]
     public Task<FinancialTermsNoticeDto> ReadNotice(Guid id, CancellationToken ct) =>

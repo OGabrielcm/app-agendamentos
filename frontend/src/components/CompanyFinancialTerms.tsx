@@ -4,6 +4,13 @@ import { ApiError, json, message, uncertainMessage, useQuery } from "../api";
 import type { Api } from "../api";
 import { dateLabel, moveDay, today } from "../time";
 import { ErrorBox, Modal, Spinner } from "./UI";
+import MonetaryTermsEditor from "./MonetaryTermsEditor";
+import MonetaryTermsSummary from "./MonetaryTermsSummary";
+import {
+  emptyMonetaryTermsForm,
+  readMonetaryTermsForm,
+} from "../financialTerms";
+import type { MonetaryTerms } from "../financialTerms";
 
 type Membership = {
   id: string;
@@ -23,6 +30,7 @@ export type FinancialTerm = {
   proposedAtUtc: string;
   decidedAtUtc: string | null;
   monetaryTermsState: string;
+  monetaryTerms: MonetaryTerms | null;
   canAccept: boolean;
   belongsToCurrentAgreement: boolean;
 };
@@ -69,14 +77,13 @@ export default function CompanyFinancialTerms({
     <section className="panel access-panel" aria-label="Condições do vínculo">
       <h2>Condições do vínculo</h2>
       <p>
-        A condição de aprovação de ausência exige proposta e aceite do
+        Aprovação de ausência, aluguel e comissão exigem proposta e aceite do
         profissional. Uma versão aceita entra em vigor na data futura combinada.
       </p>
       <p>
-        Esta proposta registra apenas a condição de aprovação de ausência. Ela
-        não inclui valores de aluguel ou comissão. O calendário e os dias de
-        corte dos acertos ainda aguardam definição. Aceitar esta condição de
-        ausência não significa aceitar condições monetárias.
+        Confira o conjunto completo de condições antes de aceitar. Valores não
+        informados continuam desconhecidos. Dias de corte dos acertos ainda
+        aguardam definição; o aceite não gera cobrança ou pagamento automático.
       </p>
       {memberships.loading ? (
         <Spinner />
@@ -124,11 +131,7 @@ export function TermSummary({ term }: { term: FinancialTerm }) {
           ? "Ausência exige aprovação da empresa."
           : "Ausência não exige aprovação da empresa."}
       </p>
-      <p className="hint">
-        Condições monetárias não incluídas nesta versão. O calendário e os dias
-        de corte dos acertos ainda aguardam definição. Esta versão não calcula
-        cobrança, comissão ou aluguel.
-      </p>
+      <MonetaryTermsSummary terms={term.monetaryTerms} />
     </>
   );
 }
@@ -155,6 +158,7 @@ function TermWorkspace({
   );
   const [effectiveFrom, setEffectiveFrom] = useState("");
   const [absenceApproval, setAbsenceApproval] = useState("");
+  const [monetaryForm, setMonetaryForm] = useState(emptyMonetaryTermsForm);
   const [busy, setBusy] = useState(false);
   const [uncertain, setUncertain] = useState(false);
   const [error, setError] = useState("");
@@ -198,6 +202,18 @@ function TermWorkspace({
   const pending = terms.data?.some(
     (term) => term.status === "Pending" && term.belongsToCurrentAgreement,
   );
+  const previousMonetaryTerms =
+    terms.data?.find(
+      (term) =>
+        term.status === "Accepted" &&
+        term.belongsToCurrentAgreement &&
+        term.monetaryTerms !== null,
+    )?.monetaryTerms || null;
+  const monetaryRequired = previousMonetaryTerms !== null;
+  const includeMonetaryTerms = monetaryRequired || monetaryForm.included;
+  const monetaryTerms = includeMonetaryTerms
+    ? readMonetaryTermsForm(monetaryForm)
+    : null;
   const unavailable =
     busy || uncertain || terms.loading || Boolean(terms.error);
 
@@ -220,6 +236,16 @@ function TermWorkspace({
 
   async function propose(event: FormEvent) {
     event.preventDefault();
+    if (
+      unavailable ||
+      pending ||
+      !zone ||
+      !effectiveFrom ||
+      !absenceApproval ||
+      effectiveFrom <= officeToday ||
+      (includeMonetaryTerms && !monetaryTerms)
+    )
+      return;
     setBusy(true);
     setError("");
     setNotice("");
@@ -229,11 +255,13 @@ function TermWorkspace({
         json("POST", {
           effectiveFrom,
           requiresAbsenceApproval: absenceApproval === "yes",
+          ...(includeMonetaryTerms ? { monetaryTerms } : {}),
         }),
       );
       if (!alive.current) return;
       setEffectiveFrom("");
       setAbsenceApproval("");
+      setMonetaryForm(emptyMonetaryTermsForm());
       setNotice("Condição proposta. Aguarde o aceite do profissional.");
       terms.reload();
     } catch (cause) {
@@ -295,7 +323,7 @@ function TermWorkspace({
       ) : (
         <>
           <div className="invitation-card">
-            <h3>Condição vigente de aprovação de ausência</h3>
+            <h3>Condições vigentes do acordo</h3>
             {!activeProfessional ? (
               <p>
                 Este vínculo não é um acordo profissional ativo. Consulte abaixo
@@ -354,15 +382,26 @@ function TermWorkspace({
                   </select>
                 </label>
                 <p className="hint">Datas no fuso {zone || "da agenda"}.</p>
+                <MonetaryTermsEditor
+                  value={monetaryForm}
+                  onChange={setMonetaryForm}
+                  required={monetaryRequired}
+                  previous={previousMonetaryTerms}
+                />
                 <button
                   className="button primary"
                   disabled={
                     !effectiveFrom ||
                     !absenceApproval ||
-                    effectiveFrom <= officeToday
+                    effectiveFrom <= officeToday ||
+                    (includeMonetaryTerms && !monetaryTerms)
                   }
                 >
-                  {busy ? "Propondo…" : "Propor condição de ausência"}
+                  {busy
+                    ? "Propondo…"
+                    : includeMonetaryTerms
+                      ? "Propor condições do acordo"
+                      : "Propor condição de ausência"}
                 </button>
               </fieldset>
               {pending ? (
@@ -471,7 +510,7 @@ function TermWorkspace({
             <TermSummary term={decision.term} />
             <p>
               {decision.action === "aceitar"
-                ? "O aceite confirma apenas a condição de ausência para a data futura. A condição anterior continua válida até essa data."
+                ? "O aceite confirma as condições mostradas para a data futura. A condição anterior continua válida até essa data. Nenhum pagamento será registrado automaticamente."
                 : "Esta proposta deixará de aguardar resposta. As condições aceitas anteriormente permanecem válidas."}
             </p>
             <ErrorBox>{error}</ErrorBox>
