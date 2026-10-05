@@ -1,5 +1,11 @@
 # Progresso do app-agendamentos
 
+## Exportação empresarial operacional básica — 05/10/2026
+
+Fatia independente Dev #03 na [PR #45 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/45), base `3278a454ea9ff4697d19d16b86faa011a02bb3a9`, com GPT-6.1 Sol / Ultra. [Contrato v1](docs/contrato-exportacao-empresarial-operacional-2026-10-05.md) publicado cedo em `049e217`; [resultado, SHAs, verificações e retomada](docs/entrega-exportacao-empresarial-operacional-2026-10-05.md) distinguem implementação local, revisão/CI e integração. A base consome #37/`706fd355` e #39/`dec0c027`, preservando a correção dos testes de notificações. Financeiro #42 em HOLD não foi consumido; exportação financeira e auditoria profissional temporal permanecem recortes próprios. Sem schema novo ou produção; merge/fechamento ficam com o orquestrador.
+
+**Evidência Dev #03:** fonte/conexões `f07e700293473cf3cf97a1777e5dd31b559afe4f`; 190/190 PostgreSQL (70 novos), 30/30 unitários, 8/8 Node, 4/4 Chromium reais e 4/4 cenários de respostas atrasadas; build/format/EF/pacote local e revisão independente aprovados. PR #45 em rascunho; composição/CI final e merge pelo orquestrador, sem produção.
+
 ## Checkpoint de coordenação consolidado — 05/10/2026
 
 O [checkpoint atual](docs/checkpoint-orquestracao-2026-10-05.md) reúne merges #38/#40/#37, resultados finais de #39/#41/CI da main e evidências proporcionais de composição, séries, notificações e fundação financeira. A #42 está aprovada localmente/publicada no GitHub, em **MERGE HOLD** pelo processo de migrations antes do startup no Railway ainda não verificado. Nenhuma migration manual de produção autorizada/executada.

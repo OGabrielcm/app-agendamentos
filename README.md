@@ -1,5 +1,9 @@
 # app-agendamentos
 
+## Exportação empresarial operacional básica — 05/10/2026
+
+Fatia independente Dev #03 na [PR #45 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/45), base `3278a454ea9ff4697d19d16b86faa011a02bb3a9`, com GPT-6.1 Sol / Ultra. [Contrato v1](docs/contrato-exportacao-empresarial-operacional-2026-10-05.md) publicado cedo em `049e217`; [resultado, SHAs, verificações e retomada](docs/entrega-exportacao-empresarial-operacional-2026-10-05.md) distinguem implementação local, revisão/CI e integração. A base consome #37/`706fd355` e #39/`dec0c027`, preservando a correção dos testes de notificações. Financeiro #42 em HOLD não foi consumido; exportação financeira e auditoria profissional temporal permanecem recortes próprios. Sem schema novo ou produção; merge/fechamento ficam com o orquestrador.
+
 ## Coordenação atual — 05/10/2026
 
 [Checkpoint das PRs, CI, evidências e próximas retomadas](docs/checkpoint-orquestracao-2026-10-05.md): #38/#40/#37 integradas; resultados finais de #39/#41 registrados ali. A #42 mantém **MERGE HOLD** até verificar o processo de migrations antes do startup no provedor. O checkpoint prevalece sobre estados de consultas anteriores nos blocos abaixo; integração/CI não comprovam produção.

@@ -1,5 +1,9 @@
 # Arquitetura do app-agendamentos
 
+## Exportação empresarial operacional básica
+
+`Companies/CompanyOperationalDataExportService` usa projeções dedicadas e snapshot PostgreSQL RepeatableRead/READ ONLY. Após serializar, revalida credencial e dono atual em contexto/transação novos. `CompanyOperationalDataExportsController` entrega JSON limitado sem truncamento; middleware específico registra no-store antes da autenticação, inclusive em erros. Configurações empresariais oferecem download apenas ao proprietário; o componente descarta respostas de empresa/sessão anteriores. Schema existente preservado. [Whitelist e invariantes](docs/contrato-exportacao-empresarial-operacional-2026-10-05.md), [evidências e estado](docs/entrega-exportacao-empresarial-operacional-2026-10-05.md). Financeiro e auditorias não são exportados nesta fatia.
+
 ## Prévia G2.2 — 05/10/2026
 
 `CustomerDuplicateReviewService` parcial acrescenta a prévia de unificação nas rotas de revisão existentes, usando snapshot PostgreSQL RepeatableRead/READ ONLY, projeções explícitas, validação de contexto das associações e autorização de gestão reconsultada após o snapshot. `CustomerMergePreviewControl` integra o painel de revisão existente, exige todas as escolhas e invalida a resposta quando elas mudam. Sem entidades/migrations/DI, escrita, transporte externo ou confirmação. [Contrato](docs/contrato-paralelo-agenda-2026-10-05.md), ADR-52. Implementada e verificada localmente na branch própria; integração/publicação pendentes.
