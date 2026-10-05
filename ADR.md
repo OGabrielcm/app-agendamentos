@@ -504,9 +504,9 @@ Detectar pares canônicos do mesmo contexto na transação serializável de cria
 
 Somente titular particular ou proprietário/ClientesGerir empresarial lista e decide; confirmar pessoas diferentes revalida ambas as referências, autorização e fingerprint dos fatos apresentados. Histórico/auditoria persistem sem unificação ou exclusão. Schema aditivo com FKs Restrict, checks e unicidade; Down recusa apagamento de decisões. Exportação particular passa ao formato 2 com DTO próprio para revisões, snapshot e revalidação final da credencial, preservando limites.
 
-## ADR-53 — Auditoria particular associa ação e recurso ao titular
+## ADR-54 — Auditoria particular associa ação e recurso ao titular
 
-**Data:** 05/10/2026. **Estado:** implementado/testado localmente e revisão independente aprovada; CI/composição pendentes, sem integração/publicação. [Contrato V1.3](docs/contrato-auditoria-particular-2026-10-05.md), regras aprovadas §14.1. ADR-52 pertence ao inventário readonly em PR separada; a composição documental será coordenada.
+**Data:** 05/10/2026. **Estado:** implementado/testado localmente e revisão independente aprovada; CI/composição pendentes, sem integração/publicação. [Contrato V1.3](docs/contrato-auditoria-particular-2026-10-05.md), regras aprovadas §14.1. ADR-53 pertence ao inventário readonly em PR separada; a composição documental será coordenada.
 
 ActorId indica autoria, não a pessoa afetada. A leitura particular combina uma allowlist exata com ResourceId associado ao tipo de recurso particular próprio e EmpresaId nulo. Validar também reservas/propostas/séries/revisões/comunicações e suas referências antes de paginar; contexto contaminado ou autor externo associado a recurso próprio recebe 409 sem página. Não inferir associação de ações globais/desconhecidas nem projetar Identity, contatos, motivo livre ou corpo de avisos. Eventos de cliente sem usuário e processamento automático conservam autorId nulo com identificação específica; invalidação sem autor registrado não inventa atribuição.
 
