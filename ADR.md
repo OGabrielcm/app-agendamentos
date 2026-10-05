@@ -504,7 +504,7 @@ Detectar pares canônicos do mesmo contexto na transação serializável de cria
 
 Somente titular particular ou proprietário/ClientesGerir empresarial lista e decide; confirmar pessoas diferentes revalida ambas as referências, autorização e fingerprint dos fatos apresentados. Histórico/auditoria persistem sem unificação ou exclusão. Schema aditivo com FKs Restrict, checks e unicidade; Down recusa apagamento de decisões. Exportação particular passa ao formato 2 com DTO próprio para revisões, snapshot e revalidação final da credencial, preservando limites.
 
-## ADR-52 — Direitos pagos e condições futuras com origem verificável
+## ADR-55 — Direitos pagos e condições futuras com origem verificável
 
 **Data:** 05/10/2026. **Estado:** primeira fundação financeira verificada localmente, sem integração/publicação. [Contrato da frente](docs/contrato-paralelo-financeiro-planos-2026-10-05.md).
 

@@ -4,7 +4,7 @@
 
 PR #36 integrada, base comum `c21acd7`; autorização de merge daquela PR não se transfere às frentes. Branch própria `feat/cloud-financeiro-2026-10-05`, [contrato financeiro/planos](docs/contrato-paralelo-financeiro-planos-2026-10-05.md). Implementação/testes/docs/vault/commits em inglês/push próprio/PR em rascunho autorizados; sem merge, publicação, migrations de produção ou custos. Regras de precisão/arredondamento/seleção temporal aprovadas; dias de corte de acertos ainda pendentes. Preservar G1.2/G2.1/exportação 2/auditoria. Estados abaixo são históricos.
 
-Orquestrador ativado por Gabriel; Dev #02 continua sem merge próprio. Protocolo publicado lido na main `80c9c20` por fetch/leitura, sem trocar branch/merge/rebase; [regras de consulta e retomada](https://github.com/OGabrielcm/app-agendamentos/blob/80c9c20d735a47c73dc0d20898acc14efe58d6e6/docs/protocolo-revisao-cloud-2026-10-05.md). Consultar contrato/reviews/comentários gerais/linhas antes/depois de publicar e responder na própria PR com SHA/evidência. Precisão, arredondamento e seleção temporal aprovados no ADR-52; cortes dos acertos ainda pendentes.
+Orquestrador ativado por Gabriel; Dev #02 continua sem merge próprio. Protocolo publicado lido na main `80c9c20` por fetch/leitura, sem trocar branch/merge/rebase; [regras de consulta e retomada](https://github.com/OGabrielcm/app-agendamentos/blob/80c9c20d735a47c73dc0d20898acc14efe58d6e6/docs/protocolo-revisao-cloud-2026-10-05.md). Consultar contrato/reviews/comentários gerais/linhas antes/depois de publicar e responder na própria PR com SHA/evidência. Precisão, arredondamento e seleção temporal aprovados no ADR-55; cortes dos acertos ainda pendentes.
 
 ## Integração da PR #36 — 05/10/2026
 

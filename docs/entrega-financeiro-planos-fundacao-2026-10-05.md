@@ -1,6 +1,6 @@
 # Entrega da fundação financeira e planos
 
-05/10/2026, Dev #02. Branch `feat/cloud-financeiro-2026-10-05`, base `c21acd7ce9ee2aa2532d5130eca4051c0d56641e`; PR #36 integrada confirmada. Estado: implementação e QA local aprovados, [PR #42 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/42) publicada, checkpoint documental `54d2fb4`. Sem merge ou publicação de aplicação. [Contrato 0.2](contrato-paralelo-financeiro-planos-2026-10-05.md), ADR-52.
+05/10/2026, Dev #02. Branch `feat/cloud-financeiro-2026-10-05`, base `c21acd7ce9ee2aa2532d5130eca4051c0d56641e`; PR #36 integrada confirmada. Estado: implementação e QA local aprovados, [PR #42 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/42) publicada, checkpoint documental `54d2fb4`. Sem merge ou publicação de aplicação. [Contrato 0.2](contrato-paralelo-financeiro-planos-2026-10-05.md), ADR-55.
 
 ## Resultado e escopo
 
