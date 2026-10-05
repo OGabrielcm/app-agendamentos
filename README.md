@@ -1,5 +1,13 @@
 # app-agendamentos
 
+## G2.2 — prévia de unificação — 05/10/2026
+
+A base `c21acd7ce9ee2aa2532d5130eca4051c0d56641e` integra a PR #36, com [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962); registros anteriores aberta/sem merge são históricos. Na branch `feat/cloud-agenda-2026-10-05`, o [contrato paralelo v0.1](docs/contrato-paralelo-agenda-2026-10-05.md) define prévia autorizada com sobrevivente e origem explícita de cada campo, associações e conflitos, sem escrita. Implementada e verificada localmente; confirmação persistente e integração financeira permanecem pendentes. Nenhum merge/publicação/schema de produção foi executado nesta frente. [Entrega, SHA, testes e composição](docs/entrega-agenda-g22-2026-10-05.md).
+
+## Administração e privacidade — 05/10/2026
+
+Base atual `c21acd7` confirma PR #36 integrada e [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962); descrições antigas de PR aberta são históricas. Primeira fatia readonly de inventário/prévia da conta e encerramento empresarial definitivo na [PR #37 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/37), sem migration/escrita/destruição. Financeiro desconhecido, resolução de agenda e política/estratégia de retenção impedem declarar elegibilidade. [Contrato](docs/contrato-paralelo-privacidade-2026-10-05.md), [comportamento, evidências e pendências](docs/entrega-privacidade-inventario-2026-10-05.md). Sem merge/publicação desta fatia; produção não verificada.
+
 **V1.3 em revisão na [PR #39 draft](https://github.com/OGabrielcm/app-agendamentos/pull/39):** Minha conta consulta operações particulares existentes por ação/recurso/contexto, readonly e paginadas. [Contrato](docs/contrato-auditoria-particular-2026-10-05.md), [evidências e composição](docs/entrega-auditoria-particular-2026-10-05.md). Branch suplementar sobre a base comum `c21acd7`; sem integração/publicação. PR #36 já integrada, com CI pós-merge aprovado; descrições antigas abaixo são históricas.
 
 ## Revisão da PR #36 — 05/10/2026
@@ -51,6 +59,10 @@ Sistema de agendamento para atuação particular e empresas com espaços, víncu
 As instruções para agentes estão em [AGENTS.md](AGENTS.md); o checklist de documentação anterior aos commits está lá. O [SDD anterior](SDD.md), [requisitos do MVP](REQUISITOS.md) e [RoadMap anterior](RoadMap.md) permanecem como histórico do protótipo, sem rotas ativas. **Atuação** cadastra clientes e serviços por contexto; **Agenda** consulta, cria e registra resultados nos atendimentos particulares e empresariais. As séries mantêm prévia, e o [link do cliente](docs/sdd-v2-link-cliente.md) permite consulta e cancelamento sem conta. **Comunicação** guarda confirmações e lembretes em caixa de testes local; e-mail real ainda não é enviado.
 
 Os SDDs dos primeiros recortes v2 preservam o contexto da implementação; quando descrevem uma branch empilhada ou rota antiga, consulte o [contrato HTTP vigente](docs/api.md) e o [SDD de propostas](docs/sdd-v2-propostas-atendimento.md) para o comportamento publicado.
+
+## Orquestração das frentes cloud
+
+Agenda/cadastros, financeiro/planos e administração/privacidade trabalham em branches próprias; o orquestrador revisa e integra uma fatia por vez. [Plano ativo e autorização](docs/orquestracao-cloud-2026-10-05.md), [como consultar revisões e retomar cada chat](docs/protocolo-revisao-cloud-2026-10-05.md). Comentários de PR não retomam chats automaticamente.
 
 ## Evolução disponível
 

@@ -3,7 +3,20 @@ tags: [agenda, estado]
 atualizado_em: 2026-10-05
 ---
 
+
+## Administração e privacidade — 05/10/2026
+
+Base atual `c21acd7` confirma PR #36 integrada e [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962); descrições antigas de PR aberta são históricas. Primeira fatia readonly de inventário/prévia da conta e encerramento empresarial definitivo na [PR #37 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/37), sem migration/escrita/destruição. Financeiro desconhecido, resolução de agenda e política/estratégia de retenção impedem declarar elegibilidade. [Contrato](../docs/contrato-paralelo-privacidade-2026-10-05.md), [comportamento, evidências e pendências](../docs/entrega-privacidade-inventario-2026-10-05.md). Sem merge/publicação desta fatia; produção não verificada.
+
 # Estado atual
+
+## Orquestração ativa — 05/10/2026
+
+Gabriel ativou o coordenador com autorização de revisão, merge e fechamento justificado das PRs; os três Devs mantêm desenvolvimento/testes/PRs. PR #36 integrada em `c21acd7`, [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962); publicação/schema permanecem sem verificação. [Plano ativo](../docs/orquestracao-cloud-2026-10-05.md), [consulta/retomada](../docs/protocolo-revisao-cloud-2026-10-05.md). Contratos das três branches publicados e PR #37 em rascunho no checkpoint inicial. Registro documental de ativação em revisão até integração da respectiva PR; comentários não acordam chats e nenhuma automação de retomada foi instalada. Estados anteriores abaixo são históricos.
+
+## G2.2 — prévia de unificação — 05/10/2026
+
+A base `c21acd7ce9ee2aa2532d5130eca4051c0d56641e` integra a PR #36, com [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962); registros anteriores aberta/sem merge são históricos. Na branch `feat/cloud-agenda-2026-10-05`, o [contrato paralelo v0.1](../docs/contrato-paralelo-agenda-2026-10-05.md) define prévia autorizada com sobrevivente e origem explícita de cada campo, associações e conflitos, sem escrita. Implementada e verificada localmente; confirmação persistente e integração financeira permanecem pendentes. Nenhum merge/publicação/schema de produção foi executado nesta frente. [Entrega, SHA, testes e composição](../docs/entrega-agenda-g22-2026-10-05.md).
 
 ## V1.3 particular — 05/10/2026
 
