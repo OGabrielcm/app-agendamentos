@@ -505,7 +505,15 @@ Detectar pares canônicos do mesmo contexto na transação serializável de cria
 Somente titular particular ou proprietário/ClientesGerir empresarial lista e decide; confirmar pessoas diferentes revalida ambas as referências, autorização e fingerprint dos fatos apresentados. Histórico/auditoria persistem sem unificação ou exclusão. Schema aditivo com FKs Restrict, checks e unicidade; Down recusa apagamento de decisões. Exportação particular passa ao formato 2 com DTO próprio para revisões, snapshot e revalidação final da credencial, preservando limites.
 
 
-## ADR-52 — Inventário readonly não concede elegibilidade de exclusão ou encerramento
+## ADR-52 — Prévia de unificação mantém a decisão e as associações intactas
+
+**Data:** 05/10/2026. **Estado:** implementada e verificada localmente na branch `feat/cloud-agenda-2026-10-05`, sem integração/publicação.
+
+Contato coincidente não comprova identidade. G2.2 começa por prévia somente leitura de um par Pending: sobrevivente e fonte por campo obrigatórios, autorização contextual de gestão e inventário consistente das referências reais sem exposição de agenda/financeiro. A transação PostgreSQL é RepeatableRead/READ ONLY; ausência de escrita mantém registros, links, propostas, snapshots, avisos e histórico intactos. Reconsulta de autorização após o snapshot impede devolver o inventário a quem perdeu a gestão durante a consulta.
+
+O fingerprint v0.1 resume as escolhas/contagens/conflitos para a consulta; não autoriza confirmação nem detecta toda mudança de fatos com mesma contagem. Confirmação exige contrato durável, revalidação completa/versionada, concorrência/rollback e preservação das referências financeiras reais da frente 2. Different não reabre automaticamente; backfill/reabertura exigem contrato próprio. [Contrato, critérios e dependências](docs/contrato-paralelo-agenda-2026-10-05.md).
+
+## ADR-53 — Inventário readonly não concede elegibilidade de exclusão ou encerramento
 
 **Data:** 05/10/2026. **Estado:** implementado na PR #37 em rascunho, em validação/revisão, sem merge/publicação. [Contrato schema 1](docs/contrato-paralelo-privacidade-2026-10-05.md), regras v2 §14 e primeira fatia autorizada por Gabriel.
 

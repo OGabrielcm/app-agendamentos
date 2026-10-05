@@ -14,6 +14,10 @@ Base atual `c21acd7` confirma PR #36 integrada e [CI pós-merge aprovado](https:
 
 Gabriel ativou o coordenador com autorização de revisão, merge e fechamento justificado das PRs; os três Devs mantêm desenvolvimento/testes/PRs. PR #36 integrada em `c21acd7`, [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962); publicação/schema permanecem sem verificação. [Plano ativo](../docs/orquestracao-cloud-2026-10-05.md), [consulta/retomada](../docs/protocolo-revisao-cloud-2026-10-05.md). Contratos das três branches publicados e PR #37 em rascunho no checkpoint inicial. Registro documental de ativação em revisão até integração da respectiva PR; comentários não acordam chats e nenhuma automação de retomada foi instalada. Estados anteriores abaixo são históricos.
 
+## G2.2 — prévia de unificação — 05/10/2026
+
+A base `c21acd7ce9ee2aa2532d5130eca4051c0d56641e` integra a PR #36, com [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962); registros anteriores aberta/sem merge são históricos. Na branch `feat/cloud-agenda-2026-10-05`, o [contrato paralelo v0.1](../docs/contrato-paralelo-agenda-2026-10-05.md) define prévia autorizada com sobrevivente e origem explícita de cada campo, associações e conflitos, sem escrita. Implementada e verificada localmente; confirmação persistente e integração financeira permanecem pendentes. Nenhum merge/publicação/schema de produção foi executado nesta frente. [Entrega, SHA, testes e composição](../docs/entrega-agenda-g22-2026-10-05.md).
+
 ## Revisão da PR #36 — 05/10/2026
 
 Gabriel solicitou integrar a PR antes das novas frentes. Revisões sem bloqueantes confirmados e regressão PostgreSQL de proposta individual concorrente com lote aprovada 1/1, sem modificar produção/schema. Ele confirmou publicação automática ativa; merge depende de pausa ou publicação autorizada/preparada. [Revisão e limites atuais](../docs/revisao-pr36-2026-10-05.md), [resultado final da PR](https://github.com/OGabrielcm/app-agendamentos/pull/36). Após integração confirmada, as três frentes partem da main resultante; estados seguintes são históricos.
