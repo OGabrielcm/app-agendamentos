@@ -6,6 +6,10 @@ Branch isolada `feat/cloud-agenda-g3-catalog-2026-10-05`, base `3278a454` com #3
 
 Nova consulta confirmou #41 integrada pelo orquestrador na main `367c9fafa3d1ed6c5e8d3ab92e798e2451544783` após verify/frontend verdes; parser não consumido/reaplicado nesta base local. Não concluir G3 inteiro; G2.2 permanece readonly e M2/M3/M4 mantêm seus contratos/decisões pendentes. PR/CI da ponta documental registrados na entrega do chat; merge/fechamento seguem com o orquestrador. Sem mudança de schema, dependência financeira, publicação/migration de produção, custo, comentário de código ou eliminação de dados reais. Branches anteriores preservadas e limpas. Blocos abaixo conservam checkpoints anteriores.
 
+## Isolamento do QA real — 05/10/2026
+
+[Runner e evidências](docs/qa-real-isolado-2026-10-05.md): cada arquivo real executa uma vez, com restart guardado da API QA, PostgreSQL preservado e zero retries. Fonte main `367c9fa`: 39 testes reais aprovados e quatro skips condicionais em 23 arquivos; 11 testes do runner/guard e prova viva do limiter/restart aprovados. A suíte completa iniciou antes do reforço final do guard; gate focado posterior validou a entrada final. Sem alteração da aplicação ou limite de autenticação. CI da ponta e merge exigem consulta separada.
+
 ## Checkpoint de coordenação consolidado — 05/10/2026
 
 O [checkpoint atual](docs/checkpoint-orquestracao-2026-10-05.md) reúne merges #38/#40/#37, resultados finais de #39/#41/CI da main e evidências proporcionais de composição, séries, notificações e fundação financeira. A #42 está aprovada localmente/publicada no GitHub, em **MERGE HOLD** pelo processo de migrations antes do startup no Railway ainda não verificado. Nenhuma migration manual de produção autorizada/executada.
