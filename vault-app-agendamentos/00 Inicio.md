@@ -1,10 +1,14 @@
 ---
 aliases: [Mapa do projeto]
 tags: [agenda, entrada]
-atualizado_em: 2026-10-02
+atualizado_em: 2026-10-05
 ---
 
 # app-agendamentos · mapa do projeto
+
+## Auditoria particular suplementar — 05/10/2026
+
+V1.3 verificada localmente em `f8ee4f0`, [PR #39 draft](https://github.com/OGabrielcm/app-agendamentos/pull/39), branch `feat/cloud-privacidade-auditoria-2026-10-05`, base `c21acd7`; [contrato v1](../docs/contrato-auditoria-particular-2026-10-05.md), [testes/review/composição](../docs/entrega-auditoria-particular-2026-10-05.md). CI/composição pendentes; readonly não amplia auditoria empresarial/global. PR #36 integrada, sem comprovar publicação; registros antigos são históricos. Inventário/PR #37 separado.
 
 ## Continuidade cloud — 02/10/2026
 

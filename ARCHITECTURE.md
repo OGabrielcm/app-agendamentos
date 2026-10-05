@@ -1,5 +1,9 @@
 # Arquitetura do app-agendamentos
 
+## Auditoria particular operacional — V1.3
+
+`Accounts/PersonalAuditService` projeta ações conhecidas por associação tipada ao recurso particular próprio, com `EmpresaId` nulo e validação das referências; ActorId não concede acesso. `PersonalAuditsController` retorna página explícita/no-store, cursor vinculado ao titular e classificação honesta de autores nulos. PostgreSQL RepeatableRead/READ ONLY; credencial novamente verificada em conexão nova pelo helper compartilhado com exportação pessoal, sem modificar schema/formato 2. `PersonalAudit` acrescenta leitura explícita/paginação em Minha conta, com descarte de respostas antigas. [Contrato](docs/contrato-auditoria-particular-2026-10-05.md), [validação/composição](docs/entrega-auditoria-particular-2026-10-05.md); branch suplementar/PR #39, sem integração/publicação.
+
 ## Continuidade cloud — 02/10/2026
 
 G1.2 reutiliza propostas individuais com escolha explícita/preview pura/lote serializável; cancelamentos incluem leituras e invalidação na transação. G2.1 persiste pares de contatos coincidentes por contexto e decisão pessoas diferentes sem unificar, com nova tabela/FKs Restrict e exportação 2. [Contratos, estado, testes e limites](docs/entrega-retomada-cloud-2026-10-02.md), ADR-50/51. Autorização atual: código/testes/docs/vault/commits/push/PR própria; sem merge, publicação ou migrations de produção. Commits em inglês, nenhum comentário novo no código ou dependência de produção sem aprovação. Estados locais da branch não são integração à main nem publicação; histórico abaixo mantém suas datas.

@@ -1,9 +1,13 @@
 ---
 tags: [agenda, fluxos]
-atualizado_em: 2026-10-02
+atualizado_em: 2026-10-05
 ---
 
 # Fluxos implementados
+
+## Consulta particular de operações — V1.3
+
+Em Minha conta, consultar/atualizar auditoria e mostrar mais apresenta registros particulares disponíveis, inclusive eventos via cliente/worker e cadastros inativos. Recurso tipado/contexto próprio determina acesso; ActorId sozinho não basta. Sem editar/apagar histórico ou expor contatos/segredos/global/empresa. [Contrato](../docs/contrato-auditoria-particular-2026-10-05.md), [83 PostgreSQL/quatro Chromium/review aprovados](../docs/entrega-auditoria-particular-2026-10-05.md), código `f8ee4f0`, PR #39 draft; CI/composição pendentes, sem integração/publicação.
 
 ## Continuidade cloud — 02/10/2026
 

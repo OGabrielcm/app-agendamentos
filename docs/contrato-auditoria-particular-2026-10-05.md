@@ -1,12 +1,12 @@
 # Auditoria particular operacional — V1.3
 
-Versão **1**, 05/10/2026. Maturidade: **contrato publicado antes da implementação; implementação e verificações pendentes**. Branch `feat/cloud-privacidade-auditoria-2026-10-05`, worktree isolada, base comum `c21acd7ce9ee2aa2532d5130eca4051c0d56641e`. Executor GPT-6.1 Sol, reasoning Ultra, configurado explicitamente no runtime de colaboração. A PR #36 está integrada; publicação e schema de produção não foram verificados.
+Versão **1**, 05/10/2026. Maturidade: **implementado/testado localmente e revisão independente aprovada; CI/composição pendentes**. Contrato publicado antes do código em `ece3f05`; código verificado `f8ee4f0169ec59f1575f3d2616fa38197096d360`. Branch `feat/cloud-privacidade-auditoria-2026-10-05`, worktree isolada, base comum `c21acd7ce9ee2aa2532d5130eca4051c0d56641e`. Executor GPT-6.1 Sol, reasoning Ultra, configurado explicitamente no runtime de colaboração. A PR #36 está integrada; publicação e schema de produção não foram verificados. [Evidências locais](entrega-auditoria-particular-2026-10-05.md).
 
 Fontes: regras v2 §14.1, exportação pessoal schema 2, auditoria empresarial do proprietário e os eventos operacionais persistidos. Esta fatia não modifica contratos anteriores, schema, eventos ou autorização empresarial. Consultas não dependem de plano pago. A primeira PR de inventário readonly permanece em branch separada.
 
 ## API e autorização
 
-`GET /api/v2/particular/auditoria?limit=50&cursor=...`, autenticado, `Cache-Control: no-store`. Somente o titular da credencial, sem parâmetro de pessoa/empresa alvo. Limite entre 1 e 100. Cursor versionado e vinculado ao titular/contexto, com data UTC e ID; cursor alheio ou inválido recebe 400. Página ordenada por `OccurredAt` e ID decrescentes, sem truncamento silencioso. Cada página possui seu snapshot; atualizar revela eventos recentes.
+`GET /api/v2/particular/auditoria?limit=50&cursor=...`, autenticado, `Cache-Control: no-store` e `Pragma: no-cache`, inclusive 400/401/409 antes do MVC. Middleware próprio reconhece somente este controller após routing e antes da autenticação; não altera política global. Somente o titular da credencial, sem parâmetro de pessoa/empresa alvo. Limite entre 1 e 100. Cursor versionado e vinculado ao titular/contexto, com data UTC e ID; cursor alheio ou inválido recebe 400. Página ordenada por `OccurredAt` e ID decrescentes, sem truncamento silencioso. Cada página possui seu snapshot; atualizar revela eventos recentes.
 
 Resposta `{scope:"personal-operational",timeZoneId,queriedAtUtc,items,nextCursor}`. Cada item contém `{id,autorId,autor,acao,recursoTipo,recursoId,ocorridoEm}`. `autorId` é null ou o titular; nome é somente o nome do próprio titular. Nenhum motivo livre, contato, login, empresa, conteúdo de comunicação, hash, token ou navegação é projetado. A interface explica que apresenta operações particulares existentes, não auditoria empresarial ou relatório financeiro.
 

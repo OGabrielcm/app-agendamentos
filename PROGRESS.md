@@ -1,5 +1,9 @@
 # Progresso do app-agendamentos
 
+## V1.3 — auditoria particular operacional — 05/10/2026
+
+Contrato Git `ece3f05`, v1, antes do código; branch suplementar `feat/cloud-privacidade-auditoria-2026-10-05`, [PR #39 draft](https://github.com/OGabrielcm/app-agendamentos/pull/39), base comum `c21acd7`. Código verificado `f8ee4f0169ec59f1575f3d2616fa38197096d360`: 54 novos/83 PostgreSQL selecionados, 30 unitários, oito Node e quatro Chromium reais aprovados; Release/formatters/publish local/EF sem drift e revisão independente sem bugs pendentes. [Evidências, P2 cache resolvido e composição](docs/entrega-auditoria-particular-2026-10-05.md). CI/composição pendentes; QA próprio encerrado/evidências preservadas. PR #36 integrada com CI pós-merge aprovado; registros abaixo são históricos. Inventário/PR #37 independente; auditoria profissional/exportação empresarial, V2/P3, política V4 e execução V3 abertos. Sem integração/publicação, migrations novas ou dados reais.
+
 ## Revisão e integração da PR #36 — 05/10/2026
 
 Gabriel solicitou corrigir e integrar a PR pendente antes das novas implementações. PR #36 única aberta, checkpoint `f1f8196`, main `66df678`, sem conflitos; CI `verify`/`frontend` aprovado nesse SHA. Três revisões independentes das respectivas áreas sem bloqueantes confirmados. Nova regressão de proposta individual concorrente com lote aprovada 1/1 em PostgreSQL real, com HTTP 409 e preservação atômica; código de produção/migrations preservados. [Relatório e comando](docs/revisao-pr36-2026-10-05.md). Gabriel confirmou autopublicação ligada em pelo menos um provedor; merge depende da pausa desse acionamento ou da preparação de publicação autorizada. A descrição da PR registra CI do HEAD final e eventual integração; nenhum resultado futuro é presumido. Os três novos chats aguardam esta base integrada.

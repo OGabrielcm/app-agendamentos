@@ -2,6 +2,8 @@
 
 ## Ainda não lançado
 
+- Consulta readonly/paginada em Minha conta para operações particulares existentes, com associação de ação/recurso/contexto, referências verificadas e autores nulos identificados sem inventar usuários de clientes. [Contrato V1.3](docs/contrato-auditoria-particular-2026-10-05.md), [entrega/validação](docs/entrega-auditoria-particular-2026-10-05.md), [PR #39 draft](https://github.com/OGabrielcm/app-agendamentos/pull/39). Não integrada/publicada.
+
 - Revisão da PR #36: acrescentada regressão PostgreSQL determinística para proposta individual que vence antes do INSERT do lote; HTTP 409, rollback integral do lote e originais preservados. Autorização de integração e acionamento automático de publicação reconciliados, sem alteração da aplicação ou migration. [Revisão](docs/revisao-pr36-2026-10-05.md).
 
 - Continuidade cloud: G1.2 cria propostas de horário para ocorrências futuras de uma série com escolha explícita por linha, prévia sem escrita, confirmação atômica e aceite individual. Cancelamentos individuais passam a incluir leituras e invalidação de propostas em transação serializável, corrigindo disputa reproduzida em PostgreSQL.
