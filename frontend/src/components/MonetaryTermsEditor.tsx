@@ -97,7 +97,6 @@ export default function MonetaryTermsEditor({
                   type="text"
                   inputMode="decimal"
                   required
-                  maxLength={16}
                   value={value.rentAmount}
                   aria-invalid={rentInvalid}
                   onChange={(event) =>
@@ -150,7 +149,6 @@ export default function MonetaryTermsEditor({
                   type="text"
                   inputMode="decimal"
                   required
-                  maxLength={10}
                   value={value.commissionPercent}
                   aria-invalid={commissionInvalid}
                   onChange={(event) =>

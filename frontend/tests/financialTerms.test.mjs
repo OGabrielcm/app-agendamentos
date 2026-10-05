@@ -133,6 +133,58 @@ test("zero explícito aceito é diferente de aluguel ou comissão não informado
   });
 });
 
+test("conjunto completo mantém aluguel e comissão não zero no payload JSON", () => {
+  for (const [rentAmount, commissionPercent, rentCents, percent] of [
+    ["00000000000123,45", "000012,3456", 12345, 12.3456],
+    ["9999999999,99", "100,0000", 999999999999, 100],
+  ]) {
+    const monetaryTerms = readMonetaryTermsForm({
+      ...emptyMonetaryTermsForm(),
+      included: true,
+      rentIncluded: true,
+      rentAmount,
+      rentPeriod: "Monthly",
+      commissionIncluded: true,
+      commissionPercent,
+      commissionBasis: "Concluded",
+      settlementPeriod: "Fortnightly",
+    });
+    assert.deepEqual(JSON.parse(JSON.stringify({ monetaryTerms })), {
+      monetaryTerms: {
+        rentCents,
+        rentPeriod: "Monthly",
+        commissionPercent: percent,
+        commissionBasis: "Concluded",
+        settlementPeriod: "Fortnightly",
+      },
+    });
+  }
+});
+
+test("precisão ou limite excedente em qualquer par bloqueia o conjunto completo", () => {
+  for (const [rentAmount, commissionPercent] of [
+    ["0000000000001,239", "12,3456"],
+    ["123,45", "00000,12345"],
+    ["10000000000,00", "12,3456"],
+    ["123,45", "100,0001"],
+  ]) {
+    assert.equal(
+      readMonetaryTermsForm({
+        ...emptyMonetaryTermsForm(),
+        included: true,
+        rentIncluded: true,
+        rentAmount,
+        rentPeriod: "Monthly",
+        commissionIncluded: true,
+        commissionPercent,
+        commissionBasis: "Concluded",
+        settlementPeriod: "Fortnightly",
+      }),
+      null,
+    );
+  }
+});
+
 test("resumo exibe o valor e o percentual exatos revisados no aceite", () => {
   assert.equal(formatBrlCents(12345), "R$ 123,45");
   assert.equal(formatBrlCents(999999999999), "R$ 9.999.999.999,99");
