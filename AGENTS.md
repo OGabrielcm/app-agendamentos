@@ -1,9 +1,16 @@
 # Instruções para agentes neste repositório
 
+## Orquestração ativada — 05/10/2026
+
+Gabriel ativou **Cloud Agent - Orquestrador** para coordenar e revisar as três frentes, com autorização de merge e fechamento justificado de PRs em `OGabrielcm/app-agendamentos`, após revisão/evidências proporcionais. Esta autorização substitui as restrições anteriores de merge para o orquestrador; Dev #01/#02/#03 continuam responsáveis por implementar, testar e publicar suas PRs, sem merge próprio. Commits em inglês; demais limites de produção, custos, credenciais e dados reais permanecem. [Plano ativo](docs/orquestracao-cloud-2026-10-05.md) e [protocolo de consulta/retomada](docs/protocolo-revisao-cloud-2026-10-05.md).
+
+A PR #36 foi integrada em `c21acd7ce9ee2aa2532d5130eca4051c0d56641e`, com [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962). Publicação/schema de produção não foram verificados. Registros anteriores abaixo conservam suas datas.
+
+Ao iniciar/retomar, antes de consumir dependência e depois de publicar uma fatia, consultar o protocolo, os contratos no Git e as revisões da própria PR. Comentários não acionam nem retomam chats automaticamente; um registro no repositório também não atualiza o contexto de uma execução que ainda não o leu.
+
 ## Administração e privacidade — 05/10/2026
 
 Base atual `c21acd7` confirma PR #36 integrada e [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962); descrições antigas de PR aberta são históricas. Primeira fatia readonly de inventário/prévia da conta e encerramento empresarial definitivo na [PR #37 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/37), sem migration/escrita/destruição. Financeiro desconhecido, resolução de agenda e política/estratégia de retenção impedem declarar elegibilidade. [Contrato](docs/contrato-paralelo-privacidade-2026-10-05.md), [comportamento, evidências e pendências](docs/entrega-privacidade-inventario-2026-10-05.md). Sem merge/publicação desta fatia; produção não verificada.
-
 
 ## Integração da PR #36 — 05/10/2026
 

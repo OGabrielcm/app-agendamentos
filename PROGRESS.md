@@ -1,5 +1,11 @@
 # Progresso do app-agendamentos
 
+## Ativação do orquestrador — 05/10/2026
+
+Gabriel ativou coordenação/revisão e autorizou merge/fechamento justificado das PRs pelo orquestrador neste repositório. [Plano ativo](docs/orquestracao-cloud-2026-10-05.md), [protocolo realista de consulta e retomada](docs/protocolo-revisao-cloud-2026-10-05.md). PR #36 integrada em `c21acd7`, [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962); produção continua sem verificação. As três branches publicaram contratos; [PR #37](https://github.com/OGabrielcm/app-agendamentos/pull/37) em rascunho acompanha privacidade e ainda estava em implementação no checkpoint inicial. Autorização recente prevalece sobre as restrições históricas abaixo para o orquestrador.
+
+Ativação registra instruções, não instala um gatilho: esta sessão consegue ler/aguardar chats e operar o GitHub, mas não enviar comandos aos três chats. CI atual escuta push/pull_request com filtros de caminho; não escuta comentários/reviews para retomar chats. Mudança exclusivamente documental, sem alteração da aplicação/CI/migrations. Verificados 14 links locais novos/alterados, CLAUDE com 115 linhas, Prettier dos dois docs novos e diff sem erros; revisão independente aprovada. Testes de aplicação não repetidos por alteração documental; CI exclui esses caminhos e não foi alegado como executado. Resultado da integração será registrado na PR desta ativação.
+
 ## Administração e privacidade — 05/10/2026
 
 Código da aplicação testado e enviado à branch no SHA `6bf54ae7cb233afa6c5f40170f32ac4a0da1fd5a`: feature `987c34d`, conexões/documentos compartilhados `6bf54ae`, contrato cedo `0ca05a3`; PR #37 em rascunho e branch original preservada sem troca/rebase/merge. CI remoto/revisões após push pertencem ao checkpoint de entrega.
@@ -7,7 +13,6 @@ Código da aplicação testado e enviado à branch no SHA `6bf54ae7cb233afa6c5f4
 Verificação final local: 30 unitários, 296 PostgreSQL (28 novos incluídos), oito Node, cinco jornadas de privacidade e seis regressões UI/API reais aprovados; zero falhas/ignorados/retries nos recortes declarados. Formatter, build/publish Release local, EF sem drift, links e revisão independente aprovados. [Detalhes e artefatos](docs/entrega-privacidade-inventario-2026-10-05.md). CI remoto e integração são estados próprios, sem merge/publicação nesta execução.
 
 Base atual `c21acd7` confirma PR #36 integrada e [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962); descrições antigas de PR aberta são históricas. Primeira fatia readonly de inventário/prévia da conta e encerramento empresarial definitivo na [PR #37 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/37), sem migration/escrita/destruição. Financeiro desconhecido, resolução de agenda e política/estratégia de retenção impedem declarar elegibilidade. [Contrato](docs/contrato-paralelo-privacidade-2026-10-05.md), [comportamento, evidências e pendências](docs/entrega-privacidade-inventario-2026-10-05.md). Sem merge/publicação desta fatia; produção não verificada.
-
 
 ## Revisão e integração da PR #36 — 05/10/2026
 
