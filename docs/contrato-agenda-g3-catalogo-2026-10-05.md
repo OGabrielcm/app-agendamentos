@@ -24,7 +24,7 @@ Transferência a outro profissional continua exigindo serviço ativo centralizad
 
 ## Verificação e composição
 
-- Baseline informado pelo coordenador: restore congelado, build Release zero avisos/erros, frontend build/Prettier e 29 PostgreSQL de serviços/reservas/propostas aprovados. QA próprio em `work/ui-qa-g3-catalog-20261005/`, com API e PostgreSQL reais, IA desligada.
+- Baseline executado pelo Dev #01 nesta fatia: restore congelado, build Release zero avisos/erros, frontend build/Prettier e 29 PostgreSQL de serviços/reservas/propostas aprovados. QA próprio em `work/ui-qa-g3-catalog-20261005/`, com API e PostgreSQL reais, IA desligada. A revisão e a verificação de composição pelo orquestrador externo são evidências separadas.
 - Regressões proporcionais de autorização/lifecycle em arquivo próprio de integração, com helpers pequenos e fixtures sintéticos duráveis; invariantes conferidos por nova leitura e ausência de efeitos na recusa.
 - Duas jornadas reais Chromium, desktop/celular, combinando catálogo particular e empresarial nos fluxos existentes; sem interceptação de respostas, sem retries e sem transformar mock em comprovação. Combos por papel/nome acessível.
 - Gates e revisão independente proporcionais pelo coordenador antes da PR. Documentação/vault distinguem baseline, candidato local, integrado e publicado; SHA final/CI não são presumidos.
