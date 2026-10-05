@@ -75,6 +75,8 @@ Na data aprovada ou depois, o worker conclui automaticamente somente após resol
 
 Cliente novo: `{name,email,mobile}`; atualização acrescenta `active` obrigatório. Serviço novo: `{name,durationMinutes,price}`; atualização acrescenta `active`. Cada cliente e serviço pertence exclusivamente à pessoa ou empresa. Serviço empresarial pode pertencer a um profissional quando a empresa escolhe catálogo `PorProfissional`; `GET .../servicos/acesso` informa o direito da tela. Contratos completos em [clientes](sdd-v2-clientes-contextuais.md), [serviços](sdd-v2-servicos-contextuais.md) e [convites](sdd-v2-convites-horarios.md).
 
+`canEdit` de serviço empresarial e PUT consideram a função vigente: proprietário da empresa, concessão atual de `CatalogoGerir` ou profissional ativo editando o próprio serviço em `PorProfissional`. Proprietário histórico que retorna como atendente sem concessão recebe `canEdit:false` e PUT 404. Edição/inativação não muda snapshots de reservas anteriores; propostas continuam exigindo aceite e revalidação conforme o [contrato G3](contrato-agenda-g3-catalogo-2026-10-05.md).
+
 ## Agenda contextual
 
 | Rota base                                   | Operações                                                                                               | Condição principal                                                                                                                                 |

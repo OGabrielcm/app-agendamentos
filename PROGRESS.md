@@ -1,5 +1,11 @@
 # Progresso do app-agendamentos
 
+## G3 — catálogo histórico e snapshots — verificada localmente, 05/10/2026
+
+Branch isolada `feat/cloud-agenda-g3-catalog-2026-10-05`, base `3278a454` com #39/#40 integradas, preservada sem merge/rebase. Contrato antes do código `4695183`; [v0.2](docs/contrato-agenda-g3-catalogo-2026-10-05.md), fonte verificada `7ba4f1c1c031bd058b5273d35674191f0ebca441`. Reproduzido 200 indevido quando proprietário histórico retorna como atendente por convite real; fix exige profissional ativo atual ou gestão explícita, sem alterar grants. Matriz comprova snapshots/série/histórico/link/avisos nos três catálogos antes/entre proposta e aceite, sem nova transição. **371 PostgreSQL (10 novos), 30 unitários, oito Node, duas Chromium reais desktop/celular e backup/restauração aprovados**, zero falhas/ignorados/retries nos conjuntos declarados; Release zero avisos/erros, formatters, EF sem drift, publish local, links e revisão independente aprovados. [Evidências, testes preparatórios corrigidos e retomada](docs/entrega-agenda-g3-catalogo-2026-10-05.md).
+
+Nova consulta confirmou #41 integrada pelo orquestrador na main `367c9fafa3d1ed6c5e8d3ab92e798e2451544783` após verify/frontend verdes; parser não consumido/reaplicado nesta base local. Não concluir G3 inteiro; G2.2 permanece readonly e M2/M3/M4 mantêm seus contratos/decisões pendentes. PR/CI da ponta documental registrados na entrega do chat; merge/fechamento seguem com o orquestrador. Sem mudança de schema, dependência financeira, publicação/migration de produção, custo, comentário de código ou eliminação de dados reais. Branches anteriores preservadas e limpas. Blocos abaixo conservam checkpoints anteriores.
+
 ## Isolamento do QA real — 05/10/2026
 
 [Runner e evidências](docs/qa-real-isolado-2026-10-05.md): cada arquivo real executa uma vez, com restart guardado da API QA, PostgreSQL preservado e zero retries. Fonte main `367c9fa`: 39 testes reais aprovados e quatro skips condicionais em 23 arquivos; 11 testes do runner/guard e prova viva do limiter/restart aprovados. A suíte completa iniciou antes do reforço final do guard; gate focado posterior validou a entrada final. Sem alteração da aplicação ou limite de autenticação. CI da ponta e merge exigem consulta separada.
