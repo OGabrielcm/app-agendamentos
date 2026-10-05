@@ -3,6 +3,7 @@ using System.Text.Json;
 using Agendamentos.Api.Accounts;
 using Agendamentos.Api.Contexts;
 using Agendamentos.Api.Data;
+using Agendamentos.Api.Finance;
 using Agendamentos.Api.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -45,12 +46,13 @@ public sealed class CompanyOperationalDataExportService(IDbContextFactory<AppDbC
         await db.Database.ExecuteSqlRawAsync("SET TRANSACTION READ ONLY", ct);
         await VerifyAsync(db, credential, companyId, ct);
         var exportedAt = clock.GetUtcNow();
-        var company = await db.Empresas.AsNoTracking().Where(x => x.Id == companyId)
-            .Select(x => new CompanyExportIdentity(x.Id, x.Nome, x.ProprietarioId)).SingleAsync(ct);
-        var settings = await db.Empresas.AsNoTracking().Where(x => x.Id == companyId)
-            .Select(x => new CompanyExportSettings(agendaClock.ZoneId, x.LimiteEspacos,
-                x.ModoCatalogo.ToString(), x.AllowCustomerOverlap, x.CancellationNoticeHours,
-                x.PilotoAtivo, x.AssinaturaAtiva || x.PilotoAtivo)).SingleAsync(ct);
+        var companyRow = await db.Empresas.AsNoTracking().SingleAsync(x => x.Id == companyId, ct);
+        var company = new CompanyExportIdentity(companyRow.Id, companyRow.Nome, companyRow.ProprietarioId);
+        var limit = await PlanEntitlementPolicy.CompanySpaceLimitAsync(db, companyRow, exportedAt.UtcDateTime, ct);
+        var enabled = await PlanEntitlementPolicy.CompanyOperationEnabledAsync(db, companyRow, exportedAt.UtcDateTime, ct);
+        var settings = new CompanyExportSettings(agendaClock.ZoneId, limit,
+            companyRow.ModoCatalogo.ToString(), companyRow.AllowCustomerOverlap, companyRow.CancellationNoticeHours,
+            companyRow.PilotoAtivo, enabled);
         var membershipsQuery = db.VinculosEmpresa.AsNoTracking().Where(x => x.EmpresaId == companyId);
         var invitationsQuery = db.CompanyInvitations.AsNoTracking().Where(x => x.CompanyId == companyId);
         if (await membershipsQuery.AnyAsync(x => x.AcceptedInvitationId != null &&
