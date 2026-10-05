@@ -18,6 +18,10 @@ public sealed class PersonalCustomerDuplicateReviewsController(CustomerDuplicate
         [FromQuery] string status = "Pending", [FromQuery] string? cursor = null) =>
         reviews.ListAsync(Actor, null, status, cursor, ct);
 
+    [HttpPost("{id:guid}/previa-unificacao")]
+    public Task<CustomerMergePreview> MergePreview(Guid id, CustomerMergePreviewInput input,
+        CancellationToken ct) => reviews.MergePreviewAsync(Actor, null, id, input, ct);
+
     [HttpPost("{id:guid}/pessoas-diferentes")]
     public Task<CustomerDuplicateReviewItem> Different(Guid id, ConfirmDifferentCustomersInput input,
         CancellationToken ct) => reviews.DifferentAsync(Actor, null, id, input, ct);
@@ -34,6 +38,10 @@ public sealed class CompanyCustomerDuplicateReviewsController(CustomerDuplicateR
     public Task<CustomerDuplicateReviewPage> List(Guid companyId, CancellationToken ct,
         [FromQuery] string status = "Pending", [FromQuery] string? cursor = null) =>
         reviews.ListAsync(Actor, companyId, status, cursor, ct);
+
+    [HttpPost("{id:guid}/previa-unificacao")]
+    public Task<CustomerMergePreview> MergePreview(Guid companyId, Guid id, CustomerMergePreviewInput input,
+        CancellationToken ct) => reviews.MergePreviewAsync(Actor, companyId, id, input, ct);
 
     [HttpPost("{id:guid}/pessoas-diferentes")]
     public Task<CustomerDuplicateReviewItem> Different(Guid companyId, Guid id,

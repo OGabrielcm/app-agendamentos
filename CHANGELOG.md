@@ -2,6 +2,16 @@
 
 ## Ainda não lançado
 
+- Orquestração cloud ativada: autorização do coordenador para revisão/merge/fechamento, fila por dependências e protocolo dos três Devs para consultar contratos e revisões. Distingue consulta durante execução de retomada de chat inativo; nenhuma automação/gatilho de chat foi instalada. [Plano](docs/orquestracao-cloud-2026-10-05.md), [protocolo](docs/protocolo-revisao-cloud-2026-10-05.md).
+
+- G2.2 acrescenta prévia autorizada de unificação: sobrevivente e origem explícita de nome/e-mail/celular/situação, contagem das associações e conflitos. PostgreSQL READ ONLY, sem resolver revisões, alterar clientes ou confirmar unificação; sem migration/dependência nova. [Contrato](docs/contrato-paralelo-agenda-2026-10-05.md).
+
+- Inventário e prévias readonly da conta/encerramento empresarial definitivo, owner-only para empresa e sem execução destrutiva. Contagens incluem agenda, vínculos, comunicações/capturas, autoria e referências; elegibilidade indeterminada enquanto financeiro/resolução/política/backups não estão definidos e integrados. [Contrato](docs/contrato-paralelo-privacidade-2026-10-05.md), [entrega/validação](docs/entrega-privacidade-inventario-2026-10-05.md), PR #37 em rascunho. Sem migration, merge ou publicação.
+
+- Consulta readonly/paginada em Minha conta para operações particulares existentes, com associação de ação/recurso/contexto, referências verificadas e autores nulos identificados sem inventar usuários de clientes. [Contrato V1.3](docs/contrato-auditoria-particular-2026-10-05.md), [entrega/validação](docs/entrega-auditoria-particular-2026-10-05.md), [PR #39 draft](https://github.com/OGabrielcm/app-agendamentos/pull/39). Não integrada/publicada.
+
+- G3 séries: o gerador e os formulários particular/empresarial exigem quantidade inteira de 2 a 120, bloqueando frações sem arredondar. Frequências e decisões de mês ausente preservadas; API continua recebendo a lista escolhida. [Contrato e verificação](docs/contrato-agenda-g3-series-2026-10-05.md). Fatia em revisão, sem publicação.
+
 - Fundação financeira implementada e verificada localmente: direitos por contexto/ciclo/origem, piloto separado de benefícios pagos e versões futuras de aprovação de ausência com aceite e aviso local. [Contrato da frente](docs/contrato-paralelo-financeiro-planos-2026-10-05.md). Não representa cobrança processada, integração à main ou publicação.
 
 - Revisão da PR #36: acrescentada regressão PostgreSQL determinística para proposta individual que vence antes do INSERT do lote; HTTP 409, rollback integral do lote e originais preservados. Autorização de integração e acionamento automático de publicação reconciliados, sem alteração da aplicação ou migration. [Revisão](docs/revisao-pr36-2026-10-05.md).

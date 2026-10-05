@@ -17,6 +17,7 @@
 9. Interface e publicação
 10. QA reutilizado e agenda futura
 11. Seleção de empresa e limpeza após timeout de navegador
+13. Respostas privadas antes do MVC e projeções tipadas EF
 
 ---
 
@@ -128,3 +129,9 @@ No bootstrap não commitado recuperado, splatting posicional de arrays deslocava
 Neste host, `Start-Process -UseNewEnvironment -Environment` descartou a configuração explícita e a API encerrou sem `ConnectionStrings:Default`. Probe Node sintético imprimiu false nessa combinação e true sem `UseNewEnvironment`. O launcher usa overlay que limpa variáveis herdadas e recoloca apenas a allowlist/configuração sintética. A sessão final rodou duas jornadas Chromium com API/PostgreSQL reais e o stop confirmou cleanup de recursos próprios. Não ajustar ACL, ownership ou trust para resolver essas falhas.
 
 Docker CLI aceitou `npipe:////./pipe/dockerDesktopLinuxEngine`; o transporte atual de Testcontainers exigiu `npipe://./pipe/dockerDesktopLinuxEngine`. A tentativa inicial falhou antes dos testes; a final passou 173/173 com URI corrigida apenas no processo. Logs e falhas preservados em work/evidence, sem confundir infraestrutura com reprovação das regras. Restore .NET no sandbox também precisa TEMP/APPDATA isolados por processo para não consultar NuGet.Config pessoal, mesmo com configfile explícito. Detalhes em docs/retomada-rodada-noturna-2026-10-01.md.
+
+## 13. Respostas privadas antes do MVC e projeções tipadas EF (05/10/2026)
+
+O mesmo achado de cache apareceu nas fatias readonly de inventário/PR #37 e auditoria particular/PR #39: `[ResponseCache(NoStore = true)]` é aplicado pelo MVC e não cobre o 401 produzido antes do controller. Um middleware mínimo, registrado após routing e antes da autenticação, identifica somente o controller da própria fatia e registra `OnStarting` para impor `Cache-Control: no-store`/`Pragma: no-cache` também em erros. Não afrouxar autenticação global nem considerar o teste de 200 suficiente; verificar 400/401/409 reais. Registro exigido por E6 após repetição do achado.
+
+O primeiro smoke/API PostgreSQL de V1.3 retornou 500 porque a projeção por construtor posicional de um record intermediário precedia Concat/Any/ordenação. A compilação C# não comprova tradução LINQ. Projeção MemberInit explícita resolveu a tradução no provider real, preservando DTO público e autorização. Quatro casos do primeiro subset reproduziram a falha; reexecução real passou os casos após a correção. Não trocar a consulta por avaliação em memória ou reduzir testes para esconder falha do provider.

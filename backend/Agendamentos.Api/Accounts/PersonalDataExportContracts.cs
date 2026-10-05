@@ -1,7 +1,9 @@
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json.Serialization;
+using Agendamentos.Api.Data;
 using Agendamentos.Api.Services;
+using Microsoft.EntityFrameworkCore;
 
 namespace Agendamentos.Api.Accounts;
 
@@ -30,6 +32,19 @@ public sealed record PersonalExportCredential(Guid Actor, string SecurityStamp, 
     }
 
     public static BusinessException Unauthorized() => new(401, "NAO_AUTENTICADO", "Autenticação necessária.");
+
+    internal async Task VerifyAsync(AppDbContext db, TimeProvider clock, CancellationToken ct)
+    {
+        var account = await db.Users.AsNoTracking().Where(x => x.Id == Actor)
+            .Select(x => new { x.AccessEnabled, x.PendingInvitation, x.SecurityStamp, x.CanManageUsers }).SingleOrDefaultAsync(ct);
+        var now = clock.GetUtcNow();
+        if (account is null || !account.AccessEnabled || account.PendingInvitation ||
+            account.SecurityStamp != SecurityStamp || account.CanManageUsers != CanManageUsers ||
+            ExpiresAtUnixSeconds is long expiry && expiry <= now.ToUnixTimeSeconds()) throw Unauthorized();
+        if (SessionId is Guid sid && !await db.BrowserSessions.AsNoTracking().AnyAsync(x =>
+            x.Id == sid && x.UserId == Actor && x.RevokedAt == null && x.ExpiresAt > now.UtcDateTime &&
+            x.SecurityStamp == account.SecurityStamp, ct)) throw Unauthorized();
+    }
 }
 
 public sealed record PersonalExportProfile(Guid Id, string Nome, string? Email, bool EmailConfirmed,

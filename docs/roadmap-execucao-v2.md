@@ -1,5 +1,15 @@
 # Execução contínua do roadmap v2
 
+## Frente agenda/cadastros — 05/10/2026
+
+Base remota `c21acd7` integra PR #36 e CI pós-merge passou; publicação/schema de produção não verificados. [Contrato paralelo G2.2 v0.1](contrato-paralelo-agenda-2026-10-05.md) publicado em `22b7706`; prévia sem escrita implementada/verificada localmente, confirmação persistente depende de representação durável e referências financeiras reais ainda não implementadas; contrato financeiro v0.1 consumido por leitura em `387753372407e3751c33d659c81c7c55bcbbd6cc`, sem integração/QA. G3 independente segue em fatia isolada de validação de quantidade inteira de séries, preservando G1.2. M2/M3 aguardam contrato comum de acordo/condições versionadas; as quatro decisões pendentes de M4 foram apresentadas a Gabriel e não são consideradas aprovadas sem resposta. Estados anteriores conservam sua data.
+
+## Administração e privacidade — 05/10/2026
+
+Base atual `c21acd7` confirma PR #36 integrada e [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962); descrições antigas de PR aberta são históricas. Primeira fatia readonly de inventário/prévia da conta e encerramento empresarial definitivo na [PR #37 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/37), sem migration/escrita/destruição. Financeiro desconhecido, resolução de agenda e política/estratégia de retenção impedem declarar elegibilidade. [Contrato](contrato-paralelo-privacidade-2026-10-05.md), [comportamento, evidências e pendências](entrega-privacidade-inventario-2026-10-05.md). Sem merge/publicação desta fatia; produção não verificada.
+
+**V1.3 suplementar — 05/10/2026:** auditoria particular operacional verificada localmente em `f8ee4f0`, [PR #39 draft](https://github.com/OGabrielcm/app-agendamentos/pull/39), [contrato v1](contrato-auditoria-particular-2026-10-05.md) e [83 PostgreSQL/quatro jornadas reais/review/composição](entrega-auditoria-particular-2026-10-05.md). CI/composição pendentes; não declarar integrado/publicado. Inventário/PR #37 separado. V1 profissional/exportação empresarial, V2 financeiro/P3, V4 política e V3 execução abertos. PR #36 integrada; estados antigos abaixo conservam contexto histórico.
+
 ## Frente financeira e planos — 05/10/2026
 
 PR #36 integrada em `c21acd7`; branch própria `feat/cloud-financeiro-2026-10-05`. Fundação P1/P2 de direitos/ciclo/capacidade e F3 de condição futura de ausência verificados localmente (280 PostgreSQL, 30 unitários, duas jornadas reais e restauração), com [contrato publicado para agenda/privacidade](contrato-paralelo-financeiro-planos-2026-10-05.md). Não fecha financeiro/planos: F1 recebimentos, F2 despesas, valores/acertos F3, dashboard/relatórios F4, fluxo completo de escolha futura P2 e cobrança P3 continuam abertos. Estado de dívida desconhecido não libera transferência. Sem merge, publicação ou migration de produção. Estados anteriores de PR #36 aberta são históricos.

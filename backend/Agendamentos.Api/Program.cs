@@ -54,6 +54,8 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<AgendaClock>();
 builder.Services.AddScoped<AccountProvisioner>();
 builder.Services.AddScoped<PersonalDataExportService>();
+builder.Services.AddScoped<Agendamentos.Api.Privacy.PrivacyInventoryService>();
+builder.Services.AddScoped<PersonalAuditService>();
 builder.Services.AddScoped<CompanyService>();
 builder.Services.AddScoped<PlanEntitlementService>();
 builder.Services.AddScoped<FinancialTermsService>();
@@ -135,6 +137,8 @@ app.Use(async (context, next) =>
     }
 });
 app.UseRouting();
+app.UseMiddleware<Agendamentos.Api.Privacy.PrivacyInventoryResponseCache>();
+app.UseMiddleware<PersonalAuditResponseCache>();
 app.UseCors("Frontend");
 app.UseMiddleware<BrowserRequestGuard>();
 app.UseAuthentication();

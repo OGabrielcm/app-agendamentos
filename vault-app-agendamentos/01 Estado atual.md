@@ -3,7 +3,28 @@ tags: [agenda, estado]
 atualizado_em: 2026-10-05
 ---
 
+
+## Administração e privacidade — 05/10/2026
+
+Base atual `c21acd7` confirma PR #36 integrada e [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962); descrições antigas de PR aberta são históricas. Primeira fatia readonly de inventário/prévia da conta e encerramento empresarial definitivo na [PR #37 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/37), sem migration/escrita/destruição. Financeiro desconhecido, resolução de agenda e política/estratégia de retenção impedem declarar elegibilidade. [Contrato](../docs/contrato-paralelo-privacidade-2026-10-05.md), [comportamento, evidências e pendências](../docs/entrega-privacidade-inventario-2026-10-05.md). Sem merge/publicação desta fatia; produção não verificada.
+
 # Estado atual
+
+## Orquestração ativa — 05/10/2026
+
+Gabriel ativou o coordenador com autorização de revisão, merge e fechamento justificado das PRs; os três Devs mantêm desenvolvimento/testes/PRs. PR #36 integrada em `c21acd7`, [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962); publicação/schema permanecem sem verificação. [Plano ativo](../docs/orquestracao-cloud-2026-10-05.md), [consulta/retomada](../docs/protocolo-revisao-cloud-2026-10-05.md). Contratos das três branches publicados e PR #37 em rascunho no checkpoint inicial. Registro documental de ativação em revisão até integração da respectiva PR; comentários não acordam chats e nenhuma automação de retomada foi instalada. Estados anteriores abaixo são históricos.
+
+## G2.2 — prévia de unificação — 05/10/2026
+
+A base `c21acd7ce9ee2aa2532d5130eca4051c0d56641e` integra a PR #36, com [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962); registros anteriores aberta/sem merge são históricos. Na branch `feat/cloud-agenda-2026-10-05`, o [contrato paralelo v0.1](../docs/contrato-paralelo-agenda-2026-10-05.md) define prévia autorizada com sobrevivente e origem explícita de cada campo, associações e conflitos, sem escrita. Implementada e verificada localmente; confirmação persistente e integração financeira permanecem pendentes. Nenhum merge/publicação/schema de produção foi executado nesta frente. [Entrega, SHA, testes e composição](../docs/entrega-agenda-g22-2026-10-05.md).
+
+## V1.3 particular — 05/10/2026
+
+Código verificado `f8ee4f0`, [PR #39 draft](https://github.com/OGabrielcm/app-agendamentos/pull/39), base `c21acd7`: 83 PostgreSQL selecionados/54 novos, 30 unitários e quatro Chromium reais aprovados, revisão independente sem bugs pendentes. [Evidências e limites](../docs/entrega-auditoria-particular-2026-10-05.md); CI/composição pendentes, QA próprio encerrado. Inventário/PR #37 separado; auditoria profissional/exportação empresarial/políticas abertos. PR #36 integrada com CI pós-merge aprovado; histórico abaixo não representa estado atual de integração. Sem publicação/schema de produção verificado.
+
+## G3 — quantidade de séries — 05/10/2026
+
+**Em revisão:** branch própria `feat/cloud-agenda-g3-series-2026-10-05`, base `c21acd7` com PR #36 integrada e CI pós-merge aprovado; referências anteriores à PR aberta são históricas. Contrato antes do código `4619973`; [comportamento e evidências G3](../docs/contrato-agenda-g3-series-2026-10-05.md). Quantidade do gerador particular/empresarial passa a exigir inteiro de 2–120 sem arredondamento, preservando variantes e escolhas da lista. **15 Node e quatro jornadas reais desktop/celular particular/empresa aprovados**, zero retries, com confirmação SQL no banco descartável; build/Prettier aprovados. Sem publicação ou schema novo. G3 completo, unificação e M2/M3/M4 continuam recortes distintos pendentes.
 
 ## Frente financeira — 05/10/2026
 
