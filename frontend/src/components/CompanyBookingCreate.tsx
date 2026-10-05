@@ -2,6 +2,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import type { Api } from "../api";
 import { ApiError, json, message, uncertainMessage, useQuery } from "../api";
 import {
+  isValidRecurrenceCount,
+  parseRecurrenceCount,
   recurrenceDates,
   type MissingMonthDay,
   type RecurrenceFrequency,
@@ -81,7 +83,8 @@ export default function CompanyBookingCreate({
   const [startTime, setStartTime] = useState("");
   const [repeat, setRepeat] = useState(false);
   const [frequency, setFrequency] = useState<RecurrenceFrequency>("weekly");
-  const [count, setCount] = useState(4);
+  const [countInput, setCountInput] = useState("4");
+  const count = parseRecurrenceCount(countInput);
   const [weekdays, setWeekdays] = useState<number[]>([]);
   const [missingMonthDay, setMissingMonthDay] =
     useState<MissingMonthDay>("last");
@@ -112,7 +115,7 @@ export default function CompanyBookingCreate({
     setOccurrences([]);
     setPreview(null);
     setConfirmReduced(false);
-  }, [date, startTime, frequency, count, weekdays, missingMonthDay]);
+  }, [date, startTime, frequency, countInput, weekdays, missingMonthDay]);
   useEffect(
     () => setPreview(null),
     [customerId, serviceId, professionalId, periodIndex, occurrences],
@@ -185,7 +188,7 @@ export default function CompanyBookingCreate({
     date,
     startTime,
     frequency,
-    count,
+    countInput,
     weekdays,
     missingMonthDay,
   });
@@ -604,8 +607,9 @@ export default function CompanyBookingCreate({
                   type="number"
                   min={2}
                   max={120}
-                  value={count}
-                  onChange={(event) => setCount(Number(event.target.value))}
+                  step={1}
+                  value={countInput}
+                  onChange={(event) => setCountInput(event.target.value)}
                 />
               </label>
               <button
@@ -615,8 +619,7 @@ export default function CompanyBookingCreate({
                   busy ||
                   !period ||
                   !startTime ||
-                  count < 2 ||
-                  count > 120 ||
+                  !isValidRecurrenceCount(count) ||
                   (frequency === "weekdays" && !weekdays.length)
                 }
                 onClick={buildSeries}
