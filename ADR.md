@@ -504,7 +504,6 @@ Detectar pares canônicos do mesmo contexto na transação serializável de cria
 
 Somente titular particular ou proprietário/ClientesGerir empresarial lista e decide; confirmar pessoas diferentes revalida ambas as referências, autorização e fingerprint dos fatos apresentados. Histórico/auditoria persistem sem unificação ou exclusão. Schema aditivo com FKs Restrict, checks e unicidade; Down recusa apagamento de decisões. Exportação particular passa ao formato 2 com DTO próprio para revisões, snapshot e revalidação final da credencial, preservando limites.
 
-
 ## ADR-52 — Prévia de unificação mantém a decisão e as associações intactas
 
 **Data:** 05/10/2026. **Estado:** implementada e verificada localmente na branch `feat/cloud-agenda-2026-10-05`, sem integração/publicação.
@@ -538,3 +537,13 @@ Ciclo pago pertence ao titular particular ou à empresa, usa intervalo UTC semia
 Condição de aprovação de ausência recebe proposta/aceite com vigência futura, valores imutáveis e raiz do convite/acordo. Alteração de horários preserva raiz; reingresso inicia outro acordo sem herdar condições antigas. Histórico próprio mínimo permanece após saída, sem acesso ao contexto empresarial completo. Decisão, auditoria e aviso local usam a mesma transação serializável; Down recusa apagar ciclos/condições. Migration nova somente em QA descartável; composição final pertence ao orquestrador.
 
 **Decisões de Gabriel nesta sessão:** BRL/centavos, comissão com até quatro casas e arredondamento por lançamento ao centavo mais próximo com empate afastado de zero. Selecionar versão pela data do atendimento na marcação e conservá-la na conclusão/recebimento. Acertos seguem calendário, com dias de corte ainda pendentes. Essas decisões não representam código monetário implementado nem pagamento processado: valores, recebimentos, despesas, acertos e relatórios seguem nas fatias próprias. Preços/provedor/ambiente de cobrança permanecem não autorizados.
+
+## ADR-56 — Exportação empresarial operacional básica separa o recorte financeiro
+
+Data: 2026-10-05. Estado: implementação na PR #45; integração pendente.
+
+O proprietário atual pode obter cópia da operação empresarial mesmo após inatividade, conforme regras v2 §12–14. Exportação pessoal e auditoria do dono já existem. A fundação financeira #42 mantém HOLD e não pode ser tratada como integrada ou dívida zero.
+
+Decisão: formato empresarial próprio schema 1 com whitelist explícita de cadastros, agenda, acordos e metadados de comunicação. Contatos de clientes empresariais fazem parte do cadastro autorizado; contatos de login e dados particulares são excluídos. Snapshot PostgreSQL readonly e nova verificação da credencial/propriedade precedem a entrega; referências contaminadas ou limites integrais geram erro sem attachment. Cache é impedido antes da autenticação, conforme correção já integrada em #37/#39.
+
+Consequências: preços armazenados são snapshots operacionais, sem cálculo financeiro. Exclusões são declaradas no envelope. Não há schema/migration, escrita, relatório financeiro ou permissão para membro após saída. Auditoria profissional depende de associações temporais próprias e retenção/exclusão executável continuam bloqueadas. [Contrato](docs/contrato-exportacao-empresarial-operacional-2026-10-05.md), [evidências/SHAs](docs/entrega-exportacao-empresarial-operacional-2026-10-05.md). Número novo sujeito à composição de outras PRs pelo orquestrador, sem reescrever ADRs históricos.

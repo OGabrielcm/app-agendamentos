@@ -3,6 +3,9 @@ tags: [agenda, estado]
 atualizado_em: 2026-10-05
 ---
 
+## Exportação empresarial operacional básica — 05/10/2026
+
+Fatia independente Dev #03 na [PR #45 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/45), base `3278a454ea9ff4697d19d16b86faa011a02bb3a9`, com GPT-6.1 Sol / Ultra. [Contrato v1](../docs/contrato-exportacao-empresarial-operacional-2026-10-05.md) publicado cedo em `049e217`; [resultado, SHAs, verificações e retomada](../docs/entrega-exportacao-empresarial-operacional-2026-10-05.md) distinguem implementação local, revisão/CI e integração. A base consome #37/`706fd355` e #39/`dec0c027`, preservando a correção dos testes de notificações. Financeiro #42 em HOLD não foi consumido; exportação financeira e auditoria profissional temporal permanecem recortes próprios. Sem schema novo ou produção; merge/fechamento ficam com o orquestrador.
 
 ## Administração e privacidade — 05/10/2026
 
@@ -10,9 +13,13 @@ Base atual `c21acd7` confirma PR #36 integrada e [CI pós-merge aprovado](https:
 
 # Estado atual
 
+## Dev #01 — lifecycle G3 — retomada de 05/10/2026
+
+Fatia independente na branch `feat/cloud-agenda-g3-catalog-2026-10-05`, base `3278a454` preservada: dono histórico de serviço que retorna como atendente sem gestão não pode editar; snapshots, série/histórico e propostas conservam o contrato após alteração/inativação de catálogo. [Contrato](../docs/contrato-agenda-g3-catalogo-2026-10-05.md), [evidências/SHAs/gates e retomada](../docs/entrega-agenda-g3-catalogo-2026-10-05.md). Nova consulta confirma #41 integrada na main `367c9fa`, com CI verify/frontend aprovado na ponta27b8; parser não consumido/reaplicado nesta base local. G3 inteiro, unificação durável e M2/M3/M4 permanecem abertos; merge/fechamento desta fatia ficam com o orquestrador. Nenhuma publicação/schema de produção verificado. As notas abaixo são consultas históricas.
+
 ## Orquestração ativa — 05/10/2026
 
-Gabriel ativou o coordenador com autorização de revisão, merge e fechamento justificado das PRs; os três Devs mantêm desenvolvimento/testes/PRs. PR #36 integrada em `c21acd7`, [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962); publicação/schema permanecem sem verificação. [Plano ativo](../docs/orquestracao-cloud-2026-10-05.md), [consulta/retomada](../docs/protocolo-revisao-cloud-2026-10-05.md). Contratos das três branches publicados e PR #37 em rascunho no checkpoint inicial. Registro documental de ativação em revisão até integração da respectiva PR; comentários não acordam chats e nenhuma automação de retomada foi instalada. Estados anteriores abaixo são históricos.
+Gabriel mantém o coordenador responsável por revisão, merge e fechamento justificado das PRs; os três Devs mantêm desenvolvimento/testes/PRs. [Checkpoint vigente](../docs/checkpoint-orquestracao-2026-10-05.md) reúne #38/#40/#37 integradas, resultados finais de #39/#41 e CI da main. #42 permanece em **MERGE HOLD** pelo processo de migrations/publicação não verificado. [Plano ativo](../docs/orquestracao-cloud-2026-10-05.md) e [consulta/retomada](../docs/protocolo-revisao-cloud-2026-10-05.md). Chats Dev inativos, sem ferramenta para enviar/retomar; comentários não os acordam. Consumir main/SHAs finais e não refazer P2 corrigidos. Blocos abaixo são checkpoints anteriores; publicação/schema de produção permanecem sem verificação.
 
 ## G2.2 — prévia de unificação — 05/10/2026
 

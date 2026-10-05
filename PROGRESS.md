@@ -1,5 +1,25 @@
 # Progresso do app-agendamentos
 
+## Exportação empresarial operacional básica — 05/10/2026
+
+Fatia independente Dev #03 na [PR #45 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/45), base `3278a454ea9ff4697d19d16b86faa011a02bb3a9`, com GPT-6.1 Sol / Ultra. [Contrato v1](docs/contrato-exportacao-empresarial-operacional-2026-10-05.md) publicado cedo em `049e217`; [resultado, SHAs, verificações e retomada](docs/entrega-exportacao-empresarial-operacional-2026-10-05.md) distinguem implementação local, revisão/CI e integração. A base consome #37/`706fd355` e #39/`dec0c027`, preservando a correção dos testes de notificações. Financeiro #42 em HOLD não foi consumido; exportação financeira e auditoria profissional temporal permanecem recortes próprios. Sem schema novo ou produção; merge/fechamento ficam com o orquestrador.
+
+**Evidência Dev #03:** fonte/conexões `f07e700293473cf3cf97a1777e5dd31b559afe4f`; 190/190 PostgreSQL (70 novos), 30/30 unitários, 8/8 Node, 4/4 Chromium reais e 4/4 cenários de respostas atrasadas; build/format/EF/pacote local e revisão independente aprovados. PR #45 em rascunho; composição/CI final e merge pelo orquestrador, sem produção.
+
+## G3 — catálogo histórico e snapshots — verificada localmente, 05/10/2026
+
+Branch isolada `feat/cloud-agenda-g3-catalog-2026-10-05`, base `3278a454` com #39/#40 integradas, preservada sem merge/rebase. Contrato antes do código `4695183`; [v0.2](docs/contrato-agenda-g3-catalogo-2026-10-05.md), fonte verificada `7ba4f1c1c031bd058b5273d35674191f0ebca441`. Reproduzido 200 indevido quando proprietário histórico retorna como atendente por convite real; fix exige profissional ativo atual ou gestão explícita, sem alterar grants. Matriz comprova snapshots/série/histórico/link/avisos nos três catálogos antes/entre proposta e aceite, sem nova transição. **371 PostgreSQL (10 novos), 30 unitários, oito Node, duas Chromium reais desktop/celular e backup/restauração aprovados**, zero falhas/ignorados/retries nos conjuntos declarados; Release zero avisos/erros, formatters, EF sem drift, publish local, links e revisão independente aprovados. [Evidências, testes preparatórios corrigidos e retomada](docs/entrega-agenda-g3-catalogo-2026-10-05.md).
+
+Nova consulta confirmou #41 integrada pelo orquestrador na main `367c9fafa3d1ed6c5e8d3ab92e798e2451544783` após verify/frontend verdes; parser não consumido/reaplicado nesta base local. Não concluir G3 inteiro; G2.2 permanece readonly e M2/M3/M4 mantêm seus contratos/decisões pendentes. PR/CI da ponta documental registrados na entrega do chat; merge/fechamento seguem com o orquestrador. Sem mudança de schema, dependência financeira, publicação/migration de produção, custo, comentário de código ou eliminação de dados reais. Branches anteriores preservadas e limpas. Blocos abaixo conservam checkpoints anteriores.
+
+## Checkpoint de coordenação consolidado — 05/10/2026
+
+O [checkpoint atual](docs/checkpoint-orquestracao-2026-10-05.md) reúne merges #38/#40/#37, resultados finais de #39/#41/CI da main e evidências proporcionais de composição, séries, notificações e fundação financeira. A #42 está aprovada localmente/publicada no GitHub, em **MERGE HOLD** pelo processo de migrations antes do startup no Railway ainda não verificado. Nenhuma migration manual de produção autorizada/executada.
+
+Próximas retomadas: Dev #01 lifecycle de catálogo/snapshots G3; Dev #02 termos monetários/snapshot F1/F2; Dev #03 exportação empresarial operacional básica e associação temporal da auditoria profissional. Consumir main/protocolo/SHAs finais; não refazer P2 corrigidos. Os três chats estão inativos, sem ferramenta para enviá-los/retomá-los. Blocos abaixo preservam seus checkpoints anteriores.
+
+Consolidação exclusivamente documental: novo checkpoint e apontadores em AGENTS, CLAUDE, PROGRESS, README, CHANGELOG, plano de orquestração, roadmap e vault 00/01/09; sem mudança na aplicação ou repetição de testes de aplicação. Prettier do novo checkpoint aprovado, links locais novos/alterados conferidos sem erro e CLAUDE com 131 linhas.
+
 ## Ativação do orquestrador — 05/10/2026
 
 Gabriel ativou coordenação/revisão e autorizou merge/fechamento justificado das PRs pelo orquestrador neste repositório. [Plano ativo](docs/orquestracao-cloud-2026-10-05.md), [protocolo realista de consulta e retomada](docs/protocolo-revisao-cloud-2026-10-05.md). PR #36 integrada em `c21acd7`, [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962); produção continua sem verificação. As três branches publicaram contratos; [PR #37](https://github.com/OGabrielcm/app-agendamentos/pull/37) em rascunho acompanha privacidade e ainda estava em implementação no checkpoint inicial. Autorização recente prevalece sobre as restrições históricas abaixo para o orquestrador.
