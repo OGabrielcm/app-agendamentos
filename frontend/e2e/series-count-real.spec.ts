@@ -178,7 +178,17 @@ for (const width of [1440, 390]) {
         )
           seriesPosts.push(new URL(event.url()).pathname);
       });
-      for (const invalid of ["2.5", "119.5", "", "1", "121"]) {
+      for (const invalid of [
+        "2.5",
+        "119.5",
+        "2.0000000000000001",
+        "120.00000000000000001",
+        "119.99999999999999999",
+        "20000000000000001e-16",
+        "",
+        "1",
+        "121",
+      ]) {
         await count.fill(invalid);
         await expect(build).toBeDisabled();
         await expect(editor.locator(".series-preview-row")).toHaveCount(0);

@@ -13,6 +13,27 @@ const dayOfWeek = (date: string) => new Date(date + "T12:00:00Z").getUTCDay();
 export const isValidRecurrenceCount = (count: number) =>
   Number.isInteger(count) && count >= 2 && count <= 120;
 
+export function parseRecurrenceCount(value: string): number {
+  const match = /^\+?(?:(\d+)(?:\.(\d*))?|\.(\d+))(?:[eE]([+-]?\d+))?$/.exec(
+    value.trim(),
+  );
+  if (!match) return NaN;
+  const fraction = match[2] ?? match[3] ?? "";
+  const digits = `${match[1] ?? ""}${fraction}`.replace(/^0+/, "");
+  const significant = digits.replace(/0+$/, "");
+  const exponent = Number(match[4] ?? 0);
+  const shift = exponent - fraction.length + digits.length - significant.length;
+  if (
+    !Number.isSafeInteger(exponent) ||
+    !significant ||
+    shift < 0 ||
+    significant.length + shift > 3
+  )
+    return NaN;
+  const count = Number(significant) * 10 ** shift;
+  return isValidRecurrenceCount(count) ? count : NaN;
+}
+
 export function recurrenceDates(
   firstDate: string,
   count: number,

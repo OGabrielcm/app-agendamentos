@@ -1,6 +1,87 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { recurrenceDates } from "../src/recurrence.ts";
+import { parseRecurrenceCount, recurrenceDates } from "../src/recurrence.ts";
+
+test("texto fracionário não vira quantidade inteira por perda de precisão", () => {
+  for (const value of [
+    "2.0000000000000001",
+    "1.9999999999999999",
+    "120.00000000000000001",
+    "119.99999999999999999",
+    "20000000000000001e-16",
+    "12000000000000000001e-17",
+  ]) {
+    assert.ok(Number.isInteger(Number(value)), value);
+    assert.ok(Number.isNaN(parseRecurrenceCount(value)), value);
+    assert.deepEqual(
+      recurrenceDates(
+        "2027-01-31",
+        parseRecurrenceCount(value),
+        "weekly",
+        [],
+        "last",
+      ),
+      [],
+      value,
+    );
+  }
+});
+
+test("texto inteiro decimal ou científico preserva a quantidade exata", () => {
+  for (const [value, expected] of [
+    ["2", 2],
+    ["120", 120],
+    ["2.0000000000000000", 2],
+    ["120.00000000000000000", 120],
+    ["0002.00", 2],
+    ["2e0", 2],
+    ["0.2e1", 2],
+    [".2e1", 2],
+    ["2000e-3", 2],
+    ["2e0000000000000000000", 2],
+    ["1.2e+2", 120],
+    ["120e0", 120],
+  ]) {
+    assert.equal(parseRecurrenceCount(value), expected, value);
+    assert.equal(
+      recurrenceDates(
+        "2027-01-31",
+        parseRecurrenceCount(value),
+        "weekly",
+        [],
+        "last",
+      ).length,
+      expected,
+      value,
+    );
+  }
+});
+
+test("texto vazio, inválido, fracionário ou fora do intervalo não monta datas", () => {
+  for (const value of [
+    "",
+    " ",
+    ".",
+    "e2",
+    "2e",
+    "NaN",
+    "Infinity",
+    "0x2",
+    "-2",
+    "0",
+    "1",
+    "121",
+    "2.5",
+    "120.5",
+    "2e-1",
+    "2e3",
+    "2e999999999999999999",
+    "2e-999999999999999999",
+    "0e999999999999999999",
+  ]) {
+    assert.ok(Number.isNaN(parseRecurrenceCount(value)), value);
+  }
+});
 
 test("quantidades inválidas não montam nem arredondam nenhuma variante", () => {
   for (const frequency of [
