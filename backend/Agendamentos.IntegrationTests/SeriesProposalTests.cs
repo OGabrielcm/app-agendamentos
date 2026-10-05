@@ -339,6 +339,37 @@ public sealed class SeriesProposalTests(PostgresFixture fixture) : DatabaseTest(
     }
 
     [Fact]
+    public async Task IndividualProposalWinningBeforeBatchInsertReturnsConflictWithoutPartialWrites()
+    {
+        var gate = new PauseProposal(1);
+        await using var api = Api(gate);
+        var (owner, _) = await Account(api);
+        using var account = owner;
+        var series = await Series(owner);
+        var choices = Choices(series);
+        var endpoint = Path(series.Bookings[0].Id);
+        var preview = await Preview(owner, endpoint, choices);
+        var batch = Confirm(owner, endpoint, choices, preview);
+        BookingChangeProposalDto winner;
+        try
+        {
+            await gate.Reached.Task.WaitAsync(TimeSpan.FromSeconds(20));
+            winner = (await (await owner.PostAsJsonAsync($"{Base}/{series.Bookings[0].Id}/propostas",
+                new { date = choices[0].Date, startTime = "13:00" }))
+                .EnsureSuccessStatusCode().Content.ReadFromJsonAsync<BookingChangeProposalDto>())!;
+        }
+        finally { gate.Release.TrySetResult(); }
+        using var response = await batch;
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        await using var db = Fixture.CreateContext();
+        Assert.Equal(winner.Id, (await db.BookingChangeProposals.SingleAsync()).Id);
+        Assert.Equal(1, await db.NotificationJobs.CountAsync(x => x.ProposalId != null));
+        Assert.Equal(1, await db.AuditEvents.CountAsync(x => x.Action == "PropostaAtendimento.Criada"));
+        Assert.Equal(3, await db.ContextBookings.CountAsync(x => x.Status == ContextBookingStatus.Agendado &&
+            x.StartTime == new TimeOnly(10, 0) && x.Price == 55m));
+    }
+
+    [Fact]
     public async Task ReservationWinningDuringBatchRollsBackAllProposalsAndNotices()
     {
         var gate = new PauseProposal(2);

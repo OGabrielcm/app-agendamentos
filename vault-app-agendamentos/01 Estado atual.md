@@ -1,9 +1,13 @@
 ---
 tags: [agenda, estado]
-atualizado_em: 2026-10-02
+atualizado_em: 2026-10-05
 ---
 
 # Estado atual
+
+## Revisão da PR #36 — 05/10/2026
+
+Gabriel solicitou integrar a PR antes das novas frentes. Revisões sem bloqueantes confirmados e regressão PostgreSQL de proposta individual concorrente com lote aprovada 1/1, sem modificar produção/schema. Ele confirmou publicação automática ativa; merge depende de pausa ou publicação autorizada/preparada. [Revisão e limites atuais](../docs/revisao-pr36-2026-10-05.md), [resultado final da PR](https://github.com/OGabrielcm/app-agendamentos/pull/36). Após integração confirmada, as três frentes partem da main resultante; estados seguintes são históricos.
 
 ## Continuidade cloud — 02/10/2026
 

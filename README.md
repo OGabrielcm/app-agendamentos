@@ -1,5 +1,9 @@
 # app-agendamentos
 
+## Revisão da PR #36 — 05/10/2026
+
+Gabriel solicitou a integração da PR #36 antes das novas implementações. Revisões e nova regressão PostgreSQL de proposta individual concorrente com lote concluídas sem bloqueante confirmado; publicação automática ativa exige pausa ou rodada de publicação autorizada antes do merge. [Revisão, evidências e limites atuais](docs/revisao-pr36-2026-10-05.md); [PR #36](https://github.com/OGabrielcm/app-agendamentos/pull/36) contém o resultado final de CI/integração. Os registros de 02/10 seguintes são históricos.
+
 ## Continuidade cloud — 02/10/2026
 
 `OGabrielcm/app-agendamentos` conferido em `main 66df678`, PR #35 integrada, com CI pós-merge confirmado pela API. Branch própria `feat/gabriel-roadmap-continuation`: G1.2 propostas futuras por ocorrência, correção de cancelamento concorrente e G2.1 revisões duráveis/pessoas diferentes com exportação pessoal de formato 2 implementados. [Entrega, matriz, evidências e decisões](docs/entrega-retomada-cloud-2026-10-02.md), [demo](docs/roteiro-demo-academica-v2.md), [hospedagem/IA](docs/decisoes-hospedagem-ia-2026-10-02.md). [PR #36 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/36) aberta após o push; CI e limites registrados na entrega. A branch ainda aguarda integração à main; publicação, aceite humano e IA real continuam sem comprovação. M3/M4 escrita, unificação, financeiro/planos e demais recortes permanecem abertos. Verificação final cloud: 30 unitários, 267 PostgreSQL, oito Node, três avaliador sintético, 67 Chromium simulados e seis jornadas reais, mais restauração atual, aprovados. Suíte de interface completa adicional: 26 aprovados e quatro Demo Windows ignorados; mistura histórica de casos reais/híbridos/simulados detalhada na entrega. Sem merge ou publicação nesta rodada. Os registros seguintes preservam o histórico e suas autorizações antigas.

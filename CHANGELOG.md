@@ -2,6 +2,8 @@
 
 ## Ainda não lançado
 
+- Revisão da PR #36: acrescentada regressão PostgreSQL determinística para proposta individual que vence antes do INSERT do lote; HTTP 409, rollback integral do lote e originais preservados. Autorização de integração e acionamento automático de publicação reconciliados, sem alteração da aplicação ou migration. [Revisão](docs/revisao-pr36-2026-10-05.md).
+
 - Continuidade cloud: G1.2 cria propostas de horário para ocorrências futuras de uma série com escolha explícita por linha, prévia sem escrita, confirmação atômica e aceite individual. Cancelamentos individuais passam a incluir leituras e invalidação de propostas em transação serializável, corrigindo disputa reproduzida em PostgreSQL.
 - G2.1 persiste pares de clientes com contatos coincidentes no mesmo contexto; titular/gestor pode confirmar pessoas diferentes, conservando clientes, associações e histórico. Inclui lista paginada/histórico, guarda empresarial e recuperação de decisão incerta. Unificação/backfill seguem abertos.
 - Exportação pessoal de formato 2 acrescenta revisões próprias com referências validadas. Migration aditiva G2 aplicada somente em bancos sintéticos; restauração exercita pendência/decisão. [Contratos e evidências da rodada](docs/entrega-retomada-cloud-2026-10-02.md).

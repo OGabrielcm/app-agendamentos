@@ -1,5 +1,9 @@
 # CLAUDE.md — Cache do projeto
 
+## Integração da PR #36 — 05/10/2026
+
+Merge da PR #36 solicitado por Gabriel antes das três novas frentes. Publicação automática ativa em pelo menos um provedor; concluir gates e confirmar pausa ou rodada de publicação autorizada antes de integrar. [Revisão e limites atuais](docs/revisao-pr36-2026-10-05.md), resultado final na PR. Estados de 02/10 abaixo mantêm sua data.
+
 ## Continuidade cloud — 02/10/2026
 
 G1.2 reutiliza propostas individuais com escolha explícita/preview pura/lote serializável; cancelamentos incluem leituras e invalidação na transação. G2.1 persiste pares de contatos coincidentes por contexto e decisão pessoas diferentes sem unificar, com nova tabela/FKs Restrict e exportação 2. [Contratos, estado, testes e limites](docs/entrega-retomada-cloud-2026-10-02.md), ADR-50/51. Autorização atual: código/testes/docs/vault/commits/push/PR própria; sem merge, publicação ou migrations de produção. Commits em inglês, nenhum comentário novo no código ou dependência de produção sem aprovação. [PR #36 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/36) aberta; main `66df678`/PR #35 e CI pós-merge confirmados por API. A branch ainda aguarda integração à main/publicação; histórico abaixo mantém suas datas.
