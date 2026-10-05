@@ -1,5 +1,9 @@
 # Arquitetura do app-agendamentos
 
+## Prévia G2.2 — 05/10/2026
+
+`CustomerDuplicateReviewService` parcial acrescenta a prévia de unificação nas rotas de revisão existentes, usando snapshot PostgreSQL RepeatableRead/READ ONLY, projeções explícitas, validação de contexto das associações e autorização de gestão reconsultada após o snapshot. `CustomerMergePreviewControl` integra o painel de revisão existente, exige todas as escolhas e invalida a resposta quando elas mudam. Sem entidades/migrations/DI, escrita, transporte externo ou confirmação. [Contrato](docs/contrato-paralelo-agenda-2026-10-05.md), ADR-52. Implementada e verificada localmente na branch própria; integração/publicação pendentes.
+
 ## Continuidade cloud — 02/10/2026
 
 G1.2 reutiliza propostas individuais com escolha explícita/preview pura/lote serializável; cancelamentos incluem leituras e invalidação na transação. G2.1 persiste pares de contatos coincidentes por contexto e decisão pessoas diferentes sem unificar, com nova tabela/FKs Restrict e exportação 2. [Contratos, estado, testes e limites](docs/entrega-retomada-cloud-2026-10-02.md), ADR-50/51. Autorização atual: código/testes/docs/vault/commits/push/PR própria; sem merge, publicação ou migrations de produção. Commits em inglês, nenhum comentário novo no código ou dependência de produção sem aprovação. Estados locais da branch não são integração à main nem publicação; histórico abaixo mantém suas datas.
