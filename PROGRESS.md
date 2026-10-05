@@ -1,5 +1,11 @@
 # Progresso do app-agendamentos
 
+## Ativação do orquestrador — 05/10/2026
+
+Gabriel ativou coordenação/revisão e autorizou merge/fechamento justificado das PRs pelo orquestrador neste repositório. [Plano ativo](docs/orquestracao-cloud-2026-10-05.md), [protocolo realista de consulta e retomada](docs/protocolo-revisao-cloud-2026-10-05.md). PR #36 integrada em `c21acd7`, [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962); produção continua sem verificação. As três branches publicaram contratos; [PR #37](https://github.com/OGabrielcm/app-agendamentos/pull/37) em rascunho acompanha privacidade e ainda estava em implementação no checkpoint inicial. Autorização recente prevalece sobre as restrições históricas abaixo para o orquestrador.
+
+Ativação registra instruções, não instala um gatilho: esta sessão consegue ler/aguardar chats e operar o GitHub, mas não enviar comandos aos três chats. CI atual escuta push/pull_request com filtros de caminho; não escuta comentários/reviews para retomar chats. Mudança exclusivamente documental, sem alteração da aplicação/CI/migrations. Verificados 14 links locais novos/alterados, CLAUDE com 115 linhas, Prettier dos dois docs novos e diff sem erros; revisão independente aprovada. Testes de aplicação não repetidos por alteração documental; CI exclui esses caminhos e não foi alegado como executado. Resultado da integração será registrado na PR desta ativação.
+
 ## Revisão e integração da PR #36 — 05/10/2026
 
 Gabriel solicitou corrigir e integrar a PR pendente antes das novas implementações. PR #36 única aberta, checkpoint `f1f8196`, main `66df678`, sem conflitos; CI `verify`/`frontend` aprovado nesse SHA. Três revisões independentes das respectivas áreas sem bloqueantes confirmados. Nova regressão de proposta individual concorrente com lote aprovada 1/1 em PostgreSQL real, com HTTP 409 e preservação atômica; código de produção/migrations preservados. [Relatório e comando](docs/revisao-pr36-2026-10-05.md). Gabriel confirmou autopublicação ligada em pelo menos um provedor; merge depende da pausa desse acionamento ou da preparação de publicação autorizada. A descrição da PR registra CI do HEAD final e eventual integração; nenhum resultado futuro é presumido. Os três novos chats aguardam esta base integrada.
