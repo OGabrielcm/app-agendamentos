@@ -936,6 +936,82 @@ namespace Agendamentos.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Agendamentos.Api.Contexts.CustomerDuplicateReview", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("CompanyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DecidedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DecidedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("EmailMatches")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("FirstCustomerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("InitialDetectedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("MobileMatches")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid?>("PersonalOwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SecondCustomerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DecidedById");
+
+                    b.HasIndex("FirstCustomerId");
+
+                    b.HasIndex("InitialDetectedById");
+
+                    b.HasIndex("SecondCustomerId");
+
+                    b.HasIndex("CompanyId", "FirstCustomerId", "SecondCustomerId")
+                        .IsUnique()
+                        .HasFilter("\"CompanyId\" IS NOT NULL");
+
+                    b.HasIndex("PersonalOwnerId", "FirstCustomerId", "SecondCustomerId")
+                        .IsUnique()
+                        .HasFilter("\"PersonalOwnerId\" IS NOT NULL");
+
+                    b.HasIndex("CompanyId", "Status", "CreatedAtUtc", "Id");
+
+                    b.HasIndex("PersonalOwnerId", "Status", "CreatedAtUtc", "Id");
+
+                    b.ToTable("RevisoesClientesSemelhantes", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RevisaoClientes_Coincidencia", "\"EmailMatches\" OR \"MobileMatches\"");
+
+                            t.HasCheckConstraint("CK_RevisaoClientes_Decisao", "(\"Status\" = 'Pending' AND \"DecidedAtUtc\" IS NULL AND \"DecidedById\" IS NULL) OR (\"Status\" = 'Different' AND \"DecidedAtUtc\" IS NOT NULL AND \"DecidedById\" IS NOT NULL AND \"DecidedAtUtc\" >= \"CreatedAtUtc\")");
+
+                            t.HasCheckConstraint("CK_RevisaoClientes_Dono", "num_nonnulls(\"PersonalOwnerId\", \"CompanyId\") = 1");
+
+                            t.HasCheckConstraint("CK_RevisaoClientes_Par", "\"FirstCustomerId\" < \"SecondCustomerId\"");
+                        });
+                });
+
             modelBuilder.Entity("Agendamentos.Api.Models.Usuario", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1552,6 +1628,54 @@ namespace Agendamentos.Api.Data.Migrations
                     b.Navigation("PersonalOwner");
 
                     b.Navigation("ProfessionalOwner");
+                });
+
+            modelBuilder.Entity("Agendamentos.Api.Contexts.CustomerDuplicateReview", b =>
+                {
+                    b.HasOne("Agendamentos.Api.Companies.Empresa", "Company")
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Agendamentos.Api.Models.Usuario", "DecidedBy")
+                        .WithMany()
+                        .HasForeignKey("DecidedById")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Agendamentos.Api.Contexts.ContextCustomer", "FirstCustomer")
+                        .WithMany()
+                        .HasForeignKey("FirstCustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Agendamentos.Api.Models.Usuario", "InitialDetectedBy")
+                        .WithMany()
+                        .HasForeignKey("InitialDetectedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Agendamentos.Api.Models.Usuario", "PersonalOwner")
+                        .WithMany()
+                        .HasForeignKey("PersonalOwnerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Agendamentos.Api.Contexts.ContextCustomer", "SecondCustomer")
+                        .WithMany()
+                        .HasForeignKey("SecondCustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Company");
+
+                    b.Navigation("DecidedBy");
+
+                    b.Navigation("FirstCustomer");
+
+                    b.Navigation("InitialDetectedBy");
+
+                    b.Navigation("PersonalOwner");
+
+                    b.Navigation("SecondCustomer");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>

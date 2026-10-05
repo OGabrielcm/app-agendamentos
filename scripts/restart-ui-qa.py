@@ -19,7 +19,7 @@ if str(dll) not in command:raise SystemExit('Processo não corresponde à API de
 password=dict(line.split('=',1) for line in (manifest.parent/'postgres.env').read_text().splitlines() if '=' in line)['POSTGRES_PASSWORD']
 env=os.environ.copy();env.pop('PORT',None)
 env.update({'ConnectionStrings__Default':f'Host=127.0.0.1;Port={config["pgPort"]};Database=agendamentos;Username=agendamentos;Password={password}',
- 'Session__SecureCookie':'false','Agenda__TimeZoneId':'America/Fortaleza','Jwt__Key':secrets.token_hex(32),'Jwt__Issuer':'qa-local','Jwt__Audience':'qa-local',
+ 'Session__SecureCookie':'false','AgendaAi__Enabled':'false','AgendaAssistant__Enabled':'false','Agenda__TimeZoneId':'America/Fortaleza','Jwt__Key':secrets.token_hex(32),'Jwt__Issuer':'qa-local','Jwt__Audience':'qa-local',
  'Cors__AllowedOrigins__0':config['uiUrl'],'ASPNETCORE_URLS':url})
 if args.migrate:
  result=subprocess.run(['dotnet',str(dll),'migrate'],cwd=ROOT,env=env,capture_output=True,text=True)
@@ -29,8 +29,8 @@ if args.grant_manager:
  if result.returncode:raise SystemExit('Permissão de gestor QA não foi concedida; API anterior preservada.')
 os.kill(pid,signal.SIGTERM)
 for _ in range(50):
- try:os.kill(pid,0)
- except ProcessLookupError:break
+ state=subprocess.run(['ps','-p',str(pid),'-o','stat='],capture_output=True,text=True).stdout.strip()
+ if not state or state.startswith('Z'):break
  time.sleep(.1)
 else:raise SystemExit('API anterior não encerrou; não foi forçado término')
 with (manifest.parent/'api.log').open('a') as log:

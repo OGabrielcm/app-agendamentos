@@ -54,43 +54,44 @@ public sealed class CustomerBookingLinkService(AppDbContext db, CompanyService c
         return await View(booking, ct);
     }
 
-    public async Task<CustomerBookingViewDto> CancelAsync(string token, string? note,
+    public Task<CustomerBookingViewDto> CancelAsync(string token, string? note,
         CancellationToken ct)
-    {
-        if (note?.Trim().Length > 500) throw BusinessException.Invalid();
-        var booking = await ResolveAsync(token, ct);
-        var now = clock.GetUtcNow().UtcDateTime;
-        if (booking.Status != ContextBookingStatus.Agendado || booking.StartsAtUtc <= now)
-            throw new BusinessException(409, "CANCELAMENTO_INDISPONIVEL",
-                "Este atendimento não pode mais ser cancelado pelo link.");
-        var noticeHours = booking.CompanyId is Guid companyId
-            ? await db.Empresas.AsNoTracking().Where(x => x.Id == companyId)
-                .Select(x => x.CancellationNoticeHours).SingleAsync(ct)
-            : await db.ContextBookingSettings.AsNoTracking()
-                .Where(x => x.UserId == booking.PersonalOwnerId)
-                .Select(x => (int?)x.CancellationNoticeHours).SingleOrDefaultAsync(ct) ?? 12;
-        booking.Status = ContextBookingStatus.Cancelado;
-        booking.CancelledAtUtc = now;
-        booking.LateCancellation = booking.StartsAtUtc - now < TimeSpan.FromHours(noticeHours);
-        booking.CancelledByCustomer = true;
-        booking.CancellationNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
-        db.AuditEvents.Add(new AuditEvent
+        => ContextBookingService.RunCancellationAsync(db, async () =>
         {
-            EmpresaId = booking.CompanyId,
-            Action = "AgendamentoCliente.Cancelado",
-            ResourceId = booking.Id,
-            OccurredAt = now
-        });
-        await holds.InvalidateForBookingAsync(booking.Id, ct);
-        await notifications.BookingCancelledAsync(booking, booking.Customer, ct);
-        try { await db.SaveChangesAsync(ct); }
-        catch (DbUpdateConcurrencyException)
-        {
-            throw new BusinessException(409, "CONCORRENCIA_REPETIR",
-                "O atendimento mudou. Atualize antes de tentar novamente.");
-        }
-        return await View(booking, ct);
-    }
+            if (note?.Trim().Length > 500) throw BusinessException.Invalid();
+            var booking = await ResolveAsync(token, ct);
+            var now = clock.GetUtcNow().UtcDateTime;
+            if (booking.Status != ContextBookingStatus.Agendado || booking.StartsAtUtc <= now)
+                throw new BusinessException(409, "CANCELAMENTO_INDISPONIVEL",
+                    "Este atendimento não pode mais ser cancelado pelo link.");
+            var noticeHours = booking.CompanyId is Guid companyId
+                ? await db.Empresas.AsNoTracking().Where(x => x.Id == companyId)
+                    .Select(x => x.CancellationNoticeHours).SingleAsync(ct)
+                : await db.ContextBookingSettings.AsNoTracking()
+                    .Where(x => x.UserId == booking.PersonalOwnerId)
+                    .Select(x => (int?)x.CancellationNoticeHours).SingleOrDefaultAsync(ct) ?? 12;
+            booking.Status = ContextBookingStatus.Cancelado;
+            booking.CancelledAtUtc = now;
+            booking.LateCancellation = booking.StartsAtUtc - now < TimeSpan.FromHours(noticeHours);
+            booking.CancelledByCustomer = true;
+            booking.CancellationNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+            db.AuditEvents.Add(new AuditEvent
+            {
+                EmpresaId = booking.CompanyId,
+                Action = "AgendamentoCliente.Cancelado",
+                ResourceId = booking.Id,
+                OccurredAt = now
+            });
+            await holds.InvalidateForBookingAsync(booking.Id, ct);
+            await notifications.BookingCancelledAsync(booking, booking.Customer, ct);
+            try { await db.SaveChangesAsync(ct); }
+            catch (DbUpdateConcurrencyException)
+            {
+                throw new BusinessException(409, "CONCORRENCIA_REPETIR",
+                    "O atendimento mudou. Atualize antes de tentar novamente.");
+            }
+            return await View(booking, ct);
+        }, ct);
 
     private async Task<CustomerBookingLinkDto> Issue(ContextBooking booking, Guid actor,
         CancellationToken ct)

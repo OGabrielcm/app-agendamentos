@@ -203,90 +203,119 @@ public sealed class BookingChangeProposalService(AppDbContext db, CompanyService
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         try
         {
-            var booking = await db.ContextBookings.Include(x => x.Customer)
-                .SingleOrDefaultAsync(x => x.Id == bookingId &&
-                (companyId.HasValue ? x.CompanyId == companyId : x.PersonalOwnerId == actor), ct)
-                ?? throw BusinessException.NotFound();
-            await EnsureOperatorAsync(actor, companyId, booking, true, ct);
-            var now = clock.GetUtcNow().UtcDateTime;
-            if (booking.Status != ContextBookingStatus.Agendado || booking.StartsAtUtc <= now)
-                throw new BusinessException(409, "PROPOSTA_INDISPONIVEL",
-                    "Somente um atendimento futuro agendado pode receber proposta.");
-            var professionalId = requestedProfessionalId ?? booking.ProfessionalId;
-            var spaceId = requestedSpaceId ?? booking.SpaceId;
-            if (companyId is Guid company &&
-                (professionalId != booking.ProfessionalId || spaceId != booking.SpaceId) &&
-                !await companies.HasPermissionAsync(actor, company, FuncoesEmpresa.AgendaGerir, ct))
-                throw BusinessException.NotFound();
-            var slot = BookingSlotValidator.Validate(date, start, booking.DurationMinutes, agendaClock);
-            if (slot.StartsAtUtc == booking.StartsAtUtc && slot.EndsAtUtc == booking.EndsAtUtc &&
-                professionalId == booking.ProfessionalId && spaceId == booking.SpaceId)
-                throw new BusinessException(409, "SEM_ALTERACAO", "Escolha outro horário para propor.");
-            var expires = new[] { now.AddHours(24), booking.StartsAtUtc, slot.StartsAtUtc }.Min();
-            if (expires <= now)
-                throw new BusinessException(409, "PROPOSTA_INDISPONIVEL",
-                    "Não há tempo para confirmar a alternativa antes do atendimento.");
-            await EnsureSlotAllowedAsync(booking, professionalId, spaceId, date, start, slot.End,
-                slot.StartsAtUtc, slot.EndsAtUtc, ct);
-            await holds.ExpireForBookingOrSlotAsync(bookingId, professionalId,
-                booking.CompanyId, spaceId, booking.CustomerId, slot.StartsAtUtc,
-                slot.EndsAtUtc, ct);
-            await db.SaveChangesAsync(ct);
-            if (await db.BookingChangeProposals.AnyAsync(x => x.BookingId == bookingId &&
-                x.Status == BookingProposalStatus.Pending, ct))
-                throw new BusinessException(409, "PROPOSTA_PENDENTE",
-                    "Resolva a proposta atual antes de criar outra.");
-            await holds.EnsureAvailableAsync(professionalId, booking.CompanyId,
-                spaceId, booking.CustomerId, slot.StartsAtUtc, slot.EndsAtUtc, null, ct);
-            var targetProfessional = await db.Users.SingleAsync(x => x.Id == professionalId, ct);
-            var targetSpace = spaceId is Guid targetSpaceId
-                ? await db.EspacosEmpresa.SingleAsync(x => x.Id == targetSpaceId, ct)
-                : null;
-            var proposal = new BookingChangeProposal
-            {
-                BookingId = booking.Id,
-                PersonalOwnerId = booking.PersonalOwnerId,
-                CompanyId = booking.CompanyId,
-                CustomerId = booking.CustomerId,
-                ProfessionalId = professionalId,
-                Professional = targetProfessional,
-                SpaceId = spaceId,
-                Space = targetSpace,
-                OriginalProfessionalId = booking.ProfessionalId,
-                OriginalSpaceId = booking.SpaceId,
-                Date = date,
-                StartTime = start,
-                EndTime = slot.End,
-                StartsAtUtc = slot.StartsAtUtc,
-                EndsAtUtc = slot.EndsAtUtc,
-                OriginalDate = booking.Date,
-                OriginalStartTime = booking.StartTime,
-                OriginalEndTime = booking.EndTime,
-                OriginalStartsAtUtc = booking.StartsAtUtc,
-                OriginalEndsAtUtc = booking.EndsAtUtc,
-                ExpiresAtUtc = expires,
-                CreatedAtUtc = now
-            };
-            db.BookingChangeProposals.Add(proposal);
-            notifications.BookingChangeProposed(proposal, booking, booking.Customer);
-            db.AuditEvents.Add(new AuditEvent
-            {
-                ActorId = actor,
-                EmpresaId = companyId,
-                Action = "PropostaAtendimento.Criada",
-                ResourceId = proposal.Id,
-                OccurredAt = now
-            });
-            await db.SaveChangesAsync(ct);
-            proposal = await ProposalsWithNames().SingleAsync(x => x.Id == proposal.Id, ct);
+            var prepared = await ValidateCreationAsync(actor, companyId, bookingId, date, start,
+                requestedProfessionalId, requestedSpaceId, ct);
+            var proposal = await CreateValidatedAsync(actor, companyId, prepared, ct);
             await tx.CommitAsync(ct);
-            return Map(proposal, booking);
+            return proposal;
         }
         catch (Exception error) when (Concurrent(error))
         {
             throw new BusinessException(409, "CONCORRENCIA_REPETIR",
                 "A agenda ou a proposta mudou ao mesmo tempo. Atualize e tente novamente.");
         }
+    }
+
+    internal sealed record PreparedProposal(ContextBooking Booking, Guid ProfessionalId,
+        Guid? SpaceId, DateOnly Date, TimeOnly StartTime, TimeOnly EndTime,
+        DateTime StartsAtUtc, DateTime EndsAtUtc, DateTime ExpiresAtUtc);
+
+    internal async Task<PreparedProposal> ValidateCreationAsync(Guid actor, Guid? companyId,
+        Guid bookingId, DateOnly date, TimeOnly start, Guid? requestedProfessionalId,
+        Guid? requestedSpaceId, CancellationToken ct)
+    {
+        var booking = await db.ContextBookings.Include(x => x.Customer)
+            .SingleOrDefaultAsync(x => x.Id == bookingId &&
+                (companyId.HasValue ? x.CompanyId == companyId : x.PersonalOwnerId == actor), ct)
+            ?? throw BusinessException.NotFound();
+        await EnsureOperatorAsync(actor, companyId, booking, true, ct);
+        var now = clock.GetUtcNow().UtcDateTime;
+        if (booking.Status != ContextBookingStatus.Agendado || booking.StartsAtUtc <= now)
+            throw new BusinessException(409, "PROPOSTA_INDISPONIVEL",
+                "Somente um atendimento futuro agendado pode receber proposta.");
+        var professionalId = requestedProfessionalId ?? booking.ProfessionalId;
+        var spaceId = requestedSpaceId ?? booking.SpaceId;
+        if (companyId is Guid company &&
+            (professionalId != booking.ProfessionalId || spaceId != booking.SpaceId) &&
+            !await companies.HasPermissionAsync(actor, company, FuncoesEmpresa.AgendaGerir, ct))
+            throw BusinessException.NotFound();
+        var slot = BookingSlotValidator.Validate(date, start, booking.DurationMinutes, agendaClock);
+        if (slot.StartsAtUtc == booking.StartsAtUtc && slot.EndsAtUtc == booking.EndsAtUtc &&
+            professionalId == booking.ProfessionalId && spaceId == booking.SpaceId)
+            throw new BusinessException(409, "SEM_ALTERACAO", "Escolha outro horário para propor.");
+        var expires = new[] { now.AddHours(24), booking.StartsAtUtc, slot.StartsAtUtc }.Min();
+        if (expires <= now)
+            throw new BusinessException(409, "PROPOSTA_INDISPONIVEL",
+                "Não há tempo para confirmar a alternativa antes do atendimento.");
+        await EnsureSlotAllowedAsync(booking, professionalId, spaceId, date, start, slot.End,
+            slot.StartsAtUtc, slot.EndsAtUtc, ct);
+        if (await db.BookingChangeProposals.AnyAsync(x => x.BookingId == bookingId &&
+            x.Status == BookingProposalStatus.Pending && x.ExpiresAtUtc > now, ct))
+            throw new BusinessException(409, "PROPOSTA_PENDENTE",
+                "Resolva a proposta atual antes de criar outra.");
+        await holds.EnsureAvailableAsync(professionalId, booking.CompanyId,
+            spaceId, booking.CustomerId, slot.StartsAtUtc, slot.EndsAtUtc, null, ct);
+        return new(booking, professionalId, spaceId, date, start, slot.End,
+            slot.StartsAtUtc, slot.EndsAtUtc, expires);
+    }
+
+    internal async Task<BookingChangeProposalDto> CreateValidatedAsync(Guid actor, Guid? companyId,
+        PreparedProposal prepared, CancellationToken ct)
+    {
+        var booking = prepared.Booking;
+        var now = clock.GetUtcNow().UtcDateTime;
+        if (booking.StartsAtUtc <= now || prepared.StartsAtUtc <= now || prepared.ExpiresAtUtc <= now)
+            throw new BusinessException(409, "PROPOSTA_INDISPONIVEL",
+                "Não há tempo para confirmar a alternativa antes do atendimento.");
+        await holds.ExpireForBookingOrSlotAsync(booking.Id, prepared.ProfessionalId,
+            booking.CompanyId, prepared.SpaceId, booking.CustomerId, prepared.StartsAtUtc,
+            prepared.EndsAtUtc, ct);
+        await db.SaveChangesAsync(ct);
+        if (await db.BookingChangeProposals.AnyAsync(x => x.BookingId == booking.Id &&
+            x.Status == BookingProposalStatus.Pending, ct))
+            throw new BusinessException(409, "PROPOSTA_PENDENTE",
+                "Resolva a proposta atual antes de criar outra.");
+        await holds.EnsureAvailableAsync(prepared.ProfessionalId, booking.CompanyId,
+            prepared.SpaceId, booking.CustomerId, prepared.StartsAtUtc, prepared.EndsAtUtc, null, ct);
+        var proposal = new BookingChangeProposal
+        {
+            BookingId = booking.Id,
+            PersonalOwnerId = booking.PersonalOwnerId,
+            CompanyId = booking.CompanyId,
+            CustomerId = booking.CustomerId,
+            ProfessionalId = prepared.ProfessionalId,
+            Professional = await db.Users.SingleAsync(x => x.Id == prepared.ProfessionalId, ct),
+            SpaceId = prepared.SpaceId,
+            Space = prepared.SpaceId is Guid targetSpaceId
+                ? await db.EspacosEmpresa.SingleAsync(x => x.Id == targetSpaceId, ct) : null,
+            OriginalProfessionalId = booking.ProfessionalId,
+            OriginalSpaceId = booking.SpaceId,
+            Date = prepared.Date,
+            StartTime = prepared.StartTime,
+            EndTime = prepared.EndTime,
+            StartsAtUtc = prepared.StartsAtUtc,
+            EndsAtUtc = prepared.EndsAtUtc,
+            OriginalDate = booking.Date,
+            OriginalStartTime = booking.StartTime,
+            OriginalEndTime = booking.EndTime,
+            OriginalStartsAtUtc = booking.StartsAtUtc,
+            OriginalEndsAtUtc = booking.EndsAtUtc,
+            ExpiresAtUtc = prepared.ExpiresAtUtc,
+            CreatedAtUtc = now
+        };
+        db.BookingChangeProposals.Add(proposal);
+        notifications.BookingChangeProposed(proposal, booking, booking.Customer);
+        db.AuditEvents.Add(new AuditEvent
+        {
+            ActorId = actor,
+            EmpresaId = companyId,
+            Action = "PropostaAtendimento.Criada",
+            ResourceId = proposal.Id,
+            OccurredAt = now
+        });
+        await db.SaveChangesAsync(ct);
+        proposal = await ProposalsWithNames().SingleAsync(x => x.Id == proposal.Id, ct);
+        return Map(proposal, booking);
     }
 
     private async Task EnsureOperatorAsync(Guid actor, Guid? companyId,

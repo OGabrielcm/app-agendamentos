@@ -4,7 +4,6 @@
 
 `GET /api/v2/empresas/{companyId}/fechamentos/previa?date=YYYY-MM-DD`, somente proprietário atual, autenticado/no-store. Não exige assinatura/piloto para consultar. Retorna companyId/companyName/date/timeZoneId/queriedAtUtc, bookings com snapshots/série/hasStarted, bookingProposals e incomingProposals vigentes. Snapshot RepeatableRead e whitelist sem contatos/tokens; sem POST/escrita. 400 data ausente/inválida, 404 sem propriedade, 409 PREVIA_INCONSISTENTE. [Campos/regras/testes](entrega-previa-fechamento-data.md).
 
-
 ## Cancelamento futuro de série — contrato local G1.1
 
 Nas bases `/api/v2/particular/agendamentos` e `/api/v2/empresas/{companyId}/agendamentos`, `GET /{id}/serie/cancelamento/previa` retorna snapshot com âncora/série/fuso/fingerprint e ocorrências afetadas; `POST /{id}/serie/cancelamento` recebe `{fingerprint}` e devolve `{cancelledIds}`. Exige âncora futura agendada em série e autorização para cada ocorrência. Confirmação serializável cancela todas ou nenhuma, preserva histórico e exige nova prévia se qualquer fato/proposta mudar. Sem migration/cache; 400 inválido, 404 sem acesso, 409 lote indisponível/alterado ou concorrência. [Campos, atomicidade e evidências](entrega-cancelamento-series.md). Cancelamento pelo link do cliente continua individual.
@@ -21,7 +20,6 @@ Ainda não integrado/publicado. `GET /api/v2/assistente/status` autenticado info
 
 Resposta contém fuso, instante da consulta, intenção, fatos e linhas fundamentadas, sem dados identificadores de clientes. Erros relevantes: 400 entrada/janela inválida, 401 credencial revogada/expirada, 409 agenda/acesso alterado durante inferência, 429 limite local, 502 saída do modelo inválida, 503 feature/runtime indisponível. Operação somente de leitura; disponibilidade não dispensa validação de uma futura reserva. [SDD completo](sdd-v2-assistente-agenda-local.md) e [configuração local](entrega-assistente-agenda-local.md).
 
-
 Estado publicado em 29/09/2026: uma conta por pessoa, dados de negócio por atuação particular ou empresa, reservas em `AgendamentosContextuais` e comunicação em caixa local. O protótipo v1 não possui controladores HTTP. Consultar [operação](operacao.md) antes de tocar a base publicada.
 
 ## Convenções
@@ -33,14 +31,14 @@ Estado publicado em 29/09/2026: uma conta por pessoa, dados de negócio por atua
 
 ## Conta e sessão
 
-| Rota | Acesso | Resultado |
-| --- | --- | --- |
-| `POST /api/auth/login` | Público | `{email,senha}` → `accessToken`, `expiresAt`, `usuario: {id,nome,gerenciaContas}`. |
-| `GET /api/auth/session` e `POST /api/auth/logout` | Cookie de navegador | Restauram ou encerram a sessão sem ampliar as quatro horas absolutas. |
-| `GET /api/contas?pagina=1` | Gestor de contas | Página de pessoas, acesso e estado de convite. |
-| `POST /api/contas/convites` | Gestor de contas | `{email,nome,gerenciaContas}` → link privado de uso único; não define papel de empresa. |
-| `PUT /api/contas/{id}` e `POST /api/contas/{id}/link` | Gestor de contas | Atualizam habilitação/gestão ou geram link novo. |
-| `POST /api/acesso/definir-senha` e `PUT /api/acesso/senha` | Portador do link ou pessoa autenticada | Definem/trocam senha; troca revoga acesso anterior. |
+| Rota                                                       | Acesso                                 | Resultado                                                                               |
+| ---------------------------------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------- |
+| `POST /api/auth/login`                                     | Público                                | `{email,senha}` → `accessToken`, `expiresAt`, `usuario: {id,nome,gerenciaContas}`.      |
+| `GET /api/auth/session` e `POST /api/auth/logout`          | Cookie de navegador                    | Restauram ou encerram a sessão sem ampliar as quatro horas absolutas.                   |
+| `GET /api/contas?pagina=1`                                 | Gestor de contas                       | Página de pessoas, acesso e estado de convite.                                          |
+| `POST /api/contas/convites`                                | Gestor de contas                       | `{email,nome,gerenciaContas}` → link privado de uso único; não define papel de empresa. |
+| `PUT /api/contas/{id}` e `POST /api/contas/{id}/link`      | Gestor de contas                       | Atualizam habilitação/gestão ou geram link novo.                                        |
+| `POST /api/acesso/definir-senha` e `PUT /api/acesso/senha` | Portador do link ou pessoa autenticada | Definem/trocam senha; troca revoga acesso anterior.                                     |
 
 Gerenciar contas não autoriza ler automaticamente agendas ou cadastros de outras empresas. Papéis e funções empresariais são definidos por vínculo próprio. Ver [autenticação](auth.md) e [sessão](contas-e-sessoes.md).
 
@@ -63,33 +61,33 @@ Na data aprovada ou depois, o worker conclui automaticamente somente após resol
 
 ## Atuações, clientes e serviços
 
-| Rota base | Operações | Regra de acesso |
-| --- | --- | --- |
-| `/api/v2/empresas` | GET/POST, GET por ID; espaços, vínculos, configurações e permissões em subrotas | Proprietário ou vínculo ativo no contexto solicitado. A empresa nasce sem assinatura ativa e não aceita reservas empresariais até ativação. |
-| `/api/v2/convites-empresa` | GET `meus`/`empresa/{id}`; POST criar, aceitar, recusar e revogar | Proprietário propõe para conta existente; convidado aceita/recusa. Aceite revalida períodos e ativação do vínculo. |
-| `/api/v2/particular/clientes` e `/servicos` | GET/POST e GET/PUT por ID | Apenas o cadastro de quem está autenticado. |
-| `/api/v2/empresas/{empresaId}/clientes` e `/servicos` | GET/POST e GET/PUT por ID | Visibilidade/edição conforme proprietário, vínculo, função e relação com o atendimento. |
+| Rota base                                             | Operações                                                                       | Regra de acesso                                                                                                                             |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/v2/empresas`                                    | GET/POST, GET por ID; espaços, vínculos, configurações e permissões em subrotas | Proprietário ou vínculo ativo no contexto solicitado. A empresa nasce sem assinatura ativa e não aceita reservas empresariais até ativação. |
+| `/api/v2/convites-empresa`                            | GET `meus`/`empresa/{id}`; POST criar, aceitar, recusar e revogar               | Proprietário propõe para conta existente; convidado aceita/recusa. Aceite revalida períodos e ativação do vínculo.                          |
+| `/api/v2/particular/clientes` e `/servicos`           | GET/POST e GET/PUT por ID                                                       | Apenas o cadastro de quem está autenticado.                                                                                                 |
+| `/api/v2/empresas/{empresaId}/clientes` e `/servicos` | GET/POST e GET/PUT por ID                                                       | Visibilidade/edição conforme proprietário, vínculo, função e relação com o atendimento.                                                     |
 
 Cliente novo: `{name,email,mobile}`; atualização acrescenta `active` obrigatório. Serviço novo: `{name,durationMinutes,price}`; atualização acrescenta `active`. Cada cliente e serviço pertence exclusivamente à pessoa ou empresa. Serviço empresarial pode pertencer a um profissional quando a empresa escolhe catálogo `PorProfissional`; `GET .../servicos/acesso` informa o direito da tela. Contratos completos em [clientes](sdd-v2-clientes-contextuais.md), [serviços](sdd-v2-servicos-contextuais.md) e [convites](sdd-v2-convites-horarios.md).
 
 ## Agenda contextual
 
-| Rota base | Operações | Condição principal |
-| --- | --- | --- |
-| `/api/v2/particular/agendamentos` | GET lista/detalhe/configuração; POST reserva e série; PUT configuração, cancelamento, conclusão e falta | Cliente/serviço da própria pessoa, futuro válido, período empresarial livre e cota mensal de 30. Mudança de horário exige proposta. |
-| `/api/v2/empresas/{empresaId}/agendamentos` | GET lista/detalhe/opções; POST reserva e série; PUT cancelamento, conclusão e falta | Empresa ativa, profissional com vínculo/período aceito e espaço da empresa; função para gerir cada atendimento. Mudança de horário exige proposta. |
-| `GET /api/v2/minha-agenda?from=...&to=...` | Leitura de até 31 dias | Próprios atendimentos particulares/empresariais e blocos contratados ativos, sem filtrar por outra pessoa. |
+| Rota base                                   | Operações                                                                                               | Condição principal                                                                                                                                 |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/v2/particular/agendamentos`           | GET lista/detalhe/configuração; POST reserva e série; PUT configuração, cancelamento, conclusão e falta | Cliente/serviço da própria pessoa, futuro válido, período empresarial livre e cota mensal de 30. Mudança de horário exige proposta.                |
+| `/api/v2/empresas/{empresaId}/agendamentos` | GET lista/detalhe/opções; POST reserva e série; PUT cancelamento, conclusão e falta                     | Empresa ativa, profissional com vínculo/período aceito e espaço da empresa; função para gerir cada atendimento. Mudança de horário exige proposta. |
+| `GET /api/v2/minha-agenda?from=...&to=...`  | Leitura de até 31 dias                                                                                  | Próprios atendimentos particulares/empresariais e blocos contratados ativos, sem filtrar por outra pessoa.                                         |
 
 Criação particular: `{customerId,serviceId,date,startTime}`. Criação empresarial acrescenta `professionalId`, `spaceId` e `confirmSimultaneous` quando a empresa permite uma exceção para o cliente. Série usa `POST .../serie/previa` seguido de `POST .../serie` com lista explícita de `occurrences`; nenhuma data é omitida silenciosamente. `PUT .../{id}/reagendar` responde 409 `PROPOSTA_OBRIGATORIA`, sem escrita; a mudança exige proposta e aceite conforme abaixo. Cancelar libera o horário; conclusão e falta só ocorrem após o início. Preço e duração combinados ficam congelados na reserva. Ver [agenda particular](sdd-v2-agenda-particular.md) e [empresarial](sdd-v2-agenda-empresa.md).
 
 ## Comunicação em caixa local publicada para teste interno
 
-| Rota | Acesso | Resultado |
-| --- | --- | --- |
-| `GET /api/v2/particular/comunicacao?pagina=1&status=Failed` | Dono da atuação particular | Página de 25 mensagens; `status` opcional: `Queued`, `Captured`, `Failed` ou `Cancelled`. |
-| `GET /api/v2/empresas/{companyId}/comunicacao?pagina=1&status=Failed` | Proprietário ou vínculo com `AgendaGerir` | Mesma página, restrita à empresa. |
-| `POST .../comunicacao/{id}/reenviar` | Mesmo direito de leitura | Recoloca somente falha persistente na fila local; 409 se o estado mudou. |
-| `PUT .../comunicacao/{id}/destinatario` | Particular ou, na empresa, também `ClientesGerir` | `{email}` corrige o cadastro contextual e mensagens pendentes, depois recoloca a falha na fila; 400 para endereço inválido e 409 para estado incompatível. |
+| Rota                                                                  | Acesso                                            | Resultado                                                                                                                                                  |
+| --------------------------------------------------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/v2/particular/comunicacao?pagina=1&status=Failed`           | Dono da atuação particular                        | Página de 25 mensagens; `status` opcional: `Queued`, `Captured`, `Failed` ou `Cancelled`.                                                                  |
+| `GET /api/v2/empresas/{companyId}/comunicacao?pagina=1&status=Failed` | Proprietário ou vínculo com `AgendaGerir`         | Mesma página, restrita à empresa.                                                                                                                          |
+| `POST .../comunicacao/{id}/reenviar`                                  | Mesmo direito de leitura                          | Recoloca somente falha persistente na fila local; 409 se o estado mudou.                                                                                   |
+| `PUT .../comunicacao/{id}/destinatario`                               | Particular ou, na empresa, também `ClientesGerir` | `{email}` corrige o cadastro contextual e mensagens pendentes, depois recoloca a falha na fila; 400 para endereço inválido e 409 para estado incompatível. |
 
 O item expõe tipo, estado, destinatário, assunto/corpo, horário previsto/capturado, tentativas e falha técnica segura. A lista não retorna mensagens de outra atuação. `Captured` significa **capturado na caixa de testes**, não entregue ao cliente. Reserva singular gera uma confirmação; série gera uma confirmação com as ocorrências; lembretes de 24h/1h são individuais quando ainda futuros. Cancelamento e remarcação interrompem jobs obsoletos. [Contrato detalhado](sdd-v2-comunicacao-local.md).
 
@@ -121,6 +119,15 @@ Convites incluem `spaceName` nos períodos para explicar o acordo antes do vínc
 - `POST /api/v2/convites-empresa/empresa/{companyId}/proprio-profissional` recebe apenas `periods`. O servidor fixa pessoa e papel `Profissional`; o proprietário precisa aceitar o convite em `/meus` antes de atuar. A rota comum continua recusando autoatribuição.
 - `PUT /api/v2/empresas/{companyId}/espacos/{spaceId}` recebe `{nome,ativo}`. Exige `EspacosGerir`, respeita a capacidade ao ativar e responde 409 ao tentar desativar espaço com atendimento futuro, convite vigente ou período aceito ativo. Nenhum atendimento é cancelado automaticamente.
 - DTO de empresa acrescenta `podeGerirCatalogo`. A interface usa esse indicador para `PUT .../catalogo/configuracao`; `GET/PUT .../agenda/configuracao` mantém alteração exclusiva do proprietário. O servidor revalida as permissões.
+
 ## Auditoria empresarial — contrato local V1.2 em validação
 
 `GET /api/v2/empresas/{companyId}/auditoria?limit=50&cursor=...`, autenticado/no-store, somente proprietário atual, sem requisito de assinatura/piloto/gestão global. Página companyId/companyName/timeZoneId/queriedAtUtc/items/nextCursor; item id/autorId/autor/acao/motivo/recursoId/ocorridoEm. Limite 1–100 (padrão 50), cursor contextual versão/instante UTC/Id, ordenação OccurredAt/Id DESC e snapshot por página. Cada página revalida dono; eventos sem EmpresaId não são inferidos. 401 anônimo, 404 sem propriedade, 400 parâmetros/cursor inválidos. Sem escrita ou edição/exclusão de histórico; a rota operacional global conserva AccountManager e seu alcance. [Contrato e validação pendente](entrega-auditoria-empresa.md).
+
+## Continuidade de 02/10/2026 — séries e revisões de clientes
+
+G1.2 usa as bases `/api/v2/particular/agendamentos/{bookingId}/serie/propostas` e `/api/v2/empresas/{companyId}/agendamentos/{bookingId}/serie/propostas`: GET `ocorrencias`, POST `previa` e POST na base. Cada ocorrência futura precisa de escolha explícita `keep`/`propose`; confirmação inclui o fingerprint da prévia e cria todas as propostas ou nenhuma. Cada cliente decide cada proposta pelo link individual existente; o original permanece válido. [Payloads, autorização e limites](plano-retomada-cloud-2026-10-02.md).
+
+G2.1 usa `/api/v2/particular/clientes/revisoes` e `/api/v2/empresas/{companyId}/clientes/revisoes`: GET com `status=Pending|Different` e `cursor` opcional retorna até 50 pares e `nextCursor`; POST `/{id}/pessoas-diferentes` recebe `{fingerprint}` e confirma somente esse par. Lista e decisão são no-store, particulares próprias ou empresariais sob `ClientesGerir`/propriedade. EmpresaDto expõe `podeGerirClientes` para a guarda da interface; a API revalida o acesso. Cadastro urgente preserva seu DTO e não revela contatos ocultos. Sem rota de unificação. [Contrato completo](plano-g2-pendencias-clientes-2026-10-02.md).
+
+Exportação pessoal retorna formato 2 com `customerReviews`, conservando os campos anteriores, limites e snapshot/credencial final. [SDD](sdd-v2-exportacao-pessoal.md).

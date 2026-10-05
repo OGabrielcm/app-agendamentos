@@ -41,6 +41,7 @@ public sealed class PersonalDataExportService(IDbContextFactory<AppDbContext> fa
         var servicesQuery = db.ContextServices.AsNoTracking().Where(x => x.PersonalOwnerId == actor);
         var bookingsQuery = db.ContextBookings.AsNoTracking().Where(x => x.PersonalOwnerId == actor);
         var proposalsQuery = db.BookingChangeProposals.AsNoTracking().Where(x => x.PersonalOwnerId == actor);
+        var reviewsQuery = db.CustomerDuplicateReviews.AsNoTracking().Where(x => x.PersonalOwnerId == actor);
         if (await customersQuery.AnyAsync(x => x.CompanyId != null, ct) ||
             await servicesQuery.AnyAsync(x => x.CompanyId != null || x.ProfessionalOwnerId != null, ct) ||
             await bookingsQuery.AnyAsync(x => x.CompanyId != null || x.SpaceId != null || x.ProfessionalId != actor ||
@@ -50,7 +51,10 @@ public sealed class PersonalDataExportService(IDbContextFactory<AppDbContext> fa
                 x.ProfessionalId != actor || x.OriginalProfessionalId != actor ||
                 x.Customer.PersonalOwnerId != actor || x.Customer.CompanyId != null ||
                 x.Booking.PersonalOwnerId != actor || x.Booking.CompanyId != null ||
-                x.Booking.CustomerId != x.CustomerId, ct))
+                x.Booking.CustomerId != x.CustomerId, ct) ||
+            await reviewsQuery.AnyAsync(x => x.CompanyId != null ||
+                x.FirstCustomer.PersonalOwnerId != actor || x.FirstCustomer.CompanyId != null ||
+                x.SecondCustomer.PersonalOwnerId != actor || x.SecondCustomer.CompanyId != null, ct))
             throw new BusinessException(409, "EXPORTACAO_DADOS_INCONSISTENTES",
                 "Não foi possível exportar dados consistentes. Solicite a revisão dos cadastros particulares.");
         var customers = await customersQuery.OrderBy(x => x.Id).Take(CollectionLimit + 1)
@@ -72,7 +76,12 @@ public sealed class PersonalDataExportService(IDbContextFactory<AppDbContext> fa
                 x.Date, x.StartTime, x.EndTime, x.StartsAtUtc, x.EndsAtUtc, x.Status.ToString(),
                 x.CreatedAtUtc, x.ExpiresAtUtc, x.DecidedAtUtc)).ToListAsync(ct);
         CheckCount(proposals.Count);
-        return new(1, exportedAt, "personal-basic", profile, settings, customers, services, bookings, proposals);
+        var reviews = await reviewsQuery.OrderBy(x => x.CreatedAtUtc).ThenBy(x => x.Id)
+            .Take(CollectionLimit + 1).Select(x => new PersonalExportCustomerReview(x.Id, x.FirstCustomerId,
+                x.SecondCustomerId, x.EmailMatches, x.MobileMatches, x.Status.ToString(), x.CreatedAtUtc,
+                x.DecidedAtUtc)).ToListAsync(ct);
+        CheckCount(reviews.Count);
+        return new(2, exportedAt, "personal-basic", profile, settings, customers, services, bookings, proposals, reviews);
     }
 
     private async Task VerifyCredentialAsync(AppDbContext db, PersonalExportCredential credential, CancellationToken ct)

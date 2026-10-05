@@ -120,7 +120,7 @@ public sealed class PersonalDataExportTests(PostgresFixture fixture) : DatabaseT
         Assert.Equal("dados-pessoais-agenda.json", response.Content.Headers.ContentDisposition.FileName!.Trim('"'));
         Assert.True(response.Headers.CacheControl!.NoStore);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal(1, body.GetProperty("schemaVersion").GetInt32());
+        Assert.Equal(2, body.GetProperty("schemaVersion").GetInt32());
         Assert.Equal("personal-basic", body.GetProperty("scope").GetString());
         Assert.Equal(actor, body.GetProperty("profile").GetProperty("id").GetGuid());
         Assert.False(body.GetProperty("profile").GetProperty("emailConfirmed").GetBoolean());
@@ -128,7 +128,7 @@ public sealed class PersonalDataExportTests(PostgresFixture fixture) : DatabaseT
         Assert.Equal(12, body.GetProperty("settings").GetProperty("cancellationNoticeHours").GetInt32());
         Assert.True(body.GetProperty("settings").GetProperty("usesDefaultNoticeHours").GetBoolean());
         Assert.Equal("Etc/UTC", body.GetProperty("settings").GetProperty("timeZoneId").GetString());
-        foreach (var name in new[] { "customers", "services", "bookings", "proposals" }) Assert.Empty(body.GetProperty(name).EnumerateArray());
+        foreach (var name in new[] { "customers", "services", "bookings", "proposals", "customerReviews" }) Assert.Empty(body.GetProperty(name).EnumerateArray());
         await using var db = Fixture.CreateContext();
         Assert.Empty(await db.Empresas.ToListAsync());
         Assert.Empty(await db.ContextBookingSettings.ToListAsync());
@@ -181,6 +181,119 @@ public sealed class PersonalDataExportTests(PostgresFixture fixture) : DatabaseT
         Assert.Equal(booking.CustomerLinkHash, (await after.ContextBookings.SingleAsync()).CustomerLinkHash);
         Assert.Equal(5, await after.BookingChangeProposals.CountAsync());
         Assert.Single(await after.ContextCustomers.ToListAsync());
+    }
+
+    private async Task<CustomerDuplicateReview> SeedReview(Guid actor, bool different = false, Guid? companyId = null)
+    {
+        await using var db = Fixture.CreateContext();
+        var first = new ContextCustomer
+        {
+            PersonalOwnerId = companyId is null ? actor : null,
+            CompanyId = companyId,
+            RegisteredById = actor,
+            Name = "Primeiro contato",
+            Email = "coincidente@example.test",
+            Mobile = "11999999999",
+            Active = false
+        };
+        var second = new ContextCustomer
+        {
+            PersonalOwnerId = first.PersonalOwnerId,
+            CompanyId = companyId,
+            RegisteredById = actor,
+            Name = "Segundo contato",
+            Email = first.Email,
+            Mobile = first.Mobile
+        };
+        if (string.CompareOrdinal(first.Id.ToString("N"), second.Id.ToString("N")) > 0)
+            (first, second) = (second, first);
+        var created = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var review = new CustomerDuplicateReview
+        {
+            PersonalOwnerId = first.PersonalOwnerId,
+            CompanyId = companyId,
+            FirstCustomer = first,
+            SecondCustomer = second,
+            EmailMatches = true,
+            MobileMatches = true,
+            CreatedAtUtc = created,
+            InitialDetectedById = actor,
+            Status = different ? CustomerDuplicateReviewStatus.Different : CustomerDuplicateReviewStatus.Pending,
+            DecidedAtUtc = different ? created.AddHours(1) : null,
+            DecidedById = different ? actor : null
+        };
+        db.CustomerDuplicateReviews.Add(review);
+        await db.SaveChangesAsync();
+        return review;
+    }
+
+    [Fact]
+    public async Task ReviewExportIncludesOwnHistoryAndInactiveReferencesWithoutCompanyOrOtherOwnerData()
+    {
+        var observer = new SqlObserver();
+        await using var api = Api(observer);
+        var (client, actor) = await Account(api);
+        using var account = client;
+        var (otherClient, outsider) = await Account(api);
+        using var other = otherClient;
+        var pending = await SeedReview(actor);
+        var different = await SeedReview(actor, true);
+        var foreign = await SeedReview(outsider);
+        await using var db = Fixture.CreateContext();
+        var company = new Empresa { Nome = "Empresa excluída", ProprietarioId = actor };
+        db.Empresas.Add(company);
+        await db.SaveChangesAsync();
+        var enterprise = await SeedReview(actor, companyId: company.Id);
+        var audits = await db.AuditEvents.CountAsync();
+        observer.Enabled = true;
+        var response = await client.GetAsync(Route);
+        response.EnsureSuccessStatusCode();
+        observer.Enabled = false;
+        var raw = await response.Content.ReadAsStringAsync();
+        var body = JsonDocument.Parse(raw).RootElement;
+        var reviews = body.GetProperty("customerReviews").EnumerateArray().ToArray();
+        Assert.Equal(2, body.GetProperty("schemaVersion").GetInt32());
+        Assert.Equal(2, reviews.Length);
+        var ownPending = Assert.Single(reviews, x => x.GetProperty("id").GetGuid() == pending.Id);
+        Assert.Equal(pending.FirstCustomerId, ownPending.GetProperty("firstCustomerId").GetGuid());
+        Assert.Equal(pending.SecondCustomerId, ownPending.GetProperty("secondCustomerId").GetGuid());
+        Assert.Equal("Pending", ownPending.GetProperty("status").GetString());
+        Assert.Equal(JsonValueKind.Null, ownPending.GetProperty("decidedAtUtc").ValueKind);
+        Assert.Equal("Different", Assert.Single(reviews, x => x.GetProperty("id").GetGuid() == different.Id)
+            .GetProperty("status").GetString());
+        foreach (var excluded in new[] { foreign.Id.ToString(), foreign.FirstCustomerId.ToString(),
+            foreign.SecondCustomerId.ToString(), enterprise.Id.ToString(), company.Id.ToString(), outsider.ToString(),
+            "initialDetectedById", "decidedById", "fingerprint" }) Assert.DoesNotContain(excluded, raw);
+        Assert.Contains(body.GetProperty("customers").EnumerateArray(), x => !x.GetProperty("active").GetBoolean());
+        Assert.DoesNotContain(observer.Commands, x => x.Contains("INSERT", StringComparison.OrdinalIgnoreCase) ||
+            x.Contains("UPDATE", StringComparison.OrdinalIgnoreCase) || x.Contains("DELETE", StringComparison.OrdinalIgnoreCase));
+        await using var check = Fixture.CreateContext();
+        Assert.Equal(4, await check.CustomerDuplicateReviews.CountAsync());
+        Assert.Equal(audits, await check.AuditEvents.CountAsync());
+    }
+
+    [Fact]
+    public async Task ReviewWithForeignCustomerReferenceFailsClosedWithoutAttachment()
+    {
+        await using var api = Api();
+        var (client, actor) = await Account(api);
+        using var account = client;
+        var (otherClient, outsider) = await Account(api);
+        using var other = otherClient;
+        var own = await SeedReview(actor);
+        var foreign = await SeedReview(outsider);
+        await using var db = Fixture.CreateContext();
+        var review = await db.CustomerDuplicateReviews.SingleAsync(x => x.Id == own.Id);
+        var ids = new[] { review.FirstCustomerId, foreign.FirstCustomerId }
+            .OrderBy(x => x.ToString("N"), StringComparer.Ordinal).ToArray();
+        review.FirstCustomerId = ids[0];
+        review.SecondCustomerId = ids[1];
+        await db.SaveChangesAsync();
+        var response = await client.GetAsync(Route);
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Null(response.Content.Headers.ContentDisposition);
+        Assert.Equal("EXPORTACAO_DADOS_INCONSISTENTES", (await response.Content.ReadFromJsonAsync<JsonElement>())
+            .GetProperty("codigo").GetString());
     }
 
     [Fact]

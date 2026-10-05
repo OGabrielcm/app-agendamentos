@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import type { Api } from "../api";
 import { ApiError, json, message, uncertainMessage, useQuery } from "../api";
+import CustomerDuplicateReviewPanel from "../components/CustomerDuplicateReviewPanel";
 import { ErrorBox, Spinner } from "../components/UI";
 import { visibleCustomerDuplicates } from "../customerDuplicates";
 
@@ -12,6 +13,7 @@ type Company = {
   pilotoAtivo: boolean;
   operacaoHabilitada: boolean;
   modoCatalogo: string;
+  podeGerirClientes: boolean;
 };
 type Customer = {
   id: string;
@@ -74,6 +76,7 @@ export default function ContextWorkspacePage({ api }: { api: Api }) {
   const [email, setEmail] = useState("");
   const [mobile, setMobile] = useState("");
   const [busy, setBusy] = useState(false);
+  const [customerReviewRevision, setCustomerReviewRevision] = useState(0);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [serviceName, setServiceName] = useState("");
@@ -172,6 +175,7 @@ export default function ContextWorkspacePage({ api }: { api: Api }) {
       setMobile("");
       setNotice("Cliente cadastrado neste contexto.");
       customers.reload();
+      setCustomerReviewRevision((value) => value + 1);
     } catch (cause) {
       setError(
         cause instanceof ApiError && cause.uncertain
@@ -179,6 +183,7 @@ export default function ContextWorkspacePage({ api }: { api: Api }) {
           : message(cause),
       );
       customers.reload();
+      setCustomerReviewRevision((value) => value + 1);
     } finally {
       setBusy(false);
     }
@@ -338,6 +343,13 @@ export default function ContextWorkspacePage({ api }: { api: Api }) {
         <ErrorBox>{error}</ErrorBox>
         {notice ? <p role="status">{notice}</p> : null}
       </div>
+      {contextId === "personal" || selected?.podeGerirClientes ? (
+        <CustomerDuplicateReviewPanel
+          api={api}
+          basePath={basePath}
+          reloadKey={customerReviewRevision}
+        />
+      ) : null}
       <div className="panel access-panel">
         <h2 id="visible-context-customers" tabIndex={-1}>
           Clientes neste contexto

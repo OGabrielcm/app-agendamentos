@@ -273,21 +273,22 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
         }
     }
 
-    public async Task<ContextBookingDto> PersonalCancelAsync(Guid actor, Guid id, CancellationToken ct)
-    {
-        var booking = await PersonalScheduled(actor, id, ct);
-        booking.Status = ContextBookingStatus.Cancelado;
-        booking.CancelledAtUtc = time.GetUtcNow().UtcDateTime;
-        var hours = await NoticeHours(actor, ct);
-        booking.LateCancellation = booking.StartsAtUtc - booking.CancelledAtUtc.Value < TimeSpan.FromHours(hours);
-        Audit(actor, "AgendamentoContextual.Cancelado", id);
-        await holds.InvalidateForBookingAsync(id, ct);
-        var customer = await db.ContextCustomers.SingleAsync(x => x.Id == booking.CustomerId &&
-            x.PersonalOwnerId == actor, ct);
-        await notifications.BookingCancelledAsync(booking, customer, ct);
-        await SaveTransition(ct);
-        return Map(booking, await CustomerName(booking.CustomerId, ct));
-    }
+    public Task<ContextBookingDto> PersonalCancelAsync(Guid actor, Guid id, CancellationToken ct)
+        => RunCancellationAsync(db, async () =>
+        {
+            var booking = await PersonalScheduled(actor, id, ct);
+            booking.Status = ContextBookingStatus.Cancelado;
+            booking.CancelledAtUtc = time.GetUtcNow().UtcDateTime;
+            var hours = await NoticeHours(actor, ct);
+            booking.LateCancellation = booking.StartsAtUtc - booking.CancelledAtUtc.Value < TimeSpan.FromHours(hours);
+            Audit(actor, "AgendamentoContextual.Cancelado", id);
+            await holds.InvalidateForBookingAsync(id, ct);
+            var customer = await db.ContextCustomers.SingleAsync(x => x.Id == booking.CustomerId &&
+                x.PersonalOwnerId == actor, ct);
+            await notifications.BookingCancelledAsync(booking, customer, ct);
+            await SaveTransition(ct);
+            return Map(booking, await CustomerName(booking.CustomerId, ct));
+        }, ct);
 
     public async Task<ContextBookingDto> PersonalFinishAsync(Guid actor, Guid id, ContextBookingStatus status, CancellationToken ct)
     {
@@ -367,6 +368,23 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
         ResourceId = resourceId,
         OccurredAt = time.GetUtcNow().UtcDateTime
     });
+
+    internal static async Task<T> RunCancellationAsync<T>(AppDbContext db,
+        Func<Task<T>> cancellation, CancellationToken ct)
+    {
+        await using var transaction = db.Database.CurrentTransaction is null
+            ? await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct) : null;
+        try
+        {
+            var result = await cancellation();
+            if (transaction is not null) await transaction.CommitAsync(ct);
+            return result;
+        }
+        catch (Exception error) when (DatabaseConflict(error) is { } conflict)
+        {
+            throw conflict;
+        }
+    }
 
     internal static BusinessException? DatabaseConflict(Exception error)
     {

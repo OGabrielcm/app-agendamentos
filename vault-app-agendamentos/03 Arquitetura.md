@@ -1,8 +1,13 @@
 ---
 tags: [agenda, arquitetura]
-atualizado_em: 2026-10-01
+atualizado_em: 2026-10-02
 ---
+
 # Arquitetura
+
+## Continuidade cloud — 02/10/2026
+
+Main `66df678` integra PR #35, com merge e CI pós-merge confirmados por API; a branch de continuidade acrescenta G1.2 propostas futuras, correção de cancelamento concorrente, G2.1 revisão durável/pessoas diferentes e exportação pessoal de formato 2. [Entrega/matriz/evidências atuais](../docs/entrega-retomada-cloud-2026-10-02.md), [demo](../docs/roteiro-demo-academica-v2.md), [decisões de hospedagem/IA](../docs/decisoes-hospedagem-ia-2026-10-02.md). [PR #36 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/36) aberta; CI/evidências na entrega. Sem merge/publicação desta rodada; IA real e aceite humano sem comprovação. Unificação/backfill, M3, M4 escrita/resolução/reabertura e demais pacotes continuam abertos. [Contratos G1](../docs/plano-retomada-cloud-2026-10-02.md) e [G2](../docs/plano-g2-pendencias-clientes-2026-10-02.md), ADR-50/51. Estados abaixo preservam o histórico; “somente local” de PR #35 foi superado quanto à integração e ao CI pós-merge, sem comprovar publicação.
 
 Fonte V1.2 local `2470624`, em validação; [fechamento/limites](../docs/relatorio-manha-2026-10-01.md).
 
@@ -10,21 +15,17 @@ V1.2 local após plano `18b1500`: CompanyAuditService/controller owner-only, fil
 
 **M4.1 código/testes em `6683bbb`**, somente local; [contrato e estado](../docs/entrega-previa-fechamento-data.md).
 
-
 M4.1 local: CompanyClosurePreviewService/controller/DI retornam DTOs owner-only em RepeatableRead/AsNoTracking, com validação de CompanyId/referências e snapshots; UI descarta respostas antigas. Sem entidades/migration/SaveChanges. [Contrato](../docs/entrega-previa-fechamento-data.md), [versão e evidências](../docs/relatorio-consolidado-rodada-noturna-2026-10-01.md).
-
 
 Implementação local G1.1 verificada em `45a0d16`; sem PR/publicação.
 
 **G1.1 local:** SeriesCancellationService consulta snapshot/permissões/fingerprint e confirma em Serializable, reutilizando cancelamentos individuais no mesmo DbContext/transação com propostas/fila/auditoria/cota. Sem entity/migration; calendário inclui SeriesId/SeriesIndex. [Contrato](../docs/entrega-cancelamento-series.md).
-
 
 Exportação/QA da retomada em `99d0a4e`, somente local; [versão verificada](../docs/retomada-rodada-noturna-2026-10-01.md).
 
 **Local, após checkpoint `9ab1aaf`:** exportação pessoal em Accounts usa DTOs explícitos, snapshot `RepeatableRead`, validação de referências/limites e reconsulta da credencial; sem migration/escrita e sem empresas/segredos. [SDD](../docs/sdd-v2-exportacao-pessoal.md), ADR-49; [commits e evidências](../docs/retomada-rodada-noturna-2026-10-01.md). Sem integração/publicação.
 
 **Acréscimo local de 01/10:** serviços `AI/` leem a própria agenda em snapshot coerente, minimizam dados antes do modelo Ollama em loopback e revalidam sessão/acesso/fatos ao publicar. Saída é uma ordenação validada de referências; texto final vem dos fatos determinísticos. Nenhuma escrita/migration. Aviso de duplicidades usa somente clientes visíveis do contexto. Feature de IA desabilitada por padrão; modelo real pendente. [Arquitetura atual da branch](../ARCHITECTURE.md) e [SDD](../docs/sdd-v2-assistente-agenda-local.md).
-
 
 ```mermaid
 flowchart LR

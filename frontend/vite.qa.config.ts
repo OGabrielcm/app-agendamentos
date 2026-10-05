@@ -19,6 +19,7 @@ export default defineConfig({
       },
     },
   ],
+  cacheDir: `node_modules/.vite-qa-${port}`,
   envDir: false,
   server: { host: "127.0.0.1", port, strictPort: true },
 });

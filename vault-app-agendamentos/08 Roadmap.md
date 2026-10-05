@@ -1,8 +1,13 @@
 ---
 tags: [agenda, roadmap]
-atualizado_em: 2026-10-01
+atualizado_em: 2026-10-02
 ---
+
 # Roadmap de entrega
+
+## Continuidade cloud — 02/10/2026
+
+Main `66df678` integra PR #35, com merge e CI pós-merge confirmados por API; a branch de continuidade acrescenta G1.2 propostas futuras, correção de cancelamento concorrente, G2.1 revisão durável/pessoas diferentes e exportação pessoal de formato 2. [Entrega/matriz/evidências atuais](../docs/entrega-retomada-cloud-2026-10-02.md), [demo](../docs/roteiro-demo-academica-v2.md), [decisões de hospedagem/IA](../docs/decisoes-hospedagem-ia-2026-10-02.md). [PR #36 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/36) aberta; CI/evidências na entrega. Sem merge/publicação desta rodada; IA real e aceite humano sem comprovação. Unificação/backfill, M3, M4 escrita/resolução/reabertura e demais pacotes continuam abertos. [Contratos G1](../docs/plano-retomada-cloud-2026-10-02.md) e [G2](../docs/plano-g2-pendencias-clientes-2026-10-02.md), ADR-50/51. Estados abaixo preservam o histórico; “somente local” de PR #35 foi superado quanto à integração e ao CI pós-merge, sem comprovar publicação.
 
 **Retomada local:** 222 PostgreSQL/oito jornadas reais/backup/EF aprovados para `2470624`; [resultados](../docs/validacao-retomada-docker-2026-10-01.md). Fatia N0.3/A3/D14 adicional sob plano `b45642b`: [restore sintético do esquema v2 atual](../docs/ensaio-restauracao-v2-atual.md), sem concluir massa multicontexto/demo completa, IA real ou demais pacotes. CI remoto novo/UX/integração/publicação ainda abertos. Registros seguintes históricos.
 
@@ -12,21 +17,17 @@ V1.2 auditoria empresarial do dono implementada localmente/em validação após 
 
 **M4.1 implementado/testado localmente em `6683bbb`; M4.2-4 planejados**, sem PR/publicação; [plano e contratos](../docs/plano-m4-fechamento-data-2026-10-01.md).
 
-
 M4 próprio planejado em `7abab93` após checkpoint `3772ec9`. M4.1 inventário readonly implementado/testado localmente; M4.2 confirmação/bloqueio, M4.3 resolução/remarcação e M4.4 reabertura continuam planejados. Contratos pendentes: iniciado, remarcação cancelado, resolução recusa/silêncio e proposta entrando sem cancelar original. [Plano](../docs/plano-m4-fechamento-data-2026-10-01.md), [consolidado atual](../docs/relatorio-consolidado-rodada-noturna-2026-10-01.md).
-
 
 G1.1 implementado/testado em `45a0d16`, apenas local, sem PR/publicação; restante planejado.
 
 **G1.1 implementado/testado somente local**, plano `0270fcf`: [cancelamento futuro](../docs/entrega-cancelamento-series.md) fecha esta fatia, não toda manutenção. Edição/propostas futuras, unificação, ausência/fechamento permanecem. M4 possui regras para plano próprio; G2 requer contrato, M3 condições/aceite. [Roadmap/evidências](../docs/retomada-rodada-noturna-2026-10-01.md).
-
 
 Recorte pessoal V1 implementado/testado em `99d0a4e`, somente local; [versão verificada](../docs/retomada-rodada-noturna-2026-10-01.md). O programa permanece aberto.
 
 **Atualização local de 01/10, checkpoint `9ab1aaf`:** [exportação pessoal básica gratuita](../docs/sdd-v2-exportacao-pessoal.md) implementada/testada localmente na branch noturna, com prova UI/API real. Privacidade/administração continua parcial: exportação empresarial/financeira, propriedade, encerramento/exclusão e retenção seguem planejados. [Commits/gates atuais](../docs/retomada-rodada-noturna-2026-10-01.md). Sem integração/publicação e sem inferência real.
 
 **Planejamento completo de 01/10:** [recortes, dependências e critérios](../docs/plano-rodada-noturna-2026-10-01.md). Avanço local em aviso parcial de duplicidades e primeira fase da IA de agenda, sem publicação ou inferência real. Pendências persistentes/unificação, séries futuras, ausência/fechamento, financeiro/planos, privacidade/administração e comunicação externa permanecem no programa; preços/provedor e retenção exigem decisões específicas. [Matriz acadêmica](../docs/matriz-entrega-academica-v2.md) conserva as lacunas.
-
 
 **Feito:** base v2/corte da v1, piloto, gestão empresarial, cadastro por convite e comunicação em caixa local publicados e verificados em contas QA, sem simular assinatura ou entrega de e-mail.
 

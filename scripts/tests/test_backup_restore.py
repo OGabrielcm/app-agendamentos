@@ -21,12 +21,23 @@ DECLARE
     customer_id uuid := gen_random_uuid();
     service_id uuid := gen_random_uuid();
     booking_id uuid := gen_random_uuid();
+    duplicate_id uuid := gen_random_uuid();
+    different_id uuid := gen_random_uuid();
 BEGIN
     INSERT INTO "AspNetUsers" ("Id", "Nome", "EmailConfirmed", "PhoneNumberConfirmed",
         "TwoFactorEnabled", "LockoutEnabled", "AccessFailedCount", "AccessEnabled")
     VALUES (owner_id, 'Pessoa sintética de restauração', false, false, false, false, 0, false);
     INSERT INTO "ClientesContextuais" ("Id", "PersonalOwnerId", "RegisteredById", "Name", "Email", "Mobile")
     VALUES (customer_id, owner_id, owner_id, 'Cliente sintético', 'restore@example.invalid', '00000000000');
+    INSERT INTO "ClientesContextuais" ("Id", "PersonalOwnerId", "RegisteredById", "Name", "Email", "Mobile")
+    VALUES (duplicate_id, owner_id, owner_id, 'Contato pendente sintético', 'restore@example.invalid', '00000000001'),
+        (different_id, owner_id, owner_id, 'Pessoa diferente sintética', 'restore@example.invalid', '00000000002');
+    INSERT INTO "RevisoesClientesSemelhantes" ("Id", "PersonalOwnerId", "FirstCustomerId", "SecondCustomerId",
+        "EmailMatches", "MobileMatches", "Status", "CreatedAtUtc", "InitialDetectedById", "DecidedAtUtc", "DecidedById")
+    VALUES (gen_random_uuid(), owner_id, LEAST(customer_id, duplicate_id), GREATEST(customer_id, duplicate_id),
+        true, false, 'Pending', '2030-01-01 00:00+00', owner_id, NULL, NULL),
+        (gen_random_uuid(), owner_id, LEAST(customer_id, different_id), GREATEST(customer_id, different_id),
+        true, false, 'Different', '2030-01-01 00:00+00', owner_id, '2030-01-01 01:00+00', owner_id);
     INSERT INTO "ServicosContextuais" ("Id", "PersonalOwnerId", "Name", "DurationMinutes", "Price")
     VALUES (service_id, owner_id, 'Serviço sintético', 30, 42.50);
     INSERT INTO "AgendamentosContextuais" ("Id", "PersonalOwnerId", "ProfessionalId", "CustomerId", "ServiceId",
@@ -107,11 +118,11 @@ class BackupRestoreTests(unittest.TestCase):
                             record_counts = {
                                 table: int(verified['inventory'][table].split(':', 1)[0])
                                 for table in ('AspNetUsers', 'ClientesContextuais', 'ServicosContextuais',
-                                              'AgendamentosContextuais', 'AuditEvents')
+                                              'AgendamentosContextuais', 'AuditEvents', 'RevisoesClientesSemelhantes')
                             }
                             for table, count in record_counts.items():
                                 with self.subTest(table=table):
-                                    self.assertEqual(1, count, table)
+                                    self.assertEqual({'ClientesContextuais': 3, 'RevisoesClientesSemelhantes': 2}.get(table, 1), count, table)
                             for table in ('NotificationJobs', 'LocalInboxEntries', 'PropostasMudancaAtendimento',
                                           'ConvitesEmpresa', 'SolicitacoesSaidaVinculo'):
                                 self.assertIn(table, verified['inventory'])

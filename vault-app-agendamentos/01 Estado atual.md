@@ -1,8 +1,17 @@
 ---
 tags: [agenda, estado]
-atualizado_em: 2026-10-01
+atualizado_em: 2026-10-05
 ---
+
 # Estado atual
+
+## Revisão da PR #36 — 05/10/2026
+
+Gabriel solicitou integrar a PR antes das novas frentes. Revisões sem bloqueantes confirmados e regressão PostgreSQL de proposta individual concorrente com lote aprovada 1/1, sem modificar produção/schema. Ele confirmou publicação automática ativa; merge depende de pausa ou publicação autorizada/preparada. [Revisão e limites atuais](../docs/revisao-pr36-2026-10-05.md), [resultado final da PR](https://github.com/OGabrielcm/app-agendamentos/pull/36). Após integração confirmada, as três frentes partem da main resultante; estados seguintes são históricos.
+
+## Continuidade cloud — 02/10/2026
+
+Main `66df678` integra PR #35, com merge e CI pós-merge confirmados por API; a branch de continuidade acrescenta G1.2 propostas futuras, correção de cancelamento concorrente, G2.1 revisão durável/pessoas diferentes e exportação pessoal de formato 2. [Entrega/matriz/evidências atuais](../docs/entrega-retomada-cloud-2026-10-02.md), [demo](../docs/roteiro-demo-academica-v2.md), [decisões de hospedagem/IA](../docs/decisoes-hospedagem-ia-2026-10-02.md). [PR #36 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/36) aberta; CI/evidências na entrega. Sem merge/publicação desta rodada; IA real e aceite humano sem comprovação. Unificação/backfill, M3, M4 escrita/resolução/reabertura e demais pacotes continuam abertos. [Contratos G1](../docs/plano-retomada-cloud-2026-10-02.md) e [G2](../docs/plano-g2-pendencias-clientes-2026-10-02.md), ADR-50/51. Estados abaixo preservam o histórico; “somente local” de PR #35 foi superado quanto à integração e ao CI pós-merge, sem comprovar publicação.
 
 **PR #35 em revisão:** código/QA `dfc3021` publicado na branch após autorização posterior de Gabriel; `main 78891ef` preservada. Três revisões Sol/high sem bloqueantes; CI atualizado em execução, resultado final ainda não presumido. Merge aguarda esclarecimento de impacto Railway. [PR](https://github.com/emmanuelulb/app-agendamentos/pull/35), [evidências/gates](../docs/revisao-pr35-2026-10-01.md). Sem integração/deploy/IA real/aceite UX ou acadêmico. Os estados exclusivamente locais abaixo são históricos.
 
@@ -24,21 +33,17 @@ atualizado_em: 2026-10-01
 
 **Versão local M4.1 verificada:** `6683bbb`, sem PR/integração/publicação; referência final em commit documental seguinte. [Relatório](../docs/relatorio-consolidado-rodada-noturna-2026-10-01.md).
 
-
 **M4.1 local posterior a `3772ec9`:** plano `7abab93`, [prévia readonly de uma data empresarial](../docs/entrega-previa-fechamento-data.md) implementada/testada; final 30 unitários/203 PostgreSQL/8 Node/23 Chromium simulados/6 reais/3 avaliador sintético. Sem PR/integração/publicação. QA próprio encerrado; M4.2-4, IA real e restante do programa continuam abertos. [Commits/contratos/decisões atuais](../docs/relatorio-consolidado-rodada-noturna-2026-10-01.md). Registros seguintes são históricos.
-
 
 **Versão G1.1 verificada:** `45a0d16`, somente local, sem PR/integração/publicação.
 
 **G1.1 local:** plano `0270fcf`, [cancelamento futuro](../docs/entrega-cancelamento-series.md) implementado/testado, 30 unitários/186 integrações PostgreSQL, oito frontend, 17 Chromium simulados/quatro UI/API reais, três avaliador sintético. Prévia/permissões/confirmação atômica; sem publicação/inferência real. Edição/unificação/ausência/fechamento e demais recortes abertos. [Versão atual](../docs/retomada-rodada-noturna-2026-10-01.md); registros seguintes históricos.
-
 
 **Versão local da retomada:** código/testes/QA `99d0a4e`, sem PR, integração ou publicação; [evidência e limites](../docs/retomada-rodada-noturna-2026-10-01.md).
 
 **Retomada local verificada de 01/10:** mesma branch em cópia gravável `2026-10-01/task/app-agendamentos-noite`, sobre checkpoint `9ab1aaf`; original/alterações preservados. Exportação pessoal gratuita e QA Windows implementados/testados: 30 unitários, 173 integrações PostgreSQL, 8 testes frontend, 12 jornadas Chromium mockadas, 2 jornadas com API/PostgreSQL reais e 3 testes do avaliador aprovados. Sem integração/publicação ou inferência real. [Relatório atual e commits](../docs/retomada-rodada-noturna-2026-10-01.md). O registro seguinte é a primeira rodada.
 
 **Rodada local de 01/10:** branch `feat/gabriel-rodada-noturna` sobre `main 78891ef`, checkout isolado `app-agendamentos-noite`. Aviso parcial de clientes semelhantes e API/UI da IA somente de leitura implementados; 30 unitários, 161 integrações PostgreSQL, 8 testes frontend, 8 jornadas Chromium mockadas e 3 testes do avaliador aprovados. Inferência real não comprovada: Ollama ausente, feature desabilitada por padrão. Sem push, PR, merge ou publicação. [Fechamento e fontes](../docs/fechamento-rodada-noturna-2026-10-01.md); [roadmap completo](../docs/plano-rodada-noturna-2026-10-01.md). O relato operacional abaixo mantém sua data histórica.
-
 
 O estado operacional abaixo é o último verificado em 29/09/2026. O registro da integração em 30/09 não inclui nova inspeção de produção nem publicação.
 

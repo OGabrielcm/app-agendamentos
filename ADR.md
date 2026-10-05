@@ -10,8 +10,9 @@
 **Contexto:** Projeto de treinamento; o time vai apresentar o projeto e responder perguntas sobre services/repositories/interfaces. O PRD é agnóstico de stack.
 **Decisão:** ASP.NET Core Web API, projeto único, camadas Controller → Service → Repository, com interfaces em cada camada e injeção de dependência nativa do .NET.
 **Alternativas descartadas:**
+
 - Clean Architecture completa (Domain/Application/Infrastructure/API separados) — mais boilerplate do que o valor de aprendizado justifica para este MVP.
-**Impacto:** Estrutura fácil de explicar em apresentação/entrevista; todo código novo segue o mesmo padrão de dependência unidirecional.
+  **Impacto:** Estrutura fácil de explicar em apresentação/entrevista; todo código novo segue o mesmo padrão de dependência unidirecional.
 
 ---
 
@@ -21,9 +22,10 @@
 **Contexto:** Time queria "Postgres cru" mas também não queria gerenciar conexão/abertura de banco manualmente. Avaliadas 3 opções: Dapper, Npgsql puro (ADO.NET), EF Core.
 **Decisão:** EF Core (provider Npgsql) para todo o CRUD via LINQ; SQL bruto só na migration manual da constraint de concorrência (ADR-04).
 **Alternativas descartadas:**
+
 - Dapper — exigiria escrever SQL manual em todo Repository; o time preferiu o ORM completo.
 - Npgsql puro — exigiria mapeamento manual linha a linha; descartado pelo mesmo motivo.
-**Impacto:** Migrations automáticas para 90% do schema; a query de conflito de horário fica em LINQ (Etapa 4), só a constraint de exclusão (Etapa 5) usa SQL bruto.
+  **Impacto:** Migrations automáticas para 90% do schema; a query de conflito de horário fica em LINQ (Etapa 4), só a constraint de exclusão (Etapa 5) usa SQL bruto.
 
 ---
 
@@ -33,9 +35,10 @@
 **Contexto:** Vercel não hospeda nativamente aplicações ASP.NET Core (sem runtime oficial para C#/.NET rodando como servidor).
 **Decisão:** Backend + Postgres no Railway (suporta Docker/.NET nativamente, Postgres gerenciado no mesmo painel). Frontend (quando decidido) na Vercel, independente do framework escolhido.
 **Alternativas descartadas:**
+
 - Render — equivalente ao Railway, mas Railway foi a preferência do usuário.
 - Azure App Service — ambiente "nativo" para .NET, mas free tier mais limitado/complexo para um projeto de treinamento.
-**Impacto:** Dois provedores de hospedagem em vez de um só (trade-off aceito pela limitação técnica do Vercel com C#).
+  **Impacto:** Dois provedores de hospedagem em vez de um só (trade-off aceito pela limitação técnica do Vercel com C#).
 
 ---
 
@@ -45,9 +48,10 @@
 **Contexto:** PRD exige que dois agendamentos conflitantes nunca sejam salvos, mesmo sob concorrência real (duas pessoas agendando o mesmo horário ao mesmo tempo). É o núcleo técnico do projeto.
 **Decisão:** Duas constraints `EXCLUDE USING gist` (extensão `btree_gist`) — uma por prestador, uma global para serviços sem prestador — como garantia definitiva a nível de banco. Pré-checagem no Service só para mensagem de erro amigável.
 **Alternativas descartadas:**
+
 - Lock + verificação em transação (`SELECT ... FOR UPDATE`) — depende de todo caminho de código usar o lock certo; mais fácil de ter uma brecha.
 - Verificação otimista com retry — menos previsível, mais complexo de explicar e testar.
-**Impacto:** A garantia não depende do código da aplicação, só do banco — ponto forte para a apresentação técnica do projeto. Detalhe completo em SDD §6.
+  **Impacto:** A garantia não depende do código da aplicação, só do banco — ponto forte para a apresentação técnica do projeto. Detalhe completo em SDD §6.
 
 ---
 
@@ -57,9 +61,10 @@
 **Contexto:** RF09 do PRD exige login simples para atendente/prestador. Ninguém do time trabalhou com JWT antes.
 **Decisão:** ASP.NET Core Identity para gerenciar usuários/senha + emissão de JWT próprio no login, sem refresh token no MVP.
 **Alternativas descartadas:**
+
 - Cookie session — mais simples, mas complica se front (Vercel) e back (Railway) ficarem em domínios diferentes (CORS + cookie cross-site).
 - Auth0/serviço externo — menos código, mas terceiriza exatamente a parte que o time quer entender para a apresentação.
-**Impacto:** RoadMap Etapa 2 inclui documentação didática (`docs/auth.md`) explicando JWT para o time antes de implementar.
+  **Impacto:** RoadMap Etapa 2 inclui documentação didática (`docs/auth.md`) explicando JWT para o time antes de implementar.
 
 ---
 
@@ -69,8 +74,9 @@
 **Contexto:** Time de 3 pessoas, backend e frontend vivem juntos por enquanto.
 **Decisão:** Um repositório só, pastas `/backend` e `/frontend`.
 **Alternativas descartadas:**
+
 - Dois repositórios separados — mais overhead de coordenação para um time desse tamanho.
-**Impacto:** Revisão cruzada mais fácil; PRs podem tocar as duas pastas quando necessário.
+  **Impacto:** Revisão cruzada mais fácil; PRs podem tocar as duas pastas quando necessário.
 
 ---
 
@@ -80,8 +86,9 @@
 **Contexto:** PRD tem `Usuario` (login) e `Prestador` (cadastro do profissional) como entidades separadas, mas um usuário pode ser também um prestador.
 **Decisão:** `Usuario.PrestadorId` é uma FK opcional para `Prestador.Id`. Um usuário com papel Prestador precisa também existir como registro `Prestador` para aparecer na agenda.
 **Alternativas descartadas:**
+
 - Usuário e Prestador totalmente desligados — mais simples, mas impede filtrar "minha agenda" automaticamente para um prestador logado.
-**Impacto:** Ver SDD §4.2.
+  **Impacto:** Ver SDD §4.2.
 
 ---
 
@@ -90,15 +97,16 @@
 **Data:** 2026-09-01
 **Contexto:** Time de 3 pessoas (2 backend, 1 frontend) precisava de uma organização de branches com um ambiente de teste antes de produção. O repositório é privado no plano gratuito do GitHub, que não libera branch protection rules nem repository rulesets para repositório privado (API retorna 403 "Upgrade to GitHub Pro or make this repository public") — a garantia de "nada quebrado chega em `main`" depende de disciplina de time + CI + code review, não de trava técnica do GitHub.
 **Decisão:**
+
 - `main` — produção, só recebe merge via PR revisado vindo de uma branch `feat/`.
 - `staging` — bancada de testes descartável (não uma branch de integração linear): cada um publica o estado atual da própria branch ali pra validar antes do PR, e como é compartilhada pelos 3, o time se organiza por combinado verbal (avisar antes de subir algo) em vez de ferramenta.
 - `feat/<nome>-<tarefa>` — uma branch por tarefa, criada a partir de `main`, nomeada com quem está fazendo (ex: `feat/emmanuel-uchoa-cadastro-prestador`). Curta duração, apagada após o merge.
-**Alternativas descartadas:**
+  **Alternativas descartadas:**
 - Branch fixa e duradoura por pessoa (`dev/emmanuel`, `dev/gabriel`, `dev/marcela`) — tende a divergir de `main` ao longo do tempo e gerar merges dolorosos; trocado por branch por tarefa.
 - `staging` como branch de integração linear (merge de todo mundo acumulando ali antes de promover pra `main` com outro PR) — mais fiel ao conceito clássico de staging, mas gera conflito constante numa branch compartilhada por 3 pessoas sem coordenação de merge. O time preferiu o modelo de bancada descartável, mais simples de operar sem ferramenta extra.
 - Hook de pré-push compartilhado (`.githooks/`) pra bloquear push direto em `main`/`staging` — descartado por ninguém do time ter experiência com githooks; preferiram disciplina de PR simples.
 - GitHub Pro (~US$4/mês) pra branch protection real — não descartado definitivamente, só adiado; pode ser revisitado se a disciplina de time não se sustentar na prática.
-**Impacto:** Ver `padroes/git.md` para o fluxo completo por tarefa.
+  **Impacto:** Ver `padroes/git.md` para o fluxo completo por tarefa.
 
 ---
 
@@ -108,9 +116,9 @@
 **Contexto:** ADR-01 fixou C# / .NET 8 sem que isso tivesse sido de fato uma decisão discutida — foi escrito como padrão, sem checar se era a versão certa pra começar um projeto novo na data atual. A Microsoft alterna LTS (suporte de 3 anos) e STS (suporte de 18 meses) a cada versão anual em novembro: .NET 8 (nov/2023) é LTS com suporte até novembro de 2026 — a poucos meses de expirar a partir de hoje; .NET 10 (nov/2025) é o LTS seguinte, com suporte até aproximadamente novembro de 2028.
 **Decisão:** Trocar a versão do runtime para **.NET 10 (LTS)** em todos os documentos do projeto. A arquitetura em camadas e as demais decisões de ADR-01 permanecem inalteradas — só a versão do runtime muda.
 **Alternativas descartadas:**
-- Manter .NET 8 — descartado por o suporte LTS expirar poucos meses depois do início do projeto, o que obrigaria uma migração de versão logo no meio do desenvolvimento.
-**Impacto:** SDD.md, CLAUDE.md, README.md, RoadMap.md e a skill `agendamentos-conventions` atualizados para `.NET 10`. Nenhum código foi escrito ainda (projeto ainda na fase de documentação — Etapa 0 do RoadMap não iniciada), então a correção não tem custo de migração real.
 
+- Manter .NET 8 — descartado por o suporte LTS expirar poucos meses depois do início do projeto, o que obrigaria uma migração de versão logo no meio do desenvolvimento.
+  **Impacto:** SDD.md, CLAUDE.md, README.md, RoadMap.md e a skill `agendamentos-conventions` atualizados para `.NET 10`. Nenhum código foi escrito ainda (projeto ainda na fase de documentação — Etapa 0 do RoadMap não iniciada), então a correção não tem custo de migração real.
 
 ---
 
@@ -122,6 +130,7 @@
 **Contexto:** o planejamento original não fechava alterações de serviço com reservas, preservação de histórico, tempo, provisionamento e conclusão. A execução autorizada é documental; implementação depende de nova liberação.
 
 **Decisões de produto:**
+
 1. Bloquear alteração de duração/RequerPrestador enquanto houver reservas futuras; permitir editar nome/preço.
 2. Excluir cliente/serviço/prestador somente sem reservas vinculadas; preservar histórico por inativação, bloqueada enquanto houver reservas futuras a resolver.
 3. Aceitar apenas novos horários futuros, com início/fim no mesmo dia e um único fuso configurado para a unidade.
@@ -154,7 +163,6 @@ Escritas de cadastros, disponibilidade e reservas executam suas leituras decisó
 
 **Impacto:** roteiro anterior preservado em RoadMap-historico-2026-09-01.md; PROGRESS distingue documentação concluída de implementação pendente. ADR-08 e padroes/git.md continuam regendo branches e revisão.
 
-
 ---
 
 ## ADR-13 · Base executável da fase 2
@@ -170,7 +178,6 @@ Escritas de cadastros, disponibilidade e reservas executam suas leituras decisó
 
 **CI:** build, format, restore travado, testes reais e checagem de drift; sem deploy por escopo da fase autorizada. Manter ADR-08 para branches (a recomendação genérica de GitHub Flow/deploy automático da skill de infraestrutura não substitui o acordo do projeto).
 
-
 ---
 
 ## ADR-14 · Autenticação, cadastros e fronteira transacional da fase 3
@@ -185,7 +192,6 @@ Escritas de cadastros, disponibilidade e reservas executam suas leituras decisó
 **Escopo:** leitura da agenda foi incluída para comprovar isolamento de prestador. Atualização de disponibilidade executa cascata atômica porque a rota não pode ignorar agendamentos existentes; a fase 4 integrará essa operação à criação de reservas concorrentes. Não implementar criação/cancelamento/reagendamento, horários livres, conclusão ou exclusões de overlap nesta rodada. Contratos principais permanecem os aprovados; preço é validado na precisão do numeric(12,2), sem arredondamento silencioso na API.
 
 **Validação:** testes HTTP/PostgreSQL e procedimento administrativo descritos no relatório de fase 3. Antes de publicar, revisar proxies confiáveis/rate limit e HTTPS; frontend e hospedagem continuam fases posteriores.
-
 
 ---
 
@@ -216,7 +222,6 @@ JWT permanece somente em memória, é descartado em logout/401/expiração e nã
 
 A autorização de Gabriel para finalizar todas as fases substitui as antigas pausas entre fases. Decisões técnicas rotineiras são tomadas com base nos contratos. Publicação usa Railway/Vercel conforme o plano; criação da conta inicial usa o e-mail fornecido pelo usuário, sem colocar credenciais no Git.
 
-
 ---
 
 ## ADR-17 · Publicação e respostas seguras atrás do proxy
@@ -225,9 +230,7 @@ Docker multistage não root, PORT configurável, comando migrate separado e CORS
 
 Na prova publicada, Location foi observado com HTTP por causa da terminação TLS no proxy. As quatro rotas de criação agora retornam caminhos relativos, preservando a origem/protocolo do cliente sem confiar em cabeçalhos encaminhados arbitrariamente. As quatro regressões afetadas passaram; validar novamente em produção após a publicação.
 
-
 **Verificação de ADR-17 em 08/09/2026:** republicação concluída, quatro Location relativos confirmados no ambiente HTTPS. Smoke público, restauração de backup e CI aprovados; arquitetura física reconciliada em ARCHITECTURE.md. Evidências em docs/entrega-final.md.
-
 
 ## ADR-18 · Evolução autorizada e assistente de IA sem escrita
 
@@ -237,9 +240,7 @@ E1 interpreta português no backend, valida saída estruturada e resolve nomes n
 
 Adaptador Gemini generateContent com JSON Schema, sem SDK adicional; configuração desabilitada por padrão e ativação condicionada a confirmação operacional de projeto Free Tier sem faturamento. A flag local não prova a situação da conta Google: a configuração externa deve ser conferida antes de chamadas reais. Modelo proposto gemini-2.5-flash-lite, sujeito a prova real. Sem fallback pago. Referências consultadas em 08/09/2026: https://ai.google.dev/api/generate-content e https://ai.google.dev/gemini-api/docs/pricing.
 
-
 **Ajuste autorizado por Gabriel:** começar com IA local para testes; integração gratuita/paga publicada fica para evolução posterior. Adaptador escolhido: Ollama via loopback HTTP, modelo qwen3:4b. Sem credenciais externas ou fallback remoto. Configuração de cloud/Gemini acima descreve alternativa considerada e não será implementada nesta rodada. E1 será comprovada com inferência local real; a publicação preserva fluxo manual e informa indisponibilidade quando não houver modelo local.
-
 
 ## ADR-19 · Gestão de contas e sessão revogável do navegador
 
@@ -250,7 +251,6 @@ Convites e recuperação usam segredo aleatório de 256 bits, somente hash no ba
 JWT segue em memória. O navegador opta por sessão pelo cabeçalho X-Agenda-Request:1 no login; recebe cookie HttpOnly/Secure/SameSiteStrict, segredo opaco com hash no banco e validade absoluta de4h. Seu JWT recebe sid, verificado a cada requisição; logout revoga cookie e JWT dessa sessão. A recarga restaura acesso sem estender validade. Clientes API sem opt-in mantêm JWT anterior. Mutações com cookie exigem cabeçalho próprio e origem exata; CORS com credenciais somente para origens configuradas.
 
 Na publicação, encaminhar /api na Vercel para Railway, com cache desabilitado. Isso mantém cookie na mesma origem da interface e evita dependência de cookie entre sites. VITE_API_BASE_URL deve ficar vazio na publicação; SecureCookie=true. HTTP de QA usa false explicitamente. Referência: https://vercel.com/docs/routing/rewrites. Validar os domínios reais antes de concluir a publicação.
-
 
 ## ADR-20 · Operação local e auditoria transacional
 
@@ -382,7 +382,7 @@ As decisões aditivas anteriores protegeram dados legados enquanto sua natureza 
 
 Retirar do código ativo os controladores, serviços, telas, modelos e rotas de negócio da v1. Uma nova migration remove suas tabelas e os campos de conta que prendem a identidade ao prestador/papel global antigo. Preservar ASP.NET Identity, contas, sessões, links de acesso, auditoria, saúde e operação; a pessoa continua identificada por uma conta, enquanto a autorização empresarial vem do vínculo e função atuais. Conservar as migrations históricas no repositório para que bancos vazios possam ser criados pela cadeia completa.
 
-A migration de remoção destrói as linhas fictícias antigas. Ela não é instrução para apagar contas nem substitui a exigência de backup e ensaio antes de aplicar no serviço hospedado. O *pre-deploy* atual do Railway migra antes de trocar a instância; a publicação precisa parar a aplicação antiga antes de alterar o schema. Ver [blueprint do corte](docs/blueprint-cutover-v2.md). Uma nova função de IA para a v2 e a política de ativação empresarial aguardam definição de produto; não manter o fluxo de IA antigo apenas para aparentar que a nova função existe.
+A migration de remoção destrói as linhas fictícias antigas. Ela não é instrução para apagar contas nem substitui a exigência de backup e ensaio antes de aplicar no serviço hospedado. O _pre-deploy_ atual do Railway migra antes de trocar a instância; a publicação precisa parar a aplicação antiga antes de alterar o schema. Ver [blueprint do corte](docs/blueprint-cutover-v2.md). Uma nova função de IA para a v2 e a política de ativação empresarial aguardam definição de produto; não manter o fluxo de IA antigo apenas para aparentar que a nova função existe.
 
 ## ADR-37 · Corte sem reversão por Down e backups por versão
 
@@ -487,3 +487,19 @@ O snapshot de leitura PostgreSQL é coerente e termina antes do HTTP. Antes de a
 A exportação gratuita contém exclusivamente perfil, preferências e domínio particular completo deste titular; não representa exportação empresarial/financeira, importação ou política de retenção. DTOs explícitos evitam serializar Identity/navegações/segredos. `IDbContextFactory` abre snapshot PostgreSQL `RepeatableRead`, valida ownership/referências e projeta todo o histórico, com limites por coleção e por bytes sem truncamento. Outra conexão revalida a credencial após serialização para detectar revogação durante a consulta. Sem schema novo, escrita ou auditoria persistida no download.
 
 A UI baixa Blob somente por ação explícita, conserva a senha disponível durante espera/erro e aborta/descarta requisição antiga em troca de conta. Evidência: 12 testes API/PostgreSQL dentro da suíte 173/173 e duas jornadas Chromium desktop/celular com API real. Revisão humana, PR/CI e publicação permanecem posteriores. Demais direitos de privacidade continuam no roadmap; não escolher prazo jurídico ou estratégia destrutiva neste recorte.
+
+## ADR-50 — Propostas futuras de série preservam decisão individual
+
+**Data:** 02/10/2026. **Estado:** implementação da branch de continuidade, sem merge/publicação. [Contrato anterior ao código](docs/plano-retomada-cloud-2026-10-02.md).
+
+Reutilizar a seleção autorizada de G1.1 e exigir escolha explícita de cada ocorrência. Prévia é somente leitura; confirmação reconsulta escolhas, conjunto e fatos relevantes em uma transação serializável. Fingerprint não depende do instante móvel de agora, mas prazo e disponibilidade são revalidados ao criar/confirmar. Cada proposta usa o aceite individual já existente; não há aceite automático da série, deslocamento implícito ou alteração do original ao criar.
+
+Disputas com cancelamento individual exigem que suas leituras e invalidação das propostas participem da mesma transação serializável, reutilizando transação externa quando executado por G1.1. Falha após a primeira escrita reverte lote, auditoria e avisos. Sem nova dependência ou migration de G1.2.
+
+## ADR-51 — Revisão de contato coincidente preserva cadastros e decisão explícita
+
+**Data:** 02/10/2026. **Estado:** implementação da branch de continuidade, sem merge/publicação. [Contrato G2.1](docs/plano-g2-pendencias-clientes-2026-10-02.md), fundamentado nas regras v2 §6.1.
+
+Detectar pares canônicos do mesmo contexto na transação serializável de criar/editar cliente. Coincidência usa a normalização de e-mail/celular existente, inclui inativos e não prova identidade. Registrar flags, referências, contexto, autor/instante e estado; nunca copiar contatos no registro, transferir associações ou bloquear cadastro urgente. Par único e decisão Different persistem quando contatos mudam; não há backfill nem reabertura automática.
+
+Somente titular particular ou proprietário/ClientesGerir empresarial lista e decide; confirmar pessoas diferentes revalida ambas as referências, autorização e fingerprint dos fatos apresentados. Histórico/auditoria persistem sem unificação ou exclusão. Schema aditivo com FKs Restrict, checks e unicidade; Down recusa apagamento de decisões. Exportação particular passa ao formato 2 com DTO próprio para revisões, snapshot e revalidação final da credencial, preservando limites.

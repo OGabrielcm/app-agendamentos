@@ -1,9 +1,16 @@
 # Design - Agenda
 
+## Continuidade cloud — 02/10/2026
+
+G1.2 reutiliza propostas individuais com escolha explícita/preview pura/lote serializável; cancelamentos incluem leituras e invalidação na transação. G2.1 persiste pares de contatos coincidentes por contexto e decisão pessoas diferentes sem unificar, com nova tabela/FKs Restrict e exportação 2. [Contratos, estado, testes e limites](docs/entrega-retomada-cloud-2026-10-02.md), ADR-50/51. Autorização atual: código/testes/docs/vault/commits/push/PR própria; sem merge, publicação ou migrations de produção. Commits em inglês, nenhum comentário novo no código ou dependência de produção sem aprovação. Estados locais da branch não são integração à main nem publicação; histórico abaixo mantém suas datas.
+
+## Evolução G1.2 — 02/10/2026
+
+A revisão de “este e próximos” apresenta cada ocorrência original, escolha explícita manter/propor e alternativa de data/horário. Prévia enumera problemas e prazos; confirmar cria propostas que dependem de aceite individual, preservando os originais. Editar uma escolha invalida a prévia; resultado incerto exige consulta antes de nova escrita. Reutiliza tokens/controles existentes, com desktop/celular e respostas tardias no gate de validação. A PR #35 foi integrada; aceite humano/publicação permanecem distintos. [Contrato](docs/plano-retomada-cloud-2026-10-02.md).
+
 V1.2 local em validação: painel Auditoria da empresa somente para o proprietário, com consulta explícita, autor/data/ação/motivo/referência, fuso/instante, Mostrar mais e Atualizar. Reutiliza audit-list/audit-item de Operação; sem edição/exclusão. Vazio, falhas/retry e resposta antiga/troca de empresa verificados com Chromium simulado em desktop/celular; capturas inspecionadas. Ação sem etiqueta permanece identificável. Jornadas com API/PostgreSQL reais e aceite humano de UX ainda pendentes. [Contrato e evidências](docs/entrega-auditoria-empresa.md).
 
 M4.1 local: Empresas oferece ao proprietário o painel “Consultar impacto de uma data”, com data obrigatória, consulta explícita e listas completas dos atendimentos/propostas, fuso e instante. Indica já iniciado, vazio e falha/reconsulta, descarta resposta ao trocar contexto/data e conserva tokens/componentes existentes. Consulta sem ação de confirmar fechamento; M4.2-4 planejados. Desktop 1440px/celular 390px verificados sem rolagem horizontal. [Contrato](docs/entrega-previa-fechamento-data.md).
-
 
 Decisão da fase 5: React + Vite + TypeScript, interface SPA para a API separada. JWT em memória, sem localStorage/sessionStorage. Na evolução E2, cookie HttpOnly restaura a sessão após recarga por até quatro horas; Sair encerra a sessão no servidor. A escolha prioriza um cliente pequeno e evita SSR sem necessidade neste sistema interno.
 

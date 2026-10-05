@@ -1,8 +1,15 @@
 ---
 tags: [agenda, testes, qa]
-atualizado_em: 2026-10-01
+atualizado_em: 2026-10-02
 ---
+
 # Qualidade e testes
+
+## Continuidade cloud — 02/10/2026
+
+Main `66df678` integra PR #35, com merge e CI pós-merge confirmados por API; a branch de continuidade acrescenta G1.2 propostas futuras, correção de cancelamento concorrente, G2.1 revisão durável/pessoas diferentes e exportação pessoal de formato 2. [Entrega/matriz/evidências atuais](../docs/entrega-retomada-cloud-2026-10-02.md), [demo](../docs/roteiro-demo-academica-v2.md), [decisões de hospedagem/IA](../docs/decisoes-hospedagem-ia-2026-10-02.md). [PR #36 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/36) aberta; CI/evidências na entrega. Sem merge/publicação desta rodada; IA real e aceite humano sem comprovação. Unificação/backfill, M3, M4 escrita/resolução/reabertura e demais pacotes continuam abertos. [Contratos G1](../docs/plano-retomada-cloud-2026-10-02.md) e [G2](../docs/plano-g2-pendencias-clientes-2026-10-02.md), ADR-50/51. Estados abaixo preservam o histórico; “somente local” de PR #35 foi superado quanto à integração e ao CI pós-merge, sem comprovar publicação.
+
+**Verificação cloud atual:** 30 unitários, 267 PostgreSQL, oito Node, três avaliador sintético e 67 Chromium simulados aprovados. Seis jornadas selecionadas estritamente reais aprovadas. Suíte completa posterior à correção QA `58fcd9f`: 26 aprovados, quatro Demo ignorados, zero retries; 23 jornadas principais com API/PG, uma híbrida e duas simuladas legadas. G2 isolado com cache vazio: duas aprovadas; limite de login 20/minuto preservado. As contagens focadas se sobrepõem. Restore atual: 25 migrations/27 tabelas/nove registros sintéticos, incluindo revisão pendente/decidida. Runs/checks na entrega e na PR #36.
 
 **Demo multicontexto sob plano `565ed84`:** **4/4 reais finais**, 18,6s/zero retries, e **1/1** em segunda sessão nova, 7,7s. Papéis/isolamento/owner-only, guardas/hash/redirecionamento/reuso/pós-stop; parser/build/format e review independente aprovados. Capturas1440/390 inspecionadas, sem assumir dispositivo físico/UX humano. [Roteiro/comandos/resultados](../docs/demo-multicontexto-local.md); backend/modelo anteriores preservados, IA desligada.
 
@@ -20,21 +27,17 @@ V1.2 em validação: 30 unitários/8 Node/3 avaliador sintético, builds/formatt
 
 **Árvore de aplicação dos gates M4.1: `6683bbb`**, documentos finais fixados posteriormente sem alterar código; [evidências](../docs/relatorio-consolidado-rodada-noturna-2026-10-01.md).
 
-
 M4.1 passagem final: **30 unitários/203 PostgreSQL/8 Node/23 Chromium simulados/6 Chromium/API/PostgreSQL reais/3 avaliador HTTP sintético**, zero ignorados/retries; build Release zero avisos/erros, formatters/publish local aprovados. Review independente `gpt-6.1-sol/high` reconferiu duas correções sem defeito concreto restante. Capturas desktop/celular inspecionadas; sessões próprias encerradas. Não é CI remoto, inferência real ou aceite humano. [Evidências/commits](../docs/relatorio-consolidado-rodada-noturna-2026-10-01.md).
-
 
 Árvore G1.1 dos gates finais: `45a0d16`, somente local; docs de referência posteriores não alteram código.
 
 **G1.1 final local:** 30/186 unitários/integrações PostgreSQL, oito frontend, 17 Chromium/API simulada (24,3s), quatro UI/API/PostgreSQL reais (11,1s), três avaliador HTTP sintético; zero ignorados/retries. Review independente gpt-6.1-sol/high, Release/format/drift/publish local aprovados. Concorrência lote/lote, aceite de proposta e rollback após primeira escrita comprovados. [Fontes/limites](../docs/entrega-cancelamento-series.md). Sem CI remoto/inferência/aparelho físico.
-
 
 Árvore de código/testes/QA comprovada em `99d0a4e`, somente local; [versão verificada e artefatos](../docs/retomada-rodada-noturna-2026-10-01.md).
 
 **Retomada verificada de 01/10 sobre `9ab1aaf`:** build/publish local e formatters aprovados; 30 unitários, 173 integrações PostgreSQL (12 de exportação), 8 testes Node, 12 jornadas Chromium mockadas (20,0s), 2 jornadas com API/PostgreSQL reais desktop/celular (11,1s) e 3 testes HTTP sintéticos do avaliador. Zero ignorados/retries. Start/stop do QA próprios confirmados; sem ACL, instalação ou produção. [Artefatos/commits/limites](../docs/retomada-rodada-noturna-2026-10-01.md). As 14 jornadas históricas e backup Python não foram repetidos; modelo real e revisão humana permanecem pendentes. O bloco seguinte mantém o checkpoint anterior.
 
 **Branch local de 01/10, SDK 10.0.400 / Node 22.23.3 / PostgreSQL 18.6:** build/pacote Release e formatters aprovados; 30 unitários, 161 integrações (incluindo concorrência/schema), 8 testes frontend, 8 jornadas Chromium mockadas sem retry e 3 testes HTTP do avaliador aprovados. Baseline foi 11 unitários/150 integrações. Review identificou revogação de sessão durante inferência; correção reconsulta credencial e foi comprovada por cookie/bearer revogado/expirado e JWT sem sessão. Modelo real, browser com API real da nova UI, aparelho físico e aceite humano não foram comprovados. [Comandos, artefatos e limites](../docs/fechamento-rodada-noturna-2026-10-01.md).
-
 
 **Base publicada:** PR #18 e CI da `main` aprovadas. Smoke no domínio cobriu sessão existente, cliente/serviço/reserva particular, 409 de conflito, série, link do cliente, cancelamento, conclusão/falta, isolamento e remoção da v1. Escritas foram conferidas no PostgreSQL. Backup pré/pós-corte restaurado e inventário comparado.
 
