@@ -1,5 +1,7 @@
 # Composição local dos termos monetários com a fundação — 05/10/2026
 
+**Consulta posterior:** a [revisão isolada da PR #44](revisao-pr44-2026-10-05.md) reconcilia fonte, nova base documental, CI primária e HOLD atuais; as consultas abaixo preservam o histórico da entrega.
+
 Clone compartilhado próprio `/tmp/orchestrator-money-composition`, branch `feat/orchestrator-money-composition-2026-10-05`. Base monetária `9dd91f6aa47213653855b106c902bcdecaca172b`; correção revisada e documentação em `abaa1d75391521980e364747dcde679d097e8fcc`. Composição local sem fast-forward com a fundação `c23fb337ae2cabc6dca38b73734ddbf106f3f50a`, que reúne financeiro, exportação, catálogo e runner #47. Sem push ou merge remoto.
 
 Foram resolvidos 13 blocos em 12 arquivos: ADR, AGENTS, ARCHITECTURE, CHANGELOG, CLAUDE, PROGRESS, README, Program, API, roadmap e duas entradas do vault. As adições documentais foram preservadas. Program mantém a captura financeira e acrescenta serviço/cache da exportação; a API conserva a distinção entre fundação sem valores e extensão monetária. ADR-55 financeiro e ADR-56 exportação permanecem; somente o ADR monetário novo passa a ADR-57. ContextBookings e SDD compuseram automaticamente.

@@ -1,5 +1,13 @@
 # Instruções para agentes neste repositório
 
+## Revisão isolada da PR #44 — 05/10/2026
+
+[Revisão e retomada atuais](docs/revisao-pr44-2026-10-05.md): Fonte `1a9b84d` revisada; fundação atual `7cb4872` composta somente em documentação, com oito conflitos reconciliados e aplicação/testes/schema/scripts preservados. CI primária do push/PR anterior e TRXs conferidos: 30 unitários, 494 PostgreSQL, 25 Node, 97 mocks e 51 jornadas reais; quatro skips condicionais separados. Nenhum novo bloqueador de código. #42 continua aberta; Railway retornou `Not Authorized` ao consultar o serviço com o acesso existente. **MERGE HOLD mantido**, sem produção/merge; nova ponta exige consulta própria de CI. Blocos anteriores conservam seus checkpoints.
+
+## Checkpoint atual de coordenação — 06/10/2026 UTC (05/10 em Fortaleza)
+
+O ciclo dos três Devs foi entregue; os chats estão `completed/idle`. O [checkpoint de coordenação](docs/checkpoint-orquestracao-2026-10-05.md) registra #47/#46/#45 integradas e main `9dce9c8`, com CI das pontas finais e gate pós-merge da main final `37387488590` aprovados. #42/`cd96d85` e #44/`1a9b84d` estão publicadas em rascunho, sem merge, com CI final da PR e do push de ambas aprovada; #42/#44 mantêm **MERGE HOLD** enquanto o comando real de pre-deploy/migration no Railway não estiver confirmado. Consumir main/protocolo/SHAs efetivos; comentários não retomam chats. Blocos datados abaixo preservam consultas anteriores; CI/merge não comprovam produção.
+
 ## Termos monetários e snapshot — 05/10/2026
 
 [PR #44 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/44), branch `feat/cloud-finance-terms-snapshot-2026-10-05`, dependente da fundação v0.2 da #42 no SHA `468651a`. Main consultada inicialmente `3278a45`/checkpoint #43; fetch final `367c9fa`, sem merge/rebase; fundação não integrada, **MERGE HOLD** por processo de migration antes do startup de produção não verificado. Recusa histórica já corrigida preservada, sem reaplicar P2. [Contrato v1](docs/contrato-termos-monetarios-snapshot-2026-10-05.md) publicado em `9c636d3`; [entrega e retomada](docs/entrega-termos-monetarios-snapshot-2026-10-05.md). Código `96c0c2e` implementado e verificado localmente; revisão/CI remotos pendentes. F1/F2 seguem em entregas separadas. Sem migration de produção, cobrança, custos ou merge próprio.
@@ -11,10 +19,6 @@ Fatia independente Dev #03 na [PR #45 em rascunho](https://github.com/OGabrielcm
 ## Dev #01 retomado — lifecycle G3 — 05/10/2026
 
 Retomada explícita neste chat, com implementação/inspeção configuradas em GPT-6.1 Sol/Ultra; comentários não foram tratados como acionamento. Base do recorte `3278a454`, preservada sem merge/rebase; nova consulta confirmou #41 integrada pelo orquestrador na main `367c9fafa3d1ed6c5e8d3ab92e798e2451544783`, sem consumir/reaplicar seu parser nesta branch. [Contrato G3 catálogo/snapshots](docs/contrato-agenda-g3-catalogo-2026-10-05.md) e [entrega/SHAs/gates/retomada](docs/entrega-agenda-g3-catalogo-2026-10-05.md) registram esta fatia independente. A correção aplica a permissão já aprovada; não concede direitos pela propriedade histórica. G3 completo e os demais limites do checkpoint permanecem abertos. Merge/fechamento continuam com o orquestrador; registros abaixo conservam as consultas anteriores.
-
-## Checkpoint atual de coordenação — 05/10/2026
-
-[Checkpoint de coordenação](docs/checkpoint-orquestracao-2026-10-05.md) registra as PRs #38/#40/#37 integradas, os resultados finais de #39/#41 e o CI da main. A fundação financeira #42 permanece em **MERGE HOLD** até confirmar o processo de migrations antes do startup no provedor. Ao retomar, consumir a main efetiva e o protocolo; não reaplicar os P2 corrigidos. Os três chats Dev estão inativos e comentários não os retomam. Blocos datados abaixo preservam consultas anteriores; merge/CI não comprovam produção.
 
 ## Orquestração ativada — 05/10/2026
 

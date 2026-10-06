@@ -1,7 +1,15 @@
 ---
 tags: [agenda, estado]
-atualizado_em: 2026-10-05
+atualizado_em: 2026-10-06
 ---
+
+## Revisão isolada da PR #44 — 05/10/2026
+
+[Revisão e retomada atuais](../docs/revisao-pr44-2026-10-05.md): Fonte `1a9b84d` revisada; fundação atual `7cb4872` composta somente em documentação, com oito conflitos reconciliados e aplicação/testes/schema/scripts preservados. CI primária do push/PR anterior e TRXs conferidos: 30 unitários, 494 PostgreSQL, 25 Node, 97 mocks e 51 jornadas reais; quatro skips condicionais separados. Nenhum novo bloqueador de código. #42 continua aberta; Railway retornou `Not Authorized` ao consultar o serviço com o acesso existente. **MERGE HOLD mantido**, sem produção/merge; nova ponta exige consulta própria de CI. Blocos anteriores conservam seus checkpoints.
+
+## Orquestração ativa — 06/10/2026 UTC (05/10 em Fortaleza)
+
+O ciclo dos três Devs foi entregue; os chats estão `completed/idle`. O [checkpoint de coordenação](../docs/checkpoint-orquestracao-2026-10-05.md) registra #47/#46/#45 integradas e main `9dce9c8`, com CI das pontas finais e gate pós-merge da main final `37387488590` aprovados. #42/`cd96d85` e #44/`1a9b84d` estão publicadas em rascunho, sem merge, com CI final da PR e do push de ambas aprovada; #42/#44 mantêm **MERGE HOLD** enquanto o comando real de pre-deploy/migration no Railway não estiver confirmado. Consumir main/protocolo/SHAs efetivos; comentários não retomam chats. Blocos datados abaixo preservam consultas anteriores; CI/merge não comprovam produção.
 
 ## Termos monetários e snapshot — 05/10/2026
 
@@ -17,13 +25,13 @@ Base atual `c21acd7` confirma PR #36 integrada e [CI pós-merge aprovado](https:
 
 # Estado atual
 
+## Revisão isolada da PR #42 — 05/10/2026
+
+[Fonte, evidências e gate atual](../docs/revisao-pr42-2026-10-05.md): `cd96d858` composto com a documentação da main `84d52dd`, sem alteração de aplicação/testes/schema/scripts. CI primária conferida, nenhum novo bloqueador de código. Railway atual não comprovado após 403/bloqueio de consulta de credencial; MERGE HOLD permanece. Sem merge ou operação de produção. Preservar branch-base para o responsável pela #44 retargetear e revalidar após integração segura.
+
 ## Dev #01 — lifecycle G3 — retomada de 05/10/2026
 
 Fatia independente na branch `feat/cloud-agenda-g3-catalog-2026-10-05`, base `3278a454` preservada: dono histórico de serviço que retorna como atendente sem gestão não pode editar; snapshots, série/histórico e propostas conservam o contrato após alteração/inativação de catálogo. [Contrato](../docs/contrato-agenda-g3-catalogo-2026-10-05.md), [evidências/SHAs/gates e retomada](../docs/entrega-agenda-g3-catalogo-2026-10-05.md). Nova consulta confirma #41 integrada na main `367c9fa`, com CI verify/frontend aprovado na ponta27b8; parser não consumido/reaplicado nesta base local. G3 inteiro, unificação durável e M2/M3/M4 permanecem abertos; merge/fechamento desta fatia ficam com o orquestrador. Nenhuma publicação/schema de produção verificado. As notas abaixo são consultas históricas.
-
-## Orquestração ativa — 05/10/2026
-
-Gabriel mantém o coordenador responsável por revisão, merge e fechamento justificado das PRs; os três Devs mantêm desenvolvimento/testes/PRs. [Checkpoint vigente](../docs/checkpoint-orquestracao-2026-10-05.md) reúne #38/#40/#37 integradas, resultados finais de #39/#41 e CI da main. #42 permanece em **MERGE HOLD** pelo processo de migrations/publicação não verificado. [Plano ativo](../docs/orquestracao-cloud-2026-10-05.md) e [consulta/retomada](../docs/protocolo-revisao-cloud-2026-10-05.md). Chats Dev inativos, sem ferramenta para enviar/retomar; comentários não os acordam. Consumir main/SHAs finais e não refazer P2 corrigidos. Blocos abaixo são checkpoints anteriores; publicação/schema de produção permanecem sem verificação.
 
 ## G2.2 — prévia de unificação — 05/10/2026
 

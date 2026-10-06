@@ -1,8 +1,16 @@
 ---
 aliases: [Mapa do projeto]
 tags: [agenda, entrada]
-atualizado_em: 2026-10-05
+atualizado_em: 2026-10-06
 ---
+
+## Revisão isolada da PR #44 — 05/10/2026
+
+[Revisão e retomada atuais](../docs/revisao-pr44-2026-10-05.md): Fonte `1a9b84d` revisada; fundação atual `7cb4872` composta somente em documentação, com oito conflitos reconciliados e aplicação/testes/schema/scripts preservados. CI primária do push/PR anterior e TRXs conferidos: 30 unitários, 494 PostgreSQL, 25 Node, 97 mocks e 51 jornadas reais; quatro skips condicionais separados. Nenhum novo bloqueador de código. #42 continua aberta; Railway retornou `Not Authorized` ao consultar o serviço com o acesso existente. **MERGE HOLD mantido**, sem produção/merge; nova ponta exige consulta própria de CI. Blocos anteriores conservam seus checkpoints.
+
+## Coordenação atual — 06/10/2026 UTC (05/10 em Fortaleza)
+
+O ciclo dos três Devs foi entregue; os chats estão `completed/idle`. O [checkpoint de coordenação](../docs/checkpoint-orquestracao-2026-10-05.md) registra #47/#46/#45 integradas e main `9dce9c8`, com CI das pontas finais e gate pós-merge da main final `37387488590` aprovados. #42/`cd96d85` e #44/`1a9b84d` estão publicadas em rascunho, sem merge, com CI final da PR e do push de ambas aprovada; #42/#44 mantêm **MERGE HOLD** enquanto o comando real de pre-deploy/migration no Railway não estiver confirmado. Consumir main/protocolo/SHAs efetivos; comentários não retomam chats. Blocos datados abaixo preservam consultas anteriores; CI/merge não comprovam produção.
 
 ## Termos monetários e snapshot — 05/10/2026
 
@@ -17,10 +25,6 @@ Fatia independente Dev #03 na [PR #45 em rascunho](https://github.com/OGabrielcm
 Base atual `c21acd7` confirma PR #36 integrada e [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962); descrições antigas de PR aberta são históricas. Primeira fatia readonly de inventário/prévia da conta e encerramento empresarial definitivo na [PR #37 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/37), sem migration/escrita/destruição. Financeiro desconhecido, resolução de agenda e política/estratégia de retenção impedem declarar elegibilidade. [Contrato](../docs/contrato-paralelo-privacidade-2026-10-05.md), [comportamento, evidências e pendências](../docs/entrega-privacidade-inventario-2026-10-05.md). Sem merge/publicação desta fatia; produção não verificada.
 
 # app-agendamentos · mapa do projeto
-
-## Coordenação atual — 05/10/2026
-
-[Checkpoint de PRs, CI e retomadas](../docs/checkpoint-orquestracao-2026-10-05.md): #38/#40/#37 integradas; resultados de #39/#41 e gate financeiro #42 registrados ali. Consumir main/protocolo antes de retomar, sem refazer P2 corrigidos. Chats Dev inativos; comentários não os acordam. Blocos datados preservam consultas anteriores e não comprovam produção.
 
 ## G2.2 — prévia de unificação — 05/10/2026
 

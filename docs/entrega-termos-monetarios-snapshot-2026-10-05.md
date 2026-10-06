@@ -1,5 +1,7 @@
 # Entrega — termos monetários e snapshot de marcação
 
+**Consulta posterior:** a [revisão isolada da PR #44](revisao-pr44-2026-10-05.md) reconcilia fonte, nova base documental, CI primária e HOLD atuais; as consultas abaixo preservam o histórico da entrega.
+
 05/10/2026, Dev #02. [PR #44 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/44), branch `feat/cloud-finance-terms-snapshot-2026-10-05`. Contrato prévio publicado em `9c636d3`; [contrato v1 e critérios](contrato-termos-monetarios-snapshot-2026-10-05.md). Código `96c0c2ea38b7a18e683fa2201f1f06bfcc91ac08` implementado e verificado localmente; revisão/CI remotos e integração pendentes.
 
 ## Base e gate preservados

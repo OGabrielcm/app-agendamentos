@@ -1,5 +1,9 @@
 # app-agendamentos
 
+## Coordenação atual — 06/10/2026 UTC (05/10 em Fortaleza)
+
+O ciclo dos três Devs foi entregue; os chats estão `completed/idle`. O [checkpoint de coordenação](docs/checkpoint-orquestracao-2026-10-05.md) registra #47/#46/#45 integradas e main `9dce9c8`, com CI das pontas finais e gate pós-merge da main final `37387488590` aprovados. #42/`cd96d85` e #44/`1a9b84d` estão publicadas em rascunho, sem merge, com CI final da PR e do push de ambas aprovada; #42/#44 mantêm **MERGE HOLD** enquanto o comando real de pre-deploy/migration no Railway não estiver confirmado. Consumir main/protocolo/SHAs efetivos; comentários não retomam chats. Blocos datados abaixo preservam consultas anteriores; CI/merge não comprovam produção.
+
 ## Termos monetários e snapshot — 05/10/2026
 
 [PR #44 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/44), branch `feat/cloud-finance-terms-snapshot-2026-10-05`, dependente da fundação v0.2 da #42 no SHA `468651a`. Main consultada inicialmente `3278a45`/checkpoint #43; fetch final `367c9fa`, sem merge/rebase; fundação não integrada, **MERGE HOLD** por processo de migration antes do startup de produção não verificado. Recusa histórica já corrigida preservada, sem reaplicar P2. [Contrato v1](docs/contrato-termos-monetarios-snapshot-2026-10-05.md) publicado em `9c636d3`; [entrega e retomada](docs/entrega-termos-monetarios-snapshot-2026-10-05.md). Código `96c0c2e` implementado e verificado localmente; revisão/CI remotos pendentes. F1/F2 seguem em entregas separadas. Sem migration de produção, cobrança, custos ou merge próprio.
@@ -11,10 +15,6 @@ Fatia independente Dev #03 na [PR #45 em rascunho](https://github.com/OGabrielcm
 ## G3 — catálogo e snapshots — 05/10/2026
 
 Fatia independente de autorização atual do catálogo histórico e preservação de reservas/propostas após edição/inativação. [Contrato antes do código](docs/contrato-agenda-g3-catalogo-2026-10-05.md), [evidências, SHAs e limites](docs/entrega-agenda-g3-catalogo-2026-10-05.md). Base local `3278a454` preservada; nova main consultada `367c9fa` confirma #41 integrada pelo orquestrador, sem reaplicar seu parser. Esta fatia aguarda revisão/integração própria e não encerra G3. Os blocos seguintes mantêm seus checkpoints anteriores; CI/merge não comprovam produção.
-
-## Coordenação atual — 05/10/2026
-
-[Checkpoint das PRs, CI, evidências e próximas retomadas](docs/checkpoint-orquestracao-2026-10-05.md): #38/#40/#37 integradas; resultados finais de #39/#41 registrados ali. A #42 mantém **MERGE HOLD** até verificar o processo de migrations antes do startup no provedor. O checkpoint prevalece sobre estados de consultas anteriores nos blocos abaixo; integração/CI não comprovam produção.
 
 ## G2.2 — prévia de unificação — 05/10/2026
 

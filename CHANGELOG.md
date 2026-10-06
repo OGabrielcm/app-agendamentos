@@ -2,6 +2,12 @@
 
 ## Ainda não lançado
 
+- Integradas #47 → #46 → #45 em main `9dce9c8`, com CI final das três pontas aprovado e árvores integradas iguais às fontes testadas/revisadas. O runner reinicia somente a API QA identificada antes de cada arquivo, preservando PostgreSQL e o limite de autenticação. Correções financeiras locais preservam a política efetiva na exportação e entradas monetárias sem truncamento nativo. [Checkpoint atualizado](docs/checkpoint-orquestracao-2026-10-05.md) distingue integrações confirmadas, pós-merges intermediários cancelados pela concorrência e gate da main final `37387488590` aprovado, pontas financeiras #42/`cd96d85` e #44/`1a9b84d` publicadas/revisadas com CIs finais PR/push aprovadas e **MERGE HOLD** factual de #42/#44; produção permanece sem verificação.
+
+- Consulta histórica de 22:40 UTC: ciclo dos três Devs entregue, com chats `completed/idle`: #41 integrada em `367c9fa`, CI final/pós-merge aprovados e pós-merge de #39 aprovado. [Fila atual](docs/checkpoint-orquestracao-2026-10-05.md) mantém #44/#45/#46 sem integração, QA/composições em revisão e **MERGE HOLD** de #42/#44 pelo pre-deploy/migration no Railway não confirmado. Sem alteração de limiter ou migration manual de produção.
+
+- Retomada manual dos três Devs pelo usuário, com chats `active/inProgress` confirmados em 05/10 às 21:47 UTC (18:47 em Fortaleza). [Checkpoint atualizado](docs/checkpoint-orquestracao-2026-10-05.md) separa tentativa 3 dos gates #41/#42/main, contratos iniciais publicados sem aprovação e escopos independentes. #42 mantém **MERGE HOLD**; nenhuma automação de envio/retomada ou mudança de decisão de produto.
+
 - Termos monetários e snapshot implementados e verificados localmente na PR #44, dependente da fundação #42 em MERGE HOLD. Contrato publicado antes do código; calendário sem cortes, sem cobrança/lançamento automático. [Entrega](docs/entrega-termos-monetarios-snapshot-2026-10-05.md).
 
 - PR #45: exportação empresarial operacional básica pelo dono atual, com contatos empresariais e metadados, snapshot readonly/revalidação e limites sem truncamento. Financeiro/auditorias excluídos. [Contrato](docs/contrato-exportacao-empresarial-operacional-2026-10-05.md) e [estado/evidências](docs/entrega-exportacao-empresarial-operacional-2026-10-05.md); em revisão, sem publicação comprovada.
