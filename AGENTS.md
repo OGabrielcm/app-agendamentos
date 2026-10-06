@@ -1,5 +1,9 @@
 # Instruções para agentes neste repositório
 
+## PR #42 — integração sem publicação — 06/10/2026
+
+Gabriel autorizou seguir até o merge após conhecer o gate operacional; [revisão atual](docs/revisao-pr42-2026-10-05.md) comprova Railway/Vercel sem ligação Git/triggers/hooks nas instalações consultadas, CI e ensaio real do comando migrate sobre backup restaurado. A integração no GitHub não inicia API. O HOLD passa para publicação/schema: produção em 22 migrations, preDeploy vazio, sem mudança de provedor ou migration/deploy real. Antes de publicar, conferir imagem/delta/backup final e migration antes do startup. Preservar a branch-base da #44 após merge; seu responsável retargeteia e revalida. Os blocos datados anteriores preservam limites históricos.
+
 ## Checkpoint atual de coordenação — 06/10/2026 UTC (05/10 em Fortaleza)
 
 O ciclo dos três Devs foi entregue; os chats estão `completed/idle`. O [checkpoint de coordenação](docs/checkpoint-orquestracao-2026-10-05.md) registra #47/#46/#45 integradas e main `9dce9c8`, com CI das pontas finais e gate pós-merge da main final `37387488590` aprovados. #42/`cd96d85` e #44/`1a9b84d` estão publicadas em rascunho, sem merge, com CI final da PR e do push de ambas aprovada; #42/#44 mantêm **MERGE HOLD** enquanto o comando real de pre-deploy/migration no Railway não estiver confirmado. Consumir main/protocolo/SHAs efetivos; comentários não retomam chats. Blocos datados abaixo preservam consultas anteriores; CI/merge não comprovam produção.

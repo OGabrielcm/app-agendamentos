@@ -17,6 +17,10 @@ Base atual `c21acd7` confirma PR #36 integrada e [CI pós-merge aprovado](https:
 
 # Estado atual
 
+## PR #42 — integrar sem publicar — 06/10/2026
+
+[Autorização atual e prova operacional](../docs/revisao-pr42-2026-10-05.md): Gabriel pediu seguir até merge; Railway e Vercel consultados sem conexão Git/triggers/hooks. CI `37450980073` aprovada em `f6e3de9`; backup privado atual restaurado e migrate 22→26/reaplicação aprovados, dados existentes preservados. Integração no GitHub não equivale a startup ou publicação. HOLD permanece na publicação/schema, com produção em 22 migrations e nenhum deploy/configuração alterado. Ponta final/merge consultáveis na #42; branch-base preservada para o responsável pela #44 retargetear/revalidar. Históricos anteriores mantidos.
+
 ## Acesso Railway restabelecido — 06/10/2026
 
 [Consulta operacional atual da #42](../docs/revisao-pr42-2026-10-05.md): login oficial renovado, preDeploy vazio e nenhum trigger GitHub na API production; deployment ativo ainda de 29/09. CI final `37401360183` aprovada, sem alteração de código/testes. HOLD de migration antes do startup permanece e a janela operacional precisa de autorização própria. Nenhuma configuração/migration/deploy alterado; #44 preservada. Negativas de acesso nos blocos anteriores são históricas.

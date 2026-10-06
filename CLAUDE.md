@@ -1,5 +1,9 @@
 # CLAUDE.md — Cache do projeto
 
+## PR #42 — integração sem publicação — 06/10/2026
+
+Gabriel autorizou seguir até merge; [estado e evidências atuais](docs/revisao-pr42-2026-10-05.md) comprovam ausência de ligação Git/triggers/hooks nas instalações Railway/Vercel e ensaio migrate 22→26 sobre backup restaurado. Integração não inicia API; publicação/schema permanecem em HOLD, sem produção alterada. Preservar branch-base da #44 para retarget/revalidação pelo responsável. Ponta/merge/CI final devem ser consultados no GitHub; registros anteriores são históricos.
+
 ## Checkpoint atual — 06/10/2026 UTC (05/10 em Fortaleza)
 
 O ciclo dos três Devs foi entregue; os chats estão `completed/idle`. O [checkpoint de coordenação](docs/checkpoint-orquestracao-2026-10-05.md) registra #47/#46/#45 integradas e main `9dce9c8`, com CI das pontas finais e gate pós-merge da main final `37387488590` aprovados. #42/`cd96d85` e #44/`1a9b84d` estão publicadas em rascunho, sem merge, com CI final da PR e do push de ambas aprovada; #42/#44 mantêm **MERGE HOLD** enquanto o comando real de pre-deploy/migration no Railway não estiver confirmado. Consumir main/protocolo/SHAs efetivos; comentários não retomam chats. Blocos datados abaixo preservam consultas anteriores; CI/merge não comprovam produção.
