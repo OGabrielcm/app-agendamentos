@@ -6,11 +6,11 @@ Repositório: OGabrielcm/app-agendamentos.
 Base inicial: c21acd7ce9ee2aa2532d5130eca4051c0d56641e.
 A PR #36 está integrada; publicação e schema de produção continuam sem verificação.
 
-## Checkpoint vigente e próxima fila — 05/10/2026
+## Checkpoint vigente e próxima fila — 06/10/2026 UTC (05/10 em Fortaleza)
 
-O [checkpoint consolidado](checkpoint-orquestracao-2026-10-05.md) registra #38/#40/#37 integradas, os resultados finais da sequência #39 → #41 e o CI da main. #42 mantém **MERGE HOLD**: publicação automática confirmada e processo de migrations antes do startup no Railway não verificado; nenhuma migration manual de produção autorizada/executada.
+O ciclo dos três Devs foi entregue; os chats estão `completed/idle`. O [checkpoint de coordenação](checkpoint-orquestracao-2026-10-05.md) registra #47/#46/#45 integradas e main `9dce9c8`, com CI das pontas finais e gate pós-merge da main final `37387488590` aprovados. #42/`cd96d85` e #44/`1a9b84d` estão publicadas em rascunho, sem merge, com CI final da PR e do push de ambas aprovada; #42/#44 mantêm **MERGE HOLD** enquanto o comando real de pre-deploy/migration no Railway não estiver confirmado. Consumir main/protocolo/SHAs efetivos; comentários não retomam chats. Blocos datados abaixo preservam consultas anteriores; CI/merge não comprovam produção.
 
-Os três chats Dev estão inativos, sem ferramenta para enviá-los/retomá-los. Encaminhar as orientações do checkpoint para consumirem main/protocolo/SHAs finais, sem refazer P2 corrigidos. Próximas fatias independentes: catálogo/snapshots G3, termos monetários/snapshot F1/F2 e exportação empresarial operacional básica/associações temporais da auditoria profissional. Dependências financeiras exigem contrato versionado e SHA explícito; os estados de ativação abaixo são históricos.
+Ordem concluída: #47 → #46 → #45, com revisão e CI das pontas finais aprovados e comparação das árvores integradas. Pós-merges intermediários cancelados pela concorrência após avanço da main; gate pós-merge da main final #45 aprovado. #42/#44 avançam na composição e correções já verificadas, preservando o gate factual de schema. A próxima rodada está preparada e revisada, ainda não iniciada: Dev #01 contrato/prévia readonly M2 de exceção pontual ao acordo; Dev #02 contrato F1 de recebimento manual integral após Concluido; Dev #03 contrato/prévia estreita de auditoria profissional com associação temporal. Contratos cedo e partes independentes avançam durante a revisão; o HOLD financeiro limita merge/publicação de schema dependente, sem pausa geral. Os prompts ficam fora do Git e exigem encaminhamento manual, sem gatilho por PR ou acompanhamento contínuo. M3/M4/G2/G3/F2 e decisões pendentes permanecem abertos.
 
 ## Responsáveis e identificação
 
