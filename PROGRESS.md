@@ -1,5 +1,17 @@
 # Progresso do app-agendamentos
 
+## PR #44 — integração e publicação separadas — 06/10/2026
+
+[Revisão atual](docs/revisao-pr44-2026-10-05.md): Gabriel solicitou finalizar após #42 integrada na main `e87bdaa`. Composição documental preserva inputs executáveis de #44/`b33a665`, cuja CI `37401851156` está aprovada. Três conflitos de inserção reconciliados; testes/assertions/dependências/schema preservados. Integração no GitHub não aciona as instalações verificadas; **publicação/schema permanecem em HOLD**, exigindo migration monetária antes do startup em janela própria. Fonte final, review e CI da composição devem ser conferidos no registro remoto. Blocos abaixo conservam os checkpoints anteriores.
+
+## PR #42 — integração autorizada, publicação separada — 06/10/2026
+
+Gabriel autorizou seguir até o merge após a configuração efetiva e retomou com Continue. [Gate e evidências atuais](docs/revisao-pr42-2026-10-05.md): Railway/Vercel sem ligação Git/triggers/hooks nessas instalações; workflow oficial sem deploy. Integração não inicia nova API. CI `37450980073` da fonte `f6e3de9` aprovada, 30 unitários/459 PostgreSQL/89 mocks/49 reais e quatro skips separados. Backup privado atual restaurado com inventário igual; comando real migrate ensaiado 22→26 e reaplicado, preservando 24 tabelas de dados, com 30 tabelas/cinco exclusões finais. Build/publish locais aprovados. Nova atualização somente documental; ponta/CI final e merge serão registrados no GitHub. HOLD transferido para publicação: produção segue em 22 migrations, sem migration/deploy/configuração alterados. Preservar branch-base da #44 para retarget/revalidação pelo responsável; não alterar aquela PR. Checkpoints anteriores de HOLD da integração são históricos.
+
+## Sessão Railway renovada e gate verificado — 06/10/2026
+
+Login oficial concluído após autorização de Gabriel; consulta readonly atual da API production confirmou preDeploy vazio, sem startCommand customizado/origem GitHub/triggers, com deployment ativo de 29/09. [Evidências e limites](docs/revisao-pr42-2026-10-05.md): acesso restabelecido, nenhuma configuração/migration/deploy alterado. CI final `37401360183` aprovada em `7cb4872`; código/testes preservados nesta atualização documental. MERGE HOLD continua porque migration antes do startup não está configurada/comprovada; preparação da janela de schema/publicação requer autorização específica. Blocos anteriores de acesso negado/CI pendente são históricos. Preservar branch-base da #44.
+
 ## Revisão isolada da PR #44 — 05/10/2026
 
 [Revisão e retomada atuais](docs/revisao-pr44-2026-10-05.md): Fonte `1a9b84d` revisada; fundação atual `7cb4872` composta somente em documentação, com oito conflitos reconciliados e aplicação/testes/schema/scripts preservados. CI primária do push/PR anterior e TRXs conferidos: 30 unitários, 494 PostgreSQL, 25 Node, 97 mocks e 51 jornadas reais; quatro skips condicionais separados. Nenhum novo bloqueador de código. #42 continua aberta; Railway retornou `Not Authorized` ao consultar o serviço com o acesso existente. **MERGE HOLD mantido**, sem produção/merge; nova ponta exige consulta própria de CI. Blocos anteriores conservam seus checkpoints.

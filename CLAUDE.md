@@ -1,5 +1,13 @@
 # CLAUDE.md — Cache do projeto
 
+## PR #44 — integração e publicação separadas — 06/10/2026
+
+[Revisão atual](docs/revisao-pr44-2026-10-05.md): Gabriel solicitou finalizar após #42 integrada na main `e87bdaa`. Composição documental preserva inputs executáveis de #44/`b33a665`, cuja CI `37401851156` está aprovada. Três conflitos de inserção reconciliados; testes/assertions/dependências/schema preservados. Integração no GitHub não aciona as instalações verificadas; **publicação/schema permanecem em HOLD**, exigindo migration monetária antes do startup em janela própria. Fonte final, review e CI da composição devem ser conferidos no registro remoto. Blocos abaixo conservam os checkpoints anteriores.
+
+## PR #42 — integração sem publicação — 06/10/2026
+
+Gabriel autorizou seguir até merge; [estado e evidências atuais](docs/revisao-pr42-2026-10-05.md) comprovam ausência de ligação Git/triggers/hooks nas instalações Railway/Vercel e ensaio migrate 22→26 sobre backup restaurado. Integração não inicia API; publicação/schema permanecem em HOLD, sem produção alterada. Preservar branch-base da #44 para retarget/revalidação pelo responsável. Ponta/merge/CI final devem ser consultados no GitHub; registros anteriores são históricos.
+
 ## Revisão isolada da PR #44 — 05/10/2026
 
 [Revisão e retomada atuais](docs/revisao-pr44-2026-10-05.md): Fonte `1a9b84d` revisada; fundação atual `7cb4872` composta somente em documentação, com oito conflitos reconciliados e aplicação/testes/schema/scripts preservados. CI primária do push/PR anterior e TRXs conferidos: 30 unitários, 494 PostgreSQL, 25 Node, 97 mocks e 51 jornadas reais; quatro skips condicionais separados. Nenhum novo bloqueador de código. #42 continua aberta; Railway retornou `Not Authorized` ao consultar o serviço com o acesso existente. **MERGE HOLD mantido**, sem produção/merge; nova ponta exige consulta própria de CI. Blocos anteriores conservam seus checkpoints.

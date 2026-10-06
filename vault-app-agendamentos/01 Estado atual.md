@@ -3,6 +3,10 @@ tags: [agenda, estado]
 atualizado_em: 2026-10-06
 ---
 
+## PR #44 — integração e publicação separadas — 06/10/2026
+
+[Revisão atual](../docs/revisao-pr44-2026-10-05.md): Gabriel solicitou finalizar após #42 integrada na main `e87bdaa`. Composição documental preserva inputs executáveis de #44/`b33a665`, cuja CI `37401851156` está aprovada. Três conflitos de inserção reconciliados; testes/assertions/dependências/schema preservados. Integração no GitHub não aciona as instalações verificadas; **publicação/schema permanecem em HOLD**, exigindo migration monetária antes do startup em janela própria. Fonte final, review e CI da composição devem ser conferidos no registro remoto. Blocos abaixo conservam os checkpoints anteriores.
+
 ## Revisão isolada da PR #44 — 05/10/2026
 
 [Revisão e retomada atuais](../docs/revisao-pr44-2026-10-05.md): Fonte `1a9b84d` revisada; fundação atual `7cb4872` composta somente em documentação, com oito conflitos reconciliados e aplicação/testes/schema/scripts preservados. CI primária do push/PR anterior e TRXs conferidos: 30 unitários, 494 PostgreSQL, 25 Node, 97 mocks e 51 jornadas reais; quatro skips condicionais separados. Nenhum novo bloqueador de código. #42 continua aberta; Railway retornou `Not Authorized` ao consultar o serviço com o acesso existente. **MERGE HOLD mantido**, sem produção/merge; nova ponta exige consulta própria de CI. Blocos anteriores conservam seus checkpoints.
@@ -24,6 +28,14 @@ Fatia independente Dev #03 na [PR #45 em rascunho](https://github.com/OGabrielcm
 Base atual `c21acd7` confirma PR #36 integrada e [CI pós-merge aprovado](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37324840962); descrições antigas de PR aberta são históricas. Primeira fatia readonly de inventário/prévia da conta e encerramento empresarial definitivo na [PR #37 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/37), sem migration/escrita/destruição. Financeiro desconhecido, resolução de agenda e política/estratégia de retenção impedem declarar elegibilidade. [Contrato](../docs/contrato-paralelo-privacidade-2026-10-05.md), [comportamento, evidências e pendências](../docs/entrega-privacidade-inventario-2026-10-05.md). Sem merge/publicação desta fatia; produção não verificada.
 
 # Estado atual
+
+## PR #42 — integrar sem publicar — 06/10/2026
+
+[Autorização atual e prova operacional](../docs/revisao-pr42-2026-10-05.md): Gabriel pediu seguir até merge; Railway e Vercel consultados sem conexão Git/triggers/hooks. CI `37450980073` aprovada em `f6e3de9`; backup privado atual restaurado e migrate 22→26/reaplicação aprovados, dados existentes preservados. Integração no GitHub não equivale a startup ou publicação. HOLD permanece na publicação/schema, com produção em 22 migrations e nenhum deploy/configuração alterado. Ponta final/merge consultáveis na #42; branch-base preservada para o responsável pela #44 retargetear/revalidar. Históricos anteriores mantidos.
+
+## Acesso Railway restabelecido — 06/10/2026
+
+[Consulta operacional atual da #42](../docs/revisao-pr42-2026-10-05.md): login oficial renovado, preDeploy vazio e nenhum trigger GitHub na API production; deployment ativo ainda de 29/09. CI final `37401360183` aprovada, sem alteração de código/testes. HOLD de migration antes do startup permanece e a janela operacional precisa de autorização própria. Nenhuma configuração/migration/deploy alterado; #44 preservada. Negativas de acesso nos blocos anteriores são históricas.
 
 ## Revisão isolada da PR #42 — 05/10/2026
 
