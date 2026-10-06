@@ -2,6 +2,8 @@ import CompanyMembers from "../components/CompanyMembers";
 import CompanyMembershipExit from "../components/CompanyMembershipExit";
 import CompanyClosurePreview from "../components/CompanyClosurePreview";
 import CompanyAudit from "../components/CompanyAudit";
+import CompanyFinancialTerms from "../components/CompanyFinancialTerms";
+import PlanRightsPanel from "../components/PlanRightsPanel";
 import {
   ReceivedCompanyInvitations,
   OwnerCompanyInvitations,
@@ -32,7 +34,13 @@ type Company = {
 };
 type Space = { id: string; nome: string; ativo: boolean };
 
-export default function CompaniesPage({ api }: { api: Api }) {
+export default function CompaniesPage({
+  api,
+  userId,
+}: {
+  api: Api;
+  userId: string;
+}) {
   const companies = useQuery<Company[]>("companies", (signal) =>
     api("/api/v2/empresas", { signal }),
   );
@@ -118,6 +126,7 @@ export default function CompaniesPage({ api }: { api: Api }) {
         </div>
       </header>
       <ErrorBox>{error}</ErrorBox>
+      <ErrorBox retry={zone.reload}>{zone.error}</ErrorBox>
       <ReceivedCompanyInvitations
         api={api}
         onAccepted={companies.reload}
@@ -173,9 +182,7 @@ export default function CompaniesPage({ api }: { api: Api }) {
           <p>
             {selected.pilotoAtivo
               ? "Piloto interno"
-              : selected.assinaturaAtiva
-                ? "Assinatura ativa"
-                : "Rascunho sem assinatura ativa"}
+              : "Confira a vigência no painel de direitos do plano"}
             {` · ${spaces.data?.filter((space) => space.ativo).length ?? 0} de ${selected.limiteEspacos} espaços ativos`}
           </p>
           <p>Estes espaços pertencem à agenda desta empresa.</p>
@@ -233,6 +240,13 @@ export default function CompaniesPage({ api }: { api: Api }) {
         </div>
       ) : null}
       {selected ? (
+        <PlanRightsPanel
+          key={`rights:${selected.id}`}
+          api={api}
+          companyId={selected.id}
+        />
+      ) : null}
+      {selected ? (
         <CompanyWorkspaceSettings
           key={`settings:${selected.id}`}
           api={api}
@@ -269,13 +283,23 @@ export default function CompaniesPage({ api }: { api: Api }) {
       ) : null}
       {selected &&
       (selected.acesso === "Proprietario" || selected.vinculoProfissional) ? (
-        <CompanyMembershipExit
-          key={`exit:${selected.id}`}
-          api={api}
-          companyId={selected.id}
-          owner={selected.acesso === "Proprietario"}
-          canRequest={selected.vinculoProfissional}
-        />
+        <>
+          <CompanyFinancialTerms
+            key={`terms:${selected.id}`}
+            api={api}
+            companyId={selected.id}
+            owner={selected.acesso === "Proprietario"}
+            userId={userId}
+            zone={zone.data?.timeZoneId}
+          />
+          <CompanyMembershipExit
+            key={`exit:${selected.id}`}
+            api={api}
+            companyId={selected.id}
+            owner={selected.acesso === "Proprietario"}
+            canRequest={selected.vinculoProfissional}
+          />
+        </>
       ) : null}
     </section>
   );

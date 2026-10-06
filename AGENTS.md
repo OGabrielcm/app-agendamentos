@@ -1,5 +1,9 @@
 # Instruções para agentes neste repositório
 
+## PR #42 — integração sem publicação — 06/10/2026
+
+Gabriel autorizou seguir até o merge após conhecer o gate operacional; [revisão atual](docs/revisao-pr42-2026-10-05.md) comprova Railway/Vercel sem ligação Git/triggers/hooks nas instalações consultadas, CI e ensaio real do comando migrate sobre backup restaurado. A integração no GitHub não inicia API. O HOLD passa para publicação/schema: produção em 22 migrations, preDeploy vazio, sem mudança de provedor ou migration/deploy real. Antes de publicar, conferir imagem/delta/backup final e migration antes do startup. Preservar a branch-base da #44 após merge; seu responsável retargeteia e revalida. Os blocos datados anteriores preservam limites históricos.
+
 ## Checkpoint atual de coordenação — 06/10/2026 UTC (05/10 em Fortaleza)
 
 O ciclo dos três Devs foi entregue; os chats estão `completed/idle`. O [checkpoint de coordenação](docs/checkpoint-orquestracao-2026-10-05.md) registra #47/#46/#45 integradas e main `9dce9c8`, com CI das pontas finais e gate pós-merge da main final `37387488590` aprovados. #42/`cd96d85` e #44/`1a9b84d` estão publicadas em rascunho, sem merge, com CI final da PR e do push de ambas aprovada; #42/#44 mantêm **MERGE HOLD** enquanto o comando real de pre-deploy/migration no Railway não estiver confirmado. Consumir main/protocolo/SHAs efetivos; comentários não retomam chats. Blocos datados abaixo preservam consultas anteriores; CI/merge não comprovam produção.
@@ -31,6 +35,12 @@ Base atual `c21acd7` confirma PR #36 integrada e [CI pós-merge aprovado](https:
 ## Auditoria particular suplementar — 05/10/2026
 
 V1.3 verificada localmente na branch `feat/cloud-privacidade-auditoria-2026-10-05`, código `f8ee4f0`, base comum `c21acd7`, [PR #39 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/39). [Contrato v1](docs/contrato-auditoria-particular-2026-10-05.md), [evidências e composição](docs/entrega-auditoria-particular-2026-10-05.md): 54 novos/83 PostgreSQL selecionados, 30 unitários e quatro Chromium reais aprovados; revisão independente nesta execução Dev #03 sem bugs pendentes. CI/composição ficam pendentes para o orquestrador externo; Devs não fazem merge. PR #36 integrada com CI pós-merge aprovado; estados antigos abaixo são históricos. Inventário readonly/PR #37 independente. Sem publicação, migrations de produção, dados reais ou custos; não abrir acesso empresarial após saída por inferência de preservação mínima.
+
+## Frente financeira — 05/10/2026
+
+PR #36 integrada, base comum `c21acd7`; autorização de merge daquela PR não se transfere às frentes. Branch própria `feat/cloud-financeiro-2026-10-05`, [contrato financeiro/planos](docs/contrato-paralelo-financeiro-planos-2026-10-05.md). Implementação/testes/docs/vault/commits em inglês/push próprio/PR em rascunho autorizados; sem merge, publicação, migrations de produção ou custos. Regras de precisão/arredondamento/seleção temporal aprovadas; dias de corte de acertos ainda pendentes. Preservar G1.2/G2.1/exportação 2/auditoria. Estados abaixo são históricos.
+
+Orquestrador ativado por Gabriel; Dev #02 continua sem merge próprio. Protocolo publicado lido na main `80c9c20` por fetch/leitura, sem trocar branch/merge/rebase; [regras de consulta e retomada](https://github.com/OGabrielcm/app-agendamentos/blob/80c9c20d735a47c73dc0d20898acc14efe58d6e6/docs/protocolo-revisao-cloud-2026-10-05.md). Consultar contrato/reviews/comentários gerais/linhas antes/depois de publicar e responder na própria PR com SHA/evidência. Precisão, arredondamento e seleção temporal aprovados no ADR-55; cortes dos acertos ainda pendentes.
 
 ## Integração da PR #36 — 05/10/2026
 

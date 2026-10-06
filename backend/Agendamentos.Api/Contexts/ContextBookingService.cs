@@ -4,6 +4,7 @@ using Agendamentos.Api.Accounts;
 using Agendamentos.Api.Communications;
 using Agendamentos.Api.Companies;
 using Agendamentos.Api.Data;
+using Agendamentos.Api.Finance;
 using Agendamentos.Api.Services;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -29,7 +30,7 @@ public sealed record UpdatePersonalBookingSettingsInput([Required] int? Cancella
 public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClock,
     NotificationPlanner notifications, BookingProposalHoldPolicy holds, TimeProvider time)
 {
-    private const int FreeMonthlyLimit = 30;
+    private const int FreeMonthlyLimit = PlanEntitlementService.FreeMonthlyBookingLimit;
 
     public async Task<PersonalBookingSettingsDto> PersonalSettingsAsync(Guid actor, CancellationToken ct)
     {
@@ -144,6 +145,7 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
             .Where(x => x.PersonalOwnerId == actor && x.Date >= firstMonth &&
                 x.Date < afterLastMonth && x.Status != ContextBookingStatus.Cancelado)
             .Select(x => x.Date).ToListAsync(ct);
+        var paid = await PlanEntitlementPolicy.HasPersonalPaidCycleAsync(db, actor, time.GetUtcNow().UtcDateTime, ct);
         var usedByMonth = usedDates.GroupBy(x => (x.Year, x.Month))
             .ToDictionary(x => x.Key, x => x.Count());
         var occupied = await db.ContextBookings.AsNoTracking()
@@ -200,7 +202,7 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
             {
                 var month = (date.Year, date.Month);
                 usedByMonth.TryGetValue(month, out var used);
-                if (used >= FreeMonthlyLimit)
+                if (!paid && used >= FreeMonthlyLimit)
                 {
                     issueCode = "LIMITE_AGENDAMENTOS";
                     issue = "O plano gratuito permite 30 atendimentos particulares por mês.";
@@ -313,6 +315,7 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
 
     private async Task EnsureQuota(Guid actor, DateOnly date, CancellationToken ct)
     {
+        if (await PlanEntitlementPolicy.HasPersonalPaidCycleAsync(db, actor, time.GetUtcNow().UtcDateTime, ct)) return;
         var first = new DateOnly(date.Year, date.Month, 1);
         var next = first.AddMonths(1);
         var used = await db.ContextBookings.CountAsync(x => x.PersonalOwnerId == actor && x.Date >= first &&

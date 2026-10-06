@@ -30,6 +30,9 @@ export default defineConfig({
       | "chromium"
       | "firefox"
       | "webkit",
+    launchOptions: process.env.QA_CHROMIUM_EXECUTABLE_PATH
+      ? { executablePath: process.env.QA_CHROMIUM_EXECUTABLE_PATH }
+      : undefined,
     viewport: { width: 1440, height: 1000 },
     locale: "pt-BR",
     trace: "off",

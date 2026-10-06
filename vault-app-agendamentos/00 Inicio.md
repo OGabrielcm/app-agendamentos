@@ -26,6 +26,12 @@ A base `c21acd7ce9ee2aa2532d5130eca4051c0d56641e` integra a PR #36, com [CI pós
 
 V1.3 verificada localmente em `f8ee4f0`, [PR #39 draft](https://github.com/OGabrielcm/app-agendamentos/pull/39), branch `feat/cloud-privacidade-auditoria-2026-10-05`, base `c21acd7`; [contrato v1](../docs/contrato-auditoria-particular-2026-10-05.md), [testes/review/composição](../docs/entrega-auditoria-particular-2026-10-05.md). CI/composição pendentes; readonly não amplia auditoria empresarial/global. PR #36 integrada, sem comprovar publicação; registros antigos são históricos. Inventário/PR #37 separado.
 
+## Frente financeira — 05/10/2026
+
+PR #36 integrada em `c21acd7`. Branch própria `feat/cloud-financeiro-2026-10-05`, contrato publicado em `3877533`; direitos/contexto/ciclo e condição futura de ausência verificados localmente. [Entrega e retomada](../docs/entrega-financeiro-planos-fundacao-2026-10-05.md). [Contrato normativo](../docs/contrato-paralelo-financeiro-planos-2026-10-05.md) e [estado de execução](../PROGRESS.md). Valores/cálculos e demais fatias financeiras permanecem abertos. Sem merge/publicação desta frente; estados anteriores conservam suas datas.
+
+[PR #42 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/42); código verificado `eaf8597`, conexões compartilhadas separadas. Composição de documentos concorrentes/revisão/merge ficam com o orquestrador; CI remoto não comprovado. Reconsultar PR e contratos na retomada.
+
 ## Continuidade cloud — 02/10/2026
 
 Main `66df678` integra PR #35, com merge e CI pós-merge confirmados por API; a branch de continuidade acrescenta G1.2 propostas futuras, correção de cancelamento concorrente, G2.1 revisão durável/pessoas diferentes e exportação pessoal de formato 2. [Entrega/matriz/evidências atuais](../docs/entrega-retomada-cloud-2026-10-02.md), [demo](../docs/roteiro-demo-academica-v2.md), [decisões de hospedagem/IA](../docs/decisoes-hospedagem-ia-2026-10-02.md). [PR #36 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/36) aberta; CI/evidências na entrega. Sem merge/publicação desta rodada; IA real e aceite humano sem comprovação. Unificação/backfill, M3, M4 escrita/resolução/reabertura e demais pacotes continuam abertos. [Contratos G1](../docs/plano-retomada-cloud-2026-10-02.md) e [G2](../docs/plano-g2-pendencias-clientes-2026-10-02.md), ADR-50/51. Estados abaixo preservam o histórico; “somente local” de PR #35 foi superado quanto à integração e ao CI pós-merge, sem comprovar publicação.

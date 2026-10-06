@@ -528,6 +528,16 @@ ActorId indica autoria, não a pessoa afetada. A leitura particular combina uma 
 
 Snapshot PostgreSQL RepeatableRead/READ ONLY, DTO explícito e cursor por titular/contexto/instante/ID mantêm leitura paginada sem escrita. Verificação de credencial previamente existente na exportação pessoal passa ao seu record compartilhado, sem mudar fatos, claims, esquema ou resposta da exportação 2; nova conexão revalida a credencial após leitura. Nenhuma migration ou nova permissão empresarial. Auditoria profissional com reservas transferidas exige associação temporal própria; preservação mínima não concede acesso empresarial após saída. [Evidências e limites](docs/entrega-auditoria-particular-2026-10-05.md).
 
+## ADR-55 — Direitos pagos e condições futuras com origem verificável
+
+**Data:** 05/10/2026. **Estado:** primeira fundação financeira verificada localmente, sem integração/publicação. [Contrato da frente](docs/contrato-paralelo-financeiro-planos-2026-10-05.md).
+
+Ciclo pago pertence ao titular particular ou à empresa, usa intervalo UTC semiaberto, origem/evidência explícitas e capacidade empresarial de 5/10/20. Piloto e flag legada não comprovam pagamento; flag sem ciclo/piloto não habilita novas reservas. PostgreSQL rejeita períodos sobrepostos no mesmo contexto; fatos registrados são imutáveis na aplicação. Benefício financeiro do proprietário reconsulta propriedade atual e não remove a cota particular. Consulta/exportação e resolução de reservas existentes permanecem após expiração; excesso de espaços bloqueia operações novas sem desativação automática. Dívida desconhecida não é ausência de débito.
+
+Condição de aprovação de ausência recebe proposta/aceite com vigência futura, valores imutáveis e raiz do convite/acordo. Alteração de horários preserva raiz; reingresso inicia outro acordo sem herdar condições antigas. Histórico próprio mínimo permanece após saída, sem acesso ao contexto empresarial completo. Decisão, auditoria e aviso local usam a mesma transação serializável; Down recusa apagar ciclos/condições. Migration nova somente em QA descartável; composição final pertence ao orquestrador.
+
+**Decisões de Gabriel nesta sessão:** BRL/centavos, comissão com até quatro casas e arredondamento por lançamento ao centavo mais próximo com empate afastado de zero. Selecionar versão pela data do atendimento na marcação e conservá-la na conclusão/recebimento. Acertos seguem calendário, com dias de corte ainda pendentes. Essas decisões não representam código monetário implementado nem pagamento processado: valores, recebimentos, despesas, acertos e relatórios seguem nas fatias próprias. Preços/provedor/ambiente de cobrança permanecem não autorizados.
+
 ## ADR-56 — Exportação empresarial operacional básica separa o recorte financeiro
 
 Data: 2026-10-05. Estado: implementação na PR #45; integração pendente.

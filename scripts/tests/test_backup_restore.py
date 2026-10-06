@@ -94,7 +94,7 @@ class BackupRestoreTests(unittest.TestCase):
                     ('coexistence', '20260924224030_TrackBookingScheduleConcurrency', 5),
                     ('retired', '20260928152848_RetireLegacyPrototype', 3),
                     ('pilot', '20260928185229_AddCompanyPilotAccess', 3),
-                    ('current-v2', max(migrations), 3),
+                    ('current-v2', max(migrations), 5),
                 ]:
                     with self.subTest(phase=phase):
                         script = folder / (phase + '.sql')
@@ -131,6 +131,18 @@ class BackupRestoreTests(unittest.TestCase):
                                   'restoredInventory=identical', flush=True)
                             with self.assertRaisesRegex(ValueError, 'Checksum do pacote diverge'):
                                 verify_restore(config, package, '0' * 64)
+                sql('ALTER TABLE "SubscriptionPaidCycles" DROP CONSTRAINT excl_paid_cycle_company;')
+                sql('ALTER TABLE "SubscriptionPaidCycles" ADD CONSTRAINT excl_paid_cycle_company '
+                    'CHECK ("StartsAtUtc" < "EndsAtUtc");')
+                package = folder / 'malformed-financial-protection.tar'
+                record = export_snapshot(config, package)
+                with self.assertRaisesRegex(ValueError, 'Constraints de ciclos financeiros ausentes'):
+                    verify_restore(config, package, record['sha256'])
+                sql('ALTER TABLE "SubscriptionPaidCycles" DROP CONSTRAINT excl_paid_cycle_company;')
+                sql('ALTER TABLE "SubscriptionPaidCycles" ADD CONSTRAINT excl_paid_cycle_company '
+                    'EXCLUDE USING gist ("CompanyId" WITH =, '
+                    'tstzrange("StartsAtUtc", "EndsAtUtc", \'[)\') WITH &&) '
+                    'WHERE ("CompanyId" IS NOT NULL);')
                 # Even a byte-perfect snapshot must fail when a required protection is absent.
                 sql('ALTER TABLE "AgendamentosContextuais" DROP CONSTRAINT excl_v2_profissional;')
                 package = folder / 'missing-protection.tar'

@@ -2,6 +2,7 @@ using System.Data;
 using Agendamentos.Api.Accounts;
 using Agendamentos.Api.Contexts;
 using Agendamentos.Api.Data;
+using Agendamentos.Api.Finance;
 using Agendamentos.Api.Services;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -9,9 +10,9 @@ using Npgsql;
 namespace Agendamentos.Api.Companies;
 
 public sealed record CriarEmpresaInput(string Nome);
-public sealed record EmpresaDto(Guid Id, string Nome, Guid ProprietarioId, int LimiteEspacos, bool AssinaturaAtiva, string Acesso, string ModoCatalogo, bool PilotoAtivo = false, bool PodeGerirEspacos = false, bool PodeGerirCatalogo = false, bool PodeGerirAgenda = false, bool VinculoProfissional = false, bool PodeGerirClientes = false)
+public sealed record EmpresaDto(Guid Id, string Nome, Guid ProprietarioId, int LimiteEspacos, bool AssinaturaAtiva, string Acesso, string ModoCatalogo, bool PilotoAtivo = false, bool PodeGerirEspacos = false, bool PodeGerirCatalogo = false, bool PodeGerirAgenda = false, bool VinculoProfissional = false, bool PodeGerirClientes = false, bool? EffectiveOperationEnabled = null)
 {
-    public bool OperacaoHabilitada => CompanyAccess.Enabled(AssinaturaAtiva, PilotoAtivo);
+    public bool OperacaoHabilitada => EffectiveOperationEnabled ?? CompanyAccess.Enabled(AssinaturaAtiva, PilotoAtivo);
 }
 public sealed record EspacoDto(Guid Id, string Nome, bool Ativo);
 public sealed record CriarEspacoInput(string Nome);
@@ -70,7 +71,25 @@ public sealed class CompanyService(AppDbContext db, TimeProvider clock)
                 x.Papel == PapelVinculo.Atendente && !db.PermissoesVinculo.Any(p => p.VinculoId == x.Id &&
                     p.Funcao == FuncoesEmpresa.ClientesGerir && !p.Permitida)))
             .ToListAsync(ct);
-        return [.. owned, .. linked];
+        var result = owned.Concat(linked).ToArray();
+        var ids = result.Select(x => x.Id).ToArray();
+        var cycles = await db.Set<SubscriptionPaidCycle>().AsNoTracking()
+            .Where(x => x.CompanyId != null && ids.Contains(x.CompanyId.Value)).ToArrayAsync(ct);
+        var now = clock.GetUtcNow().UtcDateTime;
+        var activeCounts = await db.EspacosEmpresa.AsNoTracking().Where(x => ids.Contains(x.EmpresaId) && x.Ativo)
+            .GroupBy(x => x.EmpresaId).Select(x => new { CompanyId = x.Key, Count = x.Count() })
+            .ToDictionaryAsync(x => x.CompanyId, x => x.Count, ct);
+        return result.Select(company =>
+        {
+            var contextCycles = cycles.Where(x => x.CompanyId == company.Id).ToArray();
+            return company with
+            {
+                LimiteEspacos = PlanEntitlementService.Active(contextCycles, now)?.SpaceLimit ?? company.LimiteEspacos,
+                EffectiveOperationEnabled = PlanEntitlementService.Operational(company.PilotoAtivo, contextCycles, now) &&
+                    activeCounts.GetValueOrDefault(company.Id) <=
+                        (PlanEntitlementService.Active(contextCycles, now)?.SpaceLimit ?? company.LimiteEspacos)
+            };
+        }).ToArray();
     }
 
     public async Task<EmpresaDto> CreateAsync(Guid actor, CriarEmpresaInput input, CancellationToken ct)
@@ -92,14 +111,16 @@ public sealed class CompanyService(AppDbContext db, TimeProvider clock)
         var access = company.ProprietarioId == actor ? "Proprietario" :
             (await db.VinculosEmpresa.AsNoTracking().Where(x => x.EmpresaId == companyId && x.UsuarioId == actor)
                 .Select(x => x.Papel).SingleAsync(ct)).ToString();
-        return new(company.Id, company.Nome, company.ProprietarioId, company.LimiteEspacos, company.AssinaturaAtiva, access, company.ModoCatalogo.ToString(), company.PilotoAtivo,
+        return new(company.Id, company.Nome, company.ProprietarioId,
+            await PlanEntitlementPolicy.CompanySpaceLimitAsync(db, company, clock.GetUtcNow().UtcDateTime, ct), company.AssinaturaAtiva, access, company.ModoCatalogo.ToString(), company.PilotoAtivo,
             await HasPermissionAsync(actor, companyId, FuncoesEmpresa.EspacosGerir, ct),
             await HasPermissionAsync(actor, companyId, FuncoesEmpresa.CatalogoGerir, ct),
             await HasPermissionAsync(actor, companyId, FuncoesEmpresa.AgendaGerir, ct),
             access == "Profissional" || await db.VinculosEmpresa.AnyAsync(x =>
                 x.EmpresaId == companyId && x.UsuarioId == actor &&
                 x.Estado == EstadoVinculo.Ativo && x.Papel == PapelVinculo.Profissional, ct),
-            await HasPermissionAsync(actor, companyId, FuncoesEmpresa.ClientesGerir, ct));
+            await HasPermissionAsync(actor, companyId, FuncoesEmpresa.ClientesGerir, ct),
+            await PlanEntitlementPolicy.CompanyOperationEnabledAsync(db, company, clock.GetUtcNow().UtcDateTime, ct));
     }
 
     public async Task<IReadOnlyList<EspacoDto>> SpacesAsync(Guid actor, Guid companyId, CancellationToken ct)
@@ -119,7 +140,7 @@ public sealed class CompanyService(AppDbContext db, TimeProvider clock)
                 ?? throw BusinessException.NotFound();
             if (!await HasPermissionAsync(actor, companyId, FuncoesEmpresa.EspacosGerir, ct))
                 throw BusinessException.NotFound();
-            if (await db.EspacosEmpresa.CountAsync(x => x.EmpresaId == companyId && x.Ativo, ct) >= company.LimiteEspacos)
+            if (await db.EspacosEmpresa.CountAsync(x => x.EmpresaId == companyId && x.Ativo, ct) >= await PlanEntitlementPolicy.CompanySpaceLimitAsync(db, company, clock.GetUtcNow().UtcDateTime, ct))
                 throw new BusinessException(409, "LIMITE_ESPACOS", "O plano atual não permite mais espaços ativos.");
             var space = new EspacoEmpresa { EmpresaId = companyId, Nome = name };
             db.EspacosEmpresa.Add(space);
@@ -152,7 +173,7 @@ public sealed class CompanyService(AppDbContext db, TimeProvider clock)
             {
                 if (active)
                 {
-                    if (await db.EspacosEmpresa.CountAsync(x => x.EmpresaId == companyId && x.Ativo, ct) >= company.LimiteEspacos)
+                    if (await db.EspacosEmpresa.CountAsync(x => x.EmpresaId == companyId && x.Ativo, ct) >= await PlanEntitlementPolicy.CompanySpaceLimitAsync(db, company, clock.GetUtcNow().UtcDateTime, ct))
                         throw new BusinessException(409, "LIMITE_ESPACOS", "O plano atual não permite mais espaços ativos.");
                 }
                 else

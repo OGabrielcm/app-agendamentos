@@ -4,6 +4,7 @@ using Agendamentos.Api.Accounts;
 using Agendamentos.Api.Communications;
 using Agendamentos.Api.Companies;
 using Agendamentos.Api.Data;
+using Agendamentos.Api.Finance;
 using Agendamentos.Api.Services;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -35,9 +36,10 @@ public sealed record CompanyPeriodOptionDto(Guid SpaceId, string SpaceName,
 public sealed record CompanyProfessionalOptionDto(Guid Id, string Name,
     IReadOnlyList<CompanyPeriodOptionDto> Periods);
 public sealed record CompanyBookingOptionsDto(bool CanCreate, bool SubscriptionActive,
-    IReadOnlyList<CompanyProfessionalOptionDto> Professionals, bool PilotActive = false)
+    IReadOnlyList<CompanyProfessionalOptionDto> Professionals, bool PilotActive = false,
+    bool? EffectiveOperationEnabled = null)
 {
-    public bool OperationEnabled => CompanyAccess.Enabled(SubscriptionActive, PilotActive);
+    public bool OperationEnabled => EffectiveOperationEnabled ?? CompanyAccess.Enabled(SubscriptionActive, PilotActive);
 }
 
 public sealed class CompanyBookingService(AppDbContext db, CompanyService companies,
@@ -83,7 +85,8 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
                 .Select(period => new CompanyPeriodOptionDto(period.SpaceId, period.SpaceName,
                     period.StartsAt, period.EndsAt)).ToArray()))
             .Where(professional => professional.Periods.Count > 0).ToArray();
-        return new(company.OperacaoHabilitada && options.Length > 0, company.AssinaturaAtiva, options, company.PilotoAtivo);
+        return new(company.OperacaoHabilitada && options.Length > 0, company.AssinaturaAtiva, options, company.PilotoAtivo,
+            company.OperacaoHabilitada);
     }
 
     public async Task<IReadOnlyList<CompanyBookingDto>> ListAsync(Guid actor, Guid companyId,
@@ -408,7 +411,7 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
     {
         await companies.GetAsync(actor, companyId, ct);
         var company = await db.Empresas.SingleAsync(x => x.Id == companyId, ct);
-        if (requireSubscription && !company.OperacaoHabilitada)
+        if (requireSubscription && !await PlanEntitlementPolicy.CompanyOperationEnabledAsync(db, company, clock.GetUtcNow().UtcDateTime, ct))
             throw new BusinessException(409, "ASSINATURA_INATIVA", "A empresa precisa de assinatura ou piloto ativo para agendar.");
         return company;
     }

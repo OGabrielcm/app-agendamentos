@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using Agendamentos.Api.Accounts;
 using Agendamentos.Api.Contexts;
 using Agendamentos.Api.Data;
+using Agendamentos.Api.Finance;
 using Agendamentos.Api.Models;
 using Agendamentos.Api.Services;
 using Microsoft.EntityFrameworkCore;
@@ -153,6 +154,7 @@ public sealed class CompanyInvitationService(AppDbContext db, TimeProvider clock
 
     internal async Task RevalidateRenewalAsync(CompanyInvitation invitation, DateTime now, CancellationToken ct)
     {
+        await PlanEntitlementPolicy.EnsureExistingCycleAllowsInvitationsAsync(db, invitation.Company, now, ct);
         var periods = invitation.Periods.Select(x => new ProposedPeriodInput(x.SpaceId,
             x.DayOfWeek, x.StartsAt, x.EndsAt)).ToArray();
         ValidatePeriods(invitation.Role, periods);
@@ -204,6 +206,7 @@ public sealed class CompanyInvitationService(AppDbContext db, TimeProvider clock
     {
         var companyId = company.Id;
         var now = clock.GetUtcNow().UtcDateTime;
+        await PlanEntitlementPolicy.EnsureExistingCycleAllowsInvitationsAsync(db, company, now, ct);
         if (await db.VinculosEmpresa.AnyAsync(x => x.EmpresaId == companyId && x.UsuarioId == invitee.Id &&
             x.Estado != EstadoVinculo.Encerrado, ct) ||
             await db.CompanyInvitations.AnyAsync(x => x.CompanyId == companyId && x.InviteeId == invitee.Id &&
@@ -279,6 +282,8 @@ public sealed class CompanyInvitationService(AppDbContext db, TimeProvider clock
                 throw new BusinessException(409, "CONVITE_ENCERRADO", "O convite não está mais vigente.");
             if (decision == InvitationStatus.Accepted)
             {
+                if (invitation.ReplacesInvitationId is null)
+                    await PlanEntitlementPolicy.EnsureExistingCycleAllowsInvitationsAsync(db, invitation.Company, now, ct);
                 if (!invitation.Invitee.AccessEnabled || invitation.Invitee.PendingInvitation)
                     throw BusinessException.Forbidden();
                 var previousMembership = await db.VinculosEmpresa.SingleOrDefaultAsync(x =>

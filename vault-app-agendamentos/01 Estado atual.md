@@ -17,6 +17,18 @@ Base atual `c21acd7` confirma PR #36 integrada e [CI pós-merge aprovado](https:
 
 # Estado atual
 
+## PR #42 — integrar sem publicar — 06/10/2026
+
+[Autorização atual e prova operacional](../docs/revisao-pr42-2026-10-05.md): Gabriel pediu seguir até merge; Railway e Vercel consultados sem conexão Git/triggers/hooks. CI `37450980073` aprovada em `f6e3de9`; backup privado atual restaurado e migrate 22→26/reaplicação aprovados, dados existentes preservados. Integração no GitHub não equivale a startup ou publicação. HOLD permanece na publicação/schema, com produção em 22 migrations e nenhum deploy/configuração alterado. Ponta final/merge consultáveis na #42; branch-base preservada para o responsável pela #44 retargetear/revalidar. Históricos anteriores mantidos.
+
+## Acesso Railway restabelecido — 06/10/2026
+
+[Consulta operacional atual da #42](../docs/revisao-pr42-2026-10-05.md): login oficial renovado, preDeploy vazio e nenhum trigger GitHub na API production; deployment ativo ainda de 29/09. CI final `37401360183` aprovada, sem alteração de código/testes. HOLD de migration antes do startup permanece e a janela operacional precisa de autorização própria. Nenhuma configuração/migration/deploy alterado; #44 preservada. Negativas de acesso nos blocos anteriores são históricas.
+
+## Revisão isolada da PR #42 — 05/10/2026
+
+[Fonte, evidências e gate atual](../docs/revisao-pr42-2026-10-05.md): `cd96d858` composto com a documentação da main `84d52dd`, sem alteração de aplicação/testes/schema/scripts. CI primária conferida, nenhum novo bloqueador de código. Railway atual não comprovado após 403/bloqueio de consulta de credencial; MERGE HOLD permanece. Sem merge ou operação de produção. Preservar branch-base para o responsável pela #44 retargetear e revalidar após integração segura.
+
 ## Dev #01 — lifecycle G3 — retomada de 05/10/2026
 
 Fatia independente na branch `feat/cloud-agenda-g3-catalog-2026-10-05`, base `3278a454` preservada: dono histórico de serviço que retorna como atendente sem gestão não pode editar; snapshots, série/histórico e propostas conservam o contrato após alteração/inativação de catálogo. [Contrato](../docs/contrato-agenda-g3-catalogo-2026-10-05.md), [evidências/SHAs/gates e retomada](../docs/entrega-agenda-g3-catalogo-2026-10-05.md). Nova consulta confirma #41 integrada na main `367c9fa`, com CI verify/frontend aprovado na ponta27b8; parser não consumido/reaplicado nesta base local. G3 inteiro, unificação durável e M2/M3/M4 permanecem abertos; merge/fechamento desta fatia ficam com o orquestrador. Nenhuma publicação/schema de produção verificado. As notas abaixo são consultas históricas.
@@ -32,6 +44,12 @@ Código verificado `f8ee4f0`, [PR #39 draft](https://github.com/OGabrielcm/app-a
 ## G3 — quantidade de séries — 05/10/2026
 
 **Em revisão:** branch própria `feat/cloud-agenda-g3-series-2026-10-05`, base `c21acd7` com PR #36 integrada e CI pós-merge aprovado; referências anteriores à PR aberta são históricas. Contrato antes do código `4619973`; [comportamento e evidências G3](../docs/contrato-agenda-g3-series-2026-10-05.md). Quantidade do gerador particular/empresarial passa a exigir inteiro de 2–120 sem arredondamento, preservando variantes e escolhas da lista. **15 Node e quatro jornadas reais desktop/celular particular/empresa aprovados**, zero retries, com confirmação SQL no banco descartável; build/Prettier aprovados. Sem publicação ou schema novo. G3 completo, unificação e M2/M3/M4 continuam recortes distintos pendentes.
+
+## Frente financeira — 05/10/2026
+
+Base integrada `c21acd7`, árvore inicial limpa, branch `feat/cloud-financeiro-2026-10-05`; contrato publicado em `3877533`. Primeira fundação P1/P2/F3 verificada localmente com direitos distintos, piloto separado de pagamento, condições futuras de ausência e histórico mínimo próprio. Baseline isolado 268/268 PostgreSQL; ponta 280/280 PostgreSQL, 30/30 unitários, duas jornadas reais e restauração aprovados, revisão independente sem bloqueador. [Entrega e retomada](../docs/entrega-financeiro-planos-fundacao-2026-10-05.md). [Contrato](../docs/contrato-paralelo-financeiro-planos-2026-10-05.md), [progresso/evidências](../PROGRESS.md). Precisão/arredondamento/seleção temporal aprovados; dias de corte de acertos pendentes, sem cobrança processada, merge ou publicação desta frente.
+
+[PR #42 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/42); código verificado `eaf8597`, conexões compartilhadas separadas. Composição de documentos concorrentes/revisão/merge ficam com o orquestrador; CI remoto não comprovado. Reconsultar PR e contratos na retomada.
 
 ## Revisão da PR #36 — 05/10/2026
 

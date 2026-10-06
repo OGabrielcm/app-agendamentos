@@ -99,7 +99,7 @@ public sealed class CustomerBookingLinkTests(PostgresFixture fixture) : Database
         await using (var db = Fixture.CreateContext())
         {
             var row = await db.Empresas.SingleAsync(x => x.Id == company.Id);
-            row.AssinaturaAtiva = true;
+            row.PilotoAtivo = true;
             row.CancellationNoticeHours = 168;
             await db.SaveChangesAsync();
         }

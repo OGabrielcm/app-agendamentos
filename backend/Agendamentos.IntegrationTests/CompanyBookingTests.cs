@@ -26,7 +26,7 @@ public sealed class CompanyBookingTests(PostgresFixture fixture) : DatabaseTest(
             new { nome = "Cadeira 2" })).Content.ReadFromJsonAsync<EspacoDto>())!;
         await using var db = Fixture.CreateContext();
         var row = await db.Empresas.SingleAsync(x => x.Id == company.Id);
-        row.AssinaturaAtiva = true;
+        row.PilotoAtivo = true;
         await db.SaveChangesAsync();
         return (company, first, second);
     }

@@ -20,6 +20,10 @@ const actions: Record<string, string> = {
   "Comunicacao.DestinatarioCorrigido": "Destinatário da comunicação corrigido",
   "Comunicacao.ReenvioSolicitado": "Reenvio de comunicação solicitado",
   "Comunicacao.FalhaPersistente": "Falha persistente na comunicação",
+  "TermosFinanceiros.Propostos": "Condição do vínculo proposta",
+  "TermosFinanceiros.Aceitos": "Condição do vínculo aceita",
+  "TermosFinanceiros.Recusados": "Condição do vínculo recusada",
+  "TermosFinanceiros.Revogados": "Proposta de condição revogada",
 };
 export function auditActionLabel(
   action: string,

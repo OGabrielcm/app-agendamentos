@@ -22,6 +22,10 @@ Base atual `c21acd7` confirma PR #36 integrada e [CI pós-merge aprovado](https:
 
 **V1.3 em revisão na [PR #39 draft](https://github.com/OGabrielcm/app-agendamentos/pull/39):** Minha conta consulta operações particulares existentes por ação/recurso/contexto, readonly e paginadas. [Contrato](docs/contrato-auditoria-particular-2026-10-05.md), [evidências e composição](docs/entrega-auditoria-particular-2026-10-05.md). Branch suplementar sobre a base comum `c21acd7`; sem integração/publicação. PR #36 já integrada, com CI pós-merge aprovado; descrições antigas abaixo são históricas.
 
+## Frente financeira e planos — 05/10/2026
+
+Primeira fundação implementada e verificada localmente na branch `feat/cloud-financeiro-2026-10-05`, partindo da PR #36 integrada em `c21acd7`: [contrato para frentes paralelas](docs/contrato-paralelo-financeiro-planos-2026-10-05.md) e [API](docs/api.md#direitos-e-condições-futuras--frente-financeira-de-05102026). A interface consulta direitos em **Planos e financeiro** e propõe/aceita condições futuras de aprovação de ausência em **Empresas**. Valores, cálculos, cobrança e demais fatias financeiras permanecem pendentes; piloto não comprova pagamento. [Entrega, evidências e retomada](docs/entrega-financeiro-planos-fundacao-2026-10-05.md). Produção não foi consultada nesta frente.
+
 ## Revisão da PR #36 — 05/10/2026
 
 Gabriel solicitou a integração da PR #36 antes das novas implementações. Revisões e nova regressão PostgreSQL de proposta individual concorrente com lote concluídas sem bloqueante confirmado; publicação automática ativa exige pausa ou rodada de publicação autorizada antes do merge. [Revisão, evidências e limites atuais](docs/revisao-pr36-2026-10-05.md); [PR #36](https://github.com/OGabrielcm/app-agendamentos/pull/36) contém o resultado final de CI/integração. Os registros de 02/10 seguintes são históricos.

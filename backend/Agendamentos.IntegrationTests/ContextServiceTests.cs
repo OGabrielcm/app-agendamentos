@@ -127,7 +127,7 @@ public sealed class ContextServiceTests(PostgresFixture fixture) : DatabaseTest(
                 .Content.ReadFromJsonAsync<EmpresaDto>())!;
             await using (var db = Fixture.CreateContext())
                 await db.Empresas.Where(x => x.Id == company.Id)
-                    .ExecuteUpdateAsync(set => set.SetProperty(x => x.AssinaturaAtiva, true));
+                    .ExecuteUpdateAsync(set => set.SetProperty(x => x.PilotoAtivo, true));
             var response = await owner.PostAsJsonAsync($"/api/v2/empresas/{company.Id}/servicos", Service("Corte"));
             Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
             Assert.Equal("CONCORRENCIA_REPETIR", (await response.Content.ReadFromJsonAsync<JsonElement>())
@@ -176,7 +176,7 @@ public sealed class ContextServiceTests(PostgresFixture fixture) : DatabaseTest(
             };
             await using (var db = Fixture.CreateContext())
             {
-                await db.Empresas.Where(x => x.Id == company.Id).ExecuteUpdateAsync(set => set.SetProperty(x => x.AssinaturaAtiva, true));
+                await db.Empresas.Where(x => x.Id == company.Id).ExecuteUpdateAsync(set => set.SetProperty(x => x.PilotoAtivo, true));
                 db.VinculosEmpresa.Add(membership);
                 await db.SaveChangesAsync();
             }
@@ -232,7 +232,7 @@ public sealed class ContextServiceTests(PostgresFixture fixture) : DatabaseTest(
             var attendantMember = new VinculoEmpresa { EmpresaId = company.Id, UsuarioId = attendantId, Papel = PapelVinculo.Atendente, Estado = EstadoVinculo.Ativo };
             await using (var db = Fixture.CreateContext())
             {
-                await db.Empresas.Where(x => x.Id == company.Id).ExecuteUpdateAsync(set => set.SetProperty(x => x.AssinaturaAtiva, true));
+                await db.Empresas.Where(x => x.Id == company.Id).ExecuteUpdateAsync(set => set.SetProperty(x => x.PilotoAtivo, true));
                 db.VinculosEmpresa.AddRange(firstMember, secondMember, attendantMember);
                 await db.SaveChangesAsync();
             }
@@ -296,7 +296,7 @@ public sealed class ContextServiceTests(PostgresFixture fixture) : DatabaseTest(
                 .Content.ReadFromJsonAsync<EmpresaDto>())!;
             await using (var db = Fixture.CreateContext())
                 await db.Empresas.Where(x => x.Id == first.Id || x.Id == second.Id)
-                    .ExecuteUpdateAsync(set => set.SetProperty(x => x.AssinaturaAtiva, true));
+                    .ExecuteUpdateAsync(set => set.SetProperty(x => x.PilotoAtivo, true));
             var firstUrl = $"/api/v2/empresas/{first.Id}/servicos";
             var secondUrl = $"/api/v2/empresas/{second.Id}/servicos";
             var service = (await (await owner.PostAsJsonAsync(firstUrl, Service("Primeiro")))

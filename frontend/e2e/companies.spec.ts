@@ -32,7 +32,9 @@ test("empresa em rascunho configura espaços, políticas e atuação do dono", a
   await page.getByLabel("Nova empresa").fill(name);
   await page.getByRole("button", { name: "Criar rascunho" }).click();
   await expect(page.getByRole("heading", { name })).toBeVisible();
-  await expect(page.getByText("Rascunho sem assinatura ativa")).toBeVisible();
+  await expect(
+    page.getByText("Empresa sem operação habilitada", { exact: true }),
+  ).toBeVisible();
 
   await page.getByLabel("Novo espaço").fill("Cadeira 1");
   await page.getByRole("button", { name: "Adicionar espaço" }).click();

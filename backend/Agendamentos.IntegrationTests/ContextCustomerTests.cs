@@ -36,7 +36,7 @@ public sealed class ContextCustomerTests(PostgresFixture fixture) : DatabaseTest
             Assert.Equal(HttpStatusCode.Conflict,
                 (await owner.PostAsJsonAsync($"/api/v2/empresas/{company.Id}/clientes", Customer("Bloqueado"))).StatusCode);
             await using (var db = Fixture.CreateContext())
-                await db.Empresas.Where(x => x.Id == company.Id).ExecuteUpdateAsync(set => set.SetProperty(x => x.AssinaturaAtiva, true));
+                await db.Empresas.Where(x => x.Id == company.Id).ExecuteUpdateAsync(set => set.SetProperty(x => x.PilotoAtivo, true));
 
             var companyResponse = await owner.PostAsJsonAsync($"/api/v2/empresas/{company.Id}/clientes", Customer("Cliente empresa"));
             Assert.Equal(HttpStatusCode.Created, companyResponse.StatusCode);
@@ -79,7 +79,7 @@ public sealed class ContextCustomerTests(PostgresFixture fixture) : DatabaseTest
             await using (var db = Fixture.CreateContext())
             {
                 await db.Empresas.Where(x => x.Id == company.Id)
-                    .ExecuteUpdateAsync(set => set.SetProperty(x => x.AssinaturaAtiva, true));
+                    .ExecuteUpdateAsync(set => set.SetProperty(x => x.PilotoAtivo, true));
                 db.VinculosEmpresa.Add(membership);
                 await db.SaveChangesAsync();
             }
@@ -118,7 +118,7 @@ public sealed class ContextCustomerTests(PostgresFixture fixture) : DatabaseTest
             };
             await using (var db = Fixture.CreateContext())
             {
-                await db.Empresas.Where(x => x.Id == company.Id).ExecuteUpdateAsync(set => set.SetProperty(x => x.AssinaturaAtiva, true));
+                await db.Empresas.Where(x => x.Id == company.Id).ExecuteUpdateAsync(set => set.SetProperty(x => x.PilotoAtivo, true));
                 db.VinculosEmpresa.Add(membership);
                 await db.SaveChangesAsync();
             }
@@ -210,7 +210,7 @@ public sealed class ContextCustomerTests(PostgresFixture fixture) : DatabaseTest
             var second = (await (await owner.PostAsJsonAsync("/api/v2/empresas", new { nome = "Segunda" }))
                 .Content.ReadFromJsonAsync<EmpresaDto>())!;
             await using (var db = Fixture.CreateContext())
-                await db.Empresas.ExecuteUpdateAsync(set => set.SetProperty(x => x.AssinaturaAtiva, true));
+                await db.Empresas.ExecuteUpdateAsync(set => set.SetProperty(x => x.PilotoAtivo, true));
 
             Assert.Equal(HttpStatusCode.BadRequest,
                 (await owner.PostAsJsonAsync("/api/v2/particular/clientes", new { name = "Sem email", mobile = "85999999999" })).StatusCode);
