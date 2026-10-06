@@ -1,12 +1,12 @@
 # CLAUDE.md — Cache do projeto
 
+## Checkpoint atual — 06/10/2026 UTC (05/10 em Fortaleza)
+
+O ciclo dos três Devs foi entregue; os chats estão `completed/idle`. O [checkpoint de coordenação](docs/checkpoint-orquestracao-2026-10-05.md) registra #47/#46/#45 integradas e main `9dce9c8`, com CI das pontas finais e gate pós-merge da main final `37387488590` aprovados. #42/`cd96d85` e #44/`1a9b84d` estão publicadas em rascunho, sem merge, com CI final da PR e do push de ambas aprovada; #42/#44 mantêm **MERGE HOLD** enquanto o comando real de pre-deploy/migration no Railway não estiver confirmado. Consumir main/protocolo/SHAs efetivos; comentários não retomam chats. Blocos datados abaixo preservam consultas anteriores; CI/merge não comprovam produção.
+
 ## Exportação empresarial operacional básica — 05/10/2026
 
 Fatia independente Dev #03 na [PR #45 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/45), base `3278a454ea9ff4697d19d16b86faa011a02bb3a9`, com GPT-6.1 Sol / Ultra. [Contrato v1](docs/contrato-exportacao-empresarial-operacional-2026-10-05.md) publicado cedo em `049e217`; [resultado, SHAs, verificações e retomada](docs/entrega-exportacao-empresarial-operacional-2026-10-05.md) distinguem implementação local, revisão/CI e integração. A base consome #37/`706fd355` e #39/`dec0c027`, preservando a correção dos testes de notificações. Financeiro #42 em HOLD não foi consumido; exportação financeira e auditoria profissional temporal permanecem recortes próprios. Sem schema novo ou produção; merge/fechamento ficam com o orquestrador.
-
-## Checkpoint atual — 05/10/2026
-
-Consumir o [checkpoint de coordenação](docs/checkpoint-orquestracao-2026-10-05.md), a main efetiva e o protocolo antes de retomar. Resultados de integração/CI e fila atual ficam no checkpoint; #42 mantém gate de migrations/publicação. Preservar trabalho e não repetir P2 corrigidos. Os blocos datados abaixo registram consultas anteriores; comentários não retomam os três chats inativos.
 
 ## Orquestração ativa — 05/10/2026
 
