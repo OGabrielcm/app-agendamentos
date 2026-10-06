@@ -1,5 +1,9 @@
 # Progresso do app-agendamentos
 
+## Sessão Railway renovada e gate verificado — 06/10/2026
+
+Login oficial concluído após autorização de Gabriel; consulta readonly atual da API production confirmou preDeploy vazio, sem startCommand customizado/origem GitHub/triggers, com deployment ativo de 29/09. [Evidências e limites](docs/revisao-pr42-2026-10-05.md): acesso restabelecido, nenhuma configuração/migration/deploy alterado. CI final `37401360183` aprovada em `7cb4872`; código/testes preservados nesta atualização documental. MERGE HOLD continua porque migration antes do startup não está configurada/comprovada; preparação da janela de schema/publicação requer autorização específica. Blocos anteriores de acesso negado/CI pendente são históricos. Preservar branch-base da #44.
+
 ## Revisão isolada da PR #42 — 05/10/2026
 
 [Revisão atual](docs/revisao-pr42-2026-10-05.md): fonte `cd96d858`, main `84d52dd`, conflito documental reconciliado preservando as decisões posteriores; aplicação/testes/schema/scripts idênticos à árvore comprovada pela CI PR `37391024582`. Logs e TRXs conferidos: 30 unitários/459 PostgreSQL/89 mocks/49 jornadas reais, quatro skips condicionais separados. Nenhum novo bloqueador de código confirmado. Consulta readonly Railway retornou 403; tentativa de verificar outro campo de credencial bloqueada pela revisão automática, sem repetição. MERGE HOLD mantido até comprovar migration antes do startup; sem produção ou merge. CI da ponta documental e autorização específica da consulta operacional não são presumidas. Preservar a branch-base da #44 e retargetear somente após integração segura da #42, pelo responsável daquela PR.

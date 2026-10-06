@@ -17,6 +17,10 @@ Base atual `c21acd7` confirma PR #36 integrada e [CI pós-merge aprovado](https:
 
 # Estado atual
 
+## Acesso Railway restabelecido — 06/10/2026
+
+[Consulta operacional atual da #42](../docs/revisao-pr42-2026-10-05.md): login oficial renovado, preDeploy vazio e nenhum trigger GitHub na API production; deployment ativo ainda de 29/09. CI final `37401360183` aprovada, sem alteração de código/testes. HOLD de migration antes do startup permanece e a janela operacional precisa de autorização própria. Nenhuma configuração/migration/deploy alterado; #44 preservada. Negativas de acesso nos blocos anteriores são históricas.
+
 ## Revisão isolada da PR #42 — 05/10/2026
 
 [Fonte, evidências e gate atual](../docs/revisao-pr42-2026-10-05.md): `cd96d858` composto com a documentação da main `84d52dd`, sem alteração de aplicação/testes/schema/scripts. CI primária conferida, nenhum novo bloqueador de código. Railway atual não comprovado após 403/bloqueio de consulta de credencial; MERGE HOLD permanece. Sem merge ou operação de produção. Preservar branch-base para o responsável pela #44 retargetear e revalidar após integração segura.
