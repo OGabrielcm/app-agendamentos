@@ -2,7 +2,7 @@
 
 ## Integração das três frentes — 07/10/2026
 
-Main funcional `a06938567466d0b11daa0e560e58a12a7cb123eb`: #51/c078a13, #50/3007222 e #49/a069385 integradas nesta ordem. CIs exatas das três e pós-merges #51/#50 aprovadas; CI pós-merge final `37646462722` em execução; aprovação final pendente. Fonte composta #49 bc302d7 passou 744 PostgreSQL/30 unitários, 150 mocks e 57 reais/quatro skips existentes; logs/árvore conferidos. [Checkpoint corrente](docs/checkpoint-orquestracao-2026-10-05.md) e revisões próprias distinguem execução, integração e produção.
+Main funcional `a06938567466d0b11daa0e560e58a12a7cb123eb`: #51/c078a13, #50/3007222 e #49/a069385 integradas nesta ordem. CIs exatas e pós-merges das três aprovadas. CI final `37646462722` success na tentativa 2, com verify original aprovado e frontend reexecutado na mesma main após limite total do job. Fonte composta #49 bc302d7 passou 744 PostgreSQL/30 unitários, 150 mocks e 57 reais/quatro skips existentes; logs/árvore conferidos. [Checkpoint corrente](docs/checkpoint-orquestracao-2026-10-05.md) e revisões próprias distinguem execução, integração e produção.
 
 ADR-58 (auditoria), ADR-59 (F1) e ADR-60 (M2) reconciliados; schema financeiro com 28 migrations preservado. M2 readonly, primeiro recebimento positivo F1 e auditoria parcial; escrita M2, preço zero/correção/devolução/F2 e nova whitelist mantêm seus contratos/decisões. M3/propriedade somente propostas documentais.
 
