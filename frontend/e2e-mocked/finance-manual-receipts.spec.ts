@@ -419,6 +419,97 @@ for (const stage of ["command", "fresh"]) {
   });
 }
 
+test("409 de expectativa libera nova confirmação após reload com prévia e chave novas", async ({
+  page,
+}) => {
+  const updatedName = "Cliente sintético F1 renomeado";
+  const storageKey = `manual-receipt-command:${actor.id}`;
+  let renamed = false;
+  let confirmed = false;
+  let attempts = 0;
+  const currentPreview = () =>
+    preview({
+      customerName: renamed ? updatedName : preview().customerName,
+      status: confirmed ? "Confirmed" : "Pending",
+      receipt: confirmed ? receipt() : null,
+    });
+  const log = await app(page, {
+    items: () => [currentPreview()],
+    preview: (route) => respond(route, currentPreview()),
+    confirm: (route) => {
+      if (++attempts === 1) {
+        renamed = true;
+        return respond(
+          route,
+          {
+            codigo: "RECEIPT_EXPECTATION_MISMATCH",
+            mensagem:
+              "Os dados mudaram. Consulte a prévia e confirme novamente.",
+          },
+          409,
+        );
+      }
+      confirmed = true;
+      return respond(route, receipt(), 201);
+    },
+    command: (route, id) =>
+      respond(route, { commandId: id, state: "NotFound", receipt: null }),
+  });
+  await choose(page);
+  await confirmation(page).click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Os dados mudaram" }),
+  ).toBeVisible();
+  expect(posts(log.requests)).toHaveLength(1);
+  const rejected = posts(log.requests)[0].body as {
+    commandId: string;
+    expectedCustomerName: string;
+  };
+  expect(rejected.expectedCustomerName).toBe(preview().customerName);
+  expect(
+    await page.evaluate((key) => sessionStorage.getItem(key), storageKey),
+  ).toBeNull();
+
+  await page.reload();
+  await expect(
+    panel(page).getByRole("button", {
+      name: "Conferir resultado antes de repetir",
+      exact: true,
+    }),
+  ).toHaveCount(0);
+  await expect(
+    panel(page).getByRole("button", {
+      name: "Consultar recebimento",
+      exact: true,
+    }),
+  ).toBeEnabled();
+  expect(posts(log.requests)).toHaveLength(1);
+  expect(
+    await page.evaluate((key) => sessionStorage.getItem(key), storageKey),
+  ).toBeNull();
+  await choose(page);
+  await expect(dialog(page)).toContainText(`Cliente: ${updatedName}.`);
+  await expect(confirmation(page)).toBeEnabled();
+  await confirmation(page).click();
+  await expect(
+    panel(page).getByRole("heading", {
+      name: "Recebimento manual declarado",
+      exact: true,
+    }),
+  ).toBeVisible();
+  expect(posts(log.requests)).toHaveLength(2);
+  const accepted = posts(log.requests)[1].body as {
+    commandId: string;
+    expectedCustomerName: string;
+  };
+  expect(accepted.commandId).not.toBe(rejected.commandId);
+  expect(accepted.expectedCustomerName).toBe(updatedName);
+  expect(
+    await page.evaluate((key) => sessionStorage.getItem(key), storageKey),
+  ).toBeNull();
+  expect(log.errors).toEqual([]);
+});
+
 test("NotFound libera somente decisão explícita de reenviar payload e chave idênticos", async ({
   page,
 }) => {

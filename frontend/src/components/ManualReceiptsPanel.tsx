@@ -296,7 +296,24 @@ function ReceiptWorkspace({ api, companyId, actorId }: Props) {
       complete(receipt, preview.bookingId);
     } catch (cause) {
       if (controller.signal.aborted) return;
-      setUncertain(submitted || Boolean(pending));
+      if (
+        submitted &&
+        !pending &&
+        cause instanceof ApiError &&
+        !cause.uncertain
+      ) {
+        sessionStorage.removeItem(storageKey);
+        payload.current = null;
+        setPending(null);
+        setUncertain(false);
+        setRetryReady(false);
+        setPreview(null);
+        setReceiverKey("");
+        setDialogOpen(false);
+        page.reload();
+      } else {
+        setUncertain(submitted || Boolean(pending));
+      }
       setError(
         submitted && (!(cause instanceof ApiError) || cause.uncertain)
           ? uncertainMessage
