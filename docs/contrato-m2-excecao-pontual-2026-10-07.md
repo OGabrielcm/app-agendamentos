@@ -53,17 +53,21 @@ A data das opções pode ser o dia atual ou futuro; o POST exige instante futuro
 
 Entrada estrita: `professionalId`, `spaceId`, `serviceId`, `date`, `startTime`. Não aceita identificador de cliente, reserva, preço, duração, aceite, flag de bypass nem campo financeiro. Duração/preço vêm do serviço atual autorizado, prospectivamente.
 
+Datas usam `YYYY-MM-DD`; horários retornados seguem o conversor integrado `HH:mm`, com precisão de minuto. Instantes de consulta permanecem UTC com informação de fuso da agenda separada.
+
 Saída:
 
 - `contractVersion`, `companyId` e IDs/nomes do profissional, espaço e serviço;
 - `durationMinutes`, `price`, `date`, `startTime`, `endTime`, `timeZoneId`, `previewedAtUtc`;
-- `agreement`: `membershipId`, `currentInvitationId`, `rootInvitationId`;
+- `agreement`: `membershipId`, `currentInvitationId`, `rootInvitationId` e `periods` (`spaceId`, `spaceName`, `dayOfWeek`, `startsAt`, `endsAt`) do convite aceito atual, ordenados por dia/horário/espaço;
 - `withinAgreement`, `canPrepareException`, `financialTermsState` (`Known` ou `Unknown`);
 - `conflicts`: códigos e mensagens genéricas, sem IDs/nomes/valores de terceiros;
 - `approvals.professional` e `approvals.company`: `required=true`, `accepted=false`;
 - `reservationCreated=false`.
 
 `withinAgreement` exige período aceito que contenha o intervalo integral no espaço selecionado. Intervalo já coberto é reserva comum, não exceção, e deixa `canPrepareException=false`. Estar fora do acordo não encerra a validação dos demais conflitos.
+
+A UI mostra a escala habitual consultada e guarda os identificadores completos num detalhe opcional. A escala representa o acordo aceito atual, inclusive referência a espaço que se tornou inativo; não recalcula o acordo nem altera suas referências.
 
 | Resposta | Significado                                                                                                           |
 | -------- | --------------------------------------------------------------------------------------------------------------------- |
@@ -79,7 +83,7 @@ Respostas sem cache (`Cache-Control: no-store`). A UI não apresenta dados antig
 
 Ler um snapshot consistente PostgreSQL com `RepeatableRead` e `SET TRANSACTION READ ONLY`, usando `AsNoTracking`. Revalidar credencial/autoridade e referências atuais em contexto novo antes do retorno. Mudança de vínculo/acordo/serviço/espaço/saída/direitos pode recusar a leitura; isto não torna a prévia uma trava ou garantia futura.
 
-Verificar sobreposição do profissional globalmente, incluindo agenda particular e outras empresas, e do espaço empresarial. Considerar reservas individuais e ocorrências de séries, propostas de alteração válidas que guardam horário, períodos contratados aceitos e convites pendentes ainda válidos. A própria contratação vigente do profissional pode ser ultrapassada somente como objeto da exceção; contratação/convidado de terceiro no espaço e acordo de outra empresa do profissional continuam impedimentos. Não revelar a origem privada desses impedimentos.
+Verificar sobreposição do profissional globalmente, incluindo agenda particular e outras empresas, e do espaço empresarial. Considerar reservas individuais e ocorrências de séries, propostas de alteração válidas que guardam horário e períodos contratados aceitos. Convites pendentes ainda válidos guardam somente o espaço empresarial; não criam bloqueio global do profissional antes do aceite, conforme o contrato de convites integrado. A própria contratação vigente do profissional pode ser ultrapassada somente como objeto da exceção; contratação/convidado de terceiro no espaço e acordo de outra empresa do profissional continuam impedimentos. Não revelar a origem privada desses impedimentos.
 
 A prévia não cria hold. Uma eventual escrita deverá repetir a validação completa no segundo aceite em transação, com proteção concorrente contra dupla confirmação e conflitos, atomicidade/rollback e resposta determinística para disputa. Um resultado anterior positivo não basta.
 

@@ -1,5 +1,9 @@
 # Execução contínua do roadmap v2
 
+## M2 — primeira prévia funcional — 07/10/2026
+
+Dev #01 retomado na [PR #49](https://github.com/OGabrielcm/app-agendamentos/pull/49), base efetiva `f56c94d` com fundação #42/#44 integrada. [Contrato v0.1](contrato-m2-excecao-pontual-2026-10-07.md) e [entrega/limites/retomada](entrega-m2-excecao-pontual-2026-10-07.md): API/painel readonly implementados e verificados localmente; sem proposta/reserva/hold/aviso. Escrita requer contrato revisado e decisões críticas; preparar contrato M3 após publicação funcional, sem escrita antecipada. M4 conserva quatro decisões do plano; G2.2 unificação durável e G3 restante permanecem próprios. Publicação/schema de produção não decorrem da integração financeira. Filas abaixo preservam os checkpoints datados.
+
 ## Fila atual de coordenação — 06/10/2026 UTC (05/10 em Fortaleza)
 
 O ciclo dos três Devs foi entregue; os chats estão `completed/idle`. O [checkpoint de coordenação](checkpoint-orquestracao-2026-10-05.md) registra #47/#46/#45 integradas e main `9dce9c8`, com CI das pontas finais e gate pós-merge da main final `37387488590` aprovados. #42/`cd96d85` e #44/`1a9b84d` estão publicadas em rascunho, sem merge, com CI final da PR e do push de ambas aprovada; #42/#44 mantêm **MERGE HOLD** enquanto o comando real de pre-deploy/migration no Railway não estiver confirmado. Consumir main/protocolo/SHAs efetivos; comentários não retomam chats. Blocos datados abaixo preservam consultas anteriores; CI/merge não comprovam produção.

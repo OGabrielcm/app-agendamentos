@@ -1,5 +1,9 @@
 # CLAUDE.md — Cache do projeto
 
+## Dev #01 — M2 readonly — 07/10/2026
+
+[Contrato e limite M2](docs/contrato-m2-excecao-pontual-2026-10-07.md), [entrega/retomada](docs/entrega-m2-excecao-pontual-2026-10-07.md), PR #49 com verificação local e revisão/CI remotas pendentes. Consumir main efetiva; #44 está integrada, registros antigos são históricos. Prévia não cria reserva/hold/proposta/aviso nem substitui duplo consentimento. Escrita depende de revisão e decisões críticas; produção/schema e merge/fechamento seguem próprios.
+
 ## PR #44 — integração e publicação separadas — 06/10/2026
 
 [Revisão atual](docs/revisao-pr44-2026-10-05.md): Gabriel solicitou finalizar após #42 integrada na main `e87bdaa`. Composição documental preserva inputs executáveis de #44/`b33a665`, cuja CI `37401851156` está aprovada. Três conflitos de inserção reconciliados; testes/assertions/dependências/schema preservados. Integração no GitHub não aciona as instalações verificadas; **publicação/schema permanecem em HOLD**, exigindo migration monetária antes do startup em janela própria. Fonte final, review e CI da composição devem ser conferidos no registro remoto. Blocos abaixo conservam os checkpoints anteriores.

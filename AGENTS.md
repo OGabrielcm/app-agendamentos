@@ -1,5 +1,9 @@
 # Instruções para agentes neste repositório
 
+## Dev #01 — M2 readonly — 07/10/2026
+
+[PR #49 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/49): [contrato v0.1](docs/contrato-m2-excecao-pontual-2026-10-07.md) publicado cedo; [entrega/SHAs/gates/retomada](docs/entrega-m2-excecao-pontual-2026-10-07.md) registra prévia real sem reserva/proposta/hold/aviso, verificada localmente; suíte PostgreSQL completa final e CI remota em acompanhamento. Base efetiva `f56c94d` confirma #42/#44 integradas e CI pós-merge aprovada; blocos antigos de #44 aberta/MERGE HOLD são históricos. Integração não comprova produção/schema. Escrita M2 aguarda revisão do contrato e decisões de expiração/desistência/hold; M3 terá contrato próprio, M4 conserva decisões pendentes. Consultar geral/reviews/linhas/CI ao retomar e após pushes; merge/fechamento do orquestrador. Configuração verificável dos subagentes GPT-6.1 Sol/Ultra, sem nova branch alheia/worktree/reset/force-push.
+
 ## PR #44 — integração e publicação separadas — 06/10/2026
 
 [Revisão atual](docs/revisao-pr44-2026-10-05.md): Gabriel solicitou finalizar após #42 integrada na main `e87bdaa`. Composição documental preserva inputs executáveis de #44/`b33a665`, cuja CI `37401851156` está aprovada. Três conflitos de inserção reconciliados; testes/assertions/dependências/schema preservados. Integração no GitHub não aciona as instalações verificadas; **publicação/schema permanecem em HOLD**, exigindo migration monetária antes do startup em janela própria. Fonte final, review e CI da composição devem ser conferidos no registro remoto. Blocos abaixo conservam os checkpoints anteriores.

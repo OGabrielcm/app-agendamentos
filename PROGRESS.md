@@ -1,5 +1,9 @@
 # Progresso do app-agendamentos
 
+## Dev #01 — exceção pontual readonly M2 — 07/10/2026
+
+[PR #49 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/49), base efetiva `f56c94d` com #42/#44 integradas, sem dependência de branch financeira. [Contrato v0.1](docs/contrato-m2-excecao-pontual-2026-10-07.md) publicado cedo em `444514c`; API/painel implementados e verificados localmente, com escala atual, contexto, conflitos globais e dois aceites pendentes. Suíte PostgreSQL completa final e CI remota em acompanhamento. [Entrega/SHAs/gates/retomada](docs/entrega-m2-excecao-pontual-2026-10-07.md) distingue baseline, execuções incompletas e gates finais. Sem escrita de reserva/proposta/hold/aviso ou schema; contrato de escrita aguarda revisão e decisões de prazo/desistência/hold. Preservados G2.2 readonly, parser/snapshots/G3, M3/M4 e produção separada. Merge/fechamento do orquestrador; comentários não retomam chat inativo. Blocos seguintes conservam as datas anteriores.
+
 ## PR #44 — integração e publicação separadas — 06/10/2026
 
 [Revisão atual](docs/revisao-pr44-2026-10-05.md): Gabriel solicitou finalizar após #42 integrada na main `e87bdaa`. Composição documental preserva inputs executáveis de #44/`b33a665`, cuja CI `37401851156` está aprovada. Três conflitos de inserção reconciliados; testes/assertions/dependências/schema preservados. Integração no GitHub não aciona as instalações verificadas; **publicação/schema permanecem em HOLD**, exigindo migration monetária antes do startup em janela própria. Fonte final, review e CI da composição devem ser conferidos no registro remoto. Blocos abaixo conservam os checkpoints anteriores.
