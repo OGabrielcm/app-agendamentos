@@ -3,6 +3,8 @@ tags: [agenda, estado]
 atualizado_em: 2026-10-07
 ---
 
+**07/10 — organização planejada:** [demanda #53](https://github.com/OGabrielcm/app-agendamentos/issues/53); avaliação e três propostas registradas, sem limpeza/refatoração executada. Continuidade canônica em [PROGRESS](../PROGRESS.md).
+
 **07/10 — três frentes integradas:** main funcional a069385, #51/c078a13 → #50/3007222 → #49/a069385. CIs exatas e pós-merges das três aprovados; CI final `37646462722` success na tentativa 2, preservando verify e reexecutando somente frontend após limite total do job. [Checkpoint atual](../docs/checkpoint-orquestracao-2026-10-05.md): fonte bc302d7/744 PostgreSQL/150mocks/57reais, quatro skips separados; M2 readonly/F1positivo/auditoria parcial e contratos pendentes preservados. Setup/draft2 mantidos, QA local200/28migrations, startupwarm preservado; produção/schema separados. Os registros seguintes são históricos.
 
 
