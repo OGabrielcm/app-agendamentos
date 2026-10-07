@@ -562,7 +562,7 @@ public sealed class BookingFinancialSnapshotTests(PostgresFixture fixture) : Dat
     {
         var connection = await Fixture.CreateEmptyDatabaseAsync();
         await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connection).Options);
-        await db.Database.MigrateAsync();
+        await db.GetService<IMigrator>().MigrateAsync("20261005220758_AddMonetaryTermsAndBookingFinancialSnapshots");
         Assert.False(db.Database.HasPendingModelChanges());
         var error = await Assert.ThrowsAsync<NotSupportedException>(() => db.GetService<IMigrator>()
             .MigrateAsync("20261005181534_AddPlanRightsAndFinancialTermConditions"));

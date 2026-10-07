@@ -56,10 +56,12 @@ builder.Services.AddScoped<AccountProvisioner>();
 builder.Services.AddScoped<PersonalDataExportService>();
 builder.Services.AddScoped<Agendamentos.Api.Privacy.PrivacyInventoryService>();
 builder.Services.AddScoped<PersonalAuditService>();
+builder.Services.AddScoped<ProfessionalAuditService>();
 builder.Services.AddScoped<CompanyService>();
 builder.Services.AddScoped<PlanEntitlementService>();
 builder.Services.AddScoped<FinancialTermsService>();
 builder.Services.AddScoped<BookingFinancialSnapshotService>();
+builder.Services.AddScoped<ManualBookingReceiptService>();
 builder.Services.AddScoped<CompanyOperationalDataExportService>();
 builder.Services.AddScoped<CompanyPilotAdministration>();
 builder.Services.AddScoped<CompanyInvitationService>();
@@ -123,6 +125,16 @@ if (admin)
     return;
 }
 app.UseExceptionHandler();
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/api/v2/financeiro"))
+        context.Response.OnStarting(() =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            return Task.CompletedTask;
+        });
+    await next(context);
+});
 app.UseStatusCodePages(async context =>
 {
     var code = context.HttpContext.Response.StatusCode;
@@ -142,6 +154,7 @@ app.Use(async (context, next) =>
 app.UseRouting();
 app.UseMiddleware<Agendamentos.Api.Privacy.PrivacyInventoryResponseCache>();
 app.UseMiddleware<PersonalAuditResponseCache>();
+app.UseMiddleware<ProfessionalAuditResponseCache>();
 app.UseMiddleware<CompanyOperationalDataExportResponseCache>();
 app.UseCors("Frontend");
 app.UseMiddleware<BrowserRequestGuard>();

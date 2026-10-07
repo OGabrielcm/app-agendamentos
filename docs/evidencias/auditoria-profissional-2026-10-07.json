@@ -1,0 +1,185 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-10-07",
+  "pr": "https://github.com/OGabrielcm/app-agendamentos/pull/51",
+  "baseSha": "f56c94dafd2b0c6ad6466cf32d6d6f5c2df5e8b8",
+  "contractSha": "dea96b0c529dc351a9e44757345d0bf516efa387",
+  "sourceSha": "ec48398bc113684da12257eea54e49493c02379f",
+  "sharedConnectionsSha": "ccf09c2870ffc7d4d6d2c34357f1855eda32cdc6",
+  "collaborationConfiguration": {
+    "model": "gpt-6.1-sol",
+    "reasoning_effort": "ultra",
+    "rootRuntimeIdentity": "not_exposed"
+  },
+  "localChecks": [
+    {
+      "kind": "dotnet-full",
+      "artifact": "work/qa/professional-audit/final/full/_c8aa857f218a_2026-10-07_13_43_36_net10.0.trx",
+      "counters": {
+        "total": 30,
+        "executed": 30,
+        "passed": 30,
+        "failed": 0,
+        "error": 0,
+        "timeout": 0,
+        "aborted": 0,
+        "inconclusive": 0,
+        "passedButRunAborted": 0,
+        "notRunnable": 0,
+        "notExecuted": 0,
+        "disconnected": 0,
+        "warning": 0,
+        "completed": 0,
+        "inProgress": 0,
+        "pending": 0
+      }
+    },
+    {
+      "kind": "dotnet-full",
+      "artifact": "work/qa/professional-audit/final/full/_c8aa857f218a_2026-10-07_13_44_10_net10.0.trx",
+      "counters": {
+        "total": 565,
+        "executed": 565,
+        "passed": 565,
+        "failed": 0,
+        "error": 0,
+        "timeout": 0,
+        "aborted": 0,
+        "inconclusive": 0,
+        "passedButRunAborted": 0,
+        "notRunnable": 0,
+        "notExecuted": 0,
+        "disconnected": 0,
+        "warning": 0,
+        "completed": 0,
+        "inProgress": 0,
+        "pending": 0
+      }
+    }
+  ],
+  "mockStats": {
+    "expected": 112,
+    "unexpected": 0,
+    "skipped": 0,
+    "flaky": 0
+  },
+  "realStats": {
+    "expected": 53,
+    "unexpected": 0,
+    "skipped": 4,
+    "flaky": 0
+  },
+  "realFiles": 29,
+  "notRun": [],
+  "node": 25,
+  "python": 12,
+  "syntheticEvaluator": 3,
+  "focusedPostgreSQL": 71,
+  "baseline": {
+    "PostgreSQL": 494,
+    "unit": 30,
+    "node": 25
+  },
+  "counting": "Focused cases are contained in full runs; counts are not added across repetitions. Four existing real conditional skips remain separate.",
+  "ci": {
+    "runId": 37631298377,
+    "sourceSha": "ccf09c2870ffc7d4d6d2c34357f1855eda32cdc6",
+    "status": "completed",
+    "conclusion": "success",
+    "jobs": {
+      "verify": 112825951681,
+      "frontend": 112825951397
+    },
+    "checkoutSha": "57739e4daee1ec74613d3e005ae1b4b87b49c0fe",
+    "checkoutParents": [
+      "f56c94dafd2b0c6ad6466cf32d6d6f5c2df5e8b8",
+      "ccf09c2870ffc7d4d6d2c34357f1855eda32cdc6"
+    ],
+    "checkoutTree": "91f35241afb3aa267cbb1233988fc2d9f9cf5eff",
+    "sourceTree": "91f35241afb3aa267cbb1233988fc2d9f9cf5eff",
+    "finalDocumentationOnly": "CI applies to identical executable inputs; final documentation commit is excluded by workflow path filter."
+  },
+  "limits": [
+    "partial professional operational coverage",
+    "no transfer/proposal historical interpolation",
+    "current active professional/current agreement only",
+    "no finance values or third-party identity",
+    "no schema/producers/migration changes",
+    "no production/deployment/merge"
+  ],
+  "primaryArtifactHashes": [
+    {
+      "path": "work/qa/professional-audit/final/full/_c8aa857f218a_2026-10-07_13_43_36_net10.0.trx",
+      "sha256": "25cb951647eb0a9f703145ef471e6f8d9f42c1f0eafc966620f11c75f769558b"
+    },
+    {
+      "path": "work/qa/professional-audit/final/full/_c8aa857f218a_2026-10-07_13_44_10_net10.0.trx",
+      "sha256": "70c82ee047c0b5fb71c256e8ffbaf01d9ac41c5b2670f4737c9571481b01e287"
+    },
+    {
+      "path": "work/qa/professional-audit/final/professional-audit-focused.trx",
+      "sha256": "463ddc781a8c5e5f64c2db1a84025e470515eeb278a492f25ad049ec9d8ca48f"
+    },
+    {
+      "path": "work/qa/professional-audit/final/mocks-stable.json",
+      "sha256": "417b2a6f468b93ff70df506c9ec29871e8e48544ec87d613307947f566e67c90"
+    },
+    {
+      "path": "work/qa/professional-audit/final/mocks-stable.log",
+      "sha256": "523a47b109d5841d24ea73fc711502f6f7d41cb3436e810c69818d2ae8c9af86"
+    },
+    {
+      "path": "work/qa/professional-audit/final/full-tests.log",
+      "sha256": "7106639bc48d140d5ac8052e927f1ee31cebff2eab8229f0e3c58c431eb5fdea"
+    },
+    {
+      "path": "work/qa/professional-audit/final/backend-format-verified.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "work/qa/professional-audit/final/frontend-format-final.log",
+      "sha256": "f02777c46578bfb77b4d4f27d24cc18300a9fab55a12efbe53cdea28652908d5"
+    },
+    {
+      "path": "work/qa/professional-audit/final/ef-drift.log",
+      "sha256": "815c5cd494b61a9d8737ba7653cd05fb05926e7b40a924683fa4eef4ca87566c"
+    },
+    {
+      "path": "work/qa/professional-audit/final/publish.log",
+      "sha256": "059f8f9eb6722d689235474132dc10348cbfc2ad8c3746c48f84d59760cb7047"
+    },
+    {
+      "path": "work/qa/professional-audit/final/python-writable-cache.log",
+      "sha256": "597675493f5bdc36c2de52e61681f16e07dc99ec18c04fb8adcf6c905167222d"
+    },
+    {
+      "path": "work/qa/professional-audit/final/node-final.log",
+      "sha256": "e475d6ff0d0694412752b9b1a0bea9483b9613d0d673b8589e2efee64a998408"
+    },
+    {
+      "path": "work/qa/professional-audit/final/evaluator.log",
+      "sha256": "abb3b351d3437dd1707c6da82ee936d1ce91ecfc5793875e6d2cd5cd508cc42c"
+    },
+    {
+      "path": "work/qa/ui-real-isolated/20261007T134230Z-01e5bd62/summary.json",
+      "sha256": "83e8f03c95d332013cfade551c8ad7d88fe301caf89620917a738b8d7a20d630"
+    },
+    {
+      "path": "work/qa/professional-audit/final/ci-verify-primary.log",
+      "sha256": "34475c22128235278b587c7a9ef70c531dd9c47fce33ae67a33a09d3cab8966f"
+    },
+    {
+      "path": "work/qa/professional-audit/final/ci-frontend-primary.log",
+      "sha256": "2853c298500afd7b2004c4d586682fc4b2fc9dfe5f372f1b21c2959a6aa45f65"
+    },
+    {
+      "path": "work/qa/professional-audit/final/qa-stop.json",
+      "sha256": "f37c9b3a2cad7c592424481858902ed4597b8014a3b84b296f23fa4bbb33e815"
+    }
+  ],
+  "qaClosure": {
+    "onlyOwnQaStopped": true,
+    "databaseContainerPreserved": true,
+    "artifactsPreserved": true
+  }
+}

@@ -130,3 +130,7 @@
 - Evolução E1–E5 de contas/sessões, agenda e assistência local, registrada em [entrega da evolução](docs/entrega-evolucao.md). Os limites de validação humana permanecem descritos ali.
 
 Não há versão semântica nem data de release formal definida para essas entregas; os registros acima seguem os commits e relatórios existentes.
+
+## Em revisão — auditoria profissional temporal — 07/10/2026
+
+Consulta readonly parcial de convites/acordo atual e criação de atendimentos com associação original imutável; paginação e UI com cobertura explícita, sem reabrir acesso após saída. PR #51, sem publicação/schema novo. [Contrato](docs/contrato-auditoria-profissional-2026-10-07.md).
