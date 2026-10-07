@@ -917,6 +917,121 @@ public sealed class CompanyBookingExceptionPreviewTests(PostgresFixture fixture)
         AssertReadOnlySnapshotAndFreshValidation(observer);
     }
 
+    private static async Task<CompanyInvitationDto> MoveAgreementToOtherSpace(Scenario scenario)
+    {
+        var response = await scenario.Owner.Client.PostAsJsonAsync(
+            $"/api/v2/convites-empresa/empresa/{scenario.CompanyId}/profissionais/{scenario.Professional.Id}/alteracao-horarios",
+            new
+            {
+                periods = new[] { new { spaceId = scenario.OtherSpaceId,
+                    dayOfWeek = (int)scenario.Date.DayOfWeek, startsAt = "08:00", endsAt = "15:00" } }
+            });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var amendment = (await response.Content.ReadFromJsonAsync<CompanyInvitationDto>())!;
+        Assert.Equal(scenario.InvitationId, amendment.ReplacesInvitationId);
+        return amendment;
+    }
+
+    [Theory]
+    [InlineData("preview")]
+    [InlineData("options")]
+    public async Task WeeklyAmendmentAcceptedBetweenFinalMembershipAndAgreementReloadCannotReturnOldAgreement(string route)
+    {
+        var observer = new SqlObserver();
+        await using var api = Api(observer);
+        using var scenario = await Setup(api);
+        var financialTerms = await Terms(scenario, scenario.Date);
+        var amendment = await MoveAgreementToOtherSpace(scenario);
+        string? afterAcceptance = null;
+        observer.BeforeFinalAgreementReload = async () =>
+        {
+            await using var db = Fixture.CreateContext();
+            var accepted = await new CompanyInvitationService(db, TimeProvider.System)
+                .AcceptAsync(scenario.Professional.Id, amendment.Id, CancellationToken.None);
+            Assert.Equal("Accepted", accepted.Status);
+            Assert.Equal(scenario.InvitationId, accepted.ReplacesInvitationId);
+            afterAcceptance = await DatabaseSnapshot();
+        };
+        observer.Enabled = true;
+        var response = route == "options"
+            ? await scenario.Owner.Client.GetAsync(scenario.Options())
+            : await scenario.Owner.Client.PostAsJsonAsync($"{scenario.Path}/previa", Input(scenario, start: "14:30"));
+        observer.Enabled = false;
+        Assert.True(observer.Invoked);
+        Assert.Equal(2, observer.FinalAgreementReloadOrdinal);
+        Assert.NotNull(observer.FinalAgreementReloadRead);
+        Assert.Null(observer.FinalAgreementReloadRead.Isolation);
+        Assert.NotEqual(observer.Reads.First(x => x.Isolation == IsolationLevel.RepeatableRead).ContextId,
+            observer.FinalAgreementReloadRead.ContextId);
+        Assert.NotNull(afterAcceptance);
+        Assert.Equal(afterAcceptance, await DatabaseSnapshot());
+        AssertReadOnlySnapshotAndFreshValidation(observer);
+        await using (var db = Fixture.CreateContext())
+        {
+            Assert.Equal(amendment.Id, await db.VinculosEmpresa.Where(x => x.Id == scenario.MembershipId)
+                .Select(x => x.AcceptedInvitationId).SingleAsync());
+            Assert.Equal(InvitationStatus.Superseded, await db.CompanyInvitations.Where(x => x.Id == scenario.InvitationId)
+                .Select(x => x.Status).SingleAsync());
+            var current = await db.CompanyInvitations.AsNoTracking().SingleAsync(x => x.Id == amendment.Id);
+            Assert.Equal(InvitationStatus.Accepted, current.Status);
+            Assert.Equal(scenario.InvitationId, current.ReplacesInvitationId);
+            Assert.Null(await db.CompanyInvitations.Where(x => x.Id == scenario.InvitationId)
+                .Select(x => x.ReplacesInvitationId).SingleAsync());
+            Assert.Equal(scenario.InvitationId, await db.Set<FinancialTermsVersion>().Where(x => x.Id == financialTerms.Id)
+                .Select(x => x.AgreementInvitationId).SingleAsync());
+            Assert.False(await db.ContractedPeriods.AnyAsync(x => x.InvitationId == amendment.Id &&
+                x.SpaceId == scenario.SpaceId && x.DayOfWeek == (int)scenario.Date.DayOfWeek &&
+                x.StartsAt <= new TimeOnly(14, 30) && x.EndsAt >= new TimeOnly(15, 0)));
+        }
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.True(response.Headers.CacheControl?.NoStore);
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.Contains("PREVIA_EXCECAO_DESATUALIZADA", body);
+        Assert.DoesNotContain("professionalName", body);
+        Assert.DoesNotContain("currentInvitationId", body);
+        Assert.DoesNotContain("withinAgreement", body);
+        Assert.DoesNotContain("professionals", body);
+        AssertPrivateFinancialBody(body, financialTerms.Id);
+    }
+
+    [Theory]
+    [InlineData("preview")]
+    [InlineData("options")]
+    public async Task MembershipPointingToSupersededInvitationCannotReturnAgreement(string route)
+    {
+        var observer = new SqlObserver();
+        await using var api = Api(observer);
+        using var scenario = await Setup(api);
+        var amendment = await MoveAgreementToOtherSpace(scenario);
+        Assert.Equal(HttpStatusCode.OK, (await scenario.Professional.Client.PostAsync(
+            $"/api/v2/convites-empresa/{amendment.Id}/aceitar", null)).StatusCode);
+        await using (var db = Fixture.CreateContext())
+        {
+            Assert.Equal(InvitationStatus.Superseded, await db.CompanyInvitations.Where(x => x.Id == scenario.InvitationId)
+                .Select(x => x.Status).SingleAsync());
+            Assert.Equal(1, await db.VinculosEmpresa.Where(x => x.Id == scenario.MembershipId)
+                .ExecuteUpdateAsync(set => set.SetProperty(x => x.AcceptedInvitationId, scenario.InvitationId)));
+        }
+        var before = await DatabaseSnapshot();
+        observer.Enabled = true;
+        var response = route == "options"
+            ? await scenario.Owner.Client.GetAsync(scenario.Options())
+            : await scenario.Owner.Client.PostAsJsonAsync($"{scenario.Path}/previa", Input(scenario, start: "14:30"));
+        observer.Enabled = false;
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.True(response.Headers.CacheControl?.NoStore);
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.Contains("TERMOS_ACORDO_ALTERADO", body);
+        Assert.DoesNotContain("professionalName", body);
+        Assert.DoesNotContain("currentInvitationId", body);
+        Assert.DoesNotContain("withinAgreement", body);
+        Assert.DoesNotContain("professionals", body);
+        AssertPrivateFinancialBody(body);
+        Assert.Equal(before, await DatabaseSnapshot());
+        Assert.DoesNotContain(observer.Commands, sql => sql.TrimStart().StartsWith("INSERT", StringComparison.OrdinalIgnoreCase) ||
+            sql.TrimStart().StartsWith("UPDATE", StringComparison.OrdinalIgnoreCase) || sql.TrimStart().StartsWith("DELETE", StringComparison.OrdinalIgnoreCase));
+    }
+
     private async Task<string> DatabaseSnapshot()
     {
         await using var db = Fixture.CreateContext();
@@ -975,10 +1090,14 @@ public sealed class CompanyBookingExceptionPreviewTests(PostgresFixture fixture)
     private sealed class SqlObserver : DbCommandInterceptor
     {
         private int _invoked;
+        private int _finalMembershipReads;
         public bool Enabled { get; set; }
         public bool Invoked => _invoked == 1;
         public string TriggerTable { get; set; } = "FinancialTermsVersions";
         public Func<Task>? AfterRead { get; set; }
+        public Func<Task>? BeforeFinalAgreementReload { get; set; }
+        public int? FinalAgreementReloadOrdinal { get; private set; }
+        public SqlRead? FinalAgreementReloadRead { get; private set; }
         public List<string> Commands { get; } = [];
         public List<SqlRead> Reads { get; } = [];
         public List<SnapshotMode> SnapshotModes { get; } = [];
@@ -995,6 +1114,21 @@ public sealed class CompanyBookingExceptionPreviewTests(PostgresFixture fixture)
                 probe.Transaction = command.Transaction;
                 probe.CommandText = "SELECT current_setting('transaction_read_only')";
                 SnapshotModes.Add(new(command.Transaction.IsolationLevel, (string)(await probe.ExecuteScalarAsync(ct))!));
+            }
+            if (command.Transaction is null && BeforeFinalAgreementReload is not null &&
+                command.CommandText.Contains("FROM \"VinculosEmpresa\"", StringComparison.Ordinal) &&
+                command.CommandText.Contains("\"AcceptedInvitationId\"", StringComparison.Ordinal) &&
+                command.CommandText.Contains("\"AspNetUsers\"", StringComparison.Ordinal) &&
+                !command.CommandText.TrimStart().StartsWith("SELECT EXISTS", StringComparison.OrdinalIgnoreCase))
+            {
+                var ordinal = Interlocked.Increment(ref _finalMembershipReads);
+                if (ordinal == 2 && Interlocked.Exchange(ref _invoked, 1) == 0)
+                {
+                    FinalAgreementReloadOrdinal = ordinal;
+                    FinalAgreementReloadRead = new(command.CommandText, eventData.Context!.ContextId.InstanceId,
+                        command.Transaction?.IsolationLevel);
+                    await BeforeFinalAgreementReload();
+                }
             }
             return result;
         }

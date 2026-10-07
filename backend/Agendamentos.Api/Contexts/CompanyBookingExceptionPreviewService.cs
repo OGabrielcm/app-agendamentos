@@ -88,8 +88,9 @@ public sealed class CompanyBookingExceptionPreviewService(IDbContextFactory<AppD
             {
                 var resolved = await terms.ResolveForBookingAsync(membership, date, ct);
                 if (resolved.AgreementInvitationId is not Guid root) throw AgreementUnavailable();
+                var currentInvitationId = await CurrentAgreementAsync(membership, ct);
                 professionals.Add(new(membership.UsuarioId, membership.Usuario.Nome, membership.Id,
-                    membership.AcceptedInvitationId!.Value, root));
+                    currentInvitationId, root));
             }
             var spaces = await db.EspacosEmpresa.AsNoTracking().Where(x => x.EmpresaId == companyId && x.Ativo)
                 .OrderBy(x => x.Nome).ThenBy(x => x.Id)
@@ -136,8 +137,8 @@ public sealed class CompanyBookingExceptionPreviewService(IDbContextFactory<AppD
             var slot = BookingSlotValidator.Validate(date, start, service.DurationMinutes, agendaClock);
             await exits.EnsureCanBookAsync(companyId, professionalId, date, ct);
             var resolved = await terms.ResolveForBookingAsync(membership, date, ct);
-            if (membership.AcceptedInvitationId is not Guid currentInvitationId ||
-                resolved.AgreementInvitationId is not Guid root) throw AgreementUnavailable();
+            if (resolved.AgreementInvitationId is not Guid root) throw AgreementUnavailable();
+            var currentInvitationId = await CurrentAgreementAsync(membership, ct);
             var agreementPeriods = await db.ContractedPeriods.AsNoTracking()
                 .Where(x => x.InvitationId == currentInvitationId)
                 .OrderBy(x => x.DayOfWeek).ThenBy(x => x.StartsAt).ThenBy(x => x.SpaceId)
@@ -173,6 +174,20 @@ public sealed class CompanyBookingExceptionPreviewService(IDbContextFactory<AppD
                 new(membership.Id, currentInvitationId, root, periods), withinAgreement,
                 !withinAgreement && conflicts.Count == 0, resolved.Version?.Currency is not null ? "Known" : "Unknown",
                 conflicts, new(new(true, false), new(true, false)), false);
+        }
+
+        private async Task<Guid> CurrentAgreementAsync(VinculoEmpresa membership, CancellationToken ct)
+        {
+            if (membership.AcceptedInvitationId is not Guid invitationId ||
+                !await db.VinculosEmpresa.AsNoTracking().AnyAsync(x => x.Id == membership.Id &&
+                    x.EmpresaId == membership.EmpresaId && x.UsuarioId == membership.UsuarioId &&
+                    x.Papel == PapelVinculo.Profissional && x.Estado == EstadoVinculo.Ativo &&
+                    x.Usuario.AccessEnabled && !x.Usuario.PendingInvitation && x.AcceptedInvitationId == invitationId &&
+                    db.CompanyInvitations.Any(invitation => invitation.Id == invitationId &&
+                        invitation.CompanyId == x.EmpresaId && invitation.InviteeId == x.UsuarioId &&
+                        invitation.Role == PapelVinculo.Profissional && invitation.Status == InvitationStatus.Accepted), ct))
+                throw AgreementUnavailable();
+            return invitationId;
         }
 
         private async Task<(Empresa Company, bool ManageAny)> AuthorityAsync(Guid actor, Guid companyId,
