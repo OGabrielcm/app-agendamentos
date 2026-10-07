@@ -1,5 +1,17 @@
 # Progresso do app-agendamentos
 
+## Composição F1 com auditoria integrada — 07/10/2026
+
+A #51 foi integrada em `c078a1391c45c2ea4ddda9c20bd0aa77e61b5b67`, HEAD revisado `1d09110`, CI da PR `37638178050` aprovada (566 PostgreSQL/30 unitários, 112 mocks, 53 reais/quatro skips existentes). CI pós-merge `37640803876` em execução neste registro. A #50 incorpora essa main preservando DI/middleware da auditoria, migration F1 e model snapshot; conflitos documentais compostos aditivamente. Auditoria conserva ADR-58; F1 passa a ADR-59. [Revisão F1](docs/revisao-pr50-orquestrador-2026-10-07.md) documenta a correção e os gates locais. Nova CI da composição e merge F1 ainda pendentes; os checkpoints abaixo preservam seu estado datado. Publicação/schema de produção continuam separados.
+
+## Orquestrador sucessor — revisão da auditoria, 07/10/2026
+
+[Revisão atual da #51](docs/revisao-pr51-orquestrador-2026-10-07.md): fonte `585e9d6` revisada; correção `190fbe8` remove teto indevido de 128 convites, preservando ciclos e prova temporal. Regressão real falhou antes; 72 PostgreSQL e duas jornadas reais desktop/celular passaram após a correção. Nova CI/merge ainda pendentes; CI anterior não aprova a nova ponta. #42/#44 estão integradas na main `f56c94d`; HOLD histórico de merge superado, publicação/schema continuam separados. Tasks externas e trabalho preservados; comentários não retomam chats.
+
+## Auditoria profissional temporal — 07/10/2026
+
+Dev #03 na [PR #51 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/51), branch `feat/cloud-auditoria-profissional-2026-10-07`, base efetiva `f56c94d` (#44 integrada). [Contrato/matriz v1](docs/contrato-auditoria-profissional-2026-10-07.md) publicado cedo em `dea96b0`; [entrega, evidências e retomada](docs/entrega-auditoria-profissional-2026-10-07.md). Consulta profissional readonly parcial por raiz atual, sem ActorId/profissional atual como prova histórica. Gates locais aprovados: 565 PostgreSQL/30 unitários, 112 mocks e 53 reais, quatro skips existentes separados; CI integral da PR `37631298377` aprovada na fonte `ccf09c2`, árvore sintética idêntica. Saída retira acesso, reentrada inicia outra raiz. Sem schema/producers novos, produção ou merge pelo Dev; HOLD de publicação permanece separado da integração financeira. Blocos seguintes preservam consultas históricas.
+
 ## Orquestrador sucessor — revisão F1, 07/10/2026
 
 [Revisão atual da #50](docs/revisao-pr50-orquestrador-2026-10-07.md): fonte `d166b0a`, correção `bd8957b` libera primeira tentativa definitivamente rejeitada sem remover o guard de comandos já incertos. Regressões 22/22 e duas jornadas financeiras reais passaram; nova CI/composição/merge ainda pendentes. Schema F1 da fonte preservado. #42/#44 integradas na main `f56c94d`; publicação/schema de produção permanecem separados. Tasks externas preservadas, merge com o orquestrador.

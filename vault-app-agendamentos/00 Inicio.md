@@ -4,6 +4,12 @@ tags: [agenda, entrada]
 atualizado_em: 2026-10-07
 ---
 
+**07/10 — composição atual:** #51 integrada em `c078a13` após CI `37638178050` aprovada; CI pós-merge `37640803876` em execução. F1 incorpora a main com schema financeiro preservado e ADR-59, mantendo auditoria/ADR-58. CI exata e merge F1 pendentes. [Revisão F1](../docs/revisao-pr50-orquestrador-2026-10-07.md). Registros abaixo são checkpoints datados.
+
+**07/10 — revisão do orquestrador:** [correção/evidências da #51](../docs/revisao-pr51-orquestrador-2026-10-07.md), commit `190fbe8`: fronteira 128/129 corrigida, 72 PostgreSQL e duas jornadas reais aprovados. Nova CI/integração pendentes; produção não alterada. As frentes #49/#50 seguem em revisão, preservando seus responsáveis e trabalho.
+
+**07/10 — auditoria profissional em revisão:** [PR #51](https://github.com/OGabrielcm/app-agendamentos/pull/51), [matriz v1](../docs/contrato-auditoria-profissional-2026-10-07.md), [evidências/retomada](../docs/entrega-auditoria-profissional-2026-10-07.md). Base f56c94d integra #42/#44; publicação/schema HOLD. Cobertura parcial comprovada por raiz atual; sem acesso empresarial após saída.
+
 **07/10 — revisão F1 pelo orquestrador:** [correção/evidências da #50](../docs/revisao-pr50-orquestrador-2026-10-07.md), commit `bd8957b`: rejeição definitiva não conserva comando incerto; 22 mocks financeiros e duas jornadas reais aprovados. Nova CI/integração pendentes; schema e produção não alterados por esta correção.
 
 ## PR #44 — integração e publicação separadas — 06/10/2026

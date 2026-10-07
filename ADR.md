@@ -556,9 +556,15 @@ Agregar valores opcionais explícitos às versões já aceitas, com pares comple
 
 Capturar preço/contexto/data/profissional/raiz/versão/valores na transação de cada nova marcação; manter a captura nas resoluções posteriores. Legado sem backfill é desconhecido. Consulta financeira estreita revalida acesso atual sem expor valores pela permissão da agenda; histórico próprio mínimo não abre acesso empresarial geral. Qualquer transferência profissional conserva atribuição pendente, incluindo A→B→A, até contrato consumidor específico; identidade atual igual não permite herdar termos de outra raiz. Sem recebimento, despesa, cobrança, comissão liquidada ou exportação financeira nesta fatia.
 
-## ADR-58 — Declaração manual de recebimento conserva captura e autoria
+## ADR-58 — Consulta profissional usa prova da raiz atual e declara cobertura parcial
 
-**Data:** 07/10/2026. **Estado:** implementada na branch F1/PR #50, gates locais aprovados em `5817b7c`; CI remota/integração como estados próprios, sem publicação de produção. Base efetiva `f56c94dafd2b0c6ad6466cf32d6d6f5c2df5e8b8`, com #42/#44 integradas. [Contrato v1.2](docs/contrato-f1-recebimento-manual-2026-10-07.md), [inventário consumidor](docs/inventario-f1-recebimentos-manuais-2026-10-07.md). Número sujeito à composição documental pelo orquestrador.
+07/10/2026. Implementação em revisão na PR #51, sem integração/publicação. A regra v2 §14.1 autoriza ações que afetam a própria agenda; §5.1 retira acesso empresarial após saída. ActorId, profissional atual da reserva e vínculo reutilizado na reentrada não comprovam associação histórica.
+
+A primeira consulta usa somente convite/alteração ligado à raiz atual e criação com snapshot original imutável. Exclui classes sem prova suficiente, especialmente transferências e A→B→A; nenhuma interpolação/backfill. Papel atual Ativo/Profissional, cadeia validada e revalidação final em nova conexão preservam a autorização. Metadados novos exigem contrato próprio revisado. Snapshot financeiro é utilizado como fonte de associação sem selecionar valores; seu GET mínimo após saída não autoriza lista empresarial. Sem schema novo. [Contrato](docs/contrato-auditoria-profissional-2026-10-07.md). Numeração sujeita à composição pelo orquestrador.
+
+## ADR-59 — Declaração manual de recebimento conserva captura e autoria
+
+**Data:** 07/10/2026. **Estado:** implementada na branch F1/PR #50, gates locais aprovados em `5817b7c`; CI remota/integração como estados próprios, sem publicação de produção. Base efetiva `f56c94dafd2b0c6ad6466cf32d6d6f5c2df5e8b8`, com #42/#44 integradas. [Contrato v1.2](docs/contrato-f1-recebimento-manual-2026-10-07.md), [inventário consumidor](docs/inventario-f1-recebimentos-manuais-2026-10-07.md). Numeração reconciliada pelo orquestrador após integração da auditoria como ADR-58.
 
 Primeira confirmação integral positiva somente após Concluido, com cliente/serviço/valor/recebedor apresentados e expectativas verificadas, sem alterar o atendimento nem recalcular catálogo/termos. Quem recebeu declara por modalidade explícita. Gabriel aprovou direito financeiro pessoal pago/benefício próprio para ProfessionalDirect empresarial; caixa exige proprietário atual ou grant exato FinanceiroPagamentosConfirmar e ciclo empresarial pago. Unknown com preço comprovado não impede confirmação; LegacyUnknown, origem inconsistente e qualquer transferência profissional aceita permanecem fora desta primeira escrita. Preço zero aguarda decisão específica.
 

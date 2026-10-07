@@ -4,7 +4,7 @@
 
 Base inicial e fetch antes da publicação: `f56c94dafd2b0c6ad6466cf32d6d6f5c2df5e8b8`, #42/#44 integradas e revisão/CI pós-merge #44 `37614417598` aprovada no registro remoto. Checkout existente reutilizado, branches anteriores preservadas, sem reset, force-push, worktree, merge ou rebase. Produção/schema permanecem em HOLD. Agentes de implementação/inspeção explicitamente configurados `gpt-6.1-sol`/`ultra`; runtime não informa modelo raiz.
 
-Contrato inicial `5f6b5ee8ada8c1881fd0dbc35e06cd5a9bacbb70`, revisão de locks/histórico `a32c4e1`, reconstrução de pendência `e334a5e`. **Código verificado:** `5817b7c423ce4ed8f49fd5cb16c4de8a641a1ab8`. A ponta documental posterior deve ser consultada na PR; não modifica essa fonte. [Contrato F1 v1.2](contrato-f1-recebimento-manual-2026-10-07.md), [inventário efetivo](inventario-f1-recebimentos-manuais-2026-10-07.md), ADR-58 e [preparação de correção/devolução/F2](preparacao-f1-correcao-devolucao-f2-2026-10-07.md).
+Contrato inicial `5f6b5ee8ada8c1881fd0dbc35e06cd5a9bacbb70`, revisão de locks/histórico `a32c4e1`, reconstrução de pendência `e334a5e`. **Código verificado:** `5817b7c423ce4ed8f49fd5cb16c4de8a641a1ab8`. A ponta documental posterior deve ser consultada na PR; não modifica essa fonte. [Contrato F1 v1.2](contrato-f1-recebimento-manual-2026-10-07.md), [inventário efetivo](inventario-f1-recebimentos-manuais-2026-10-07.md), ADR-59 e [preparação de correção/devolução/F2](preparacao-f1-correcao-devolucao-f2-2026-10-07.md).
 
 ## Resultado funcional
 

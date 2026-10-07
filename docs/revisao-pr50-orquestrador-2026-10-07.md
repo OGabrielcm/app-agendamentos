@@ -23,3 +23,9 @@ A migration aditiva `20261007133522_AddManualBookingReceipts` e o model snapshot
 ## Continuidade e limites
 
 Nova CI/integração ainda pendentes neste registro. Contrato positivo F1 permanece distinto de atendimento concluído, dívida, cálculo ou liquidação externa. Preço zero, correção/devolução e F2 conservam seus recortes/decisões. Registros antigos de MERGE HOLD de #42/#44 são históricos; publicação/schema seguem separados conforme revisões finais datadas. Nenhuma migration/deploy de produção, alteração de credenciais, custo, dependência de produção ou dado real foi realizada.
+
+## Composição com a main da auditoria
+
+A main `c078a1391c45c2ea4ddda9c20bd0aa77e61b5b67` integra a #51/`1d09110` após CI `37638178050` aprovada; CI pós-merge `37640803876` ainda em execução neste checkpoint. Merge local normal preserva as duas inscrições e middleware em Program.cs, toda a implementação/testes da auditoria e o schema financeiro da fonte a331991. Seis conflitos exclusivamente documentais foram compostos preservando ambas as frentes e o histórico. ADR-58 continua sendo auditoria; F1 passa a ADR-59 com referência da entrega atualizada. Nenhum snapshot/migration foi substituído e nenhum consumer temporal de recebimentos foi acrescentado. A composição exige build/format/drift e nova CI integral na ponta publicada antes do merge.
+
+Gates locais da composição: Release aprovado com zero warnings/errors; dotnet format integral e migrations has-pending-model-changes aprovados. Logs `pr50-compose-build.log`, `pr50-compose-format.log`, `pr50-compose-drift.log` em `work/orchestrator-20261007`. Schema e serviço financeiro idênticos a a331991; serviço/controller/cache e whitelist da auditoria idênticos a c078. Inspeção auxiliar readonly confirmou composição e YAML, e a referência F1 em ARCHITECTURE foi corrigida para ADR-59. CI exata da ponta composta ainda pendente.
