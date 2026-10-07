@@ -1,5 +1,9 @@
 # Instruções para agentes neste repositório
 
+## F1 — recebimento manual integral — 07/10/2026
+
+Main efetiva `f56c94dafd2b0c6ad6466cf32d6d6f5c2df5e8b8` buscada e conferida: #42/#44 integradas, revisão final/CI pós-merge #44 aprovadas no registro remoto. MERGE HOLD antigo é histórico; publicação/schema de produção continuam pendentes. Retomada explícita de Gabriel autoriza a primeira confirmação manual F1 na branch `feat/cloud-financeiro-f1-2026-10-07`, checkout existente, sem reset/worktree/force-push ou branches alheias. [Contrato F1 v1](docs/contrato-f1-recebimento-manual-2026-10-07.md) publicado antes da implementação; baseline build Release e 36 PostgreSQL aprovados. Profissional recebedor direto empresarial usa financeiro pessoal pago, decisão aprovada nesta retomada; preço zero ainda pendente. Implementação/inspeção configuradas `gpt-6.1-sol`/`ultra`, somente configuração verificável. Merge/fechamento exclusivos do orquestrador; sem produção manual/custos/dependências/comentários novos. Correção/devolução e F2 ficam nas fatias seguintes.
+
 ## PR #44 — integração e publicação separadas — 06/10/2026
 
 [Revisão atual](docs/revisao-pr44-2026-10-05.md): Gabriel solicitou finalizar após #42 integrada na main `e87bdaa`. Composição documental preserva inputs executáveis de #44/`b33a665`, cuja CI `37401851156` está aprovada. Três conflitos de inserção reconciliados; testes/assertions/dependências/schema preservados. Integração no GitHub não aciona as instalações verificadas; **publicação/schema permanecem em HOLD**, exigindo migration monetária antes do startup em janela própria. Fonte final, review e CI da composição devem ser conferidos no registro remoto. Blocos abaixo conservam os checkpoints anteriores.
