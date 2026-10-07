@@ -816,7 +816,7 @@ async function checkCompanyBooking(page: Page) {
     page.getByRole("button", { name: "Cliente não compareceu" }),
   ).toHaveCount(0);
   canManageCompany = true;
-  await page.getByRole("button", { name: "Atualizar" }).click();
+  await page.getByRole("button", { name: "Atualizar", exact: true }).click();
   await page.route(
     `**/api/v2/empresas/${companyId}/agendamentos/00000000-0000-0000-0000-000000000106/nao-compareceu`,
     (route) => {
