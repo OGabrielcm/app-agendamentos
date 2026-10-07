@@ -305,6 +305,47 @@ public sealed class ProfessionalAuditTests(PostgresFixture fixture) : DatabaseTe
     }
 
     [Fact]
+    public async Task AcceptedAgreementChainBeyond128InvitationsRetainsRootAndPaginatesAllEvents()
+    {
+        await using var api = Api();
+        using var graph = await Setup(api);
+        var invitationIds = new HashSet<Guid> { graph.RootId };
+        for (var index = 0; index < 127; index++)
+            invitationIds.Add((await Amend(graph, index % 2 == 0 ? "09:00" : "08:00", "aceitar")).Id);
+
+        var before = await Read(graph, 100);
+        Assert.Equal(graph.RootId, before.AgreementInvitationId);
+        Assert.Equal(100, before.Items.Count);
+        Assert.NotNull(before.NextCursor);
+
+        invitationIds.Add((await Amend(graph, "08:00", "aceitar")).Id);
+        var items = new List<Item>();
+        string? cursor = null;
+        var pages = 0;
+        do
+        {
+            var response = await Get(graph.Professional.Client, Route(graph.CompanyId, "100", cursor));
+            Assert.True(response.StatusCode == HttpStatusCode.OK,
+                $"HTTP {(int)response.StatusCode}: {await response.Content.ReadAsStringAsync()}");
+            var page = (await response.Content.ReadFromJsonAsync<Page>())!;
+            Assert.Equal(graph.RootId, page.AgreementInvitationId);
+            items.AddRange(page.Items);
+            cursor = page.NextCursor;
+            Assert.InRange(++pages, 1, 3);
+        } while (cursor is not null);
+
+        Assert.Equal(3, pages);
+        Assert.Equal(258, items.Count);
+        Assert.Equal(items.Count, items.Select(x => x.Id).Distinct().Count());
+        Assert.Equal(invitationIds.Order(), items.Select(x => x.RecursoId).Distinct().Order());
+        Assert.All(items, item =>
+        {
+            Assert.Equal(graph.RootId, item.AgreementInvitationId);
+            Assert.Equal(graph.Professional.Id, item.PessoaAfetadaId);
+        });
+    }
+
+    [Fact]
     public async Task NullActorsAreClassifiedWithoutNamesAndUnknownAuthorshipDoesNotInventAnActor()
     {
         await using var api = Api();

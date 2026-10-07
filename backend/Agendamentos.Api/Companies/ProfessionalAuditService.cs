@@ -96,7 +96,7 @@ public sealed class ProfessionalAuditService(IDbContextFactory<AppDbContext> fac
         Invitation root;
         while (true)
         {
-            if (accepted.Count >= 128 || !accepted.Add(id) || !byId.TryGetValue(id, out var invitation))
+            if (!accepted.Add(id) || !byId.TryGetValue(id, out var invitation))
                 throw Inconsistent();
             ValidateInvitation(invitation, now);
             if (id == headId ? invitation.Status != InvitationStatus.Accepted :
