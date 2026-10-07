@@ -1,5 +1,7 @@
 # CLAUDE.md — Cache do projeto
 
+Auditoria profissional temporal em revisão: [contrato/matriz](docs/contrato-auditoria-profissional-2026-10-07.md), [entrega/retomada](docs/entrega-auditoria-profissional-2026-10-07.md), PR #51. Main base efetiva f56c94d com #42/#44 integradas; publicação/schema continuam HOLD.
+
 ## PR #44 — integração e publicação separadas — 06/10/2026
 
 [Revisão atual](docs/revisao-pr44-2026-10-05.md): Gabriel solicitou finalizar após #42 integrada na main `e87bdaa`. Composição documental preserva inputs executáveis de #44/`b33a665`, cuja CI `37401851156` está aprovada. Três conflitos de inserção reconciliados; testes/assertions/dependências/schema preservados. Integração no GitHub não aciona as instalações verificadas; **publicação/schema permanecem em HOLD**, exigindo migration monetária antes do startup em janela própria. Fonte final, review e CI da composição devem ser conferidos no registro remoto. Blocos abaixo conservam os checkpoints anteriores.

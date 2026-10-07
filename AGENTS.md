@@ -1,5 +1,13 @@
 # Instruções para agentes neste repositório
 
+## Orquestrador sucessor — revisão da auditoria, 07/10/2026
+
+[Revisão atual da #51](docs/revisao-pr51-orquestrador-2026-10-07.md): fonte `585e9d6` revisada; correção `190fbe8` remove teto indevido de 128 convites, preservando ciclos e prova temporal. Regressão real falhou antes; 72 PostgreSQL e duas jornadas reais desktop/celular passaram após a correção. Nova CI/merge ainda pendentes; CI anterior não aprova a nova ponta. #42/#44 estão integradas na main `f56c94d`; HOLD histórico de merge superado, publicação/schema continuam separados. Tasks externas e trabalho preservados; comentários não retomam chats.
+
+## Auditoria profissional temporal — 07/10/2026
+
+Dev #03 na [PR #51 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/51), branch `feat/cloud-auditoria-profissional-2026-10-07`, base efetiva `f56c94d` (#44 integrada). [Contrato/matriz v1](docs/contrato-auditoria-profissional-2026-10-07.md) publicado cedo em `dea96b0`; [entrega, evidências e retomada](docs/entrega-auditoria-profissional-2026-10-07.md). Consulta profissional readonly parcial por raiz atual, sem ActorId/profissional atual como prova histórica. Gates locais aprovados: 565 PostgreSQL/30 unitários, 112 mocks e 53 reais, quatro skips existentes separados; CI integral da PR `37631298377` aprovada na fonte `ccf09c2`, árvore sintética idêntica. Saída retira acesso, reentrada inicia outra raiz. Sem schema/producers novos, produção ou merge pelo Dev; HOLD de publicação permanece separado da integração financeira. Blocos seguintes preservam consultas históricas.
+
 ## PR #44 — integração e publicação separadas — 06/10/2026
 
 [Revisão atual](docs/revisao-pr44-2026-10-05.md): Gabriel solicitou finalizar após #42 integrada na main `e87bdaa`. Composição documental preserva inputs executáveis de #44/`b33a665`, cuja CI `37401851156` está aprovada. Três conflitos de inserção reconciliados; testes/assertions/dependências/schema preservados. Integração no GitHub não aciona as instalações verificadas; **publicação/schema permanecem em HOLD**, exigindo migration monetária antes do startup em janela própria. Fonte final, review e CI da composição devem ser conferidos no registro remoto. Blocos abaixo conservam os checkpoints anteriores.
