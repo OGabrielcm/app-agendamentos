@@ -917,6 +917,92 @@ public sealed class CompanyBookingExceptionPreviewTests(PostgresFixture fixture)
         AssertReadOnlySnapshotAndFreshValidation(observer);
     }
 
+    [Theory]
+    [InlineData("options")]
+    [InlineData("preview")]
+    public async Task AgreementAmendmentAcceptedDuringFinalResolutionRejectsStaleOptionsAndPreview(string route)
+    {
+        var observer = new SqlObserver();
+        await using var api = Api(observer);
+        using var scenario = await Setup(api);
+        var terms = await Terms(scenario, scenario.Date);
+        var proposal = await scenario.Owner.Client.PostAsJsonAsync(
+            $"/api/v2/convites-empresa/empresa/{scenario.CompanyId}/profissionais/{scenario.Professional.Id}/alteracao-horarios",
+            new
+            {
+                periods = new[] { new { spaceId = scenario.SpaceId, dayOfWeek = (int)scenario.Date.DayOfWeek,
+                    startsAt = "08:00", endsAt = "14:00" } }
+            });
+        Assert.Equal(HttpStatusCode.Created, proposal.StatusCode);
+        var amendment = (await proposal.Content.ReadFromJsonAsync<CompanyInvitationDto>())!;
+        Assert.Equal("Pending", amendment.Status);
+        Assert.Equal(scenario.InvitationId, amendment.ReplacesInvitationId);
+        string? afterAmendment = null;
+        observer.FinalMembershipId = scenario.MembershipId;
+        observer.BeforeFinalRead = async () =>
+        {
+            var trigger = observer.Reads[^1];
+            Assert.Null(trigger.Isolation);
+            Assert.Contains(observer.Reads.Take(observer.Reads.Count - 1), read =>
+                read.ContextId == trigger.ContextId &&
+                read.Sql.Contains("\"VinculosEmpresa\"", StringComparison.Ordinal) &&
+                read.Sql.Contains("\"AspNetUsers\"", StringComparison.Ordinal) &&
+                read.Sql.Contains("\"AcceptedInvitationId\"", StringComparison.Ordinal));
+            Assert.DoesNotContain(observer.Reads, read => read.ContextId == trigger.ContextId &&
+                read.Sql.Contains("\"FinancialTermsVersions\"", StringComparison.Ordinal));
+            await using var mutation = Fixture.CreateContext();
+            var accepted = await new CompanyInvitationService(mutation, TimeProvider.System)
+                .AcceptAsync(scenario.Professional.Id, amendment.Id, CancellationToken.None);
+            Assert.Equal("Accepted", accepted.Status);
+            Assert.Equal(scenario.InvitationId, accepted.ReplacesInvitationId);
+            await using var evidence = Fixture.CreateContext();
+            Assert.Equal(amendment.Id, (await evidence.VinculosEmpresa.SingleAsync(x =>
+                x.Id == scenario.MembershipId)).AcceptedInvitationId);
+            Assert.Equal(InvitationStatus.Superseded, (await evidence.CompanyInvitations.SingleAsync(x =>
+                x.Id == scenario.InvitationId)).Status);
+            Assert.Equal(scenario.InvitationId, (await evidence.Set<FinancialTermsVersion>()
+                .SingleAsync(x => x.Id == terms.Id)).AgreementInvitationId);
+            afterAmendment = await DatabaseSnapshot();
+        };
+        observer.Enabled = true;
+        var response = route == "options"
+            ? await scenario.Owner.Client.GetAsync(scenario.Options())
+            : await scenario.Owner.Client.PostAsJsonAsync($"{scenario.Path}/previa", Input(scenario));
+        observer.Enabled = false;
+        Assert.True(observer.Invoked);
+        AssertReadOnlySnapshotAndFreshValidation(observer);
+        Assert.NotNull(afterAmendment);
+        Assert.Equal(afterAmendment, await DatabaseSnapshot());
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.True(response.Headers.CacheControl?.NoStore);
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.Contains("PREVIA_EXCECAO_DESATUALIZADA", body);
+        Assert.DoesNotContain("professionalName", body);
+        Assert.DoesNotContain("professionals", body);
+        Assert.DoesNotContain("services", body);
+        AssertPrivateFinancialBody(body, terms.Id);
+        if (route == "options")
+        {
+            var current = await scenario.Owner.Client.GetFromJsonAsync<JsonElement>(scenario.Options());
+            var professional = Assert.Single(current.GetProperty("professionals").EnumerateArray());
+            Assert.Equal(amendment.Id, professional.GetProperty("currentInvitationId").GetGuid());
+            Assert.Equal(scenario.InvitationId, professional.GetProperty("rootInvitationId").GetGuid());
+        }
+        else
+        {
+            var current = await Preview(scenario);
+            var agreement = current.GetProperty("agreement");
+            Assert.Equal(amendment.Id, agreement.GetProperty("currentInvitationId").GetGuid());
+            Assert.Equal(scenario.InvitationId, agreement.GetProperty("rootInvitationId").GetGuid());
+            Assert.Equal("14:00", Assert.Single(agreement.GetProperty("periods").EnumerateArray())
+                .GetProperty("endsAt").GetString());
+            Assert.Equal("Known", current.GetProperty("financialTermsState").GetString());
+            Assert.True(current.GetProperty("canPrepareException").GetBoolean());
+            AssertPrivateFinancialBody(current.GetRawText(), terms.Id);
+        }
+        Assert.Equal(afterAmendment, await DatabaseSnapshot());
+    }
+
     private async Task<string> DatabaseSnapshot()
     {
         await using var db = Fixture.CreateContext();
@@ -979,6 +1065,8 @@ public sealed class CompanyBookingExceptionPreviewTests(PostgresFixture fixture)
         public bool Invoked => _invoked == 1;
         public string TriggerTable { get; set; } = "FinancialTermsVersions";
         public Func<Task>? AfterRead { get; set; }
+        public Guid? FinalMembershipId { get; set; }
+        public Func<Task>? BeforeFinalRead { get; set; }
         public List<string> Commands { get; } = [];
         public List<SqlRead> Reads { get; } = [];
         public List<SnapshotMode> SnapshotModes { get; } = [];
@@ -996,6 +1084,11 @@ public sealed class CompanyBookingExceptionPreviewTests(PostgresFixture fixture)
                 probe.CommandText = "SELECT current_setting('transaction_read_only')";
                 SnapshotModes.Add(new(command.Transaction.IsolationLevel, (string)(await probe.ExecuteScalarAsync(ct))!));
             }
+            if (command.Transaction is null && FinalMembershipId is Guid membershipId && BeforeFinalRead is not null &&
+                command.CommandText.Contains("\"VinculosEmpresa\"", StringComparison.Ordinal) &&
+                command.Parameters.Cast<DbParameter>().Any(x => x.Value is Guid id && id == membershipId) &&
+                Interlocked.CompareExchange(ref _invoked, 1, 0) == 0)
+                await BeforeFinalRead();
             return result;
         }
 

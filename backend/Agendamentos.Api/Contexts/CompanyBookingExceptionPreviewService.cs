@@ -87,6 +87,7 @@ public sealed class CompanyBookingExceptionPreviewService(IDbContextFactory<AppD
             foreach (var membership in memberships)
             {
                 var resolved = await terms.ResolveForBookingAsync(membership, date, ct);
+                await EnsureCurrentAgreementAsync(membership, ct);
                 if (resolved.AgreementInvitationId is not Guid root) throw AgreementUnavailable();
                 professionals.Add(new(membership.UsuarioId, membership.Usuario.Nome, membership.Id,
                     membership.AcceptedInvitationId!.Value, root));
@@ -136,6 +137,7 @@ public sealed class CompanyBookingExceptionPreviewService(IDbContextFactory<AppD
             var slot = BookingSlotValidator.Validate(date, start, service.DurationMinutes, agendaClock);
             await exits.EnsureCanBookAsync(companyId, professionalId, date, ct);
             var resolved = await terms.ResolveForBookingAsync(membership, date, ct);
+            await EnsureCurrentAgreementAsync(membership, ct);
             if (membership.AcceptedInvitationId is not Guid currentInvitationId ||
                 resolved.AgreementInvitationId is not Guid root) throw AgreementUnavailable();
             var agreementPeriods = await db.ContractedPeriods.AsNoTracking()
@@ -173,6 +175,12 @@ public sealed class CompanyBookingExceptionPreviewService(IDbContextFactory<AppD
                 new(membership.Id, currentInvitationId, root, periods), withinAgreement,
                 !withinAgreement && conflicts.Count == 0, resolved.Version?.Currency is not null ? "Known" : "Unknown",
                 conflicts, new(new(true, false), new(true, false)), false);
+        }
+
+        private async Task EnsureCurrentAgreementAsync(VinculoEmpresa membership, CancellationToken ct)
+        {
+            if (!await db.VinculosEmpresa.AsNoTracking().AnyAsync(x => x.Id == membership.Id &&
+                x.AcceptedInvitationId == membership.AcceptedInvitationId, ct)) throw Changed();
         }
 
         private async Task<(Empresa Company, bool ManageAny)> AuthorityAsync(Guid actor, Guid companyId,
