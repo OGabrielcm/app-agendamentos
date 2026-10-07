@@ -1,5 +1,10 @@
 # Instruções para agentes neste repositório
 
+## Auditoria profissional temporal — 07/10/2026
+
+Dev #03 na [PR #51 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/51), branch `feat/cloud-auditoria-profissional-2026-10-07`, base efetiva `f56c94d` (#44 integrada). [Contrato/matriz v1](docs/contrato-auditoria-profissional-2026-10-07.md) publicado cedo em `dea96b0`; [entrega, evidências e retomada](docs/entrega-auditoria-profissional-2026-10-07.md). Consulta profissional readonly parcial por raiz atual, sem ActorId/profissional atual como prova histórica. 71 testes HTTP/PostgreSQL focados aprovados; gates completos em andamento. Saída retira acesso, reentrada inicia outra raiz. Sem schema/producers novos, produção ou merge pelo Dev; HOLD de publicação permanece separado da integração financeira. Blocos seguintes preservam consultas históricas.
+
+
 ## PR #44 — integração e publicação separadas — 06/10/2026
 
 [Revisão atual](docs/revisao-pr44-2026-10-05.md): Gabriel solicitou finalizar após #42 integrada na main `e87bdaa`. Composição documental preserva inputs executáveis de #44/`b33a665`, cuja CI `37401851156` está aprovada. Três conflitos de inserção reconciliados; testes/assertions/dependências/schema preservados. Integração no GitHub não aciona as instalações verificadas; **publicação/schema permanecem em HOLD**, exigindo migration monetária antes do startup em janela própria. Fonte final, review e CI da composição devem ser conferidos no registro remoto. Blocos abaixo conservam os checkpoints anteriores.

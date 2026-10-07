@@ -1,4 +1,6 @@
 ---
+
+**07/10 — auditoria profissional em revisão:** [PR #51](https://github.com/OGabrielcm/app-agendamentos/pull/51), [matriz v1](../docs/contrato-auditoria-profissional-2026-10-07.md), [evidências/retomada](../docs/entrega-auditoria-profissional-2026-10-07.md). Base f56c94d integra #42/#44; publicação/schema HOLD. Cobertura parcial comprovada por raiz atual; sem acesso empresarial após saída.
 aliases: [Mapa do projeto]
 tags: [agenda, entrada]
 atualizado_em: 2026-10-06

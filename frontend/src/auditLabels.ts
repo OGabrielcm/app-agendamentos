@@ -24,6 +24,16 @@ const actions: Record<string, string> = {
   "TermosFinanceiros.Aceitos": "Condição do vínculo aceita",
   "TermosFinanceiros.Recusados": "Condição do vínculo recusada",
   "TermosFinanceiros.Revogados": "Proposta de condição revogada",
+  "ConviteEmpresa.Accepted": "Convite da empresa aceito",
+  "ConviteEmpresa.Declined": "Convite da empresa recusado",
+  "ConviteEmpresa.Revoked": "Convite da empresa revogado",
+  "ConviteEmpresa.LinkRenovado": "Link do convite renovado",
+  "AcordoEmpresa.AlteracaoProposta": "Alteração do acordo proposta",
+  "AcordoEmpresa.AlteracaoAceita": "Alteração do acordo aceita",
+  "AcordoEmpresa.AlteracaoRecusada": "Alteração do acordo recusada",
+  "AcordoEmpresa.AlteracaoRevogada": "Alteração do acordo revogada",
+  "AcordoEmpresa.AlteracaoInvalidadaPelaSaida":
+    "Alteração invalidada pela saída",
 };
 export function auditActionLabel(
   action: string,

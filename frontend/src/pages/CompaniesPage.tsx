@@ -2,6 +2,7 @@ import CompanyMembers from "../components/CompanyMembers";
 import CompanyMembershipExit from "../components/CompanyMembershipExit";
 import CompanyClosurePreview from "../components/CompanyClosurePreview";
 import CompanyAudit from "../components/CompanyAudit";
+import ProfessionalAudit from "../components/ProfessionalAudit";
 import CompanyFinancialTerms from "../components/CompanyFinancialTerms";
 import PlanRightsPanel from "../components/PlanRightsPanel";
 import {
@@ -300,6 +301,14 @@ export default function CompaniesPage({
             canRequest={selected.vinculoProfissional}
           />
         </>
+      ) : null}
+      {selected?.vinculoProfissional ? (
+        <ProfessionalAudit
+          key={`professional-audit:${selected.id}:${userId}`}
+          api={api}
+          companyId={selected.id}
+          userId={userId}
+        />
       ) : null}
     </section>
   );
