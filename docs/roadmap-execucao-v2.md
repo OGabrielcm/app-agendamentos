@@ -2,7 +2,7 @@
 
 ## M2 — primeira prévia funcional — 07/10/2026
 
-Dev #01 retomado na [PR #49](https://github.com/OGabrielcm/app-agendamentos/pull/49), base efetiva `f56c94d` com fundação #42/#44 integrada. [Contrato v0.1](contrato-m2-excecao-pontual-2026-10-07.md) e [entrega/limites/retomada](entrega-m2-excecao-pontual-2026-10-07.md): API/painel readonly implementados e verificados localmente; sem proposta/reserva/hold/aviso. Escrita requer contrato revisado e decisões críticas; preparar contrato M3 após publicação funcional, sem escrita antecipada. M4 conserva quatro decisões do plano; G2.2 unificação durável e G3 restante permanecem próprios. Publicação/schema de produção não decorrem da integração financeira. Filas abaixo preservam os checkpoints datados.
+Dev #01 retomado na [PR #49](https://github.com/OGabrielcm/app-agendamentos/pull/49), base efetiva `f56c94d` com fundação #42/#44 integrada. [Contrato v0.1](contrato-m2-excecao-pontual-2026-10-07.md) e [entrega/limites/retomada](entrega-m2-excecao-pontual-2026-10-07.md): API/painel readonly implementados e verificados localmente; sem proposta/reserva/hold/aviso. Escrita requer contrato revisado e decisões críticas; [contrato M3 v0.1](contrato-m3-ausencias-2026-10-07.md) preparado após publicação funcional, sem implementação/escrita antecipada. M4 conserva quatro decisões do plano; G2.2 unificação durável e G3 restante permanecem próprios. Publicação/schema de produção não decorrem da integração financeira. Filas abaixo preservam os checkpoints datados.
 
 ## Fila atual de coordenação — 06/10/2026 UTC (05/10 em Fortaleza)
 

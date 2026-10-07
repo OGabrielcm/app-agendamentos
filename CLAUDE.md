@@ -1,8 +1,12 @@
 # CLAUDE.md — Cache do projeto
 
+## Orquestrador sucessor — composição M2, 07/10/2026
+
+[Revisão da #49](docs/revisao-pr49-orquestrador-2026-10-07.md): fonte inicial `682b6a1`, correções locais `ea26715`/`29ae1c1` reconciliadas por merge normal com nova fonte externa `ddb169b`. Runtime conserva o helper mais completo do Dev; regressões de ambos preservadas, **105 PostgreSQL e cinco jornadas M2/contextos aprovados**, zero falhas/skips. Seletor exato e label distinta mantidos sem afrouxar assertions. CI final e composição com a main financeira pendentes; #51 já integrada em `c078a13`, CI pós-merge em execução. M2 continua readonly; M3 é somente proposta documental. Históricos abaixo conservam sua data; produção/schema seguem separados.
+
 ## Dev #01 — M2 readonly — 07/10/2026
 
-[Contrato e limite M2](docs/contrato-m2-excecao-pontual-2026-10-07.md), [entrega/retomada](docs/entrega-m2-excecao-pontual-2026-10-07.md), PR #49 com verificação local e revisão/CI remotas pendentes. Consumir main efetiva; #44 está integrada, registros antigos são históricos. Prévia não cria reserva/hold/proposta/aviso nem substitui duplo consentimento. Escrita depende de revisão e decisões críticas; produção/schema e merge/fechamento seguem próprios.
+[Contrato e limite M2](docs/contrato-m2-excecao-pontual-2026-10-07.md), [entrega/retomada](docs/entrega-m2-excecao-pontual-2026-10-07.md), PR #49 com verificação local e revisão/CI remotas pendentes. Consumir main efetiva; #44 está integrada, registros antigos são históricos. Prévia não cria reserva/hold/proposta/aviso nem substitui duplo consentimento. Escrita depende de revisão e decisões críticas; [M3 v0.1](docs/contrato-m3-ausencias-2026-10-07.md) é contrato proposto, sem implementação. Produção/schema e merge/fechamento seguem próprios.
 
 ## PR #44 — integração e publicação separadas — 06/10/2026
 

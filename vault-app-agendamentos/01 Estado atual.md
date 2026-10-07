@@ -3,9 +3,11 @@ tags: [agenda, estado]
 atualizado_em: 2026-10-07
 ---
 
+**07/10 — revisão/composição M2:** [evidências da #49](../docs/revisao-pr49-orquestrador-2026-10-07.md): nova fonte externa ddb169b e correções locais preservadas; 105 PostgreSQL/cinco jornadas selecionadas aprovados. CI/composição com main financeira pendentes; M2 readonly, M3 somente proposta documental. Registros abaixo mantêm suas datas.
+
 ## Agenda M2 — em revisão — 07/10/2026
 
-[PR #49](https://github.com/OGabrielcm/app-agendamentos/pull/49), [contrato v0.1](../docs/contrato-m2-excecao-pontual-2026-10-07.md), [entrega/retomada](../docs/entrega-m2-excecao-pontual-2026-10-07.md). Prévia de exceção fora do acordo implementada e verificada localmente, sem reserva/proposta/hold/aviso. Base efetiva `f56c94d` confirma #42/#44 integradas; produção/schema continuam separados. Escrita M2 aguarda revisão e decisões críticas; M3 terá contrato próprio e M4 conserva decisões do plano. Blocos seguintes históricos; comentários não retomam chats.
+[PR #49](https://github.com/OGabrielcm/app-agendamentos/pull/49), [contrato v0.1](../docs/contrato-m2-excecao-pontual-2026-10-07.md), [entrega/retomada](../docs/entrega-m2-excecao-pontual-2026-10-07.md). Prévia de exceção fora do acordo implementada e verificada localmente, sem reserva/proposta/hold/aviso. Base efetiva `f56c94d` confirma #42/#44 integradas; produção/schema continuam separados. Escrita M2 aguarda revisão e decisões críticas; [M3 v0.1](../docs/contrato-m3-ausencias-2026-10-07.md) é contrato proposto, inspecionado e sem implementação; M4 conserva decisões do plano. Blocos seguintes históricos; comentários não retomam chats.
 
 ## PR #44 — integração e publicação separadas — 06/10/2026
 
