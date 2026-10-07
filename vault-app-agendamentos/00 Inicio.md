@@ -4,6 +4,9 @@ tags: [agenda, entrada]
 atualizado_em: 2026-10-07
 ---
 
+**07/10 — três frentes integradas:** main funcional a069385, #51/c078a13 → #50/3007222 → #49/a069385. CIs exatas e pós-merges das três aprovados; CI final `37646462722` success na tentativa 2, preservando verify e reexecutando somente frontend após limite total do job. [Checkpoint atual](../docs/checkpoint-orquestracao-2026-10-05.md): fonte bc302d7/744 PostgreSQL/150mocks/57reais, quatro skips separados; M2 readonly/F1positivo/auditoria parcial e contratos pendentes preservados. Setup/draft2 mantidos, QA local200/28migrations, startupwarm preservado; produção/schema separados. Os registros seguintes são históricos.
+
+
 **07/10 — composição das três frentes:** #51 integrada c078a13 com CI pós-merge aprovada; #50 integrada 3007222, CI pós-merge 37643388744 em execução. #49 compõe a main atual preservando schema financeiro e auditoria; ADR58/59/60 distintos. [Revisão M2](../docs/revisao-pr49-orquestrador-2026-10-07.md), 105 PostgreSQL/cinco jornadas locais aprovados; CI final/merge M2 pendentes. Histórico abaixo datado; produção/schema separados.
 
 **07/10 — composição atual:** #51 integrada em `c078a13` após CI `37638178050` aprovada; CI pós-merge `37640803876` em execução. F1 incorpora a main com schema financeiro preservado e ADR-59, mantendo auditoria/ADR-58. CI exata e merge F1 pendentes. [Revisão F1](../docs/revisao-pr50-orquestrador-2026-10-07.md). Registros abaixo são checkpoints datados.
