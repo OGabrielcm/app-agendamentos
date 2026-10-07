@@ -4,6 +4,8 @@ tags: [agenda, entrada]
 atualizado_em: 2026-10-07
 ---
 
+**07/10 — composição das três frentes:** #51 integrada c078a13 com CI pós-merge aprovada; #50 integrada 3007222, CI pós-merge 37643388744 em execução. #49 compõe a main atual preservando schema financeiro e auditoria; ADR58/59/60 distintos. [Revisão M2](../docs/revisao-pr49-orquestrador-2026-10-07.md), 105 PostgreSQL/cinco jornadas locais aprovados; CI final/merge M2 pendentes. Histórico abaixo datado; produção/schema separados.
+
 **07/10 — composição atual:** #51 integrada em `c078a13` após CI `37638178050` aprovada; CI pós-merge `37640803876` em execução. F1 incorpora a main com schema financeiro preservado e ADR-59, mantendo auditoria/ADR-58. CI exata e merge F1 pendentes. [Revisão F1](../docs/revisao-pr50-orquestrador-2026-10-07.md). Registros abaixo são checkpoints datados.
 
 **07/10 — revisão do orquestrador:** [correção/evidências da #51](../docs/revisao-pr51-orquestrador-2026-10-07.md), commit `190fbe8`: fronteira 128/129 corrigida, 72 PostgreSQL e duas jornadas reais aprovados. Nova CI/integração pendentes; produção não alterada. As frentes #49/#50 seguem em revisão, preservando seus responsáveis e trabalho.
@@ -11,6 +13,12 @@ atualizado_em: 2026-10-07
 **07/10 — auditoria profissional em revisão:** [PR #51](https://github.com/OGabrielcm/app-agendamentos/pull/51), [matriz v1](../docs/contrato-auditoria-profissional-2026-10-07.md), [evidências/retomada](../docs/entrega-auditoria-profissional-2026-10-07.md). Base f56c94d integra #42/#44; publicação/schema HOLD. Cobertura parcial comprovada por raiz atual; sem acesso empresarial após saída.
 
 **07/10 — revisão F1 pelo orquestrador:** [correção/evidências da #50](../docs/revisao-pr50-orquestrador-2026-10-07.md), commit `bd8957b`: rejeição definitiva não conserva comando incerto; 22 mocks financeiros e duas jornadas reais aprovados. Nova CI/integração pendentes; schema e produção não alterados por esta correção.
+
+**07/10 — revisão/composição M2:** [evidências da #49](../docs/revisao-pr49-orquestrador-2026-10-07.md): nova fonte externa ddb169b e correções locais preservadas; 105 PostgreSQL/cinco jornadas selecionadas aprovados. CI/composição com main financeira pendentes; M2 readonly, M3 somente proposta documental. Registros abaixo mantêm suas datas.
+
+## Agenda M2 — em revisão — 07/10/2026
+
+[PR #49](https://github.com/OGabrielcm/app-agendamentos/pull/49), [contrato v0.1](../docs/contrato-m2-excecao-pontual-2026-10-07.md), [entrega/retomada](../docs/entrega-m2-excecao-pontual-2026-10-07.md). Prévia de exceção fora do acordo implementada e verificada localmente, sem reserva/proposta/hold/aviso. Base efetiva `f56c94d` confirma #42/#44 integradas; produção/schema continuam separados. Escrita M2 aguarda revisão e decisões críticas; [M3 v0.1](../docs/contrato-m3-ausencias-2026-10-07.md) é contrato proposto, inspecionado e sem implementação; M4 conserva decisões do plano. Blocos seguintes históricos; comentários não retomam chats.
 
 ## PR #44 — integração e publicação separadas — 06/10/2026
 

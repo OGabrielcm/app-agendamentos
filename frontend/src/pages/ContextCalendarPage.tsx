@@ -3,6 +3,7 @@ import type { Api } from "../api";
 import { useQuery } from "../api";
 import { ErrorBox, Spinner } from "../components/UI";
 import CompanyBookingCreate from "../components/CompanyBookingCreate";
+import CompanyAgreementExceptionPreview from "../components/CompanyAgreementExceptionPreview";
 import PersonalBookingCreate from "../components/PersonalBookingCreate";
 import BookingOutcome from "../components/BookingOutcome";
 import CustomerBookingShare from "../components/CustomerBookingShare";
@@ -474,6 +475,16 @@ export default function ContextCalendarPage({ api }: { api: Api }) {
             setDate(createdDate);
             own.reload();
           }}
+        />
+      ) : null}
+      {contextId !== "mine" && zoneId ? (
+        <CompanyAgreementExceptionPreview
+          key={`exception:${contextId}`}
+          api={api}
+          companyId={contextId}
+          companyName={selectedCompany?.nome ?? "Empresa"}
+          initialDate={date < today(zoneId) ? today(zoneId) : date}
+          zoneId={zoneId}
         />
       ) : null}
       {contextId !== "mine" && zoneId ? (

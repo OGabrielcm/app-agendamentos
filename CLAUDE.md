@@ -1,5 +1,9 @@
 # CLAUDE.md — Cache do projeto
 
+## Composição M2 com a main financeira — 07/10/2026
+
+#51 integrada em `c078a13`, CI pós-merge `37640803876` aprovada; #50 integrada em `3007222d32818d74f6fde9dac500005ead930465` após CI exata `37642084343` aprovada (639 PostgreSQL/30 unitários, 134 mocks, 55 reais/quatro skips existentes). CI pós-merge financeira `37643388744` em execução. #49 incorpora essa main e preserva migration/model snapshot financeiro, runtime de auditoria e o helper M2 de ddb169b com regressões de ambos os autores. Program mantém os três serviços/middlewares; conflitos documentais compostos aditivamente. ADR-58 auditoria, ADR-59 F1, ADR-60 M2, com referências reconciliadas. [Revisão M2](docs/revisao-pr49-orquestrador-2026-10-07.md): 105 PostgreSQL/cinco jornadas selecionadas locais aprovados; nova CI da composição e merge ainda pendentes. M2 segue readonly/M3 somente proposta; produção/schema continuam separados. Checkpoints abaixo conservam seu estado datado.
+
 ## Composição F1 com auditoria integrada — 07/10/2026
 
 A #51 foi integrada em `c078a1391c45c2ea4ddda9c20bd0aa77e61b5b67`, HEAD revisado `1d09110`, CI da PR `37638178050` aprovada (566 PostgreSQL/30 unitários, 112 mocks, 53 reais/quatro skips existentes). CI pós-merge `37640803876` em execução neste registro. A #50 incorpora essa main preservando DI/middleware da auditoria, migration F1 e model snapshot; conflitos documentais compostos aditivamente. Auditoria conserva ADR-58; F1 passa a ADR-59. [Revisão F1](docs/revisao-pr50-orquestrador-2026-10-07.md) documenta a correção e os gates locais. Nova CI da composição e merge F1 ainda pendentes; os checkpoints abaixo preservam seu estado datado. Publicação/schema de produção continuam separados.
@@ -9,6 +13,14 @@ Auditoria profissional temporal em revisão: [contrato/matriz](docs/contrato-aud
 ## F1 — recebimento manual integral — 07/10/2026
 
 Main efetiva `f56c94dafd2b0c6ad6466cf32d6d6f5c2df5e8b8` buscada e conferida: #42/#44 integradas, revisão final/CI pós-merge #44 aprovadas no registro remoto. MERGE HOLD antigo é histórico; publicação/schema de produção continuam pendentes. Retomada explícita de Gabriel autoriza a primeira confirmação manual F1 na branch `feat/cloud-financeiro-f1-2026-10-07`, checkout existente, sem reset/worktree/force-push ou branches alheias. [Contrato F1 v1.2](docs/contrato-f1-recebimento-manual-2026-10-07.md) publicado cedo na [PR #50](https://github.com/OGabrielcm/app-agendamentos/pull/50). Primeira confirmação implementada em `5817b7c`, revisão estática e gates locais aprovados: 567 PostgreSQL (73 F1), 30 unitários, 118 mocks e oito jornadas reais; restore pré/pós-F1, sem drift. [Entrega/limites/retomada](docs/entrega-f1-recebimento-manual-2026-10-07.md); CI final/merge são estados remotos próprios. Baseline 36 PostgreSQL e duas jornadas reais aprovada; [inventário efetivo de coleção/FKs](docs/inventario-f1-recebimentos-manuais-2026-10-07.md) e [preparação das próximas fatias](docs/preparacao-f1-correcao-devolucao-f2-2026-10-07.md). Profissional recebedor direto empresarial usa financeiro pessoal pago, decisão aprovada nesta retomada; preço zero ainda pendente. Implementação/inspeção configuradas `gpt-6.1-sol`/`ultra`, somente configuração verificável. Merge/fechamento exclusivos do orquestrador; sem produção manual/custos/dependências/comentários novos. Correção/devolução e F2 ficam nas fatias seguintes.
+
+## Orquestrador sucessor — composição M2, 07/10/2026
+
+[Revisão da #49](docs/revisao-pr49-orquestrador-2026-10-07.md): fonte inicial `682b6a1`, correções locais `ea26715`/`29ae1c1` reconciliadas por merge normal com nova fonte externa `ddb169b`. Runtime conserva o helper mais completo do Dev; regressões de ambos preservadas, **105 PostgreSQL e cinco jornadas M2/contextos aprovados**, zero falhas/skips. Seletor exato e label distinta mantidos sem afrouxar assertions. CI final e composição com a main financeira pendentes; #51 já integrada em `c078a13`, CI pós-merge em execução. M2 continua readonly; M3 é somente proposta documental. Históricos abaixo conservam sua data; produção/schema seguem separados.
+
+## Dev #01 — M2 readonly — 07/10/2026
+
+[Contrato e limite M2](docs/contrato-m2-excecao-pontual-2026-10-07.md), [entrega/retomada](docs/entrega-m2-excecao-pontual-2026-10-07.md), PR #49 com verificação local e revisão/CI remotas pendentes. Consumir main efetiva; #44 está integrada, registros antigos são históricos. Prévia não cria reserva/hold/proposta/aviso nem substitui duplo consentimento. Escrita depende de revisão e decisões críticas; [M3 v0.1](docs/contrato-m3-ausencias-2026-10-07.md) é contrato proposto, sem implementação. Produção/schema e merge/fechamento seguem próprios.
 
 ## PR #44 — integração e publicação separadas — 06/10/2026
 
