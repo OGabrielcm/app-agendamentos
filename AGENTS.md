@@ -1,5 +1,13 @@
 # Instruções para agentes neste repositório
 
+## Integração das três frentes — 07/10/2026
+
+Main funcional `a06938567466d0b11daa0e560e58a12a7cb123eb`: #51/c078a13, #50/3007222 e #49/a069385 integradas nesta ordem. CIs exatas das três e pós-merges #51/#50 aprovadas; CI pós-merge final `37646462722` em execução; aprovação final pendente. Fonte composta #49 bc302d7 passou 744 PostgreSQL/30 unitários, 150 mocks e 57 reais/quatro skips existentes; logs/árvore conferidos. [Checkpoint corrente](docs/checkpoint-orquestracao-2026-10-05.md) e revisões próprias distinguem execução, integração e produção.
+
+ADR-58 (auditoria), ADR-59 (F1) e ADR-60 (M2) reconciliados; schema financeiro com 28 migrations preservado. M2 readonly, primeiro recebimento positivo F1 e auditoria parcial; escrita M2, preço zero/correção/devolução/F2 e nova whitelist mantêm seus contratos/decisões. M3/propriedade somente propostas documentais.
+
+Setup conectado/unrestricted e rascunho revision 2 preservado; QA local com HTTP 200 e 28 migrations e IA desligada, startup reutiliza sua sessão. Sem produção manual ou campanha global adicional; auxiliares configurados explicitamente em gpt-6.1-sol/ultra, trabalho dos Devs externos preservado. Checkpoints abaixo conservam sua data; comentários não retomam chats e nenhum monitoramento futuro é prometido.
+
 ## Composição M2 com a main financeira — 07/10/2026
 
 #51 integrada em `c078a13`, CI pós-merge `37640803876` aprovada; #50 integrada em `3007222d32818d74f6fde9dac500005ead930465` após CI exata `37642084343` aprovada (639 PostgreSQL/30 unitários, 134 mocks, 55 reais/quatro skips existentes). CI pós-merge financeira `37643388744` em execução. #49 incorpora essa main e preserva migration/model snapshot financeiro, runtime de auditoria e o helper M2 de ddb169b com regressões de ambos os autores. Program mantém os três serviços/middlewares; conflitos documentais compostos aditivamente. ADR-58 auditoria, ADR-59 F1, ADR-60 M2, com referências reconciliadas. [Revisão M2](docs/revisao-pr49-orquestrador-2026-10-07.md): 105 PostgreSQL/cinco jornadas selecionadas locais aprovados; nova CI da composição e merge ainda pendentes. M2 segue readonly/M3 somente proposta; produção/schema continuam separados. Checkpoints abaixo conservam seu estado datado.

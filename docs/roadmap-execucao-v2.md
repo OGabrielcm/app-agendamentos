@@ -1,5 +1,13 @@
 # Execução contínua do roadmap v2
 
+## Integração das três frentes — 07/10/2026
+
+Main funcional `a06938567466d0b11daa0e560e58a12a7cb123eb`: #51/c078a13, #50/3007222 e #49/a069385 integradas nesta ordem. CIs exatas das três e pós-merges #51/#50 aprovadas; CI pós-merge final `37646462722` em execução; aprovação final pendente. Fonte composta #49 bc302d7 passou 744 PostgreSQL/30 unitários, 150 mocks e 57 reais/quatro skips existentes; logs/árvore conferidos. [Checkpoint corrente](checkpoint-orquestracao-2026-10-05.md) e revisões próprias distinguem execução, integração e produção.
+
+ADR-58 (auditoria), ADR-59 (F1) e ADR-60 (M2) reconciliados; schema financeiro com 28 migrations preservado. M2 readonly, primeiro recebimento positivo F1 e auditoria parcial; escrita M2, preço zero/correção/devolução/F2 e nova whitelist mantêm seus contratos/decisões. M3/propriedade somente propostas documentais.
+
+Setup conectado/unrestricted e rascunho revision 2 preservado; QA local com HTTP 200 e 28 migrations e IA desligada, startup reutiliza sua sessão. Sem produção manual ou campanha global adicional; auxiliares configurados explicitamente em gpt-6.1-sol/ultra, trabalho dos Devs externos preservado. Checkpoints abaixo conservam sua data; comentários não retomam chats e nenhum monitoramento futuro é prometido.
+
 ## M2 — primeira prévia funcional — 07/10/2026
 
 Dev #01 retomado na [PR #49](https://github.com/OGabrielcm/app-agendamentos/pull/49), base efetiva `f56c94d` com fundação #42/#44 integrada. [Contrato v0.1](contrato-m2-excecao-pontual-2026-10-07.md) e [entrega/limites/retomada](entrega-m2-excecao-pontual-2026-10-07.md): API/painel readonly implementados e verificados localmente; sem proposta/reserva/hold/aviso. Escrita requer contrato revisado e decisões críticas; [contrato M3 v0.1](contrato-m3-ausencias-2026-10-07.md) preparado após publicação funcional, sem implementação/escrita antecipada. M4 conserva quatro decisões do plano; G2.2 unificação durável e G3 restante permanecem próprios. Publicação/schema de produção não decorrem da integração financeira. Filas abaixo preservam os checkpoints datados.
