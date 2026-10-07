@@ -316,7 +316,7 @@ function Panel({ api, companyId, companyName, initialDate, zoneId }: Props) {
             options.reload();
           }}
         >
-          Atualizar opções da exceção
+          Recarregar opções da exceção
         </button>
         {options.loading ? (
           <Spinner label="Consultando opções da exceção…" />
