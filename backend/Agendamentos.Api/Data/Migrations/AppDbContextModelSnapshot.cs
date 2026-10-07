@@ -1012,6 +1012,107 @@ namespace Agendamentos.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Agendamentos.Api.Finance.BookingFinancialSnapshot", b =>
+                {
+                    b.Property<Guid>("BookingId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("AgreementInvitationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CapturedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CapturedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CommissionBasis")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<decimal?>("CommissionPercent")
+                        .HasColumnType("numeric");
+
+                    b.Property<Guid?>("CompanyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Currency")
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<DateOnly?>("FinancialTermsEffectiveFrom")
+                        .HasColumnType("date");
+
+                    b.Property<Guid?>("FinancialTermsVersionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("FinancialTermsVersionNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("MembershipId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("OriginalProfessionalId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("OriginalServiceDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid?>("PersonalOwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("PriceCents")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("RentCents")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("RentPeriod")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<bool?>("RequiresAbsenceApproval")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("SettlementPeriod")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("BookingId");
+
+                    b.HasIndex("AgreementInvitationId");
+
+                    b.HasIndex("CapturedById");
+
+                    b.HasIndex("CompanyId");
+
+                    b.HasIndex("FinancialTermsVersionId");
+
+                    b.HasIndex("MembershipId");
+
+                    b.HasIndex("OriginalProfessionalId");
+
+                    b.HasIndex("PersonalOwnerId");
+
+                    b.ToTable("BookingFinancialSnapshots", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_BookingFinancialSnapshot_Context", "(\"State\" = 'Personal' AND \"PersonalOwnerId\" IS NOT NULL AND \"CompanyId\" IS NULL AND \"OriginalProfessionalId\" = \"PersonalOwnerId\" AND \"MembershipId\" IS NULL AND \"AgreementInvitationId\" IS NULL AND \"FinancialTermsVersionId\" IS NULL) OR (\"State\" IN ('Known', 'Unknown') AND \"CompanyId\" IS NOT NULL AND \"PersonalOwnerId\" IS NULL AND \"MembershipId\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_BookingFinancialSnapshot_Money", "(\"Currency\" IS NULL AND \"RentCents\" IS NULL AND \"RentPeriod\" IS NULL AND \"CommissionPercent\" IS NULL AND \"CommissionBasis\" IS NULL AND \"SettlementPeriod\" IS NULL) OR (\"Currency\" IS NOT NULL AND \"Currency\" = 'BRL' AND \"SettlementPeriod\" IS NOT NULL AND \"SettlementPeriod\" IN ('Weekly', 'Fortnightly', 'Monthly') AND (\"RentCents\" IS NOT NULL OR \"CommissionPercent\" IS NOT NULL) AND ((\"RentCents\" IS NULL AND \"RentPeriod\" IS NULL) OR (\"RentCents\" IS NOT NULL AND \"RentPeriod\" IS NOT NULL AND \"RentCents\" BETWEEN 0 AND 999999999999 AND \"RentPeriod\" IN ('Weekly', 'Fortnightly', 'Monthly'))) AND ((\"CommissionPercent\" IS NULL AND \"CommissionBasis\" IS NULL) OR (\"CommissionPercent\" IS NOT NULL AND \"CommissionBasis\" IS NOT NULL AND \"CommissionPercent\" BETWEEN 0 AND 100 AND \"CommissionPercent\" = round(\"CommissionPercent\", 4) AND \"CommissionBasis\" IN ('Concluded', 'Received'))))");
+
+                            t.HasCheckConstraint("CK_BookingFinancialSnapshot_Price", "\"PriceCents\" BETWEEN 0 AND 999999999999");
+
+                            t.HasCheckConstraint("CK_BookingFinancialSnapshot_State", "(\"State\" = 'Known' AND \"FinancialTermsVersionId\" IS NOT NULL AND \"Currency\" IS NOT NULL) OR (\"State\" IN ('Unknown', 'Personal') AND \"Currency\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_BookingFinancialSnapshot_Version", "(\"FinancialTermsVersionId\" IS NULL AND \"FinancialTermsVersionNumber\" IS NULL AND \"FinancialTermsEffectiveFrom\" IS NULL AND \"RequiresAbsenceApproval\" IS NULL) OR (\"FinancialTermsVersionId\" IS NOT NULL AND \"FinancialTermsVersionNumber\" IS NOT NULL AND \"FinancialTermsVersionNumber\" > 0 AND \"FinancialTermsEffectiveFrom\" IS NOT NULL AND \"FinancialTermsEffectiveFrom\" <= \"OriginalServiceDate\" AND \"RequiresAbsenceApproval\" IS NOT NULL AND \"AgreementInvitationId\" IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("Agendamentos.Api.Finance.FinancialTermsNotice", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1057,6 +1158,17 @@ namespace Agendamentos.Api.Data.Migrations
                     b.Property<Guid>("AgreementInvitationId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("CommissionBasis")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<decimal?>("CommissionPercent")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("Currency")
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
                     b.Property<DateTime?>("DecidedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -1075,8 +1187,19 @@ namespace Agendamentos.Api.Data.Migrations
                     b.Property<Guid>("ProposedById")
                         .HasColumnType("uuid");
 
+                    b.Property<long?>("RentCents")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("RentPeriod")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.Property<bool>("RequiresAbsenceApproval")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("SettlementPeriod")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<string>("Status")
                         .IsConcurrencyToken()
@@ -1109,6 +1232,8 @@ namespace Agendamentos.Api.Data.Migrations
                     b.ToTable("FinancialTermsVersions", null, t =>
                         {
                             t.HasCheckConstraint("CK_FinancialTermsVersion_Decision", "(\"Status\" = 'Pending' AND \"DecidedById\" IS NULL AND \"DecidedAtUtc\" IS NULL) OR (\"Status\" IN ('Accepted', 'Declined', 'Revoked') AND \"DecidedById\" IS NOT NULL AND \"DecidedAtUtc\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_FinancialTermsVersion_Monetary", "(\"Currency\" IS NULL AND \"RentCents\" IS NULL AND \"RentPeriod\" IS NULL AND \"CommissionPercent\" IS NULL AND \"CommissionBasis\" IS NULL AND \"SettlementPeriod\" IS NULL) OR (\"Currency\" IS NOT NULL AND \"Currency\" = 'BRL' AND \"SettlementPeriod\" IS NOT NULL AND \"SettlementPeriod\" IN ('Weekly', 'Fortnightly', 'Monthly') AND (\"RentCents\" IS NOT NULL OR \"CommissionPercent\" IS NOT NULL) AND ((\"RentCents\" IS NULL AND \"RentPeriod\" IS NULL) OR (\"RentCents\" IS NOT NULL AND \"RentPeriod\" IS NOT NULL AND \"RentCents\" BETWEEN 0 AND 999999999999 AND \"RentPeriod\" IN ('Weekly', 'Fortnightly', 'Monthly'))) AND ((\"CommissionPercent\" IS NULL AND \"CommissionBasis\" IS NULL) OR (\"CommissionPercent\" IS NOT NULL AND \"CommissionBasis\" IS NOT NULL AND \"CommissionPercent\" BETWEEN 0 AND 100 AND \"CommissionPercent\" = round(\"CommissionPercent\", 4) AND \"CommissionBasis\" IN ('Concluded', 'Received'))))");
 
                             t.HasCheckConstraint("CK_FinancialTermsVersion_Number", "\"VersionNumber\" > 0");
                         });
@@ -1835,6 +1960,54 @@ namespace Agendamentos.Api.Data.Migrations
                     b.Navigation("PersonalOwner");
 
                     b.Navigation("SecondCustomer");
+                });
+
+            modelBuilder.Entity("Agendamentos.Api.Finance.BookingFinancialSnapshot", b =>
+                {
+                    b.HasOne("Agendamentos.Api.Companies.CompanyInvitation", null)
+                        .WithMany()
+                        .HasForeignKey("AgreementInvitationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Agendamentos.Api.Contexts.ContextBooking", "Booking")
+                        .WithOne()
+                        .HasForeignKey("Agendamentos.Api.Finance.BookingFinancialSnapshot", "BookingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Agendamentos.Api.Models.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("CapturedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Agendamentos.Api.Companies.Empresa", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Agendamentos.Api.Finance.FinancialTermsVersion", null)
+                        .WithMany()
+                        .HasForeignKey("FinancialTermsVersionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Agendamentos.Api.Companies.VinculoEmpresa", null)
+                        .WithMany()
+                        .HasForeignKey("MembershipId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Agendamentos.Api.Models.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("OriginalProfessionalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Agendamentos.Api.Models.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("PersonalOwnerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Booking");
                 });
 
             modelBuilder.Entity("Agendamentos.Api.Finance.FinancialTermsNotice", b =>

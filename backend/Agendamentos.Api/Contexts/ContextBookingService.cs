@@ -28,7 +28,8 @@ public sealed record PersonalBookingSettingsDto(int CancellationNoticeHours);
 public sealed record UpdatePersonalBookingSettingsInput([Required] int? CancellationNoticeHours);
 
 public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClock,
-    NotificationPlanner notifications, BookingProposalHoldPolicy holds, TimeProvider time)
+    NotificationPlanner notifications, BookingProposalHoldPolicy holds, TimeProvider time,
+    BookingFinancialSnapshotService financialSnapshots)
 {
     private const int FreeMonthlyLimit = PlanEntitlementService.FreeMonthlyBookingLimit;
 
@@ -109,6 +110,7 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
                 CreatedAtUtc = time.GetUtcNow().UtcDateTime
             };
             db.ContextBookings.Add(booking);
+            await financialSnapshots.CaptureAsync(actor, booking, null, ct);
             Audit(actor, "AgendamentoContextual.Criado", booking.Id);
             notifications.BookingCreated(booking, customer);
             await db.SaveChangesAsync(ct);
@@ -260,6 +262,7 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
                     SeriesIndex = occurrence.Index
                 };
                 db.ContextBookings.Add(booking);
+                await financialSnapshots.CaptureAsync(actor, booking, null, ct);
                 bookings.Add(booking);
                 Audit(actor, "AgendamentoContextual.Criado", booking.Id);
             }

@@ -59,6 +59,7 @@ builder.Services.AddScoped<PersonalAuditService>();
 builder.Services.AddScoped<CompanyService>();
 builder.Services.AddScoped<PlanEntitlementService>();
 builder.Services.AddScoped<FinancialTermsService>();
+builder.Services.AddScoped<BookingFinancialSnapshotService>();
 builder.Services.AddScoped<CompanyOperationalDataExportService>();
 builder.Services.AddScoped<CompanyPilotAdministration>();
 builder.Services.AddScoped<CompanyInvitationService>();

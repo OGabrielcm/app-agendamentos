@@ -1,5 +1,9 @@
 # Progresso do app-agendamentos
 
+## PR #44 — integração e publicação separadas — 06/10/2026
+
+[Revisão atual](docs/revisao-pr44-2026-10-05.md): Gabriel solicitou finalizar após #42 integrada na main `e87bdaa`. Composição documental preserva inputs executáveis de #44/`b33a665`, cuja CI `37401851156` está aprovada. Três conflitos de inserção reconciliados; testes/assertions/dependências/schema preservados. Integração no GitHub não aciona as instalações verificadas; **publicação/schema permanecem em HOLD**, exigindo migration monetária antes do startup em janela própria. Fonte final, review e CI da composição devem ser conferidos no registro remoto. Blocos abaixo conservam os checkpoints anteriores.
+
 ## PR #42 — integração autorizada, publicação separada — 06/10/2026
 
 Gabriel autorizou seguir até o merge após a configuração efetiva e retomou com Continue. [Gate e evidências atuais](docs/revisao-pr42-2026-10-05.md): Railway/Vercel sem ligação Git/triggers/hooks nessas instalações; workflow oficial sem deploy. Integração não inicia nova API. CI `37450980073` da fonte `f6e3de9` aprovada, 30 unitários/459 PostgreSQL/89 mocks/49 reais e quatro skips separados. Backup privado atual restaurado com inventário igual; comando real migrate ensaiado 22→26 e reaplicado, preservando 24 tabelas de dados, com 30 tabelas/cinco exclusões finais. Build/publish locais aprovados. Nova atualização somente documental; ponta/CI final e merge serão registrados no GitHub. HOLD transferido para publicação: produção segue em 22 migrations, sem migration/deploy/configuração alterados. Preservar branch-base da #44 para retarget/revalidação pelo responsável; não alterar aquela PR. Checkpoints anteriores de HOLD da integração são históricos.
@@ -7,6 +11,10 @@ Gabriel autorizou seguir até o merge após a configuração efetiva e retomou c
 ## Sessão Railway renovada e gate verificado — 06/10/2026
 
 Login oficial concluído após autorização de Gabriel; consulta readonly atual da API production confirmou preDeploy vazio, sem startCommand customizado/origem GitHub/triggers, com deployment ativo de 29/09. [Evidências e limites](docs/revisao-pr42-2026-10-05.md): acesso restabelecido, nenhuma configuração/migration/deploy alterado. CI final `37401360183` aprovada em `7cb4872`; código/testes preservados nesta atualização documental. MERGE HOLD continua porque migration antes do startup não está configurada/comprovada; preparação da janela de schema/publicação requer autorização específica. Blocos anteriores de acesso negado/CI pendente são históricos. Preservar branch-base da #44.
+
+## Revisão isolada da PR #44 — 05/10/2026
+
+[Revisão e retomada atuais](docs/revisao-pr44-2026-10-05.md): Fonte `1a9b84d` revisada; fundação atual `7cb4872` composta somente em documentação, com oito conflitos reconciliados e aplicação/testes/schema/scripts preservados. CI primária do push/PR anterior e TRXs conferidos: 30 unitários, 494 PostgreSQL, 25 Node, 97 mocks e 51 jornadas reais; quatro skips condicionais separados. Nenhum novo bloqueador de código. #42 continua aberta; Railway retornou `Not Authorized` ao consultar o serviço com o acesso existente. **MERGE HOLD mantido**, sem produção/merge; nova ponta exige consulta própria de CI. Blocos anteriores conservam seus checkpoints.
 
 ## Revisão isolada da PR #42 — 05/10/2026
 
@@ -25,6 +33,12 @@ Somente #42/#44 permanecem abertas, em rascunho. Preço capturado na marcação;
 Consolidação documental aditiva em clone separado, base `4e18db5`, preservando as entregas Dev #01/#03, evidências #47 e snapshots de 20:06/21:47/22:40. Conflitos somente no ponto de inserção de PROGRESS/CHANGELOG reconciliados; aplicação não alterada, sem repetição de testes da aplicação. Prettier das 11 notas aprovado, 21 pares únicos de arquivo e link local novos/alterados válidos, diff sem erros e CLAUDE com 135 linhas. Treze seções existentes de entrega/QA preservadas exatamente; corpo de PROGRESS e seções de integração/evidências do checkpoint de 20:06 preservados. A abertura das orientações antigas de retomada foi temporalizada para distingui-la do estado atual. Gates ainda pendentes permanecem identificados como tal.
 
 Próxima rodada paralela preparada e revisada, ainda não iniciada: Dev #01 contrato/prévia readonly M2 de exceção pontual ao acordo; Dev #02 contrato F1 de recebimento manual integral após Concluido; Dev #03 contrato/prévia estreita de auditoria profissional com associação temporal. Prompts fora do Git para encaminhamento manual; contratos cedo e partes independentes seguem durante a revisão, sem pausa geral pelo HOLD de schema. M3/M4/G2/G3/F2 e decisões pendentes preservados.
+
+## Termos monetários e snapshot — 05/10/2026
+
+[PR #44 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/44), branch `feat/cloud-finance-terms-snapshot-2026-10-05`, dependente da fundação v0.2 da #42 no SHA `468651a`. Main consultada inicialmente `3278a45`/checkpoint #43; fetch final `367c9fa`, sem merge/rebase; fundação não integrada, **MERGE HOLD** por processo de migration antes do startup de produção não verificado. Recusa histórica já corrigida preservada, sem reaplicar P2. [Contrato v1](docs/contrato-termos-monetarios-snapshot-2026-10-05.md) publicado em `9c636d3`; [entrega e retomada](docs/entrega-termos-monetarios-snapshot-2026-10-05.md). Código `96c0c2e` implementado e verificado localmente; revisão/CI remotos pendentes. F1/F2 seguem em entregas separadas. Sem migration de produção, cobrança, custos ou merge próprio.
+
+Correção local do P2 de truncamento monetário preparada em clone separado, base `9dd91f6`: oito testes nativos dos componentes e 25 Node individuais aprovados, build/Prettier limpos; [baseline, correção e limite da UI histórica](docs/correcao-entrada-monetaria-pr44-2026-10-05.md). A [composição local com a fundação](docs/composicao-termos-monetarios-fundacao-2026-10-05.md) preserva os três arquivos revisados e schema/dependências; ADR financeiro 55 e exportação 56 conservados, somente ADR monetário novo renumerado para 57. Gates locais aprovados: 36 PostgreSQL selecionados, 30 unitários, 12 Python, 25 Node e 97 mocks completos (zero retries/skips/flaky/falhas). Correção exclusiva das fixtures da #42 incorporada de `39d28d0`, com backend/UI/runner idênticos antes/depois, sem repetir PostgreSQL. Assertion real de exportação atualizada de `cd96d85`, sem alteração de aplicação/mocks/Node; gates anteriores preservados por igualdade de árvores, sem repeti-los. CI renovada ainda pendente, sem push/merge remoto.
 
 ## Estado efetivo na exportação real — 05/10/2026
 

@@ -1,5 +1,9 @@
 # Arquitetura do app-agendamentos
 
+## Termos monetários e snapshot — 05/10/2026
+
+[PR #44 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/44), branch `feat/cloud-finance-terms-snapshot-2026-10-05`, dependente da fundação v0.2 da #42 no SHA `468651a`. Main consultada inicialmente `3278a45`/checkpoint #43; fetch final `367c9fa`, sem merge/rebase; fundação não integrada, **MERGE HOLD** por processo de migration antes do startup de produção não verificado. Recusa histórica já corrigida preservada, sem reaplicar P2. [Contrato v1](docs/contrato-termos-monetarios-snapshot-2026-10-05.md) publicado em `9c636d3`; [entrega e retomada](docs/entrega-termos-monetarios-snapshot-2026-10-05.md). Código `96c0c2e` implementado e verificado localmente; revisão/CI remotos pendentes. F1/F2 seguem em entregas separadas. Sem migration de produção, cobrança, custos ou merge próprio.
+
 ## Exportação empresarial operacional básica
 
 `Companies/CompanyOperationalDataExportService` usa projeções dedicadas e snapshot PostgreSQL RepeatableRead/READ ONLY. Após serializar, revalida credencial e dono atual em contexto/transação novos. `CompanyOperationalDataExportsController` entrega JSON limitado sem truncamento; middleware específico registra no-store antes da autenticação, inclusive em erros. Configurações empresariais oferecem download apenas ao proprietário; o componente descarta respostas de empresa/sessão anteriores. Schema existente preservado. [Whitelist e invariantes](docs/contrato-exportacao-empresarial-operacional-2026-10-05.md), [evidências e estado](docs/entrega-exportacao-empresarial-operacional-2026-10-05.md). Financeiro e auditorias não são exportados nesta fatia.
@@ -20,7 +24,7 @@ Base atual `c21acd7` confirma PR #36 integrada e [CI pós-merge aprovado](https:
 
 Branch `feat/cloud-financeiro-2026-10-05` sobre base integrada `c21acd7`. O domínio `Finance` separa ciclos pagos com origem/evidência de piloto e flags históricas, avalia capacidades por contexto/função/vigência e conecta a política às operações de agenda/cota/capacidade. Direitos de consulta/exportação permanecem distintos de criar lançamentos e gerar relatório pago. Não há integração de provedor ou rota que declare pagamento.
 
-`FinancialTermsVersions` registra versões futuras de aprovação de ausência, aceite/recusa/revogação e autoria; `FinancialTermsNotices` persiste avisos locais com as decisões e auditoria na mesma transação serializável. Valores, cálculo e vinculação monetária aos snapshots de atendimento seguem na próxima fatia. Precisão/arredondamento/seleção temporal aprovados no ADR-55; dias de corte de acertos pendentes. A migration nova é aditiva e destinada apenas ao QA isolado desta frente; sua composição final será revista na integração. [Contrato e critérios](docs/contrato-paralelo-financeiro-planos-2026-10-05.md). Publicação/schema de produção não foram verificados.
+`FinancialTermsVersions` registra versões futuras de aprovação de ausência, aceite/recusa/revogação e autoria; `FinancialTermsNotices` persiste avisos locais com as decisões e auditoria na mesma transação serializável. Na fundação v0.2 original, valores/capturas estavam pendentes; esta fatia #44 os implementa conforme seção inicial, mantendo cálculo/lançamentos para F1/F3. Precisão/arredondamento/seleção temporal aprovados no ADR-55; dias de corte de acertos pendentes. A migration nova é aditiva e destinada apenas ao QA isolado desta frente; sua composição final será revista na integração. [Contrato e critérios](docs/contrato-paralelo-financeiro-planos-2026-10-05.md). Publicação/schema de produção não foram verificados.
 
 ## Continuidade cloud — 02/10/2026
 

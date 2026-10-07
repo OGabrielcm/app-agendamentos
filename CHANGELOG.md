@@ -8,6 +8,8 @@
 
 - Retomada manual dos três Devs pelo usuário, com chats `active/inProgress` confirmados em 05/10 às 21:47 UTC (18:47 em Fortaleza). [Checkpoint atualizado](docs/checkpoint-orquestracao-2026-10-05.md) separa tentativa 3 dos gates #41/#42/main, contratos iniciais publicados sem aprovação e escopos independentes. #42 mantém **MERGE HOLD**; nenhuma automação de envio/retomada ou mudança de decisão de produto.
 
+- Termos monetários e snapshot implementados e verificados localmente na PR #44, dependente da fundação #42 em MERGE HOLD. Contrato publicado antes do código; calendário sem cortes, sem cobrança/lançamento automático. [Entrega](docs/entrega-termos-monetarios-snapshot-2026-10-05.md).
+
 - PR #45: exportação empresarial operacional básica pelo dono atual, com contatos empresariais e metadados, snapshot readonly/revalidação e limites sem truncamento. Financeiro/auditorias excluídos. [Contrato](docs/contrato-exportacao-empresarial-operacional-2026-10-05.md) e [estado/evidências](docs/entrega-exportacao-empresarial-operacional-2026-10-05.md); em revisão, sem publicação comprovada.
 
 - G3 catálogo: edição de serviço historicamente próprio exige vínculo atual de profissional ativo em `PorProfissional`, salvo proprietário da empresa ou `CatalogoGerir` vigente. Retorno como atendente sem concessão recebe `canEdit:false` e PUT 404. Snapshots de reservas, propostas e histórico conservam o contrato existente após edição/inativação. [Contrato](docs/contrato-agenda-g3-catalogo-2026-10-05.md), [evidências e limites](docs/entrega-agenda-g3-catalogo-2026-10-05.md). Fatia independente, sem migration ou publicação; não encerra G3.

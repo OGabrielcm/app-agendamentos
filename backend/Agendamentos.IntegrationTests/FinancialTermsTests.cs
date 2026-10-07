@@ -2,9 +2,12 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Agendamentos.Api.Companies;
+using Agendamentos.Api.Configuration;
 using Agendamentos.Api.Finance;
+using Agendamentos.Api.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Agendamentos.IntegrationTests;
 
@@ -94,7 +97,8 @@ public sealed class FinancialTermsTests(PostgresFixture fixture) : DatabaseTest(
         Assert.Equal(actors.AgreementId, first.AgreementInvitationId);
         Assert.True(first.CanAccept);
         Assert.True(first.BelongsToCurrentAgreement);
-        Assert.Equal("PendingDecision", first.MonetaryTermsState);
+        Assert.Equal("Unknown", first.MonetaryTermsState);
+        Assert.Null(first.MonetaryTerms);
         Assert.Equal(HttpStatusCode.OK,
             (await actors.Professional.PostAsync($"{actors.Path}/{first.Id}/aceitar", null)).StatusCode);
         var duplicate = await actors.Owner.PostAsJsonAsync(actors.Path,
@@ -245,7 +249,8 @@ public sealed class FinancialTermsTests(PostgresFixture fixture) : DatabaseTest(
     {
         var time = new MutableTimeProvider(DateTimeOffset.UtcNow);
         await using var api = new TestApi(Fixture.ConnectionString,
-            services => services.AddSingleton<TimeProvider>(time));
+            services => services.AddSingleton(new AgendaClock(time,
+                Options.Create(new AgendaOptions { TimeZoneId = "Etc/UTC" }))));
         using var actors = await Setup(api);
         var tomorrow = DateOnly.FromDateTime(time.Now.UtcDateTime).AddDays(1);
         var first = await Propose(actors, tomorrow, true);

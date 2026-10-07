@@ -1,5 +1,6 @@
 using Agendamentos.Api.Companies;
 using Agendamentos.Api.Data;
+using Agendamentos.Api.Finance;
 using Agendamentos.Api.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -8,7 +9,7 @@ namespace Agendamentos.Api.Contexts;
 public sealed record MyContextBookingDto(Guid Id, Guid? CompanyId, string? CompanyName,
     string CustomerName, string ServiceName, DateOnly Date, TimeOnly StartTime,
     TimeOnly EndTime, string Status, bool CancelledByCustomer, string? CancellationNote,
-    Guid? SeriesId = null, int? SeriesIndex = null);
+    Guid? SeriesId = null, int? SeriesIndex = null, bool CanReadFinancialSnapshot = false);
 public sealed record MyContractedBlockDto(Guid CompanyId, string CompanyName, string SpaceName,
     DateOnly Date, TimeOnly StartTime, TimeOnly EndTime);
 public sealed record MyContextCalendarDto(IReadOnlyList<MyContextBookingDto> Bookings,
@@ -37,7 +38,13 @@ public sealed class MyContextCalendarService(AppDbContext db)
             .Select(x => new MyContextBookingDto(x.Id, x.CompanyId,
                 x.CompanyId == null ? null : x.Company!.Nome, x.Customer.Name,
                 x.ServiceName, x.Date, x.StartTime, x.EndTime, x.Status.ToString(),
-                x.CancelledByCustomer, x.CancellationNote, x.SeriesId, x.SeriesIndex))
+                x.CancelledByCustomer, x.CancellationNote, x.SeriesId, x.SeriesIndex,
+                x.PersonalOwnerId == actor || x.Company!.ProprietarioId == actor ||
+                db.Set<BookingFinancialSnapshot>().Any(s => s.BookingId == x.Id && s.OriginalProfessionalId == actor) ||
+                !db.Set<BookingFinancialSnapshot>().Any(s => s.BookingId == x.Id) ||
+                db.PermissoesVinculo.Any(p => p.Vinculo.EmpresaId == x.CompanyId &&
+                    p.Vinculo.UsuarioId == actor && p.Vinculo.Estado == EstadoVinculo.Ativo &&
+                    p.Funcao == FuncoesEmpresa.FinanceiroDashboardLer && p.Permitida)))
             .ToListAsync(ct);
 
         var invitationIds = memberships.Where(x => x.AcceptedInvitationId != null)

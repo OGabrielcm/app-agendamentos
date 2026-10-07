@@ -156,7 +156,7 @@ for (const width of [1440, 390]) {
       versionNumber: nextVersion,
       effectiveFrom,
       requiresAbsenceApproval,
-      monetaryTermsState: "PendingDecision",
+      monetaryTermsState: "Unknown",
       status: "Pending",
     });
     await expect(
@@ -412,7 +412,7 @@ for (const width of [1440, 390]) {
     ).toMatchObject({
       status: "Accepted",
       requiresAbsenceApproval,
-      monetaryTermsState: "PendingDecision",
+      monetaryTermsState: "Unknown",
     });
     const ownerNoticesResponse = await request.get(
       env.apiUrl + "/api/v2/financeiro/avisos",

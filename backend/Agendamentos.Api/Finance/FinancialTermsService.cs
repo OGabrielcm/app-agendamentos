@@ -12,10 +12,11 @@ namespace Agendamentos.Api.Finance;
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record ProposeFinancialTermsInput([Required] DateOnly? EffectiveFrom,
-    [Required] bool? RequiresAbsenceApproval);
+    [Required] bool? RequiresAbsenceApproval, FinancialMonetaryTermsInput? MonetaryTerms = null);
 public sealed record FinancialTermsDto(Guid Id, Guid MembershipId, Guid AgreementInvitationId, int VersionNumber,
     DateOnly EffectiveFrom, bool RequiresAbsenceApproval, string Status, DateTime ProposedAtUtc,
-    DateTime? DecidedAtUtc, string MonetaryTermsState, bool CanAccept, bool BelongsToCurrentAgreement);
+    DateTime? DecidedAtUtc, string MonetaryTermsState, bool CanAccept, bool BelongsToCurrentAgreement,
+    FinancialMonetaryTermsDto? MonetaryTerms);
 public sealed record FinancialTermsMembershipDto(Guid Id, Guid UserId, string Name,
     string Role, string Status);
 public sealed record FinancialTermsNoticeDto(Guid Id, Guid CompanyId, Guid MembershipId,
@@ -23,8 +24,58 @@ public sealed record FinancialTermsNoticeDto(Guid Id, Guid CompanyId, Guid Membe
 public sealed record MyFinancialAgreementDto(Guid CompanyId, string CompanyName, Guid MembershipId,
     string Role, string Status, IReadOnlyList<FinancialTermsDto> Versions);
 
-public sealed class FinancialTermsService(AppDbContext db, TimeProvider clock, AgendaClock agendaClock)
+public sealed class FinancialTermsService(AppDbContext db, TimeProvider clock, AgendaClock agendaClock,
+    IDbContextFactory<AppDbContext> contexts)
 {
+    public Task<IReadOnlyList<FinancialTermsDto>> ListAsync(PersonalExportCredential credential,
+        Guid companyId, Guid membershipId, CancellationToken ct) => ReadSensitiveAsync(credential,
+            reader => reader.ListAsync(credential.Actor, companyId, membershipId, ct),
+            async (reader, _) => { await reader.HistoryMembershipAsync(credential.Actor, companyId, membershipId, ct); }, ct);
+
+    public Task<IReadOnlyList<MyFinancialAgreementDto>> MyAgreementsAsync(PersonalExportCredential credential,
+        CancellationToken ct) => ReadSensitiveAsync(credential,
+            reader => reader.MyAgreementsAsync(credential.Actor, ct),
+            (reader, result) => reader.EnsureOwnHistoryAsync(credential.Actor, result, ct), ct);
+
+    public Task<FinancialTermsDto> EffectiveAsync(PersonalExportCredential credential,
+        Guid companyId, Guid membershipId, DateOnly date, CancellationToken ct) => ReadSensitiveAsync(credential,
+            reader => reader.EffectiveAsync(credential.Actor, companyId, membershipId, date, ct),
+            async (reader, result) =>
+            {
+                var membership = await reader.MembershipAsync(credential.Actor, companyId, membershipId, ct);
+                EnsureProfessionalAvailable(membership);
+                if (await reader.AgreementRootAsync(membership, ct) != result.AgreementInvitationId)
+                    throw AgreementChanged();
+            }, ct);
+
+    private async Task<T> ReadSensitiveAsync<T>(PersonalExportCredential credential,
+        Func<FinancialTermsService, Task<T>> readSnapshot,
+        Func<FinancialTermsService, T, Task> revalidate, CancellationToken ct)
+    {
+        T result;
+        await using (var read = await contexts.CreateDbContextAsync(ct))
+        await using (var transaction = await read.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct))
+        {
+            await read.Database.ExecuteSqlRawAsync("SET TRANSACTION READ ONLY", ct);
+            await credential.VerifyAsync(read, clock, ct);
+            result = await readSnapshot(new(read, clock, agendaClock, contexts));
+            await transaction.CommitAsync(ct);
+        }
+        await using var check = await contexts.CreateDbContextAsync(ct);
+        await credential.VerifyAsync(check, clock, ct);
+        await revalidate(new(check, clock, agendaClock, contexts), result);
+        ct.ThrowIfCancellationRequested();
+        return result;
+    }
+
+    private async Task EnsureOwnHistoryAsync(Guid actor, IReadOnlyList<MyFinancialAgreementDto> agreements,
+        CancellationToken ct)
+    {
+        foreach (var agreement in agreements)
+            if (!await db.VinculosEmpresa.AsNoTracking().AnyAsync(x => x.Id == agreement.MembershipId &&
+                x.EmpresaId == agreement.CompanyId && x.UsuarioId == actor, ct)) throw BusinessException.NotFound();
+    }
+
     public async Task<IReadOnlyList<FinancialTermsMembershipDto>> MembershipsAsync(Guid actor,
         Guid companyId, CancellationToken ct)
     {
@@ -43,7 +94,7 @@ public sealed class FinancialTermsService(AppDbContext db, TimeProvider clock, A
         return members;
     }
 
-    public async Task<IReadOnlyList<FinancialTermsDto>> ListAsync(Guid actor, Guid companyId,
+    private async Task<IReadOnlyList<FinancialTermsDto>> ListAsync(Guid actor, Guid companyId,
         Guid membershipId, CancellationToken ct)
     {
         var membership = await HistoryMembershipAsync(actor, companyId, membershipId, ct);
@@ -53,11 +104,17 @@ public sealed class FinancialTermsService(AppDbContext db, TimeProvider clock, A
         var versions = await db.Set<FinancialTermsVersion>().AsNoTracking()
             .Where(x => x.MembershipId == membershipId).OrderByDescending(x => x.VersionNumber)
             .ToListAsync(ct);
+        var hasKnownMonetaryTerms = versions.Any(x => x.AgreementInvitationId == agreementId &&
+            x.Status == FinancialTermsStatus.Accepted && x.Currency is not null);
+        var lastUnknownEffectiveFrom = versions.Where(x => x.AgreementInvitationId == agreementId &&
+                x.Status == FinancialTermsStatus.Accepted && x.Currency is null)
+            .OrderByDescending(x => x.EffectiveFrom).Select(x => (DateOnly?)x.EffectiveFrom).FirstOrDefault();
         return versions.Select(x => Map(x, membership.Estado == EstadoVinculo.Ativo &&
-            membership.Usuario.AccessEnabled && !membership.Usuario.PendingInvitation ? agreementId : null)).ToArray();
+            membership.Usuario.AccessEnabled && !membership.Usuario.PendingInvitation ? agreementId : null,
+            hasKnownMonetaryTerms, lastUnknownEffectiveFrom)).ToArray();
     }
 
-    public async Task<IReadOnlyList<MyFinancialAgreementDto>> MyAgreementsAsync(Guid actor,
+    private async Task<IReadOnlyList<MyFinancialAgreementDto>> MyAgreementsAsync(Guid actor,
         CancellationToken ct)
     {
         await EnsureActorAsync(actor, ct);
@@ -74,26 +131,43 @@ public sealed class FinancialTermsService(AppDbContext db, TimeProvider clock, A
         {
             var agreementId = membership.Papel == PapelVinculo.Profissional &&
                 membership.Estado == EstadoVinculo.Ativo ? await AgreementRootAsync(membership, ct) : null;
+            var hasKnownMonetaryTerms = versions.Any(x => x.MembershipId == membership.Id &&
+                x.AgreementInvitationId == agreementId && x.Status == FinancialTermsStatus.Accepted && x.Currency is not null);
+            var lastUnknownEffectiveFrom = versions.Where(x => x.MembershipId == membership.Id &&
+                    x.AgreementInvitationId == agreementId && x.Status == FinancialTermsStatus.Accepted && x.Currency is null)
+                .OrderByDescending(x => x.EffectiveFrom).Select(x => (DateOnly?)x.EffectiveFrom).FirstOrDefault();
             result.Add(new(membership.EmpresaId, membership.Empresa.Nome, membership.Id,
                 membership.Papel.ToString(), membership.Estado.ToString(), versions
-                    .Where(x => x.MembershipId == membership.Id).Select(x => Map(x, agreementId)).ToArray()));
+                    .Where(x => x.MembershipId == membership.Id)
+                    .Select(x => Map(x, agreementId, hasKnownMonetaryTerms, lastUnknownEffectiveFrom)).ToArray()));
         }
         return result;
     }
 
-    public async Task<FinancialTermsDto> EffectiveAsync(Guid actor, Guid companyId,
+    private async Task<FinancialTermsDto> EffectiveAsync(Guid actor, Guid companyId,
         Guid membershipId, DateOnly date, CancellationToken ct)
     {
         var membership = await MembershipAsync(actor, companyId, membershipId, ct);
         EnsureProfessionalAvailable(membership);
-        var agreementId = await AgreementRootAsync(membership, ct) ?? throw NoEffectiveVersion();
+        var resolved = await ResolveForBookingAsync(membership, date, ct);
+        return Map(resolved.Version ?? throw NoEffectiveVersion(), resolved.AgreementInvitationId);
+    }
+
+    internal async Task<(Guid? AgreementInvitationId, FinancialTermsVersion? Version)> ResolveForBookingAsync(
+        VinculoEmpresa membership, DateOnly date, CancellationToken ct)
+    {
+        var current = await db.VinculosEmpresa.AsNoTracking().Include(x => x.Usuario)
+            .SingleOrDefaultAsync(x => x.Id == membership.Id && x.EmpresaId == membership.EmpresaId &&
+                x.UsuarioId == membership.UsuarioId, ct) ?? throw AgreementChanged();
+        EnsureProfessionalAvailable(current);
+        var agreementId = await AgreementRootAsync(current, ct);
+        if (agreementId is null) return (null, null);
         var version = await db.Set<FinancialTermsVersion>().AsNoTracking().Where(x =>
-            x.MembershipId == membershipId && x.AgreementInvitationId == agreementId &&
-            x.Status == FinancialTermsStatus.Accepted &&
-            x.EffectiveFrom <= date).OrderByDescending(x => x.EffectiveFrom)
-            .ThenByDescending(x => x.VersionNumber).FirstOrDefaultAsync(ct)
-            ?? throw NoEffectiveVersion();
-        return Map(version, agreementId);
+            x.MembershipId == current.Id && x.AgreementInvitationId == agreementId &&
+            x.Status == FinancialTermsStatus.Accepted && x.EffectiveFrom <= date)
+            .OrderByDescending(x => x.EffectiveFrom).ThenByDescending(x => x.VersionNumber)
+            .FirstOrDefaultAsync(ct);
+        return (agreementId, version);
     }
 
     public async Task<FinancialTermsDto> ProposeAsync(Guid actor, Guid companyId,
@@ -101,6 +175,7 @@ public sealed class FinancialTermsService(AppDbContext db, TimeProvider clock, A
     {
         if (input.EffectiveFrom is not DateOnly effectiveFrom ||
             input.RequiresAbsenceApproval is not bool requiresApproval) throw BusinessException.Invalid();
+        FinancialMonetaryTerms.Validate(input.MonetaryTerms);
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         try
         {
@@ -108,6 +183,8 @@ public sealed class FinancialTermsService(AppDbContext db, TimeProvider clock, A
             if (membership.Empresa.ProprietarioId != actor) throw BusinessException.NotFound();
             EnsureProfessionalAvailable(membership);
             var agreementId = await AgreementRootAsync(membership, ct) ?? throw AgreementChanged();
+            await EnsureMonetaryContinuityAsync(membershipId, agreementId, input.MonetaryTerms is not null,
+                effectiveFrom, ct);
             EnsureFuture(effectiveFrom);
             if (await db.Set<FinancialTermsVersion>().AnyAsync(x => x.MembershipId == membershipId &&
                 x.AgreementInvitationId == agreementId &&
@@ -132,6 +209,7 @@ public sealed class FinancialTermsService(AppDbContext db, TimeProvider clock, A
                 ProposedById = actor,
                 ProposedAtUtc = now
             };
+            FinancialMonetaryTerms.Apply(version, input.MonetaryTerms);
             db.Set<FinancialTermsVersion>().Add(version);
             AddNotice(version, membership.UsuarioId, FinancialTermsNoticeKind.Proposed, now);
             Audit(actor, companyId, version.Id, "TermosFinanceiros.Propostos", now);
@@ -181,6 +259,8 @@ public sealed class FinancialTermsService(AppDbContext db, TimeProvider clock, A
                 EnsureProfessionalAvailable(membership);
                 var agreementId = currentAgreementId ?? throw AgreementChanged();
                 if (version.AgreementInvitationId != agreementId) throw AgreementChanged();
+                await EnsureMonetaryContinuityAsync(membershipId, agreementId, version.Currency is not null,
+                    version.EffectiveFrom, ct);
                 EnsureFuture(version.EffectiveFrom);
                 if (await db.Set<FinancialTermsVersion>().AnyAsync(x => x.MembershipId == membershipId &&
                     x.AgreementInvitationId == agreementId &&
@@ -278,7 +358,7 @@ public sealed class FinancialTermsService(AppDbContext db, TimeProvider clock, A
 
     private static void EnsureProfessionalAvailable(VinculoEmpresa membership)
     {
-        if (membership.Estado != EstadoVinculo.Ativo || !membership.Usuario.AccessEnabled ||
+        if (membership.Papel != PapelVinculo.Profissional || membership.Estado != EstadoVinculo.Ativo || !membership.Usuario.AccessEnabled ||
             membership.Usuario.PendingInvitation)
             throw new BusinessException(409, "TERMOS_VINCULO_INATIVO",
                 "A proposta exige um vínculo profissional ativo.");
@@ -291,13 +371,32 @@ public sealed class FinancialTermsService(AppDbContext db, TimeProvider clock, A
                 "A vigência precisa começar em uma data futura. Peça uma nova proposta.");
     }
 
-    private FinancialTermsDto Map(FinancialTermsVersion version, Guid? agreementId) => new(version.Id,
+    private FinancialTermsDto Map(FinancialTermsVersion version, Guid? agreementId,
+        bool hasKnownMonetaryTerms = false, DateOnly? lastUnknownEffectiveFrom = null) => new(version.Id,
         version.MembershipId, version.AgreementInvitationId, version.VersionNumber, version.EffectiveFrom,
         version.RequiresAbsenceApproval, version.Status.ToString(), version.ProposedAtUtc,
-        version.DecidedAtUtc, "PendingDecision", version.AgreementInvitationId == agreementId &&
+        version.DecidedAtUtc, version.Currency is null ? "Unknown" : "Known", version.AgreementInvitationId == agreementId &&
             version.Status == FinancialTermsStatus.Pending &&
+            (!hasKnownMonetaryTerms || version.Currency is not null) &&
+            (version.Currency is null || lastUnknownEffectiveFrom is null ||
+                version.EffectiveFrom > lastUnknownEffectiveFrom.Value) &&
             version.EffectiveFrom > DateOnly.FromDateTime(agendaClock.LocalNow),
-        version.AgreementInvitationId == agreementId);
+        version.AgreementInvitationId == agreementId, FinancialMonetaryTerms.Map(version));
+
+    private async Task EnsureMonetaryContinuityAsync(Guid membershipId, Guid agreementId,
+        bool hasMonetaryTerms, DateOnly effectiveFrom, CancellationToken ct)
+    {
+        if (!hasMonetaryTerms && await db.Set<FinancialTermsVersion>().AnyAsync(x =>
+            x.MembershipId == membershipId && x.AgreementInvitationId == agreementId &&
+            x.Status == FinancialTermsStatus.Accepted && x.Currency != null, ct))
+            throw new BusinessException(409, "TERMOS_MONETARIOS_OBRIGATORIOS",
+                "O acordo já possui condições monetárias aceitas. Informe as condições completas na nova proposta.");
+        if (hasMonetaryTerms && await db.Set<FinancialTermsVersion>().AnyAsync(x =>
+            x.MembershipId == membershipId && x.AgreementInvitationId == agreementId &&
+            x.Status == FinancialTermsStatus.Accepted && x.Currency == null && x.EffectiveFrom > effectiveFrom, ct))
+            throw new BusinessException(409, "TERMOS_VIGENCIA_MONETARIA_INCOMPATIVEL",
+                "Informe condições monetárias completas com vigência posterior à última versão aceita sem valores.");
+    }
 
     private async Task<Guid?> AgreementRootAsync(VinculoEmpresa membership, CancellationToken ct)
     {

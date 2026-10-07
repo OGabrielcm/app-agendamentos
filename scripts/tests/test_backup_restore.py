@@ -45,6 +45,9 @@ BEGIN
         "Status", "CreatedAtUtc")
     VALUES (booking_id, owner_id, owner_id, customer_id, service_id, 'Serviço sintético', 30, 42.50,
         '2030-01-02', '10:00', '10:30', '2030-01-02 10:00+00', '2030-01-02 10:30+00', 'Agendado', '2030-01-01 00:00+00');
+    INSERT INTO "BookingFinancialSnapshots" ("BookingId", "State", "OriginalServiceDate", "PriceCents",
+        "PersonalOwnerId", "OriginalProfessionalId", "CapturedById", "CapturedAtUtc")
+    VALUES (booking_id, 'Personal', '2030-01-02', 4250, owner_id, owner_id, owner_id, '2030-01-01 00:00+00');
     INSERT INTO "AuditEvents" ("Id", "ActorId", "Action", "ResourceId", "OccurredAt", "Reason")
     VALUES (gen_random_uuid(), owner_id, 'Particular.AtendimentoCriado', booking_id,
         '2030-01-01 00:00+00', 'Massa sintética do ensaio de restauração');
@@ -118,7 +121,8 @@ class BackupRestoreTests(unittest.TestCase):
                             record_counts = {
                                 table: int(verified['inventory'][table].split(':', 1)[0])
                                 for table in ('AspNetUsers', 'ClientesContextuais', 'ServicosContextuais',
-                                              'AgendamentosContextuais', 'AuditEvents', 'RevisoesClientesSemelhantes')
+                                              'AgendamentosContextuais', 'AuditEvents', 'RevisoesClientesSemelhantes',
+                                              'BookingFinancialSnapshots')
                             }
                             for table, count in record_counts.items():
                                 with self.subTest(table=table):
@@ -131,6 +135,18 @@ class BackupRestoreTests(unittest.TestCase):
                                   'restoredInventory=identical', flush=True)
                             with self.assertRaisesRegex(ValueError, 'Checksum do pacote diverge'):
                                 verify_restore(config, package, '0' * 64)
+                monetary_definition = sql('SELECT pg_get_constraintdef(oid) FROM pg_constraint '
+                                          "WHERE conname = 'CK_BookingFinancialSnapshot_Money';").strip()
+                sql('ALTER TABLE "BookingFinancialSnapshots" DROP CONSTRAINT "CK_BookingFinancialSnapshot_Money";')
+                sql('ALTER TABLE "BookingFinancialSnapshots" ADD CONSTRAINT "CK_BookingFinancialSnapshot_Money" '
+                    'UNIQUE ("BookingId");')
+                package = folder / 'malformed-snapshot-protection.tar'
+                record = export_snapshot(config, package)
+                with self.assertRaisesRegex(ValueError, 'Constraints de termos monetários ou capturas financeiras ausentes'):
+                    verify_restore(config, package, record['sha256'])
+                sql('ALTER TABLE "BookingFinancialSnapshots" DROP CONSTRAINT "CK_BookingFinancialSnapshot_Money";')
+                sql('ALTER TABLE "BookingFinancialSnapshots" ADD CONSTRAINT "CK_BookingFinancialSnapshot_Money" '
+                    + monetary_definition + ';')
                 sql('ALTER TABLE "SubscriptionPaidCycles" DROP CONSTRAINT excl_paid_cycle_company;')
                 sql('ALTER TABLE "SubscriptionPaidCycles" ADD CONSTRAINT excl_paid_cycle_company '
                     'CHECK ("StartsAtUtc" < "EndsAtUtc");')
