@@ -15,6 +15,8 @@ public sealed record BookingFinancialSnapshotDto(Guid BookingId, string State,
     DateOnly? FinancialTermsEffectiveFrom, bool? RequiresAbsenceApproval,
     FinancialMonetaryTermsDto? MonetaryTerms, DateTime? CapturedAtUtc, bool AttributionNeedsReview);
 
+internal sealed record BookingFinancialEvidence(BookingFinancialSnapshot? Snapshot, bool AttributionNeedsReview);
+
 public sealed class BookingFinancialSnapshotService(AppDbContext db, FinancialTermsService terms,
     IDbContextFactory<AppDbContext> factory, TimeProvider clock)
 {
@@ -60,6 +62,20 @@ public sealed class BookingFinancialSnapshotService(AppDbContext db, FinancialTe
         db.Set<BookingFinancialSnapshot>().Add(snapshot);
     }
 
+    internal static async Task<BookingFinancialEvidence> ReadVerifiedEvidenceAsync(AppDbContext context,
+        ContextBooking booking, CancellationToken ct)
+    {
+        var snapshot = await context.Set<BookingFinancialSnapshot>().AsNoTracking()
+            .SingleOrDefaultAsync(x => x.BookingId == booking.Id, ct);
+        if (snapshot is not null) await EnsureConsistentAsync(context, snapshot, booking, ct);
+        var accepted = await context.BookingChangeProposals.AsNoTracking().Where(x =>
+            x.BookingId == booking.Id && x.Status == BookingProposalStatus.Accepted)
+            .OrderBy(x => x.DecidedAtUtc).ThenBy(x => x.CreatedAtUtc).ThenBy(x => x.Id).ToListAsync(ct);
+        if (snapshot is not null) EnsureProvenance(snapshot, booking, accepted);
+        return new(snapshot, accepted.Any(x => x.OriginalProfessionalId != x.ProfessionalId) ||
+            snapshot is not null && booking.ProfessionalId != snapshot.OriginalProfessionalId);
+    }
+
     public async Task<BookingFinancialSnapshotDto> GetAsync(PersonalExportCredential credential, Guid bookingId, CancellationToken ct)
     {
         BookingFinancialSnapshot? snapshot;
@@ -76,15 +92,9 @@ public sealed class BookingFinancialSnapshotService(AppDbContext db, FinancialTe
             companyId = booking.CompanyId;
             personalOwnerId = booking.PersonalOwnerId;
             currentProfessionalId = booking.ProfessionalId;
-            snapshot = await db.Set<BookingFinancialSnapshot>().AsNoTracking()
-                .SingleOrDefaultAsync(x => x.BookingId == bookingId, ct);
-            if (snapshot is not null)
-                await EnsureConsistentAsync(snapshot, booking, ct);
-            var accepted = await db.BookingChangeProposals.AsNoTracking().Where(x =>
-                x.BookingId == bookingId && x.Status == BookingProposalStatus.Accepted)
-                .OrderBy(x => x.DecidedAtUtc).ThenBy(x => x.CreatedAtUtc).ThenBy(x => x.Id).ToListAsync(ct);
-            if (snapshot is not null) EnsureProvenance(snapshot, booking, accepted);
-            transferred = accepted.Any(x => x.OriginalProfessionalId != x.ProfessionalId);
+            var evidence = await ReadVerifiedEvidenceAsync(db, booking, ct);
+            snapshot = evidence.Snapshot;
+            transferred = evidence.AttributionNeedsReview;
             await transaction.CommitAsync(ct);
         }
         await using var check = await factory.CreateDbContextAsync(ct);
@@ -113,7 +123,8 @@ public sealed class BookingFinancialSnapshotService(AppDbContext db, FinancialTe
             snapshot.CapturedAtUtc, transferred || currentProfessionalId != snapshot.OriginalProfessionalId);
     }
 
-    private async Task EnsureConsistentAsync(BookingFinancialSnapshot snapshot, ContextBooking booking, CancellationToken ct)
+    private static async Task EnsureConsistentAsync(AppDbContext context, BookingFinancialSnapshot snapshot,
+        ContextBooking booking, CancellationToken ct)
     {
         var companyId = booking.CompanyId;
         var personalOwnerId = booking.PersonalOwnerId;
@@ -126,16 +137,16 @@ public sealed class BookingFinancialSnapshotService(AppDbContext db, FinancialTe
                 throw Inconsistent();
             return;
         }
-        if (!await db.VinculosEmpresa.AsNoTracking().AnyAsync(x => x.Id == snapshot.MembershipId &&
+        if (!await context.VinculosEmpresa.AsNoTracking().AnyAsync(x => x.Id == snapshot.MembershipId &&
             x.EmpresaId == companyId && x.UsuarioId == snapshot.OriginalProfessionalId, ct))
             throw Inconsistent();
-        if (snapshot.AgreementInvitationId is Guid agreementId && !await db.CompanyInvitations.AsNoTracking()
+        if (snapshot.AgreementInvitationId is Guid agreementId && !await context.CompanyInvitations.AsNoTracking()
             .AnyAsync(x => x.Id == agreementId && x.CompanyId == companyId &&
                 x.InviteeId == snapshot.OriginalProfessionalId && x.Role == PapelVinculo.Profissional &&
                 x.ReplacesInvitationId == null && (x.Status == InvitationStatus.Accepted ||
                     x.Status == InvitationStatus.Superseded), ct)) throw Inconsistent();
         if (snapshot.FinancialTermsVersionId is not Guid versionId) return;
-        var version = await db.Set<FinancialTermsVersion>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == versionId, ct);
+        var version = await context.Set<FinancialTermsVersion>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == versionId, ct);
         if (version is null || version.Status != FinancialTermsStatus.Accepted ||
             version.MembershipId != snapshot.MembershipId || version.AgreementInvitationId != snapshot.AgreementInvitationId ||
             version.VersionNumber != snapshot.FinancialTermsVersionNumber || version.EffectiveFrom != snapshot.FinancialTermsEffectiveFrom ||

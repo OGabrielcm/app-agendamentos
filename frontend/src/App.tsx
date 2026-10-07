@@ -378,7 +378,7 @@ function Workspace({
           ) : active === "comunicacao" ? (
             <CommunicationPage api={api} />
           ) : active === "financeiro" ? (
-            <FinancePlansPage api={api} />
+            <FinancePlansPage api={api} actorId={session.usuario.id} />
           ) : active === "contas" ? (
             <AccountsPage api={api} />
           ) : active === "conta" ? (
