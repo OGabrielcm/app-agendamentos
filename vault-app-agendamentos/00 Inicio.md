@@ -1,8 +1,10 @@
 ---
 aliases: [Mapa do projeto]
 tags: [agenda, entrada]
-atualizado_em: 2026-10-06
+atualizado_em: 2026-10-07
 ---
+
+**07/10 — revisão F1 pelo orquestrador:** [correção/evidências da #50](../docs/revisao-pr50-orquestrador-2026-10-07.md), commit `bd8957b`: rejeição definitiva não conserva comando incerto; 22 mocks financeiros e duas jornadas reais aprovados. Nova CI/integração pendentes; schema e produção não alterados por esta correção.
 
 ## PR #44 — integração e publicação separadas — 06/10/2026
 
