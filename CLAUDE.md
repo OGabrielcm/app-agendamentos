@@ -2,7 +2,7 @@
 
 ## Dev #01 — M2 readonly — 07/10/2026
 
-[Contrato e limite M2](docs/contrato-m2-excecao-pontual-2026-10-07.md), [entrega/retomada](docs/entrega-m2-excecao-pontual-2026-10-07.md), PR #49 com verificação local e revisão/CI remotas pendentes. Consumir main efetiva; #44 está integrada, registros antigos são históricos. Prévia não cria reserva/hold/proposta/aviso nem substitui duplo consentimento. Escrita depende de revisão e decisões críticas; produção/schema e merge/fechamento seguem próprios.
+[Contrato e limite M2](docs/contrato-m2-excecao-pontual-2026-10-07.md), [entrega/retomada](docs/entrega-m2-excecao-pontual-2026-10-07.md), PR #49 com verificação local e revisão/CI remotas pendentes. Consumir main efetiva; #44 está integrada, registros antigos são históricos. Prévia não cria reserva/hold/proposta/aviso nem substitui duplo consentimento. Escrita depende de revisão e decisões críticas; [M3 v0.1](docs/contrato-m3-ausencias-2026-10-07.md) é contrato proposto, sem implementação. Produção/schema e merge/fechamento seguem próprios.
 
 ## PR #44 — integração e publicação separadas — 06/10/2026
 
