@@ -1,6 +1,6 @@
 # PRD — evolução do app de agendamentos
 
-Estado: regras de produto aprovadas em 23/09/2026; implementação por fases. O [MVP anterior](REQUISITOS.md) permanece como histórico do protótipo. A decisão posterior de Gabriel no [ADR-36](ADR.md) classifica seus dados de domínio como fictícios e autoriza a retirada integral do modelo antigo; a v2 passa a ser o único contrato ativo após o corte.
+Estado: regras de produto aprovadas em 23/09/2026; implementação por fases. O [MVP anterior](docs/historico/v1/REQUISITOS.md) permanece como histórico do protótipo. A decisão posterior de Gabriel no [ADR-36](ADR.md) classifica seus dados de domínio como fictícios e autoriza a retirada integral do modelo antigo; a v2 passa a ser o único contrato ativo após o corte.
 
 ## Problema e objetivo
 
@@ -24,7 +24,7 @@ O produto atual organiza uma operação interna única. Ele precisa atender o pr
 - Repetição semanal, várias vezes por semana, quinzenal por semanas, a cada quinze dias corridos e mensal mostra prévia, conflitos e consumo de cota; nenhuma ocorrência é omitida sem escolha explícita.
 - A empresa pode delegar funções granulares por vínculo com auditoria. Transferência, encerramento definitivo e assinatura são exclusivas do proprietário.
 
-Detalhes normativos, exemplos e exceções aprovadas estão em [regras-negocio-v2.md](docs/regras-negocio-v2.md) e [revisao-final-regras-v2.md](docs/revisao-final-regras-v2.md). Os [cenários F01–F18](docs/criterios-aceite-v2-fundacao.md) são o aceite da fundação. Cada entrega posterior deve adicionar critérios próprios antes de implementação.
+Detalhes normativos, exemplos e exceções aprovadas estão em [regras-negocio-v2.md](docs/produto/regras-negocio-v2.md) e [revisao-final-regras-v2.md](docs/evidencias/revisao-final-regras-v2.md). Os [cenários F01–F18](docs/produto/criterios-aceite-v2-fundacao.md) são o aceite da fundação. Cada entrega posterior deve adicionar critérios próprios antes de implementação.
 
 ## Requisitos de qualidade
 
@@ -40,4 +40,4 @@ Cobrança e repasse automáticos, API de WhatsApp automático, conta/chat comple
 
 ## Ordem de entrega
 
-Ver [plano de implementação](docs/plano-implementacao-v2.md). Uma empresa recém-criada pode ser configurada em rascunho; operar ou ativar capacidade paga depende da etapa de assinatura. Nenhuma etapa é considerada concluída apenas por existir modelo ou tela.
+Ver [plano de implementação](docs/historico/transicao-v1-v2/plano-implementacao-v2.md). Uma empresa recém-criada pode ser configurada em rascunho; operar ou ativar capacidade paga depende da etapa de assinatura. Nenhuma etapa é considerada concluída apenas por existir modelo ou tela.

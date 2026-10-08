@@ -12,4 +12,4 @@ Regras centrais aprovadas: até 30 atendimentos particulares ativos por mês no 
 
 Planos pagos, financeiro completo, comunicação por e-mail, mudanças contratuais e nova IA têm entregas próprias em [[08 Roadmap]]. A existência de um campo ou API parcial não equivale a um fluxo completo para o usuário.
 
-Fonte normativa: [PRD v2](https://github.com/emmanuelulb/app-agendamentos/blob/main/PRD-v2.md) e [regras de negócio](https://github.com/emmanuelulb/app-agendamentos/blob/main/docs/regras-negocio-v2.md). O MVP v1 é histórico; sua base fictícia não foi copiada para a v2.
+Fonte normativa: [PRD v2](../PRD-v2.md) e [regras de negócio](../docs/produto/regras-negocio-v2.md). O MVP v1 é histórico; sua base fictícia não foi copiada para a v2.

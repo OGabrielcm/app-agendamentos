@@ -1,69 +1,112 @@
 ---
 name: pr-checks
-description: Pre-merge / pre-PR quality gate for the app-agendamentos project. Use this skill whenever the user is preparing to open a pull request, merge to main, ship a change, or do a final sanity check before commit/push. Trigger phrases include "ready to PR", "open a PR", "before merge", "pre-flight", "shipping this", "final check", "ready to commit". Runs build, format check, unit and integration tests, and a migration-drift check in the right order, with clear pass/fail reporting at each stage.
+description: Pre-PR and pre-merge checks for app-agendamentos. Use the current backend and frontend CI commands, exact source and checkout evidence, and the documentation-only checks appropriate to the change before commit, push or merge.
 ---
 
 # Pre-PR / Pre-Merge Quality Gate
 
-Single responsibility: make sure nothing obviously broken slips into `main`. Fast-fail — stop and report at the first hard failure.
+Fast-fail on a hard failure and report the cause; continue unrelated checks only when that is authorized and useful. Preserve assertions, concurrency coverage and existing gates. [AGENTS.md](../../../AGENTS.md), the [documentation index](../../../docs/README.md), [backend/frontend CI](../../../.github/workflows/ci.yml) and [documentation CI](../../../.github/workflows/docs.yml) define the current scope. The [former guide](../../../docs/historico/continuidade/2026-10-08/.claude/skills/pr-checks/SKILL.md) is preserved as a snapshot.
 
 ## When to run this
 
-- Just finished a feature or fix, about to commit
-- About to open a PR or merge to `main`
-- After resolving merge conflicts / after a rebase
-- Before deploying manually to Railway/Vercel
+- Before preparing a commit or PR, and before merging its final source.
+- After composing main or resolving conflicts that affect the tested tree.
+- Before an independently authorized deployment; passing this gate does not authorize production.
 
-## What to run (in order)
+## Documentation-only changes
 
-### 1. Git sanity (5s)
+For documentation, navigation, snapshots and reference reconciliation, use the dedicated documentation checks from the repository root:
 
-Check the working tree status. No unintended files staged, no leftover debugging artifacts. Ask the user before committing anything that looks accidental.
+```bash
+python3 -B scripts/tests/test_documentation_validation.py
+python3 -B scripts/validate-docs.py --root . --contract docs/documentation-contract.json
+```
 
-### 2. Build (10-60s, cheap)
+Review the diff, snapshot provenance, current versus historical states and the affected links. Application builds/tests are not required merely to edit Markdown. Changes to the validator or workflow also need their own regressions and configuration review. The path filters in `ci.yml` can trigger application CI for changes under scripts/ or workflows/; every required check that runs must still pass.
 
-Build the backend project. Catches broken references and type drift after entity changes. Fix before continuing.
+## Application checks
 
-### 3. Format / analyzers (5-15s, cheap)
+### 1. Git sanity
 
-Run the formatter in verify-only mode. If it fails, run it again in fix mode and re-verify.
+Inspect status, diff and the exact source. Preserve changes owned by other work; do not stash, reset or commit them as cleanup. Follow the current [Git rules](../../../padroes/git.md): English commits, existing checkout, no worktrees/reset/force-push. Confirm that the intended branch and changes are the ones being reviewed.
 
-### 4. Unit tests (10-60s)
+### 2. Restore and Release build
 
-Run the xUnit suite filtered to non-integration tests. Covers Services in isolation (Repository mocked via interface) — SDD section 7 business rules.
+From the repository root:
 
-### 5. Integration tests (30s-3min, requires Docker for Testcontainers)
+```bash
+dotnet tool restore
+dotnet restore Agendamentos.slnx --locked-mode
+dotnet build Agendamentos.slnx -c Release --no-restore
+```
 
-Run the xUnit suite filtered to integration tests. Covers Repositories against a real Postgres (Testcontainers), the concurrency exclusion constraint, and the acceptance criteria from PRD section 8 / SDD section 10 — **including the real-concurrency test**. This is the most valuable check in the whole project.
+Fix build errors and warnings before proceeding. This is the Release configuration used by CI.
 
-**If the concurrency test fails after a migration change:** the exclusion constraint's WHERE clause or column mapping likely regressed. Do not relax the test — fix the constraint.
+### 3. Format / analyzers
 
-### 6. Migration drift check (5s)
+```bash
+dotnet format Agendamentos.slnx --verify-no-changes --no-restore
+```
 
-Check whether the EF Core model has pending changes not captured in a migration — see the `ef-core-migrations` skill.
+If verification fails, correct the affected files and re-verify without formatting unrelated work.
 
-### 7. Publish build verification (30s-2min)
+### 4. Unit tests
 
-Build in Release configuration. Catches things that only fail outside Debug mode. Skip only for pure test/markdown changes.
+```bash
+dotnet test backend/Agendamentos.UnitTests -c Release --no-build --logger trx --results-directory TestResults
+```
 
-### 8. Frontend checks (once the frontend exists — Etapa 9+)
+These exercise the current policy/calculation helpers; there is no Repository-mock architecture requirement.
 
-*(Placeholder — fill in once the framework is decided in Etapa 8: typecheck, lint, unit, e2e commands go here.)*
+### 5. Integration and script tests
 
-### 9. Code review (mandatory before merge)
+```bash
+python3 -m unittest discover -s scripts/tests -v
+dotnet test backend/Agendamentos.IntegrationTests -c Release --no-build --logger trx --results-directory TestResults
+```
 
-- Diff local, no PR yet -> run `/code-review` on the branch.
-- PR already open -> run `/review <PR number>`.
-- Change touches a sensitive area (auth, concurrency constraint, agendamento flow — see `CLAUDE.md`) -> also run `/security-review`.
+Integration uses real PostgreSQL/Testcontainers for services, HTTP authorization, constraints and synchronized concurrency. Consult the affected v2 contracts for meaningful regressions. Do not relax a test to hide a migrated constraint or revoked-access failure. CI runs both xUnit projects through `dotnet test Agendamentos.slnx` and retains TRX artifacts.
 
-CONFIRMED findings are fixed or explicitly justified in the PR before merge — never silently ignored.
+### 6. Migration drift
 
-## Reporting format
+```bash
+dotnet ef migrations has-pending-model-changes --project backend/Agendamentos.Api --configuration Release --no-build
+```
 
-Report each step as pass or fail with a one-line summary. Stop at the first failure unless the user says "keep going".
+For a schema change, also follow [ef-core-migrations](../ef-core-migrations/SKILL.md), review SQL and preserve applied migrations.
 
-## Anti-patterns
+### 7. Release verification
 
-- **Skipping integration tests because Docker/Testcontainers is slow**: this is where the concurrency guarantee is actually proven. Worth the wait.
-- **Treating analyzer warnings as informational**: many hint at real bugs (nullable reference warnings especially, given how much of this project depends on `PrestadorId` being correctly nullable).
-- **Skipping the Release build check**: Debug mode can hide configuration issues that only surface in the Release build used for deployment.
+The Release build above satisfies the build check for that source. Repeat it if subsequent code changes invalidate the result. A successful build is not a deploy or proof of a production schema.
+
+### 8. Frontend checks
+
+The frontend already exists. In `frontend/`, run the commands actually declared in package.json and CI:
+
+```bash
+npm ci
+npm run format:check
+npm test
+npm run build
+npm run test:mock
+```
+
+From the repository root, the frontend CI also checks the offline evaluator and runs real API/PostgreSQL journeys through the isolated QA runner:
+
+```bash
+node --test scripts/tests/evaluate-agenda-ai.test.mjs
+python3 scripts/start-ui-qa.py
+python3 scripts/run-ui-qa-tests.py
+```
+
+Use the existing .NET/Node/Docker/Playwright prerequisites and the [isolated QA runbook](../../../docs/qualidade/qa-real-isolado-2026-10-05.md). CI provisions Chromium in its own job. The real runner restarts the QA API between files, keeping one worker and zero retries; a shared manual `npm run test:e2e` session is not a substitute for the full runner. Report mocks, real journeys and conditional skips separately; never sum overlapping subsets or infer real IA from the offline evaluator.
+
+### 9. Code review and merge evidence
+
+Code review remains mandatory before merge. Use `/code-review`, `/review` and a security review for sensitive authorization/concurrency changes when those tools are available; otherwise perform the corresponding source review and record its evidence. Fix confirmed findings or explicitly justify the disposition.
+
+Verify required CI against the final source and the checkout/tree actually tested. A synthetic merge, local subset and post-merge run are distinct evidence. New composition requires its own checks; earlier green runs do not certify a changed head. Merge authority and deployment limits remain those in AGENTS and the user's current instructions.
+
+## Reporting
+
+For each applicable check, report pass/fail/not-run, source SHA, relevant counts and evidence. State the reason for an inapplicable check. Stop at an unresolved hard failure unless independent work is authorized; do not label pending CI, skipped journeys or an unavailable environment as approved.

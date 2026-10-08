@@ -1,0 +1,218 @@
+# Índice da documentação
+
+Comece por [README](../README.md) para executar o projeto, [AGENTS](../AGENTS.md) para instruções, [PROGRESS](../PROGRESS.md) para o estado corrente e [ARCHITECTURE](../ARCHITECTURE.md) para o sistema implementado. [PRD-v2](../PRD-v2.md), regras de negócio e contratos aprovados definem produto; [ADR](../ADR.md) conserva decisões e [KNOWLEDGE](../KNOWLEDGE.md), aprendizado histórico.
+
+## Como interpretar as fontes
+
+| Finalidade | Uso |
+| --- | --- |
+| Produto | Requisitos e regras aprovadas; não inferir conclusão pela existência do texto. |
+| Contratos | Limites de cada fatia, versões e dependências; observar se há partes readonly ou pendentes. |
+| Propostas | Recortes ainda sujeitos a decisão; não implementá-los como regra aprovada. |
+| Operação | Instalação, autenticação, API e procedimentos; produção depende de autorização própria. |
+| Qualidade | Aceite, roteiros e manutenção documental; plano não é resultado de execução. |
+| Planejamento | Sequência/dependências; estado corrente somente em PROGRESS. |
+| Evidências | Relatórios de uma fonte/data/ambiente; não aprovar outro SHA por extensão. |
+| Histórico | Protótipo, transição e snapshots; manter proveniência, sem reaplicar instrução superada. |
+
+O [contrato documental](documentation-contract.json) classifica todos os Markdown, exige referências e preserva compatibilidade. Seus campos role/domain/status descrevem a função documental; implementação, integração e publicação são estados separados, com evidência em PROGRESS/PRs. [Política de manutenção](qualidade/manutencao-documental.md), [plano da organização](planejamento/organizacao-repositorio-2026-10-08.md) e [scripts](../scripts/README.md) explicam o gate e os consumidores.
+
+As versões anteriores das entradas estão em [continuidade/2026-10-08](historico/continuidade/2026-10-08). São cópias integrais verificadas contra o caminho/SHA original; links dessas cópias pertencem ao commit de origem. O histórico comum abaixo continua sujeito ao gate de links atual. Atalhos em caminhos antigos conservam referências conhecidas, enquanto a navegação corrente usa destinos canônicos.
+
+## Catálogo por finalidade e domínio
+
+### contratos
+
+- [api](contratos/api.md) — contrato; vigente.
+- [auth](contratos/auth.md) — contrato; vigente.
+- [contas-e-sessoes](contratos/contas-e-sessoes.md) — contrato; vigente.
+
+### contratos/agenda
+
+- [contrato-agenda-g3-catalogo-2026-10-05](contratos/agenda/contrato-agenda-g3-catalogo-2026-10-05.md) — contrato; vigente-com-checkpoints-historicos.
+- [contrato-agenda-g3-series-2026-10-05](contratos/agenda/contrato-agenda-g3-series-2026-10-05.md) — contrato; vigente-com-checkpoints-historicos.
+- [contrato-m2-excecao-pontual-2026-10-07](contratos/agenda/contrato-m2-excecao-pontual-2026-10-07.md) — contrato; implementado-parcial-readonly-escrita-pendente.
+- [contrato-paralelo-agenda-2026-10-05](contratos/agenda/contrato-paralelo-agenda-2026-10-05.md) — contrato; implementado-parcial-readonly-escrita-pendente.
+- [plano-g1-cancelamento-serie-2026-10-01](contratos/agenda/plano-g1-cancelamento-serie-2026-10-01.md) — contrato; vigente-com-checkpoints-historicos.
+- [plano-g2-pendencias-clientes-2026-10-02](contratos/agenda/plano-g2-pendencias-clientes-2026-10-02.md) — contrato; vigente-com-checkpoints-historicos.
+- [plano-m4-fechamento-data-2026-10-01](contratos/agenda/plano-m4-fechamento-data-2026-10-01.md) — contrato; M4.1-readonly-M4.2-4-pendentes.
+- [plano-retomada-cloud-2026-10-02](contratos/agenda/plano-retomada-cloud-2026-10-02.md) — contrato; vigente-com-checkpoints-historicos.
+- [sdd-v2-assistente-agenda-local](contratos/agenda/sdd-v2-assistente-agenda-local.md) — contrato; API-UI-implementadas-inferencia-real-pendente.
+- [sdd-v2-calendario](contratos/agenda/sdd-v2-calendario.md) — contrato; vigente-com-checkpoints-historicos.
+- [sdd-v2-clientes-contextuais](contratos/agenda/sdd-v2-clientes-contextuais.md) — contrato; vigente-com-checkpoints-historicos.
+- [sdd-v2-comunicacao-local](contratos/agenda/sdd-v2-comunicacao-local.md) — contrato; vigente-com-checkpoints-historicos.
+- [sdd-v2-link-cliente](contratos/agenda/sdd-v2-link-cliente.md) — contrato; vigente-com-checkpoints-historicos.
+- [sdd-v2-marcacao-empresa](contratos/agenda/sdd-v2-marcacao-empresa.md) — contrato; vigente-com-checkpoints-historicos.
+- [sdd-v2-opcoes-agenda-empresa](contratos/agenda/sdd-v2-opcoes-agenda-empresa.md) — contrato; vigente-com-checkpoints-historicos.
+- [sdd-v2-propostas-atendimento](contratos/agenda/sdd-v2-propostas-atendimento.md) — contrato; vigente-com-checkpoints-historicos.
+- [sdd-v2-recorrencia-empresa](contratos/agenda/sdd-v2-recorrencia-empresa.md) — contrato; vigente-com-checkpoints-historicos.
+- [sdd-v2-recorrencia-particular](contratos/agenda/sdd-v2-recorrencia-particular.md) — contrato; vigente-com-checkpoints-historicos.
+- [sdd-v2-servicos-contextuais](contratos/agenda/sdd-v2-servicos-contextuais.md) — contrato; vigente-com-checkpoints-historicos.
+- [sdd-v2-transferencia-atendimento](contratos/agenda/sdd-v2-transferencia-atendimento.md) — contrato; vigente-com-checkpoints-historicos.
+
+### contratos/auditoria
+
+- [contrato-auditoria-particular-2026-10-05](contratos/auditoria/contrato-auditoria-particular-2026-10-05.md) — contrato; vigente-parcial.
+- [contrato-auditoria-profissional-2026-10-07](contratos/auditoria/contrato-auditoria-profissional-2026-10-07.md) — contrato; consulta-temporal-readonly-parcial.
+- [plano-v1-auditoria-empresa-2026-10-01](contratos/auditoria/plano-v1-auditoria-empresa-2026-10-01.md) — contrato; vigente-parcial.
+
+### contratos/empresas
+
+- [sdd-v2-alteracao-acordo-horarios](contratos/empresas/sdd-v2-alteracao-acordo-horarios.md) — contrato; vigente-com-checkpoints-historicos.
+- [sdd-v2-cadastro-pelo-convite](contratos/empresas/sdd-v2-cadastro-pelo-convite.md) — contrato; vigente-com-checkpoints-historicos.
+- [sdd-v2-convites-horarios](contratos/empresas/sdd-v2-convites-horarios.md) — contrato; vigente-com-checkpoints-historicos.
+- [sdd-v2-fundacao](contratos/empresas/sdd-v2-fundacao.md) — contrato; vigente-com-checkpoints-historicos.
+- [sdd-v2-gestao-empresa](contratos/empresas/sdd-v2-gestao-empresa.md) — contrato; vigente-com-checkpoints-historicos.
+- [sdd-v2-piloto-empresarial](contratos/empresas/sdd-v2-piloto-empresarial.md) — contrato; vigente-com-checkpoints-historicos.
+- [sdd-v2-saida-vinculo](contratos/empresas/sdd-v2-saida-vinculo.md) — contrato; vigente-com-checkpoints-historicos.
+
+### contratos/financeiro
+
+- [contrato-f1-recebimento-manual-2026-10-07](contratos/financeiro/contrato-f1-recebimento-manual-2026-10-07.md) — contrato; primeiro-recebimento-manual-positivo-demais-fatias-pendentes.
+- [contrato-paralelo-financeiro-planos-2026-10-05](contratos/financeiro/contrato-paralelo-financeiro-planos-2026-10-05.md) — contrato; vigente-parcial.
+- [contrato-termos-monetarios-snapshot-2026-10-05](contratos/financeiro/contrato-termos-monetarios-snapshot-2026-10-05.md) — contrato; vigente-parcial.
+- [inventario-f1-recebimentos-manuais-2026-10-07](contratos/financeiro/inventario-f1-recebimentos-manuais-2026-10-07.md) — inventario-consumidor; vigente-parcial.
+
+### contratos/privacidade
+
+- [contrato-exportacao-empresarial-operacional-2026-10-05](contratos/privacidade/contrato-exportacao-empresarial-operacional-2026-10-05.md) — contrato; vigente-parcial.
+- [contrato-paralelo-privacidade-2026-10-05](contratos/privacidade/contrato-paralelo-privacidade-2026-10-05.md) — contrato; implementado-parcial-readonly-escrita-pendente.
+- [sdd-v2-exportacao-pessoal](contratos/privacidade/sdd-v2-exportacao-pessoal.md) — contrato; vigente-parcial.
+
+### evidencias
+
+- [composicao-financeiro-exportacao-operacional-2026-10-05](evidencias/composicao-financeiro-exportacao-operacional-2026-10-05.md) — evidencia; registro-datado-preservar.
+- [composicao-termos-monetarios-fundacao-2026-10-05](evidencias/composicao-termos-monetarios-fundacao-2026-10-05.md) — evidencia; registro-datado-preservar.
+- [correcao-entrada-monetaria-pr44-2026-10-05](evidencias/correcao-entrada-monetaria-pr44-2026-10-05.md) — evidencia; registro-datado-preservar.
+- [correcao-fixtures-exportacao-financeiro-2026-10-05](evidencias/correcao-fixtures-exportacao-financeiro-2026-10-05.md) — evidencia; registro-datado-preservar.
+- [ensaio-restauracao-v2-atual](evidencias/ensaio-restauracao-v2-atual.md) — evidencia; registro-datado-preservar.
+- [entrega-agenda-g22-2026-10-05](evidencias/entrega-agenda-g22-2026-10-05.md) — evidencia; registro-datado-preservar.
+- [entrega-agenda-g3-catalogo-2026-10-05](evidencias/entrega-agenda-g3-catalogo-2026-10-05.md) — evidencia; registro-datado-preservar.
+- [entrega-alerta-duplicidades-visiveis](evidencias/entrega-alerta-duplicidades-visiveis.md) — evidencia; registro-datado-preservar.
+- [entrega-assistente-agenda-local](evidencias/entrega-assistente-agenda-local.md) — evidencia; registro-datado-preservar.
+- [entrega-auditoria-empresa](evidencias/entrega-auditoria-empresa.md) — evidencia; registro-datado-preservar.
+- [entrega-auditoria-particular-2026-10-05](evidencias/entrega-auditoria-particular-2026-10-05.md) — evidencia; registro-datado-preservar.
+- [entrega-auditoria-profissional-2026-10-07](evidencias/entrega-auditoria-profissional-2026-10-07.md) — evidencia; registro-datado-preservar.
+- [entrega-cadastro-pelo-convite](evidencias/entrega-cadastro-pelo-convite.md) — evidencia; registro-datado-preservar.
+- [entrega-cancelamento-series](evidencias/entrega-cancelamento-series.md) — evidencia; registro-datado-preservar.
+- [entrega-comunicacao-local](evidencias/entrega-comunicacao-local.md) — evidencia; registro-datado-preservar.
+- [entrega-exportacao-empresarial-operacional-2026-10-05](evidencias/entrega-exportacao-empresarial-operacional-2026-10-05.md) — evidencia; registro-datado-preservar.
+- [entrega-exportacao-pessoal](evidencias/entrega-exportacao-pessoal.md) — evidencia; registro-datado-preservar.
+- [entrega-f1-recebimento-manual-2026-10-07](evidencias/entrega-f1-recebimento-manual-2026-10-07.md) — evidencia; registro-datado-preservar.
+- [entrega-financeiro-planos-fundacao-2026-10-05](evidencias/entrega-financeiro-planos-fundacao-2026-10-05.md) — evidencia; registro-datado-preservar.
+- [entrega-gestao-empresarial](evidencias/entrega-gestao-empresarial.md) — evidencia; registro-datado-preservar.
+- [entrega-m2-excecao-pontual-2026-10-07](evidencias/entrega-m2-excecao-pontual-2026-10-07.md) — evidencia; registro-datado-preservar.
+- [entrega-previa-fechamento-data](evidencias/entrega-previa-fechamento-data.md) — evidencia; registro-datado-preservar.
+- [entrega-privacidade-inventario-2026-10-05](evidencias/entrega-privacidade-inventario-2026-10-05.md) — evidencia; registro-datado-preservar.
+- [entrega-propostas-atendimento](evidencias/entrega-propostas-atendimento.md) — evidencia; registro-datado-preservar.
+- [entrega-retomada-cloud-2026-10-02](evidencias/entrega-retomada-cloud-2026-10-02.md) — evidencia; registro-datado-preservar.
+- [entrega-termos-monetarios-snapshot-2026-10-05](evidencias/entrega-termos-monetarios-snapshot-2026-10-05.md) — evidencia; registro-datado-preservar.
+- [entrega-transferencia-atendimento](evidencias/entrega-transferencia-atendimento.md) — evidencia; registro-datado-preservar.
+- [entrega-v2-interna](evidencias/entrega-v2-interna.md) — evidencia; registro-datado-preservar.
+- [fechamento-rodada-noturna-2026-10-01](evidencias/fechamento-rodada-noturna-2026-10-01.md) — evidencia; registro-datado-preservar.
+- [rascunho-pr-rodada-noturna-2026-10-01](evidencias/rascunho-pr-rodada-noturna-2026-10-01.md) — evidencia; registro-datado-preservar.
+- [recuperacao-docker-2026-10-01](evidencias/recuperacao-docker-2026-10-01.md) — evidencia; registro-datado-preservar.
+- [reinicio-docker-autorizado-2026-10-01](evidencias/reinicio-docker-autorizado-2026-10-01.md) — evidencia; registro-datado-preservar.
+- [relatorio-consolidado-rodada-noturna-2026-10-01](evidencias/relatorio-consolidado-rodada-noturna-2026-10-01.md) — evidencia; registro-datado-preservar.
+- [relatorio-manha-2026-10-01](evidencias/relatorio-manha-2026-10-01.md) — evidencia; registro-datado-preservar.
+- [retomada-rodada-noturna-2026-10-01](evidencias/retomada-rodada-noturna-2026-10-01.md) — evidencia; registro-datado-preservar.
+- [revisao-concorrencia-notificacoes-2026-10-05](evidencias/revisao-concorrencia-notificacoes-2026-10-05.md) — evidencia; registro-datado-preservar.
+- [revisao-estado-inativo-empresa-2026-10-05](evidencias/revisao-estado-inativo-empresa-2026-10-05.md) — evidencia; registro-datado-preservar.
+- [revisao-final-regras-v2](evidencias/revisao-final-regras-v2.md) — evidencia; registro-datado-preservar.
+- [revisao-mocks-direitos-plano-2026-10-05](evidencias/revisao-mocks-direitos-plano-2026-10-05.md) — evidencia; registro-datado-preservar.
+- [revisao-pr35-2026-10-01](evidencias/revisao-pr35-2026-10-01.md) — evidencia; registro-datado-preservar.
+- [revisao-pr36-2026-10-05](evidencias/revisao-pr36-2026-10-05.md) — evidencia; registro-datado-preservar.
+- [revisao-pr42-2026-10-05](evidencias/revisao-pr42-2026-10-05.md) — evidencia; registro-datado-preservar.
+- [revisao-pr44-2026-10-05](evidencias/revisao-pr44-2026-10-05.md) — evidencia; registro-datado-preservar.
+- [revisao-pr49-orquestrador-2026-10-07](evidencias/revisao-pr49-orquestrador-2026-10-07.md) — evidencia; registro-datado-preservar.
+- [revisao-pr50-orquestrador-2026-10-07](evidencias/revisao-pr50-orquestrador-2026-10-07.md) — evidencia; registro-datado-preservar.
+- [revisao-pr51-orquestrador-2026-10-07](evidencias/revisao-pr51-orquestrador-2026-10-07.md) — evidencia; registro-datado-preservar.
+- [revisao-rodada-noturna-2026-10-01](evidencias/revisao-rodada-noturna-2026-10-01.md) — evidencia; registro-datado-preservar.
+- [revisao-saida-vinculo](evidencias/revisao-saida-vinculo.md) — evidencia; registro-datado-preservar.
+- [validacao-retomada-docker-2026-10-01](evidencias/validacao-retomada-docker-2026-10-01.md) — evidencia; registro-datado-preservar.
+
+### historico/transicao-v1-v2
+
+- [arquitetura-historica-v1](historico/transicao-v1-v2/arquitetura-historica-v1.md) — historico; historico-preservar-integral.
+- [blueprint-cutover-v2](historico/transicao-v1-v2/blueprint-cutover-v2.md) — historico; historico-preservar-integral.
+- [plano-implementacao-v2](historico/transicao-v1-v2/plano-implementacao-v2.md) — historico; historico-preservar-integral.
+- [revisao-integracao-v2](historico/transicao-v1-v2/revisao-integracao-v2.md) — historico; historico-preservar-integral.
+
+### historico/v1
+
+- [PROGRESS-historico-2026-09-08](historico/v1/PROGRESS-historico-2026-09-08.md) — historico; historico-preservar-integral.
+- [REQUISITOS](historico/v1/REQUISITOS.md) — historico; historico-preservar-integral.
+- [RoadMap-historico-2026-09-01](historico/v1/RoadMap-historico-2026-09-01.md) — historico; historico-preservar-integral.
+- [RoadMap](historico/v1/RoadMap.md) — historico; historico-preservar-integral.
+- [SDD](historico/v1/SDD.md) — historico; historico-preservar-integral.
+- [agendamentos](historico/v1/agendamentos.md) — historico; historico-preservar-integral.
+- [assistente-ia](historico/v1/assistente-ia.md) — historico; historico-preservar-integral.
+- [criterios-aceite](historico/v1/criterios-aceite.md) — historico; historico-preservar-integral.
+- [e1-validacao](historico/v1/e1-validacao.md) — historico; historico-preservar-integral.
+- [e2-validacao](historico/v1/e2-validacao.md) — historico; historico-preservar-integral.
+- [e3-validacao](historico/v1/e3-validacao.md) — historico; historico-preservar-integral.
+- [entrega-evolucao](historico/v1/entrega-evolucao.md) — historico; historico-preservar-integral.
+- [entrega-final](historico/v1/entrega-final.md) — historico; historico-preservar-integral.
+- [evolucao-e2-especificacao](historico/v1/evolucao-e2-especificacao.md) — historico; historico-preservar-integral.
+- [fase-2-validacao](historico/v1/fase-2-validacao.md) — historico; historico-preservar-integral.
+- [fase-3-validacao](historico/v1/fase-3-validacao.md) — historico; historico-preservar-integral.
+- [fase-4-validacao](historico/v1/fase-4-validacao.md) — historico; historico-preservar-integral.
+- [fluxo-telas](historico/v1/fluxo-telas.md) — historico; historico-preservar-integral.
+- [plano-evolucao](historico/v1/plano-evolucao.md) — historico; historico-preservar-integral.
+- [smoke-test](historico/v1/smoke-test.md) — historico; historico-preservar-integral.
+
+### historico/v2/descoberta
+
+- [handoff-regras-negocio](historico/v2/descoberta/handoff-regras-negocio.md) — historico; historico-preservar-integral.
+
+### historico/v2/primeiros-recortes
+
+- [sdd-v2-agenda-empresa](historico/v2/primeiros-recortes/sdd-v2-agenda-empresa.md) — historico; historico-preservar-integral.
+- [sdd-v2-agenda-particular](historico/v2/primeiros-recortes/sdd-v2-agenda-particular.md) — historico; historico-preservar-integral.
+- [sdd-v2-operacao-particular](historico/v2/primeiros-recortes/sdd-v2-operacao-particular.md) — historico; historico-preservar-integral.
+- [sdd-v2-resultado-empresa](historico/v2/primeiros-recortes/sdd-v2-resultado-empresa.md) — historico; historico-preservar-integral.
+
+### operacao
+
+- [demo-multicontexto-local](operacao/demo-multicontexto-local.md) — procedimento; ultima-verificacao-datada.
+- [operacao-automatizada](operacao/operacao-automatizada.md) — procedimento; ultima-verificacao-datada.
+- [operacao](operacao/operacao.md) — procedimento; ultima-verificacao-datada.
+- [publicacao-acordo-horarios-pendente](operacao/publicacao-acordo-horarios-pendente.md) — procedimento; ultima-verificacao-datada.
+
+### planejamento
+
+- [checkpoint-orquestracao-2026-10-05](planejamento/checkpoint-orquestracao-2026-10-05.md) — planejamento; planejamento-com-checkpoints-datados.
+- [orquestracao-cloud-2026-10-05](planejamento/orquestracao-cloud-2026-10-05.md) — planejamento; planejamento-com-checkpoints-datados.
+- [plano-demo-multicontexto-local](planejamento/plano-demo-multicontexto-local.md) — planejamento; plano-executado-localmente-sem-aceite-global-presumido.
+- [plano-ensaio-restauracao-v2-atual](planejamento/plano-ensaio-restauracao-v2-atual.md) — planejamento; plano-executado-localmente-sem-aceite-global-presumido.
+- [plano-rodada-noturna-2026-10-01](planejamento/plano-rodada-noturna-2026-10-01.md) — planejamento; planejamento-com-checkpoints-datados.
+- [protocolo-revisao-cloud-2026-10-05](planejamento/protocolo-revisao-cloud-2026-10-05.md) — planejamento; planejamento-com-checkpoints-datados.
+- [roadmap-execucao-v2](planejamento/roadmap-execucao-v2.md) — planejamento; planejamento-com-checkpoints-datados.
+
+### produto
+
+- [criterios-aceite-v2-fundacao](produto/criterios-aceite-v2-fundacao.md) — produto; vigente.
+- [regras-negocio-v2](produto/regras-negocio-v2.md) — produto; vigente.
+
+### propostas
+
+- [contrato-m3-ausencias-2026-10-07](propostas/contrato-m3-ausencias-2026-10-07.md) — proposta; proposto-sem-implementacao.
+- [contrato-transferencia-propriedade-2026-10-07](propostas/contrato-transferencia-propriedade-2026-10-07.md) — proposta; proposto-sem-implementacao.
+- [decisoes-hospedagem-ia-2026-10-02](propostas/decisoes-hospedagem-ia-2026-10-02.md) — proposta; proposto-sem-implementacao.
+- [preparacao-f1-correcao-devolucao-f2-2026-10-07](propostas/preparacao-f1-correcao-devolucao-f2-2026-10-07.md) — proposta; proposto-sem-implementacao.
+
+### qualidade
+
+- [matriz-entrega-academica-v2](qualidade/matriz-entrega-academica-v2.md) — qualidade; procedimento-ou-matriz-vigente.
+- [qa-real-isolado-2026-10-05](qualidade/qa-real-isolado-2026-10-05.md) — qualidade; procedimento-ou-matriz-vigente.
+- [qa-ui-windows](qualidade/qa-ui-windows.md) — qualidade; procedimento-ou-matriz-vigente.
+- [roteiro-avaliacao-ia-leitura](qualidade/roteiro-avaliacao-ia-leitura.md) — qualidade; preparacao-avaliacao-real-pendente.
+- [roteiro-demo-academica-v2](qualidade/roteiro-demo-academica-v2.md) — qualidade; procedimento-ou-matriz-vigente.
+
+## Verificação desta organização
+
+[Evidências e limites](evidencias/organizacao-repositorio-2026-10-08.md) registram comparação com baseline, preservação e revisão. Runs públicos da fonte final permanecem na issue/PR.
+
+## Referências preservadas
+
+ADR/KNOWLEDGE permanecem íntegros. REQUISITOS.pdf, migrations, locks, scripts operacionais e o JSON de evidência existente mantêm seus caminhos. O catálogo não autoriza remover provas nem renovar aceites de produção/avaliação acadêmica.

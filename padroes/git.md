@@ -1,34 +1,34 @@
 # padroes/git.md
 
-## Branches
+## Branches e precedência atual
 
-Três camadas — decidido em 2026-09-01 (ver ADR-08):
+A convenção de três camadas do ADR-08 permanece como registro histórico. A preferência vigente usa o checkout existente, preserva branches/trabalho dos responsáveis e proíbe worktrees, reset e force-push. [AGENTS.md](../AGENTS.md) concentra autorização e responsabilidades; [versão integral anterior](../docs/historico/continuidade/2026-10-08/padroes/git.md) conserva a instrução antiga de staging descartável.
 
-- **`main`** — produção. Só recebe merge via PR revisado, sempre vindo de uma branch `feat/`.
-- **`staging`** — bancada de testes descartável, não uma branch de integração. Quem quer validar antes do PR publica o estado atual da própria branch ali (merge ou push forçado, tanto faz — `staging` não guarda histórico "oficial"). Como é compartilhada pelas 3 pessoas, **avisar no grupo antes de subir algo pra lá**, pra não sobrescrever o teste de outra pessoa.
-- **`feat/<nome>-<tarefa>`** — uma branch por tarefa, criada a partir de `main`, nomeada com quem está fazendo (ex: `feat/emmanuel-uchoa-cadastro-prestador`, `feat/gabriel-auth-jwt`, `feat/marcela-tela-login`). Curta duração — some depois do merge.
+- **`main`** — código integrado. Merge não comprova publicação ou schema de produção; receber mudanças por PR revisada conforme a autorização vigente.
+- **`feat/<nome>-<tarefa>`** — branch da tarefa, curta e identificável. Reutilizar a branch própria já autorizada; criar outra apenas quando o escopo exigir, no checkout existente.
+- **`staging`** — nome legado de bancada compartilhada, não autorização para sobrescrever histórico ou trabalho alheio. Não usar force-push nem publicar ali automaticamente para validar uma tarefa.
 
 **Fluxo por tarefa:**
-1. Cria `feat/<nome>-<tarefa>` a partir de `main` atualizada.
-2. Trabalha, commita.
-3. Quer validar antes do PR? Publica o estado atual em `staging` e testa lá.
-4. OK? Volta pra `feat/<nome>-<tarefa>`, dá pull/merge da `main` (pega o que mais entrou desde que você começou).
-5. Resolve conflito se tiver, roda os testes de novo local.
-6. Abre PR: `feat/<nome>-<tarefa>` → `main`.
-7. Revisão + CI verde → merge → apaga a branch.
 
-Sem branch protection paga neste repo (plano gratuito do GitHub não libera pra repo privado — ver ADR-08), então os passos 6-7 dependem de disciplina do time, não de trava técnica do GitHub.
+1. Conferir status/diff e a branch própria; atualizar as referências sem descartar alterações existentes.
+2. Trabalhar no escopo atribuído e preparar commits em inglês.
+3. Compor a main necessária por merge normal, preservando o trabalho dos autores; resolver conflitos com revisão do resultado.
+4. Verificar a árvore composta e executar os checks proporcionais ao impacto, incluindo os gates obrigatórios da CI.
+5. Abrir/atualizar a PR da branch para main, com problema, resultado, evidências e limites.
+6. Confirmar review e CI da fonte final antes do merge autorizado; conferir o gate pós-merge quando aplicável. A decisão de publicação pertence ao seu fluxo operacional próprio.
+
+A disponibilidade de branch protection depende do repositório/plano consultado; ausência de trava técnica não dispensa review ou CI.
 
 ## Regras gerais
 
-- **Working tree sujo = pare.** Antes de qualquer trabalho: checar o status do git. Havendo alteração não commitada, guardar (stash, com untracked incluído) ou commitar.
-- **Nunca commitar na `main`** — sempre via `feat/<nome>-<tarefa>`.
-- **Conventional Commits em pt-BR**: `<type>: <Descrição imperativa com inicial maiúscula>`, sem ponto final, <= 72 chars.
+- **Working tree com alterações:** identificar o escopo e preservar trabalho paralelo. Não usar stash, reset, limpeza ou commit de arquivos alheios como preparação automática.
+- **Nunca commitar na `main`** — sempre pela branch própria autorizada.
+- **Conventional Commits em inglês:** `<type>: <Imperative English description>`, sem ponto final, até 72 caracteres. Exemplo: `docs: Organize project documentation`.
 - **Uma mudança lógica por commit.** Refatoração e feature nunca juntas (R3).
-- **Pré-commit por stack detectada**: build + format/analyzers bloqueantes; testes run-if-present.
-- **Antes do PR:** conferir status resumido e diffstat, depois os gates do `pr-checks`.
-- **Antes do merge: code review é gate.** `/code-review` (diff da branch) ou `/review <PR>`; área intocável (constraint de concorrência, autenticação) pede também `/security-review`.
+- **Pré-commit por impacto/stack:** documentação usa o validador documental e revisão de referências; aplicação mantém build, format/analyzers e testes apropriados/obrigatórios. Ver [pr-checks](../.claude/skills/pr-checks/SKILL.md).
+- **Antes do PR:** conferir status resumido, diffstat, fonte exata e gates do pr-checks.
+- **Antes do merge: code review é gate.** Usar as ferramentas disponíveis de revisão de diff/PR; autenticação e constraints de concorrência requerem revisão de segurança. Registrar a evidência quando uma ferramenta nominal não estiver disponível.
 - **Windows, restaurar um arquivo binário a partir de um commit antigo:** usar o comando de checkout de arquivo do git, nunca redirecionar a saída de `git show` para um arquivo (corrompe CRLF).
-- **O histórico do git é fonte de arqueologia.**
+- **O histórico do git é fonte de arqueologia.** Preservar snapshots, ADR/KNOWLEDGE e migrations aplicadas; não substituir evidência histórica por afirmação sobre a ponta atual.
 
 Ciclo por tarefa: item do PROGRESS.md → implementa → comparação com o baseline → verificação por nível de risco → PROGRESS.md com evidência → commit → próximo item.

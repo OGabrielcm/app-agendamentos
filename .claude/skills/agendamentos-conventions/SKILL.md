@@ -1,155 +1,62 @@
 ---
 name: agendamentos-conventions
-description: Project conventions, patterns, and business rules for the app-agendamentos scheduling system. Use this skill whenever working on any backend code in this project — Controllers, Services, Repositories, Entities, or the concurrency/overlap logic. Provides the layered architecture template (Controller to Service to Repository), EF Core patterns, JWT auth check pattern, and the canonical business rules from SDD.md section 7. Trigger this even when the user does not mention "conventions" explicitly — any code change in this codebase should consult this skill before writing or editing.
+description: Current v2 conventions for backend changes in app-agendamentos. Consult the contextual services, Controller to Service to EF Core architecture, current authorization, PostgreSQL concurrency rules and approved v2 contracts before editing Controllers, Services, entities or scheduling logic.
 ---
 
-# app-agendamentos — Conventions and Patterns
+# app-agendamentos — Current conventions
 
-Living reference of the project's architectural patterns. The canonical source of truth is `SDD.md` at the project root; this skill condenses the operational patterns you reach for every day.
+Use [ARCHITECTURE.md](../../../ARCHITECTURE.md) for the implemented structure, [PRD-v2.md](../../../PRD-v2.md) and [approved business rules](../../../docs/produto/regras-negocio-v2.md) for product behavior, [HTTP contracts](../../../docs/contratos/api.md) for routes and DTOs, and [ADR.md](../../../ADR.md) for decisions. The [documentation index](../../../docs/README.md) separates current contracts, proposals, operation and evidence.
 
-> **Contract revision 2026-09-05:** the code templates below are historical teaching sketches, not implementation-ready recipes. Follow SDD §§4–9 and docs/api.md for current behavior: role authorization (not only authentication), output DTOs, 409 for conflicts, a shared Serializable transaction per operation, persistence-owned database error translation and whole-operation retries. Do not copy the per-Repository save / Service database catch / universal 400 mapping as a complete implementation. Phase numbers 0–13 below refer to the historical RoadMap, mapped in the current RoadMap.
+The former Repository templates and global role model are preserved in the [integral guide snapshot](../../../docs/historico/continuidade/2026-10-08/.claude/skills/agendamentos-conventions/SKILL.md). They describe the retired prototype and are not current implementation recipes. Resolve an actual contract conflict through the documented decision process; do not infer a new product rule from a historical sketch.
 
-## When to consult the SDD vs. this skill
+## Stack and dependency direction
 
-- **This skill**: when implementing or reviewing code — needs the template, the pattern, the rule.
-- **SDD.md**: when you need the full data model, exhaustive endpoint spec, or the rationale behind a decision (see also `ADR.md`).
+C# / .NET 10, ASP.NET Core Web API, ASP.NET Core Identity, JWT and browser sessions, EF Core/Npgsql, PostgreSQL, xUnit and Testcontainers. The frontend is React/Vite/TypeScript.
 
-If something here contradicts the SDD, the SDD wins — flag the inconsistency.
+`Controller -> contextual/domain Service -> EF Core (AppDbContext/factory) -> PostgreSQL`.
 
-## Stack snapshot
+Controllers bind authenticated identity and HTTP inputs, delegate rules and return explicit DTOs. Services in `Accounts/`, `Companies/`, `Contexts/`, `Communications/`, `Finance/`, `Privacy/` and `AI/` use the existing `AppDbContext` or `IDbContextFactory<AppDbContext>`. There is no required Repository layer. Keep the existing module boundaries and DI; do not add a parallel persistence abstraction as a routine feature change.
 
-C# / .NET 10 (LTS) · ASP.NET Core Web API · single project, layered (Controller -> Service -> Repository, interfaces + DI) · Entity Framework Core (Npgsql) · PostgreSQL (Railway) · ASP.NET Core Identity + JWT · xUnit + Testcontainers. No Clean Architecture split (decided in ADR-01).
+Follow existing implementations instead of copying a teaching template:
 
-## Dependency rule
+- [ContextBookingsController](../../../backend/Agendamentos.Api/Controllers/ContextBookingsController.cs) and [ContextBookingService](../../../backend/Agendamentos.Api/Contexts/ContextBookingService.cs).
+- [CompanyBookingExceptionPreviewsController](../../../backend/Agendamentos.Api/Controllers/CompanyBookingExceptionPreviewsController.cs) and [CompanyBookingExceptionPreviewService](../../../backend/Agendamentos.Api/Contexts/CompanyBookingExceptionPreviewService.cs) for the M2 readonly contract.
+- [AppDbContext](../../../backend/Agendamentos.Api/Data/AppDbContext.cs), entity configurations and the migrations under `backend/Agendamentos.Api/Data/Migrations/` for the actual schema.
 
-`Controllers -> Services -> Repositories -> Data`. No layer skips the one before it — a Controller never calls a Repository directly, a Service never touches `DbContext` outside its own Repository.
+## Transactions, projection and errors
 
-## Repository template
+Mutations preserve the existing operation-level transaction: affected bookings, proposals, notifications and audit must commit or roll back together. Preserve Serializable isolation and the concurrency protections of the affected operation. Retry a complete operation only through its documented retry policy; never save independent pieces of a booking through separate Repository calls.
 
-```csharp
-public interface IServicoRepository
-{
-    Task<Servico?> GetByIdAsync(Guid id);
-    Task<IReadOnlyList<Servico>> ListAsync();
-    Task AddAsync(Servico servico);
-}
+PostgreSQL exclusion constraints and application checks protect the contextual agenda. Inspect the current professional, space and customer policies before changing a predicate. Preserve the real PostgreSQL concurrency regressions; a mock cannot prove an exclusion constraint or ordering with revocation.
 
-public class ServicoRepository : IServicoRepository
-{
-    private readonly AppDbContext _db;
-    public ServicoRepository(AppDbContext db) => _db = db;
+Sensitive snapshot queries follow their own contracts. M2, privacy previews and exports use real PostgreSQL snapshots with READ ONLY and final current-access checks; `AsNoTracking` alone does not establish that contract. A preview must not call a write path to obtain its data.
 
-    public Task<Servico?> GetByIdAsync(Guid id) =>
-        _db.Servicos.Include(s => s.Disponibilidades).FirstOrDefaultAsync(s => s.Id == id);
+Project authorized fields into explicit DTOs. Do not return EF/Identity entities, reconstruct captured values from the current catalog, or expose another context through a conflict. [ApiExceptionHandler](../../../backend/Agendamentos.Api/Configuration/ApiExceptionHandler.cs) maps `BusinessException.Status` to the documented error response; expected conflicts are not universally HTTP 400. Follow each endpoint's 400/401/403/404/409 and cache policy.
 
-    public async Task<IReadOnlyList<Servico>> ListAsync() =>
-        await _db.Servicos.AsNoTracking().ToListAsync();
+## Identity and authorization
 
-    public async Task AddAsync(Servico servico)
-    {
-        _db.Servicos.Add(servico);
-        await _db.SaveChangesAsync();
-    }
-}
-```
+Identity is a personal account. `sub` identifies the person; credential validation includes the account state and current SecurityStamp. The browser keeps JWT in memory and restores an opaque HttpOnly session without extending its absolute validity. Password changes, invalid sessions and disabled accounts revoke access. Read [authentication](../../../docs/contratos/auth.md) and [accounts/sessions](../../../docs/contratos/contas-e-sessoes.md).
 
-## Service template
+Company authority comes from current ownership or active membership and effective grants in the database. `manageUsers`/`CanManageUsers` concerns global account administration and does not grant company agenda or finance access. Historical `papel` and `prestadorId` claims are not the v2 authority model. Validate context, resource ownership, rights and membership in the affected service; hiding UI controls is not authorization.
 
-```csharp
-public class AgendamentoService : IAgendamentoService
-{
-    private readonly IAgendamentoRepository _agendamentos;
-    private readonly IServicoRepository _servicos;
+Protected endpoints use the configured authentication and authorization. Login/logout, health and public account/customer-link flows have their own anonymous contracts, rate limits and opaque-token checks. Do not apply the old rule that login is the only anonymous endpoint. Revalidate credential and current authority at the point required by a sensitive read/write contract.
 
-    public AgendamentoService(IAgendamentoRepository agendamentos, IServicoRepository servicos)
-    {
-        _agendamentos = agendamentos;
-        _servicos = servicos;
-    }
+## Approved contracts and partial delivery
 
-    public async Task<Agendamento> CriarAsync(CriarAgendamentoDto dto)
-    {
-        var servico = await _servicos.GetByIdAsync(dto.ServicoId)
-            ?? throw new NegocioException("SERVICO_NAO_ENCONTRADO", "Servico nao encontrado.");
+| Area | Contract and limit |
+| --- | --- |
+| Clients/catalog | Context ownership and current access; editing/inactivation preserves existing booking and proposal snapshots. |
+| Agenda | One contextual booking model; time zone, professional, space, agreement and conflicts come from the current services. Price/duration are captured at creation. |
+| Changes/series | Use the existing proposal/acceptance and series contracts. Direct rescheduling is rejected; preserve originals and any destination holds required by existing proposals. |
+| M2 | [Readonly exception preview](../../../docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-07.md): no booking, proposal, hold or consent write; the two future consents are not implemented. |
+| Finance | [F1](../../../docs/contratos/financeiro/contrato-f1-recebimento-manual-2026-10-07.md) delivers the first positive manual receipt; zero, correction, refund and F2 remain separate decisions/slices. |
+| Audit/privacy | Preserve the declared coverage, current access and whitelist; absence of an event or unknown finance is not proof of eligibility. |
+| Proposals | [M3](../../../docs/propostas/contrato-m3-ausencias-2026-10-07.md) and [ownership transfer](../../../docs/propostas/contrato-transferencia-propriedade-2026-10-07.md) are proposed documents, not implemented endpoints. |
 
-        if (servico.RequerPrestador && dto.PrestadorId is null)
-            throw new NegocioException("PRESTADOR_OBRIGATORIO", "Este servico exige um prestador.");
+Do not convert an approved business principle into an unreviewed write endpoint or treat CI/integration evidence as production deployment. For current delivery state, use the indexed checkpoint and its exact source SHA.
 
-        // ... validacoes de disponibilidade e overlap (SDD secao 5, 7) ...
+## Verification and recording
 
-        var agendamento = new Agendamento { /* ... */ };
+Apply [pr-checks](../pr-checks/SKILL.md) and the affected contracts' checks. Use real PostgreSQL for persistence/concurrency and real API journeys for the implemented frontend behavior; distinguish these from mocks and human acceptance. Record technical lessons in append-only KNOWLEDGE and decisions in ADR according to the project patterns.
 
-        try
-        {
-            await _agendamentos.AddAsync(agendamento);
-        }
-        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: "23P01" })
-        {
-            throw new NegocioException("HORARIO_INDISPONIVEL", "Horario indisponivel para este prestador.");
-        }
-
-        return agendamento;
-    }
-}
-```
-
-**Why this shape:** business validations happen before the write attempt (cheap, rejects early); the database constraint (SDD section 6.1) is the definitive fallback, never the only mechanism.
-
-## Controller template
-
-```csharp
-[ApiController]
-[Route("api/agendamentos")]
-[Authorize]
-public class AgendamentosController : ControllerBase
-{
-    private readonly IAgendamentoService _service;
-    public AgendamentosController(IAgendamentoService service) => _service = service;
-
-    [HttpPost]
-    public async Task<IActionResult> Criar(CriarAgendamentoDto dto)
-    {
-        try
-        {
-            var agendamento = await _service.CriarAsync(dto);
-            return CreatedAtAction(nameof(Criar), new { id = agendamento.Id }, agendamento);
-        }
-        catch (NegocioException ex)
-        {
-            return BadRequest(new { codigo = ex.Codigo, mensagem = ex.Message });
-        }
-    }
-}
-```
-
-The Controller never contains business rules — only the HTTP <-> Service translation and mapping `NegocioException` to the standard error format (SDD section 9).
-
-## Business rules (SDD section 7 — memorize these)
-
-| Rule | Lives in |
-|---|---|
-| Overlap by provider / global overlap | Database constraint (SDD 6.1) + pre-check in the Service |
-| `RequerPrestador == true` requires `PrestadorId` | `AgendamentoService.CriarAsync` |
-| Appointment only inside an active `ServicoDisponibilidade` window | `AgendamentoService.CriarAsync`, reuses the schedule calculation (SDD section 5) |
-| `HoraFim` is derived, never from the client payload | Input DTO has no `HoraFim` field |
-| Inactive provider cannot receive appointments | `AgendamentoService.CriarAsync` |
-| Cascading cancellation on availability change | `ServicoDisponibilidadeService.AtualizarAsync` (SDD 6.3) |
-
-## Authentication — always start with this
-
-Every endpoint except `/api/auth/login` has `[Authorize]`. To check role/provider inside a Service:
-
-```csharp
-var papel = User.FindFirstValue("papel");
-var prestadorId = User.FindFirstValue("prestadorId");
-```
-
-See `docs/auth.md` for the full claim/expiration details.
-
-## Known gotchas
-
-*(Empty — no implementation yet. Fill in as the team hits something worth recording, following `padroes/refatoracao.md` R12 / `padroes/engenharia.md` E6.)*
-
-## When to deviate from convention
-
-Always for a clear reason — record it in the PR and consider updating this skill if the new pattern is better. The worst outcome is silent drift.
+A justified implementation variation belongs in the review and affected current documents. Preserve the session's English commits, existing-checkout workflow and limits on production, dependencies and new code comments.
