@@ -75,6 +75,7 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ### contratos/privacidade
 
+- [contrato-consumidor-f1-inventario-2026-10-08](contratos/privacidade/contrato-consumidor-f1-inventario-2026-10-08.md) — contrato consumidor; publicado antes da implementação, em revisão.
 - [contrato-exportacao-empresarial-operacional-2026-10-05](contratos/privacidade/contrato-exportacao-empresarial-operacional-2026-10-05.md) — contrato; vigente-parcial.
 - [contrato-paralelo-privacidade-2026-10-05](contratos/privacidade/contrato-paralelo-privacidade-2026-10-05.md) — contrato; implementado-parcial-readonly-escrita-pendente.
 - [sdd-v2-exportacao-pessoal](contratos/privacidade/sdd-v2-exportacao-pessoal.md) — contrato; vigente-parcial.
