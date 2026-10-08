@@ -416,15 +416,18 @@ public sealed class ManualBookingReceiptTests(PostgresFixture fixture) : Databas
         var booking = await data.Book(scope);
         var connection = await Fixture.CreateEmptyDatabaseAsync();
         await using var baseline = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connection).Options);
-        await baseline.GetService<IMigrator>().MigrateAsync("20261005220758_AddMonetaryTermsAndBookingFinancialSnapshots");
+        const string baselineMigration = "20261005220758_AddMonetaryTermsAndBookingFinancialSnapshots";
+        await baseline.GetService<IMigrator>().MigrateAsync(baselineMigration);
+        await using var historical = HistoricalMigrationModel.CreateContext(connection,
+            HistoricalMigrationModel.Target(baseline, baselineMigration));
         await using (var source = Fixture.CreateContext())
         {
-            baseline.Users.AddRange(await source.Users.AsNoTracking().ToArrayAsync());
-            baseline.ContextCustomers.AddRange(await source.ContextCustomers.AsNoTracking().ToArrayAsync());
-            baseline.ContextServices.AddRange(await source.ContextServices.AsNoTracking().ToArrayAsync());
-            baseline.ContextBookings.AddRange(await source.ContextBookings.AsNoTracking().ToArrayAsync());
-            baseline.Set<BookingFinancialSnapshot>().AddRange(await source.Set<BookingFinancialSnapshot>().AsNoTracking().ToArrayAsync());
-            await baseline.SaveChangesAsync();
+            historical.Users.AddRange(await source.Users.AsNoTracking().ToArrayAsync());
+            historical.ContextCustomers.AddRange(await source.ContextCustomers.AsNoTracking().ToArrayAsync());
+            historical.ContextServices.AddRange(await source.ContextServices.AsNoTracking().ToArrayAsync());
+            historical.ContextBookings.AddRange(await source.ContextBookings.AsNoTracking().ToArrayAsync());
+            historical.Set<BookingFinancialSnapshot>().AddRange(await source.Set<BookingFinancialSnapshot>().AsNoTracking().ToArrayAsync());
+            await historical.SaveChangesAsync();
         }
         await baseline.Database.MigrateAsync();
         Assert.False(baseline.Database.HasPendingModelChanges());

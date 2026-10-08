@@ -44,6 +44,7 @@ public sealed partial class CustomerDuplicateReviewService
         var result = await BuildMergePreviewAsync(actor, companyId, review, input.ReviewFingerprint!,
             input.SurvivorCustomerId, input.Fields!, ct);
         await transaction.CommitAsync(ct);
+        await EnsureManagerAsync(actor, companyId, ct);
         return result;
     }
 

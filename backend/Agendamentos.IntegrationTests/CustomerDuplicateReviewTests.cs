@@ -393,7 +393,9 @@ public sealed class CustomerDuplicateReviewTests(PostgresFixture fixture) : Data
         var item = Assert.Single((await List(owner)).Items);
         var foreignId = Guid.Parse("ffffffff-ffff-ffff-ffff-ffffffffffff");
         await using (var setup = Fixture.CreateContext())
+        await using (var transaction = await setup.Database.BeginTransactionAsync())
         {
+            await CustomerIdentityTestGuards.SetReviewGuardsAsync(setup, false);
             setup.ContextCustomers.Add(new ContextCustomer
             {
                 Id = foreignId,
@@ -406,6 +408,8 @@ public sealed class CustomerDuplicateReviewTests(PostgresFixture fixture) : Data
             await setup.SaveChangesAsync();
             await setup.Set<CustomerDuplicateReview>().Where(x => x.Id == item.Id)
                 .ExecuteUpdateAsync(x => x.SetProperty(r => r.SecondCustomerId, foreignId));
+            await CustomerIdentityTestGuards.SetReviewGuardsAsync(setup, true);
+            await transaction.CommitAsync();
         }
         var response = await owner.GetAsync(Reviews);
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);

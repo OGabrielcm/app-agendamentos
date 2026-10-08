@@ -557,7 +557,11 @@ public sealed class PersonalAuditTests(PostgresFixture fixture) : DatabaseTest(f
         await Events(actor, entry.Action, entry.Resource);
         await Events(actor, "AgendaParticular.PrazoAlterado", actor);
         await using (var db = Fixture.CreateContext())
+        await using (var transaction = await db.Database.BeginTransactionAsync())
         {
+            if (corruption == "booking-customer") await CustomerIdentityTestGuards.SetBookingGuardsAsync(db, false);
+            if (corruption == "proposal-customer") await CustomerIdentityTestGuards.SetProposalGuardsAsync(db, false);
+            if (corruption == "review-customer") await CustomerIdentityTestGuards.SetReviewGuardsAsync(db, false);
             switch (corruption)
             {
                 case "booking-customer":
@@ -597,6 +601,10 @@ public sealed class PersonalAuditTests(PostgresFixture fixture) : DatabaseTest(f
                     break;
             }
             await db.AuditEvents.Where(x => x.ResourceId == entry.Resource).ExecuteUpdateAsync(s => s.SetProperty(x => x.OccurredAt, OccurredAt.AddDays(-1)));
+            if (corruption == "booking-customer") await CustomerIdentityTestGuards.SetBookingGuardsAsync(db, true);
+            if (corruption == "proposal-customer") await CustomerIdentityTestGuards.SetProposalGuardsAsync(db, true);
+            if (corruption == "review-customer") await CustomerIdentityTestGuards.SetReviewGuardsAsync(db, true);
+            await transaction.CommitAsync();
         }
         await AssertConflict(await Get(client, Route(1)));
     }
@@ -647,6 +655,21 @@ public sealed class PersonalAuditTests(PostgresFixture fixture) : DatabaseTest(f
         }
         await using (var drop = new NpgsqlCommand($"ALTER TABLE {quotedTable} DROP CONSTRAINT {quotedConstraint}", connection))
             await drop.ExecuteNonQueryAsync();
+        var extraGuards = corruption switch
+        {
+            "customer-company" => new[] { ("ClientesContextuais", "TR_CustomerIdentity_ContextImmutable") },
+            "review-company" => new[]
+            {
+                ("RevisoesClientesSemelhantes", "TR_CustomerDuplicateReview_Immutable"),
+                ("RevisoesClientesSemelhantes", "CT_RevisoesClientesSemelhantes_IdentityMembers")
+            },
+            _ => Array.Empty<(string, string)>()
+        };
+        foreach (var (guardTable, guard) in extraGuards)
+        {
+            await using var disable = new NpgsqlCommand($"ALTER TABLE {QuoteIdentifier(guardTable)} DISABLE TRIGGER {QuoteIdentifier(guard)}", connection);
+            await disable.ExecuteNonQueryAsync();
+        }
         try
         {
             await using (var command = new NpgsqlCommand($"UPDATE {quotedTable} SET {quotedColumn} = @value WHERE \"Id\" = @id", connection))
@@ -664,6 +687,11 @@ public sealed class PersonalAuditTests(PostgresFixture fixture) : DatabaseTest(f
                 column is "ProfessionalId" or "OriginalProfessionalId" ? (object)actor : DBNull.Value);
             restore.Parameters.AddWithValue("id", id);
             await restore.ExecuteNonQueryAsync();
+            foreach (var (guardTable, guard) in extraGuards)
+            {
+                await using var enable = new NpgsqlCommand($"ALTER TABLE {QuoteIdentifier(guardTable)} ENABLE TRIGGER {QuoteIdentifier(guard)}", connection);
+                await enable.ExecuteNonQueryAsync();
+            }
             await using var add = new NpgsqlCommand($"ALTER TABLE {quotedTable} ADD CONSTRAINT {quotedConstraint} {definition}", connection);
             await add.ExecuteNonQueryAsync();
         }
@@ -865,6 +893,7 @@ public sealed class PersonalAuditTests(PostgresFixture fixture) : DatabaseTest(f
         {
             await using var db = Fixture.CreateContext();
             await using var transaction = await db.Database.BeginTransactionAsync();
+            await CustomerIdentityTestGuards.SetBookingGuardsAsync(db, false);
             await db.Users.Where(x => x.Id == actor).ExecuteUpdateAsync(s => s.SetProperty(x => x.Nome, "Autor alterado após snapshot"));
             await db.ContextBookings.Where(x => x.Id == own.Booking.Id).ExecuteUpdateAsync(s => s.SetProperty(x => x.CustomerId, foreign.Customer.Id));
             db.AuditEvents.Add(new AuditEvent
@@ -875,6 +904,7 @@ public sealed class PersonalAuditTests(PostgresFixture fixture) : DatabaseTest(f
                 OccurredAt = OccurredAt.AddHours(1)
             });
             await db.SaveChangesAsync();
+            await CustomerIdentityTestGuards.SetBookingGuardsAsync(db, true);
             await transaction.CommitAsync();
         };
         observer.Enabled = true;

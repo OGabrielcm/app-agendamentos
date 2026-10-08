@@ -298,6 +298,7 @@ public sealed class CompanyOperationalDataExportTests(PostgresFixture fixture) :
         db.ContextCustomers.AttachRange(seed.Customers);
         db.ContextServices.Attach(seed.Service);
         db.ContextBookings.AttachRange(seed.Bookings);
+        db.BookingChangeProposals.Attach(seed.Proposal);
         var memberships = Enum.GetValues<EstadoVinculo>().Select((state, index) => new VinculoEmpresa
         {
             EmpresaId = seed.CompanyId,
@@ -400,15 +401,15 @@ public sealed class CompanyOperationalDataExportTests(PostgresFixture fixture) :
         (await db.ContextServices.SingleAsync(x => x.Id == seed.Service.Id)).ProfessionalOwnerId = closedProfessional;
         foreach (var booking in await db.ContextBookings.Where(x => x.CompanyId == seed.CompanyId).ToListAsync())
             booking.ProfessionalId = closedProfessional;
-        foreach (var proposal in await db.BookingChangeProposals.Where(x => x.CompanyId == seed.CompanyId).ToListAsync())
+        foreach (var proposal in db.BookingChangeProposals.Local.Where(x => x.CompanyId == seed.CompanyId))
         {
             proposal.ProfessionalId = closedProfessional;
             proposal.OriginalProfessionalId = closedProfessional;
             if (proposal.CustomerId == seed.Customers[0].Id)
                 proposal.IdentityCustomerId = mergedCustomer.Id;
         }
-        foreach (var booking in await db.ContextBookings.Where(x => x.CompanyId == seed.CompanyId &&
-                     x.CustomerId == seed.Customers[0].Id).ToListAsync())
+        foreach (var booking in db.ContextBookings.Local.Where(x => x.CompanyId == seed.CompanyId &&
+                     x.CustomerId == seed.Customers[0].Id))
             booking.IdentityCustomerId = mergedCustomer.Id;
         var user = await db.Users.SingleAsync(x => x.Id == invitedOnly);
         user.PendingInvitation = true;
@@ -428,21 +429,9 @@ public sealed class CompanyOperationalDataExportTests(PostgresFixture fixture) :
 
     private static async Task SetIdentityConsistencyGuardsAsync(AppDbContext db, bool enabled)
     {
-        await db.Database.ExecuteSqlRawAsync(enabled
-            ? "ALTER TABLE \"AgendamentosContextuais\" ENABLE TRIGGER \"TR_AgendamentosContextuais_HistoricalCustomer\""
-            : "ALTER TABLE \"AgendamentosContextuais\" DISABLE TRIGGER \"TR_AgendamentosContextuais_HistoricalCustomer\"");
-        await db.Database.ExecuteSqlRawAsync(enabled
-            ? "ALTER TABLE \"AgendamentosContextuais\" ENABLE TRIGGER \"CT_AgendamentosContextuais_IdentityProjection\""
-            : "ALTER TABLE \"AgendamentosContextuais\" DISABLE TRIGGER \"CT_AgendamentosContextuais_IdentityProjection\"");
-        await db.Database.ExecuteSqlRawAsync(enabled
-            ? "ALTER TABLE \"PropostasMudancaAtendimento\" ENABLE TRIGGER \"TR_PropostasMudancaAtendimento_HistoricalCustomer\""
-            : "ALTER TABLE \"PropostasMudancaAtendimento\" DISABLE TRIGGER \"TR_PropostasMudancaAtendimento_HistoricalCustomer\"");
-        await db.Database.ExecuteSqlRawAsync(enabled
-            ? "ALTER TABLE \"PropostasMudancaAtendimento\" ENABLE TRIGGER \"CT_PropostasMudancaAtendimento_IdentityProjection\""
-            : "ALTER TABLE \"PropostasMudancaAtendimento\" DISABLE TRIGGER \"CT_PropostasMudancaAtendimento_IdentityProjection\"");
-        await db.Database.ExecuteSqlRawAsync(enabled
-            ? "ALTER TABLE \"RevisoesClientesSemelhantes\" ENABLE TRIGGER \"TR_CustomerDuplicateReview_Immutable\""
-            : "ALTER TABLE \"RevisoesClientesSemelhantes\" DISABLE TRIGGER \"TR_CustomerDuplicateReview_Immutable\"");
+        await CustomerIdentityTestGuards.SetBookingGuardsAsync(db, enabled);
+        await CustomerIdentityTestGuards.SetProposalGuardsAsync(db, enabled);
+        await CustomerIdentityTestGuards.SetReviewGuardsAsync(db, enabled);
     }
 
     private static void Envelope(JsonElement body, Guid company, Guid owner)
@@ -909,10 +898,14 @@ public sealed class CompanyOperationalDataExportTests(PostgresFixture fixture) :
         var company = await Company(owner);
         var seed = await SeedCompany(owner, company.Id);
         await using (var db = Fixture.CreateContext())
+        await using (var transaction = await db.Database.BeginTransactionAsync())
         {
+            await CustomerIdentityTestGuards.SetBookingGuardsAsync(db, false);
             (await db.ContextBookings.SingleAsync(x => x.Id == seed.Bookings[1].Id)).CustomerId = seed.Customers[1].Id;
             db.NotificationJobs.Add(Job(owner, company.Id, seed.Bookings[0], NotificationKind.SeriesConfirmation, NotificationStatus.Queued));
             await db.SaveChangesAsync();
+            await CustomerIdentityTestGuards.SetBookingGuardsAsync(db, true);
+            await transaction.CommitAsync();
         }
         await Rejection(client, company.Id, HttpStatusCode.Conflict, "EXPORTACAO_DADOS_INCONSISTENTES");
     }

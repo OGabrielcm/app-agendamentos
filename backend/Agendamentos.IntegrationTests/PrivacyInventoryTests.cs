@@ -119,7 +119,7 @@ public sealed class PrivacyInventoryTests(PostgresFixture fixture) : DatabaseTes
     private async Task<ContextSeed> SeedContext(Guid actor, Guid? company = null)
     {
         await using var db = Fixture.CreateContext();
-        var customers = Enumerable.Range(0, 3).Select(_ => Customer(actor, company))
+        var customers = Enumerable.Range(0, 4).Select(_ => Customer(actor, company))
             .OrderBy(x => x.Id.ToString("N"), StringComparer.Ordinal).ToArray();
         var service = Service(actor, company);
         var space = company is null ? null : new EspacoEmpresa { EmpresaId = company.Value, Nome = "Espaço confidencial" };
@@ -156,21 +156,45 @@ public sealed class PrivacyInventoryTests(PostgresFixture fixture) : DatabaseTes
                 DecidedAtUtc = status == BookingProposalStatus.Pending ? null : bookings[0].StartsAtUtc.AddHours(-2),
                 Status = status
             }));
-        db.CustomerDuplicateReviews.AddRange(Enum.GetValues<CustomerDuplicateReviewStatus>().Select((status, index) =>
+        db.CustomerDuplicateReviews.AddRange(new[]
+        {
+            (Status: CustomerDuplicateReviewStatus.Pending, First: customers[0], Second: customers[1]),
+            (Status: CustomerDuplicateReviewStatus.Different, First: customers[1], Second: customers[2]),
+            (Status: CustomerDuplicateReviewStatus.Merged, First: customers[2], Second: customers[3])
+        }.Select(review =>
             new CustomerDuplicateReview
             {
                 PersonalOwnerId = company is null ? actor : null,
                 CompanyId = company,
-                FirstCustomer = customers[index],
-                SecondCustomer = customers[index + 1],
+                FirstCustomer = review.First,
+                SecondCustomer = review.Second,
                 EmailMatches = true,
                 MobileMatches = true,
-                Status = status,
+                Status = review.Status,
                 CreatedAtUtc = CreatedAt,
                 InitialDetectedById = actor,
-                DecidedAtUtc = status == CustomerDuplicateReviewStatus.Pending ? null : CreatedAt.AddHours(1),
-                DecidedById = status == CustomerDuplicateReviewStatus.Pending ? null : actor
+                DecidedAtUtc = review.Status == CustomerDuplicateReviewStatus.Pending ? null : CreatedAt.AddHours(1),
+                DecidedById = review.Status == CustomerDuplicateReviewStatus.Pending ? null : actor,
+                SurvivorCustomerId = review.Status == CustomerDuplicateReviewStatus.Merged ? review.First.Id : null,
+                NameSourceCustomerId = review.Status == CustomerDuplicateReviewStatus.Merged ? review.First.Id : null,
+                EmailSourceCustomerId = review.Status == CustomerDuplicateReviewStatus.Merged ? review.Second.Id : null,
+                MobileSourceCustomerId = review.Status == CustomerDuplicateReviewStatus.Merged ? review.First.Id : null,
+                ActiveSourceCustomerId = review.Status == CustomerDuplicateReviewStatus.Merged ? review.Second.Id : null
             }));
+        var mergedReview = db.CustomerDuplicateReviews.Local.Single(x => x.Status == CustomerDuplicateReviewStatus.Merged);
+        db.CustomerIdentityMergeMembers.AddRange(
+            new CustomerIdentityMergeMember
+            {
+                Customer = customers[2],
+                Review = mergedReview,
+                Role = CustomerIdentityMergeRole.Survivor
+            },
+            new CustomerIdentityMergeMember
+            {
+                Customer = customers[3],
+                Review = mergedReview,
+                Role = CustomerIdentityMergeRole.Source
+            });
         foreach (var status in Enum.GetValues<NotificationStatus>())
         {
             var job = new NotificationJob
@@ -390,12 +414,12 @@ public sealed class PrivacyInventoryTests(PostgresFixture fixture) : DatabaseTes
 
     private static void ContextCounts(JsonElement body, bool company)
     {
-        Count(body, company ? "clientes" : "clientes_particulares", 3);
+        Count(body, company ? "clientes" : "clientes_particulares", 4);
         Count(body, company ? "servicos" : "servicos_particulares", 1);
         Count(body, company ? "reservas" : "reservas_particulares", 4, 1);
         Count(body, company ? "series" : "series_particulares", 2);
         Count(body, company ? "propostas" : "propostas_particulares", 5, 1);
-        Count(body, company ? "revisoes" : "revisoes_particulares", 2, 1);
+        Count(body, company ? "revisoes" : "revisoes_particulares", 3, 1);
         Count(body, company ? "comunicacoes" : "comunicacoes_particulares", 4, 2);
         Count(body, company ? "capturas" : "capturas_particulares", 1);
     }
@@ -462,8 +486,8 @@ public sealed class PrivacyInventoryTests(PostgresFixture fixture) : DatabaseTes
         Count(body, "servicos_profissionais", 1);
         Count(body, "reservas_profissionais", 4, 1);
         Count(body, "propostas_profissionais", 5, 1);
-        Count(body, "autoria_clientes_empresa", 3);
-        Count(body, "autoria_revisoes_empresa", 2);
+        Count(body, "autoria_clientes_empresa", 4);
+        Count(body, "autoria_revisoes_empresa", 3);
         Count(body, "autoria_auditoria_empresa", 2);
         Count(body, "autoria_permissoes_empresa", 1);
         Count(body, "autoria_saidas_empresa", 1);
@@ -703,7 +727,7 @@ public sealed class PrivacyInventoryTests(PostgresFixture fixture) : DatabaseTes
         ContextCounts(body, companyScope);
         Count(body, companyScope ? "auditoria" : "auditoria_conta", 2);
         await using var after = Fixture.CreateContext();
-        Assert.Equal(4, await after.ContextCustomers.CountAsync());
+        Assert.Equal(5, await after.ContextCustomers.CountAsync());
         Assert.Equal(2, await after.ContextServices.CountAsync());
         Assert.Equal(5, await after.ContextBookings.CountAsync());
         Assert.Equal(3, await after.AuditEvents.CountAsync());

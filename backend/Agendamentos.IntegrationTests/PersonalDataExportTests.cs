@@ -270,18 +270,8 @@ public sealed class PersonalDataExportTests(PostgresFixture fixture) : DatabaseT
 
     private static async Task SetIdentityProjectionGuardsAsync(AppDbContext db, bool enabled)
     {
-        await db.Database.ExecuteSqlRawAsync(enabled
-            ? "ALTER TABLE \"AgendamentosContextuais\" ENABLE TRIGGER \"TR_AgendamentosContextuais_HistoricalCustomer\""
-            : "ALTER TABLE \"AgendamentosContextuais\" DISABLE TRIGGER \"TR_AgendamentosContextuais_HistoricalCustomer\"");
-        await db.Database.ExecuteSqlRawAsync(enabled
-            ? "ALTER TABLE \"AgendamentosContextuais\" ENABLE TRIGGER \"CT_AgendamentosContextuais_IdentityProjection\""
-            : "ALTER TABLE \"AgendamentosContextuais\" DISABLE TRIGGER \"CT_AgendamentosContextuais_IdentityProjection\"");
-        await db.Database.ExecuteSqlRawAsync(enabled
-            ? "ALTER TABLE \"PropostasMudancaAtendimento\" ENABLE TRIGGER \"TR_PropostasMudancaAtendimento_HistoricalCustomer\""
-            : "ALTER TABLE \"PropostasMudancaAtendimento\" DISABLE TRIGGER \"TR_PropostasMudancaAtendimento_HistoricalCustomer\"");
-        await db.Database.ExecuteSqlRawAsync(enabled
-            ? "ALTER TABLE \"PropostasMudancaAtendimento\" ENABLE TRIGGER \"CT_PropostasMudancaAtendimento_IdentityProjection\""
-            : "ALTER TABLE \"PropostasMudancaAtendimento\" DISABLE TRIGGER \"CT_PropostasMudancaAtendimento_IdentityProjection\"");
+        await CustomerIdentityTestGuards.SetBookingGuardsAsync(db, enabled);
+        await CustomerIdentityTestGuards.SetProposalGuardsAsync(db, enabled);
     }
 
     [Fact]
@@ -366,12 +356,18 @@ public sealed class PersonalDataExportTests(PostgresFixture fixture) : DatabaseT
         var own = await SeedReview(actor);
         var foreign = await SeedReview(outsider);
         await using var db = Fixture.CreateContext();
-        var review = await db.CustomerDuplicateReviews.SingleAsync(x => x.Id == own.Id);
-        var ids = new[] { review.FirstCustomerId, foreign.FirstCustomerId }
-            .OrderBy(x => x.ToString("N"), StringComparer.Ordinal).ToArray();
-        review.FirstCustomerId = ids[0];
-        review.SecondCustomerId = ids[1];
-        await db.SaveChangesAsync();
+        await using (var transaction = await db.Database.BeginTransactionAsync())
+        {
+            await CustomerIdentityTestGuards.SetReviewGuardsAsync(db, false);
+            var review = await db.CustomerDuplicateReviews.SingleAsync(x => x.Id == own.Id);
+            var ids = new[] { review.FirstCustomerId, foreign.FirstCustomerId }
+                .OrderBy(x => x.ToString("N"), StringComparer.Ordinal).ToArray();
+            review.FirstCustomerId = ids[0];
+            review.SecondCustomerId = ids[1];
+            await db.SaveChangesAsync();
+            await CustomerIdentityTestGuards.SetReviewGuardsAsync(db, true);
+            await transaction.CommitAsync();
+        }
         var response = await client.GetAsync(Route);
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         Assert.Null(response.Content.Headers.ContentDisposition);
