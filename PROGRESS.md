@@ -74,9 +74,9 @@ Na primeira ponta da PR #58, documentação CI 37847712060 passou em 19017d59d83
 
 Configuração enviada para a revisão auxiliar: gpt-6-luna / reasoning max. A identidade do runtime da agente raiz não é exposta. Nenhum código/teste de aplicação, migration, produção, custo ou dados reais foi alterado nesta fatia.
 
-## Dev #02 — proposta F1 de correção/devolução (PR #59)
+## Dev #02 — proposta F1 de correção/devolução (PR #60)
 
-A PR #59 deriva da PR #58 e publica uma preparação separada para correção de declaração e devolução real; não muda o contrato F1 existente. Fonte F1 consultada na main `1de69afdc54674824ec46502759270a3a6813620`, PR #58 HEAD `29db2b6671a4065ecbef166812fdaba0624a6d75`. Origem da proposta: contrato F1 v1.2 integrado; não há coleção/endpoint de correção, devolução ou reconfirmação.
+A PR #60 deriva da PR #58 e publica uma preparação separada para correção de declaração e devolução real; não muda o contrato F1 existente. Fonte F1 consultada na main `1de69afdc54674824ec46502759270a3a6813620`, PR #58 HEAD `29db2b6671a4065ecbef166812fdaba0624a6d75`. Origem da proposta: contrato F1 v1.2 integrado; não há coleção/endpoint de correção, devolução ou reconfirmação.
 
 Decisões já contratadas delimitadas: recebimento/snapshot imutáveis; correção não comprova devolução; desconhecido não é zero; consulta/resolução F1 segue sua matriz existente sem preservar credencial revogada. Ator/direito, elegibilidade pós-encerramento, reconfirmação, parcial/limites, evidência, idempotência e concorrência são pendentes. Nenhuma escrita dependente dessas decisões, teste de app ou migration foi introduzida.
 
