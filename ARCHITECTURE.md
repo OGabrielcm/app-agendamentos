@@ -2,7 +2,7 @@
 
 Snapshot da implementação conferido em 08/10/2026 na fonte `a92f7ff` de `OGabrielcm/app-agendamentos`. Fontes: [índice](docs/README.md), [regras v2](docs/produto/regras-negocio-v2.md), [API](docs/contratos/api.md) e [ADR](ADR.md). O [snapshot anterior](docs/historico/continuidade/2026-10-08/ARCHITECTURE.md) preserva checkpoints históricos.
 
-A main funcional `a069385` já integra #51 (auditoria profissional), #50 (F1) e #49 (M2), nessa ordem. O [checkpoint de integração](docs/planejamento/checkpoint-orquestracao-2026-10-05.md) registra a CI conhecida; esta atualização documental não executa novamente CI, testes ou publicação. Integração no Git e publicação de API/schema são estados distintos.
+A main funcional `a069385` já integra #51 (auditoria profissional), #50 (F1) e #49 (M2), nessa ordem. O [checkpoint de integração](docs/planejamento/checkpoint-orquestracao-2026-10-05.md) registra a CI da integração funcional. A organização #53 adiciona tooling documental e passa pelos checks aplicáveis da própria fonte; resultados em [PROGRESS](PROGRESS.md) e na [evidência documental](docs/evidencias/organizacao-repositorio-2026-10-08.md). Integração no Git e publicação de API/schema são estados distintos.
 
 ## Estrutura e dependências
 
@@ -104,7 +104,7 @@ A SPA usa `/api`: Vercel declara rewrite HTTPS e Vite oferece proxy no desenvolv
 
 Ferramentas: SDK .NET 10.0.400/net10.0, ASP.NET/EF 10.0.11, Npgsql EF 10.0.3 e Node 22, com lockfiles. xUnit usa Testcontainers PostgreSQL 18.6; scripts criam API/banco/UI isolados e dados fictícios. Playwright separa mocks de API real, esta com um worker e zero retries.
 
-[CI](.github/workflows/ci.yml) declara formatter/build Release, testes Python/xUnit, artefatos TRX e verificação EF sem mudanças pendentes. Job frontend declara Prettier, testes Node, build, Chromium/mocks, avaliador sintético e jornadas reais via scripts QA. Seus filtros de caminhos não incluem alterações exclusivamente Markdown. O workflow verifica código; não possui etapa de deploy. Resultados históricos, skips e SHAs ficam em [PROGRESS](PROGRESS.md)/checkpoint, sem alegar execução nova nesta atualização.
+[CI](.github/workflows/ci.yml) declara formatter/build Release, testes Python/xUnit, artefatos TRX e verificação EF sem mudanças pendentes. Job frontend declara Prettier, testes Node, build, Chromium/mocks, avaliador sintético e jornadas reais via scripts QA. Seus filtros de caminhos não incluem alterações exclusivamente Markdown. O workflow verifica código; não possui etapa de deploy. A [CI documental](.github/workflows/docs.yml) valida inventário, links, budgets e proveniência em PR/push sem filtro. Resultados, skips e SHAs pertencem às fontes/runs registrados em [PROGRESS](PROGRESS.md) e nas evidências; um commit somente documental não recebe testes de aplicação por extensão.
 
 [Dockerfile](Dockerfile) publica a API e executa como usuário não root; [Compose](docker-compose.yml) oferece PostgreSQL 18.6 local com volume e extensão. [.railway/railway.ts](.railway/railway.ts) declara build Docker, healthcheck e reinício por falha, sem comando preDeploy de migration. [Vercel](frontend/vercel.json) declara build estático, rewrite e headers de segurança/no-store da API.
 
