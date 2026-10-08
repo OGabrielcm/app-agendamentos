@@ -30,6 +30,14 @@ CIs exatas e pós-merges das três frentes aprovadas. CI final da main [37646462
 
 ADR-58 auditoria, ADR-59 F1 e ADR-60 M2 conservam decisões distintas. As integrações anteriores #42/#44 e o HOLD histórico de merge estão superados quanto à integração; publicação/schema permanecem separados, sem nova autorização de produção.
 
+## Contrato em revisão — identidade persistente de clientes
+
+Em 08/10/2026, a continuação Dev #01 começou na base `b61e147241795fabebc3a62e5cfb6d7632cb4a73`. A main mais recente agora é `1de69afdc54674824ec46502759270a3a6813620`, integração da PR #57; a branch anterior e a base do checkout foram preservadas sem merge/rebase. O contrato [unificação persistente de identidade](docs/contratos/agenda/contrato-unificacao-identidade-cliente-2026-10-08.md) passou por duas leituras técnicas; a segunda aprovou após explicitar isolamento contextual com campos anuláveis, invariantes PostgreSQL de participantes/projeções, imutabilidade da decisão, canonicalização da detecção e disputa serializável com criação.
+
+O contrato conserva `CustomerId`/referências originais em reservas, propostas, avisos e links; define survivor e fonte de cada campo por escolha explícita; não grava nos recebimentos F1, snapshots ou auditoria financeira. Atualiza contratos de exportação nos schemas pessoais 3/empresariais 2 quando o código entrar. Grupo acima de duas identidades, revisão pendente conflitante e horários conflitantes não são resolvidos implicitamente.
+
+Nesta etapa há somente documentação, ainda sem endpoint/migration/código de produto. A verificação foi `scripts/validate-docs.py` (**270 documentos, 0 erros correntes**) e `scripts/tests/test_documentation_validation.py` (**42 aprovados**). O teste amplo de scripts teve 53/54 aprovações: o único caso pendente depende do socket Docker fora da sandbox, conforme a rodada anterior. O runtime local não tem `dotnet`; integração/PostgreSQL do código ainda não foi executada. O próximo passo é abrir a PR pequena do contrato, consultar sua revisão/CI e só então avançar o backend/UI liberado.
+
 ## Fila de contratos e decisões de produto
 
 | Próximo recorte | Condições pendentes e fonte |
