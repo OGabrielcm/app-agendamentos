@@ -64,6 +64,16 @@ Hooks/deployments retornaram **403** na última consulta registrada: não existe
 
 Autorizações e restrições vigentes estão em [AGENTS](AGENTS.md); responsabilidades e retomada em [plano](docs/planejamento/orquestracao-cloud-2026-10-05.md) e [protocolo](docs/planejamento/protocolo-revisao-cloud-2026-10-05.md). Comentários não retomam chats; próxima rodada precisa de acionamento efetivo, sem monitoramento futuro prometido.
 
+## Dev #02 — contrato produtor F1 para consumidores (PR #58)
+
+Main foi lida pela API em b61e147241795fabebc3a62e5cfb6d7632cb4a73; a PR #57 foi integrada pelo orquestrador em 1de69afdc54674824ec46502759270a3a6813620. A comparação b61e147..1de69af contém somente sete arquivos documentais; as fontes da F1 permaneceram iguais. O git fetch local falhou porque o proxy na porta 8080 não respondeu; a leitura da main e os commits desta branch foram feitos pela API do GitHub.
+
+A PR #58, base main 1de69af, publica contrato produtor F1 v0.1 para referências financeiras em unificação de clientes e inventários. Fonte F1: PR #50 integrada em 3007222d32818d74f6fde9dac500005ead930465; ManualBookingReceipts.CustomerId referencia ClientesContextuais.Id com Restrict, e BookingId referencia atendimento e snapshot. O contrato também registra as cinco coleções financeiras efetivamente implementadas, autoria/auditoria, imutabilidade de aplicação, limites de leitura e lacunas atuais de CustomerMergePreview/PrivacyInventoryService. Sem endpoint, escrita, schema ou regra nova.
+
+Na primeira ponta da PR #58, documentação CI 37847712060 passou em 19017d59d839709b0fe4c87b6a89dcebcce762e4. Atualização deste estado gera novo HEAD e exige conferência CI própria. Reviews, comentários gerais e linhas da PR #58 estavam vazios na consulta após publicar. O ponto técnico foi compartilhado na PR #57; comentário não acorda chat.
+
+Configuração enviada para a revisão auxiliar: gpt-6-luna / reasoning max. A identidade do runtime da agente raiz não é exposta. Nenhum código/teste de aplicação, migration, produção, custo ou dados reais foi alterado nesta fatia.
+
 ## Evidências anteriores
 
 O [snapshot integral de PROGRESS](docs/historico/continuidade/2026-10-08/PROGRESS.md) preserva todos os registros anteriores e suas autorizações datadas; o [índice documental](docs/README.md) organiza snapshots e evidências. Histórico das primeiras fases continua em [PROGRESS-historico-2026-09-08](docs/historico/v1/PROGRESS-historico-2026-09-08.md). ADR/KNOWLEDGE não são reescritos por esta reconciliação.
