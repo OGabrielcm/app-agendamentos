@@ -2,18 +2,19 @@
 
 Atualização documental em **08/10/2026, America/Fortaleza**. Esta é a síntese corrente; evidências datadas, contratos e checkpoints conservam suas fontes. Não há promessa de acompanhamento fora da execução ativa.
 
-## Organização documental #53 — em execução
+## Organização documental #53 — concluída e integrada
 
-Gabriel autorizou planejar e aplicar a [demanda #53](https://github.com/OGabrielcm/app-agendamentos/issues/53). O recorte parte da main documental `a92f7ff1618556812cf22674112a1a4298c3a6f1`, em branch própria `feat/documentation-organization-2026-10-08`. Organização ainda **não concluída**: revisão e gates documentais/CI aplicáveis precisam ser conferidos na fonte final.
+Gabriel autorizou planejar e aplicar a [demanda #53](https://github.com/OGabrielcm/app-agendamentos/issues/53). A [PR #55](https://github.com/OGabrielcm/app-agendamentos/pull/55), fonte `7b7c897ac1255edd2275a205498a95717fb15fd7`, foi integrada em `f43bbd9fbb38fc56a51276fb82d35c24f64f2974`, sobre a base documental `a92f7ff`. Pais e árvore do merge idêntica à fonte aprovada foram conferidos. O CI completo e documental pós-merge passaram; o fechamento documental registra essas fontes e a issue conserva o protocolo de encerramento.
 
-O plano separa entradas, fontes normativas, propostas e evidência histórica; começa por índice documental, snapshots integrais, instruções e arquitetura implementada. Aplicação, testes de aplicação, migrations, lockfiles e trabalho paralelo permanecem fora desta reorganização documental. 140 documentos foram organizados com 69 atalhos. O catálogo, links e 18 snapshots foram validados, com 42 testes documentais aprovados; [evidências locais](docs/evidencias/organizacao-repositorio-2026-10-08.md). CI/revisão da ponta publicada e confirmação pós-merge ainda não foram concluídos neste checkpoint.
-
-| Recorte | Estado e próximo gate |
+| Ideia implementada | Resultado verificável |
 | --- | --- |
-| README, AGENTS, CLAUDE, PROGRESS e vault 00/01 | Reconciliação em execução: estado centralizado aqui, instruções em AGENTS, cache/mapas por links; verificar budgets, links e preservação das regras. |
-| Snapshots integrais e catálogo | Fontes em `docs/historico/continuidade/2026-10-08/`; conferir hashes, paths originais e contexto do SHA de origem. Links históricos não são convertidos em regras atuais. |
-| Índice documental e arquitetura | Trabalho paralelo em escopos exclusivos; composição e revisão final ainda pendentes. [Índice](docs/README.md), [arquitetura](ARCHITECTURE.md). |
-| Conclusão | Registrar diff, validações, fonte final e resultado de revisão/CI aplicável; só então marcar este recorte concluído. |
+| Entradas e continuidade | README/AGENTS/CLAUDE/PROGRESS/vault 00/01 têm papéis distintos; seis entradas 88,2% menores na fonte publicada, dentro dos budgets. Gates e autorizações preservados; 18 snapshots integrais com caminho/SHA/hash de origem. |
+| Catálogo e navegação por finalidade/domínio | 140 documentos organizados com 69 atalhos e fragmentos conhecidos; propostas/contratos parciais conservam limites. [Índice](docs/README.md), [catálogo](docs/documentation-contract.json), [arquitetura](ARCHITECTURE.md) e [scripts](scripts/README.md). |
+| Manutenção e CI documental | Validador stdlib com 42 testes e CI próprio em PR/push. 269 Markdown catalogados, zero defeitos correntes, baseline com 24 destinos ausentes/um fragmento inválido demonstrado. Guias locais reconciliados com v2. |
+
+[Revisão e evidências](docs/evidencias/organizacao-repositorio-2026-10-08.md) registram fonte/runs/limites. CIs push/PR na ponta exata aprovadas: backend/frontend [37774878533](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37774878533)/[37774942411](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37774942411), documental [37774878675](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37774878675)/[37774942396](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37774942396). Pós-merge documental [37777086256](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37777086256) aprovado; backend/frontend [37777086220](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37777086220) aprovado.
+
+ADR/KNOWLEDGE e os 396 arquivos originais não Markdown seguem byte a byte. Aplicação, testes de aplicação, schema/migrations, locks, executáveis operacionais e trabalho externo não foram alterados. O fechamento passa pelo gate documental da sua própria ponta; resultados pertencem às fontes indicadas e não comprovam produção, IA real, e-mail externo ou aceite humano.
 
 ## Base funcional integrada — evidência de 07/10/2026
 
