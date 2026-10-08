@@ -82,6 +82,12 @@ Decisões já contratadas delimitadas: recebimento/snapshot imutáveis; correç�
 
 Primeiro commit do novo documento: `0dabe150fb4919b72540f568a480e87939d82247`; README, catálogo e PROGRESS atualizados nesta branch. A PR/CI exatos serão registrados após publicar e consultar comentários, reviews e threads da PR.
 
+## Dev #02 — proposta F2 de despesa única (PR pendente de abertura)
+
+Branch `docs/dev02-f2-single-expense-contract-2026-10-08` deriva do HEAD `a9adb69e40eed36bfb4eb2cf4f6e40d98a00e8b1` da proposta F1 de correção/devolução, encadeada à PR #58. Contrato F2 limita-se a uma despesa individual; campos, estado, direitos pessoal/empresarial, valor zero/faixa, correção, evidência, retenção e idempotência permanecem pendentes. Nenhuma escrita, grant, preço, provedor ou integração de pagamento foi criada.
+
+O contrato consome como fonte somente os direitos/planos v0.2 e termos/snapshot v1 da main `1de69afdc54674824ec46502759270a3a6813620`; não assume benefício F1 como direito de despesa. Documento novo commit inicial `138ac313a5409a8a4dec2814fc74e90c111b7c35`; README, catálogo e PROGRESS estão sendo atualizados na branch. PR e CI exatos serão anotados após a publicação e checagem de comentários/reviews/threads.
+
 ## Evidências anteriores
 
 O [snapshot integral de PROGRESS](docs/historico/continuidade/2026-10-08/PROGRESS.md) preserva todos os registros anteriores e suas autorizações datadas; o [índice documental](docs/README.md) organiza snapshots e evidências. Histórico das primeiras fases continua em [PROGRESS-historico-2026-09-08](docs/historico/v1/PROGRESS-historico-2026-09-08.md). ADR/KNOWLEDGE não são reescritos por esta reconciliação.
