@@ -1,6 +1,6 @@
 # Contrato produtor F1 — referências financeiras na unificação e nos inventários
 
-Versão **0.1**, 08/10/2026. Maturidade: **inventário factual de F1 integrada; contrato produtor para revisão dos consumidores; sem nova API, escrita ou autorização**. Base consultada: main **b61e147241795fabebc3a62e5cfb6d7632cb4a73**. A PR #50 foi integrada em **3007222d32818d74f6fde9dac500005ead930465**. Isso não comprova publicação ou schema de produção.
+Versão **0.1**, 08/10/2026. Maturidade: **inventário factual de F1 integrada; contrato produtor para revisão dos consumidores; sem nova API, escrita ou autorização**. Consulta inicial: main **b61e147241795fabebc3a62e5cfb6d7632cb4a73**; a PR #57 foi integrada durante esta execução e avançou main para **1de69afdc54674824ec46502759270a3a6813620**, base da PR #58. A comparação das duas fontes mostrou somente sete arquivos documentais de retomada; os arquivos F1 abaixo permaneceram inalterados. A PR #50 foi integrada em **3007222d32818d74f6fde9dac500005ead930465**. Integração não comprova publicação ou schema de produção.
 
 Este documento publica o que F1 realmente referencia e os limites que os consumidores devem preservar. Não altera o contrato de unificação, a prévia de privacidade, direitos, retenção, exportação ou a whitelist de auditoria. Implementação de clientes e seus consumidores continua pertencendo às frentes responsáveis.
 
@@ -77,7 +77,7 @@ A prévia de privacidade v1 ainda marca financeiro como não integrado e permane
 
 Antes de escrever consumidor persistente, os testes proporcionais devem usar PostgreSQL real para provar a referência efetiva de CustomerId, bloqueio de exclusão por FK, ausência de mutação de recebimento/snapshot, resolução histórica após encerramento e isolamento de leitura entre contexto particular/empresa. A integração precisa verificar as políticas da API/consumidor e os efeitos antes/depois em banco; mocks não provam composição nem persistência. Nenhuma migration ou escrita de produção é autorizada por este contrato.
 
-## Fontes consultadas em main
+## Fontes consultadas em main b61e147; arquivos confirmados inalterados em main 1de69af
 
 Main **b61e147241795fabebc3a62e5cfb6d7632cb4a73**; [PR #50 integrada](https://github.com/OGabrielcm/app-agendamentos/pull/50), merge **3007222d32818d74f6fde9dac500005ead930465**.
 
