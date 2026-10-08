@@ -453,6 +453,12 @@
       "status": "vigente-parcial"
     },
     {
+      "path": "docs/contratos/financeiro/contrato-f1-referencias-unificacao-privacidade-2026-10-08.md",
+      "role": "contrato",
+      "domain": "financeiro",
+      "status": "proposto-para-revisao-dos-consumidores"
+    },
+    {
       "path": "docs/contratos/privacidade/contrato-exportacao-empresarial-operacional-2026-10-05.md",
       "role": "contrato",
       "domain": "privacidade",
