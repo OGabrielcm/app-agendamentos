@@ -1,6 +1,6 @@
 # padroes/agentes.md
 
-**Cerimônia por risco** — nunca cerimônia máxima em tarefa trivial. A preferência verificável vigente de Gabriel para estes auxiliares é `gpt-6.1-sol` com reasoning `ultra`, quando disponível na ferramenta. Registrar a configuração efetivamente solicitada; não afirmar identidade interna do modelo sem evidência. Essa preferência e as instruções da sessão prevalecem sobre a tabela histórica abaixo.
+**Cerimônia por risco** — nunca cerimônia máxima em tarefa trivial. Em 08/10/2026, Gabriel definiu **GPT-6 Luna / Max** para Devs e auxiliares: configurar `gpt-6-luna` com reasoning `max` quando a ferramenta permitir. O orquestrador mantém **XHigh** como preferência solicitada. Registrar a configuração efetivamente enviada ou exposta pela plataforma; não afirmar identidade interna do runtime nem deduzir modelo pelo título do chat. Essa preferência e as instruções da sessão prevalecem sobre a tabela histórica abaixo.
 
 Consultar [AGENTS.md](../AGENTS.md) e o [roadmap de execução v2](../docs/planejamento/roadmap-execucao-v2.md). A tabela preserva as recomendações antigas do RoadMap e não seleciona automaticamente modelos atuais. [Versão integral anterior](../docs/historico/continuidade/2026-10-08/padroes/agentes.md).
 

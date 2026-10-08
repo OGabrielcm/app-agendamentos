@@ -4,6 +4,8 @@ Este documento organiza dependências e critérios; [PROGRESS](../../PROGRESS.md
 
 ## Sequência dos próximos recortes
 
+Prioridade de continuação acordada: **agenda e unificação de clientes → financeiro/planos → administração**. Auditoria e inventários acompanham cada fato novo. Refatorações pequenas ocorrem dentro do recorte alterado, separando apresentação, acesso à API e regras; React permanece vigente, sem substituição ampla como pré-requisito.
+
 | Frente | Próxima dependência/decisão | Contrato |
 | --- | --- | --- |
 | Agenda | M2 escrita exige expiração, desistência/hold e duplo consentimento; M3 segue proposta. Unificação durável exige referências financeiras reais; M4.2–4 permanecem próprios. | [M2](../contratos/agenda/contrato-m2-excecao-pontual-2026-10-07.md), [M3](../propostas/contrato-m3-ausencias-2026-10-07.md), [M4](../contratos/agenda/plano-m4-fechamento-data-2026-10-01.md), [unificação](../contratos/agenda/contrato-paralelo-agenda-2026-10-05.md) |
@@ -12,6 +14,22 @@ Este documento organiza dependências e critérios; [PROGRESS](../../PROGRESS.md
 | Fechamento | IA real local, e-mail externo e QA global local ficam para o fechamento; testes proporcionais e CI padrão seguem obrigatórios. Publicação requer evidência própria. | [IA](../contratos/agenda/sdd-v2-assistente-agenda-local.md), [comunicação](../contratos/agenda/sdd-v2-comunicacao-local.md), [demo](../qualidade/roteiro-demo-academica-v2.md) |
 
 Não antecipar decisão de produto. Uma prévia não confirma escrita, saldo zero, aceite ou autoridade delegada. Revisão e integração de uma PR por vez seguem [protocolo](protocolo-revisao-cloud-2026-10-05.md), compondo arquivos/migrations compartilhados explicitamente.
+
+## Primeira rodada de continuação
+
+Reutilizar os três chats cloud existentes, com preferência Luna/Max conforme [AGENTS](../../AGENTS.md); a configuração dos chats externos depende da interface disponível. Os Devs publicam suas PRs; o orquestrador revisa os contratos e integra as fatias aptas.
+
+| Responsável | Primeiro resultado revisável | Limite e dependência |
+| --- | --- | --- |
+| Dev #01 — agenda/clientes | Contrato de unificação persistente e composição real com F1; implementação após revisão técnica do contrato. | Preservar origem/sobrevivente, reservas, propostas, links e histórico. Recebimentos F1 são imutáveis: não reescrever CustomerId ou snapshots para simular preservação. Escolhas explícitas, revalidação transacional, conflitos e resultado incerto precisam de provas reais. |
+| Dev #02 — financeiro/planos | Contrato produtor das referências financeiras consumidas pela unificação e pelos inventários; refinamento revisável de F1 seguinte/F2. | Compor FKs e fatos implementados, sem alterar recibos imutáveis. Correção, devolução, preço zero e despesa não ganham regras por inferência; implementar somente o recorte contratualmente liberado. |
+| Dev #03 — auditoria/privacidade | Contrato consumidor e composição do inventário readonly com F1; matriz de prova temporal para fatos novos. | Contagens e dependências não concedem leitura financeira geral, elegibilidade ou dívida zero. Nova classe de auditoria exige prova causal própria e revisão produtor/consumidor; propriedade e execução destrutiva mantêm dependências. |
+
+As tarefas podem começar por contratos e partes independentes; a ordem funcional acima não obriga os Devs #02/#03 a ficarem ociosos. Publicar contratos cedo, identificar dono de cada arquivo compartilhado e coordenar migrations antes da composição. Comentários de PR não retomam os chats: o primeiro comando precisa ser encaminhado aos chats existentes.
+
+## Parada antes do fechamento
+
+**Ao concluir as partes habilitadas, parar explicitamente antes de IA real, transporte/envio externo de e-mail e campanha global de QA.** Entregar integrado, testado, bloqueado e próximo passo, aguardando retomada do fechamento combinado. Se restarem somente decisões indispensáveis, indicar os bloqueios sem declarar o núcleo concluído. Testes proporcionais por PR e CI padrão seguem obrigatórios.
 
 ## Definição de pronto (DoD) e verificação
 
