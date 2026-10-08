@@ -261,7 +261,7 @@ public sealed class CustomerMergePreviewTests(PostgresFixture fixture) : Databas
     {
         await using var api = Api();
         var (owner, actor) = await Account(api);
-        var (other, _) = await Account(api);
+        var (other, otherId) = await Account(api);
         using var account = owner;
         using var outsider = other;
         var own = await Create(owner, "Cliente deste contexto");
@@ -287,7 +287,7 @@ public sealed class CustomerMergePreviewTests(PostgresFixture fixture) : Databas
         await AssertPostgresConstraintFailureAsync(async () =>
         {
             await update.ContextCustomers.Where(x => x.Id == validReview.FirstCustomer.Id)
-                .ExecuteUpdateAsync(change => change.SetProperty(x => x.PersonalOwnerId, other.Id));
+                .ExecuteUpdateAsync(change => change.SetProperty(x => x.PersonalOwnerId, otherId));
         });
     }
 
@@ -477,14 +477,14 @@ public sealed class CustomerMergePreviewTests(PostgresFixture fixture) : Databas
         var survivor = (await duplicateResponse.Content.ReadFromJsonAsync<ContextCustomerDto>())!;
         var sourceId = scope.CustomerId;
         var source = (await scope.Owner.Client.GetFromJsonAsync<ContextCustomerDto>($"{Customers}/{sourceId}"))!;
-        await (await scope.Owner.Client.PutAsJsonAsync($"{Customers}/{sourceId}", new
+        (await scope.Owner.Client.PutAsJsonAsync($"{Customers}/{sourceId}", new
         {
             source.Name,
             email = "identity-source@example.test",
             mobile = "11987654321",
             active = source.Active
         })).EnsureSuccessStatusCode();
-        await (await scope.Owner.Client.PutAsJsonAsync($"{Customers}/{survivor.Id}", new
+        (await scope.Owner.Client.PutAsJsonAsync($"{Customers}/{survivor.Id}", new
         {
             survivor.Name,
             survivor.Email,
@@ -533,11 +533,11 @@ public sealed class CustomerMergePreviewTests(PostgresFixture fixture) : Databas
                 Assert.Equal(survivor.Id, row.IdentityCustomerId);
             });
             var original = await db.ContextCustomers.AsNoTracking().SingleAsync(x => x.Id == sourceId);
-            var current = await db.ContextCustomers.AsNoTracking().SingleAsync(x => x.Id == survivor.Id);
-            Assert.Equal(survivor.Name, current.Name);
-            Assert.Equal("identity-source@example.test", current.Email);
-            Assert.Equal(survivor.Mobile, current.Mobile);
-            Assert.Equal(original.Active, current.Active);
+            var survivorAfterMerge = await db.ContextCustomers.AsNoTracking().SingleAsync(x => x.Id == survivor.Id);
+            Assert.Equal(survivor.Name, survivorAfterMerge.Name);
+            Assert.Equal("identity-source@example.test", survivorAfterMerge.Email);
+            Assert.Equal(survivor.Mobile, survivorAfterMerge.Mobile);
+            Assert.Equal(original.Active, survivorAfterMerge.Active);
             var proposal = await db.BookingChangeProposals.SingleAsync(x => x.BookingId == bookingId);
             Assert.Equal(sourceId, proposal.CustomerId);
             Assert.Equal(survivor.Id, proposal.IdentityCustomerId);
