@@ -192,15 +192,15 @@ public sealed class PersonalDataExportTests(PostgresFixture fixture) : DatabaseT
         var first = sourceCustomerId is Guid sourceId
             ? await db.ContextCustomers.SingleAsync(x => x.Id == sourceId)
             : new ContextCustomer
-                {
-                    PersonalOwnerId = companyId is null ? actor : null,
-                    CompanyId = companyId,
-                    RegisteredById = actor,
-                    Name = "Primeiro contato",
-                    Email = "coincidente@example.test",
-                    Mobile = "11999999999",
-                    Active = false
-                };
+            {
+                PersonalOwnerId = companyId is null ? actor : null,
+                CompanyId = companyId,
+                RegisteredById = actor,
+                Name = "Primeiro contato",
+                Email = "coincidente@example.test",
+                Mobile = "11999999999",
+                Active = false
+            };
         var second = new ContextCustomer
         {
             PersonalOwnerId = first.PersonalOwnerId,
