@@ -208,7 +208,7 @@ public sealed partial class CustomerDuplicateReviewService
         var otherPendingReviews = relatedReviewRows.Count(x => x.Id != review.Id && x.Status == CustomerDuplicateReviewStatus.Pending);
         if (otherPendingReviews > 0) conflicts.Add(new("OUTRA_REVISAO_PENDENTE", otherPendingReviews,
             "Resolva as outras revisões pendentes relacionadas antes da unificação."));
-        if (memberRows.Length > 0) conflicts.Add(new("IDENTIDADE_JA_UNIFICADA", memberRows.Length,
+        if (memberRows.Count > 0) conflicts.Add(new("IDENTIDADE_JA_UNIFICADA", memberRows.Count,
             "Um dos cadastros já participa de outra identidade unificada."));
 
         var first = review.FirstCustomer;
