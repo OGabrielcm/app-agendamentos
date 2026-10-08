@@ -1404,6 +1404,12 @@
       "status": "proposto-sem-implementacao"
     },
     {
+      "path": "docs/propostas/contrato-f1-correcao-devolucao-2026-10-08.md",
+      "role": "proposta",
+      "domain": "financeiro",
+      "status": "proposto-sem-implementacao"
+    },
+    {
       "path": "docs/publicacao-acordo-horarios-pendente.md",
       "role": "compatibilidade",
       "domain": "operacao",
