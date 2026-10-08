@@ -10,7 +10,7 @@ A migration in this project is not "add the property and move on" — schema dri
 ## Pre-flight
 
 1. **What entity changes?** New entity, new property, new relationship, new index? Is it additive (safe) or destructive (rename/drop/type change)?
-2. **Does EF Core know how to express this?** Most changes: yes, via the entity class + Fluent API in `AppDbContext`. The concurrency exclusion constraint (SDD section 6.1) is the one exception — EF Core cannot generate `EXCLUDE USING gist` on its own; that migration is edited by hand (see Step 3).
+2. **Does EF Core know how to express this?** Most changes: yes, via the entity class + Fluent API in `AppDbContext`. PostgreSQL exclusion constraints require reviewed SQL rather than automatic EF generation; consult the current agenda architecture and migrations (see Step 3).
 
 If destructive: confirm with the user before proceeding.
 
@@ -28,7 +28,7 @@ Naming guidance: imperative + entity + change. Good: `AddPrecoToServico`, `Creat
 
 Open the generated file under `/backend/Data/Migrations/`. EF Core's guess at `Up()`/`Down()` is not always what you want — check nullability, default values, and cascade behavior on foreign keys.
 
-**For the concurrency constraint specifically (SDD section 6.1, RoadMap Etapa 5):** EF Core will not generate `EXCLUDE USING gist`. Add a manual `migrationBuilder.Sql(...)` call with the exact SQL from SDD section 6.1 inside `Up()`, and the corresponding drop inside `Down()`. This is the **only** migration in the project with hand-written SQL.
+**For concurrency constraints:** EF Core does not generate `EXCLUDE USING gist`. Consult [ARCHITECTURE.md](../../../ARCHITECTURE.md), the current entity configurations and migrations under `backend/Agendamentos.Api/Data/`, and the affected v2 contract before writing SQL. Review predicates and `Up()`/`Down()` against the applicable ADR; do not copy the retired SDD v1 SQL into the contextual model or assume every migration permits rollback.
 
 ## Step 4 — Apply locally
 
@@ -39,7 +39,7 @@ If it fails: read the error. Most failures are constraint violations against exi
 ## Step 5 — Write/update tests
 
 - Entity/relationship change → update the relevant xUnit fixture builder.
-- The concurrency constraint migration → add the integration test described in RoadMap Etapa 5 (insert two conflicting rows directly via SQL, expect the second to fail with SqlState `23P01`) **before** any C# application code depends on it.
+- The concurrency constraint migration → preserve/add the affected v2 PostgreSQL integration regression (conflicting rows must be rejected with SqlState `23P01`) **before** application code depends on the changed constraint.
 
 ## Step 6 — Run the test suite
 
@@ -70,4 +70,4 @@ Run the `pr-checks` skill before opening a PR.
 
 ## When in doubt
 
-Cross-reference `SDD.md` section 4 (schema) and section 6 (concurrency). The SDD has the canonical model — your migration must remain consistent with it, or the SDD must be updated as part of the change.
+Cross-reference [ARCHITECTURE.md](../../../ARCHITECTURE.md), [approved v2 rules](../../../docs/produto/regras-negocio-v2.md), [ADR.md](../../../ADR.md), the current `AppDbContext`/entity configurations and affected v2 contracts in the [documentation index](../../../docs/README.md). SDD.md is the historical prototype, not the canonical contextual schema. Preserve applied migrations and reconcile the affected current documents. The [integral former guide](../../../docs/historico/continuidade/2026-10-08/.claude/skills/ef-core-migrations/SKILL.md) preserves its original references.

@@ -1,6 +1,8 @@
 # padroes/agentes.md
 
-**Cerimônia por risco** — nunca cerimônia máxima em tarefa trivial. Ver `RoadMap.md`, que já define o modelo recomendado por etapa deste projeto:
+**Cerimônia por risco** — nunca cerimônia máxima em tarefa trivial. A preferência verificável vigente de Gabriel para estes auxiliares é `gpt-6.1-sol` com reasoning `ultra`, quando disponível na ferramenta. Registrar a configuração efetivamente solicitada; não afirmar identidade interna do modelo sem evidência. Essa preferência e as instruções da sessão prevalecem sobre a tabela histórica abaixo.
+
+Consultar [AGENTS.md](../AGENTS.md) e o [roadmap de execução v2](../docs/planejamento/roadmap-execucao-v2.md). A tabela preserva as recomendações antigas do RoadMap e não seleciona automaticamente modelos atuais. [Versão integral anterior](../docs/historico/continuidade/2026-10-08/padroes/agentes.md).
 
 | Nível | Exemplos | Executa | Review | Modelo |
 |---|---|---|---|---|

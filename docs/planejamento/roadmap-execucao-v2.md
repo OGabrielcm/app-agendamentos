@@ -1,0 +1,31 @@
+# Execução contínua do roadmap v2
+
+Este documento organiza dependências e critérios; [PROGRESS](../../PROGRESS.md) é a síntese corrente e fonte das integrações. As observações anteriores completas estão no [snapshot de origem](../historico/continuidade/2026-10-08/docs/roadmap-execucao-v2.md). O checkpoint histórico não reabre HOLDs de integração superados nem prova produção atual.
+
+## Sequência dos próximos recortes
+
+| Frente | Próxima dependência/decisão | Contrato |
+| --- | --- | --- |
+| Agenda | M2 escrita exige expiração, desistência/hold e duplo consentimento; M3 segue proposta. Unificação durável exige referências financeiras reais; M4.2–4 permanecem próprios. | [M2](../contratos/agenda/contrato-m2-excecao-pontual-2026-10-07.md), [M3](../propostas/contrato-m3-ausencias-2026-10-07.md), [M4](../contratos/agenda/plano-m4-fechamento-data-2026-10-01.md), [unificação](../contratos/agenda/contrato-paralelo-agenda-2026-10-05.md) |
+| Financeiro/planos | F1 preço zero/correção/devolução e F2 precisam dos contratos próprios; dias de corte, cobrança e provedor continuam pendentes. | [Preparação F1/F2](../propostas/preparacao-f1-correcao-devolucao-f2-2026-10-07.md), [financeiro](../contratos/financeiro/contrato-paralelo-financeiro-planos-2026-10-05.md) |
+| Auditoria/privacidade | Novos fatos precisam de contrato produtor/consumidor temporal; retenção e execução destrutiva dependem de decisão. Inventários/consultas readonly não liberam exclusão. | [Auditoria profissional](../contratos/auditoria/contrato-auditoria-profissional-2026-10-07.md), [privacidade](../contratos/privacidade/contrato-paralelo-privacidade-2026-10-05.md) |
+| Fechamento | IA real local, e-mail externo e QA global local ficam para o fechamento; testes proporcionais e CI padrão seguem obrigatórios. Publicação requer evidência própria. | [IA](../contratos/agenda/sdd-v2-assistente-agenda-local.md), [comunicação](../contratos/agenda/sdd-v2-comunicacao-local.md), [demo](../qualidade/roteiro-demo-academica-v2.md) |
+
+Não antecipar decisão de produto. Uma prévia não confirma escrita, saldo zero, aceite ou autoridade delegada. Revisão e integração de uma PR por vez seguem [protocolo](protocolo-revisao-cloud-2026-10-05.md), compondo arquivos/migrations compartilhados explicitamente.
+
+## Definição de pronto (DoD) e verificação
+
+Um recorte só passa para **concluído** quando cada condição aplicável abaixo tem evidência verificável no PR ou no relatório de entrega. Se uma condição não se aplica, registrar o motivo. Marcar separadamente **implementado**, **integrado** e **publicado/verificado**; um teste local não comprova publicação.
+
+| Condição                  | Como verificar                                                                                                                                                                                        |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Escopo e aceite           | Critérios de negócio e casos de falha definidos antes da revisão; demonstrar os fluxos observáveis, inclusive estados vazio, erro e permissão.                                                        |
+| Segurança e dados         | Revisar autorização por contexto, isolamento entre contas, validação, concorrência e preservação de histórico; provar mudanças de esquema com migração e teste de persistência quando houver banco.   |
+| Qualidade                 | Rodar testes proporcionais da regra, API/PostgreSQL e interface quando afetados; registrar comando, resultado e commit testado. Falhas ou testes dispensados exigem justificativa.                    |
+| Revisão e rastreabilidade | PR revisada, CI verde no commit final e diff sem segredos ou alterações fora do recorte; README, contratos, operação e vault atualizados quando afetados.                                             |
+| Publicação                | Se o recorte for para o ambiente interno, registrar versões da API e interface, smoke no domínio e rollback/correção planejados; conferir backup e restauração para migrações ou alterações de dados. |
+| Limites e aceite humano   | Declarar limitações, custos e verificações manuais pendentes. A confirmação humana só conta quando foi recebida e registrada; nenhuma automação a presume.                                            |
+
+O relatório de cada recorte deve ligar **critério → teste/evidência → resultado → versão/ambiente**. Pendência obrigatória mantém o recorte aberto; item opcional ou validação humana futura fica explícito sem ser confundido com evidência automática. O programa v2 inteiro estará pronto apenas quando todos os recortes da tabela estiverem publicados e verificados, inclusive a IA com modelo real local e sua avaliação, ou quando o escopo for formalmente revisto.
+
+Não declarar envio real de e-mails com caixa local, nem IA publicada quando só executada localmente. Preços/provedor de cobrança e política de retenção ainda exigem decisão antes das respectivas integrações.
