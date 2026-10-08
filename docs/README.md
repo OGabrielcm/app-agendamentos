@@ -72,6 +72,7 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 - [contrato-paralelo-financeiro-planos-2026-10-05](contratos/financeiro/contrato-paralelo-financeiro-planos-2026-10-05.md) — contrato; vigente-parcial.
 - [contrato-termos-monetarios-snapshot-2026-10-05](contratos/financeiro/contrato-termos-monetarios-snapshot-2026-10-05.md) — contrato; vigente-parcial.
 - [inventario-f1-recebimentos-manuais-2026-10-07](contratos/financeiro/inventario-f1-recebimentos-manuais-2026-10-07.md) — inventario-consumidor; vigente-parcial.
+- [contrato-f1-referencias-unificacao-privacidade-2026-10-08](contratos/financeiro/contrato-f1-referencias-unificacao-privacidade-2026-10-08.md) — contrato; proposto-para-revisao-dos-consumidores.
 
 ### contratos/privacidade
 
