@@ -260,7 +260,9 @@ public sealed class SchemaTests(PostgresFixture fixture) : DatabaseTest(fixture)
             EndsAtUtc = date.ToDateTime(new(10, 30), DateTimeKind.Utc),
             CreatedAtUtc = DateTime.UtcNow
         };
-        historical.ContextBookings.Add(booking);
+        HistoricalMigrationModel.AddRow(historical, typeof(ContextCustomer).FullName!, customer);
+        HistoricalMigrationModel.AddRow(historical, typeof(ContextService).FullName!, service);
+        HistoricalMigrationModel.AddRow(historical, typeof(ContextBooking).FullName!, booking);
         await historical.SaveChangesAsync();
         var proposalId = Guid.NewGuid();
         Assert.Equal(1, await historical.Database.ExecuteSqlInterpolatedAsync($"""

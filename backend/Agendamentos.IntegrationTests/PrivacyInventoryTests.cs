@@ -559,19 +559,31 @@ public sealed class PrivacyInventoryTests(PostgresFixture fixture) : DatabaseTes
         var unavailableAuthor = Guid.NewGuid();
         await using (var db = Fixture.CreateContext())
         {
-            (await db.ContextCustomers.SingleAsync(x => x.Id == seed.Customers[1].Id)).RegisteredById = actor;
-            (await db.ContextServices.SingleAsync()).ProfessionalOwnerId = actor;
-            (await db.ContextBookings.SingleAsync(x => x.Status == ContextBookingStatus.Cancelado)).ProfessionalId = actor;
-            (await db.BookingChangeProposals.SingleAsync(x => x.Status == BookingProposalStatus.Rejected)).OriginalProfessionalId = actor;
-            (await db.CustomerDuplicateReviews.SingleAsync(x => x.Status == CustomerDuplicateReviewStatus.Different)).DecidedById = actor;
-            (await db.PermissoesVinculo.SingleAsync()).ConcedidaPorId = actor;
-            (await db.MembershipExitRequests.SingleAsync(x => x.Status == MembershipExitStatus.Completed)).DecidedById = actor;
-            db.AuditEvents.AddRange(
-                new AuditEvent { EmpresaId = company.Id, ActorId = actor, Action = "Teste.Autoria", OccurredAt = CreatedAt },
-                new AuditEvent { EmpresaId = company.Id, ActorId = unavailableAuthor, Action = "Teste.AutorIndisponivel", OccurredAt = CreatedAt },
-                new AuditEvent { ActorId = outsider, ResourceId = actor, Action = "Teste.ReferenciaConta", OccurredAt = CreatedAt },
-                new AuditEvent { ActorId = actor, ResourceId = outsider, Action = "Teste.AutoriaConta", OccurredAt = CreatedAt });
-            await db.SaveChangesAsync();
+            await using var transaction = await db.Database.BeginTransactionAsync();
+            await CustomerIdentityTestGuards.SetReviewGuardsAsync(db, false);
+            try
+            {
+                (await db.ContextCustomers.SingleAsync(x => x.Id == seed.Customers[1].Id)).RegisteredById = actor;
+                (await db.ContextServices.SingleAsync()).ProfessionalOwnerId = actor;
+                (await db.ContextBookings.SingleAsync(x => x.Status == ContextBookingStatus.Cancelado)).ProfessionalId = actor;
+                (await db.BookingChangeProposals.SingleAsync(x => x.Status == BookingProposalStatus.Rejected)).OriginalProfessionalId = actor;
+                (await db.CustomerDuplicateReviews.SingleAsync(x => x.Status == CustomerDuplicateReviewStatus.Different)).DecidedById = actor;
+                (await db.PermissoesVinculo.SingleAsync()).ConcedidaPorId = actor;
+                (await db.MembershipExitRequests.SingleAsync(x => x.Status == MembershipExitStatus.Completed)).DecidedById = actor;
+                db.AuditEvents.AddRange(
+                    new AuditEvent { EmpresaId = company.Id, ActorId = actor, Action = "Teste.Autoria", OccurredAt = CreatedAt },
+                    new AuditEvent { EmpresaId = company.Id, ActorId = unavailableAuthor, Action = "Teste.AutorIndisponivel", OccurredAt = CreatedAt },
+                    new AuditEvent { ActorId = outsider, ResourceId = actor, Action = "Teste.ReferenciaConta", OccurredAt = CreatedAt },
+                    new AuditEvent { ActorId = actor, ResourceId = outsider, Action = "Teste.AutoriaConta", OccurredAt = CreatedAt });
+                await db.SaveChangesAsync();
+                await CustomerIdentityTestGuards.SetReviewGuardsAsync(db, true);
+                await transaction.CommitAsync();
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
         }
         var body = await Read(client, AccountRoute);
         Envelope(body, actor, false);
