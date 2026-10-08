@@ -202,6 +202,7 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 - [decisoes-hospedagem-ia-2026-10-02](propostas/decisoes-hospedagem-ia-2026-10-02.md) — proposta; proposto-sem-implementacao.
 - [preparacao-f1-correcao-devolucao-f2-2026-10-07](propostas/preparacao-f1-correcao-devolucao-f2-2026-10-07.md) — proposta; proposto-sem-implementacao.
 - [contrato-f1-correcao-devolucao-2026-10-08](propostas/contrato-f1-correcao-devolucao-2026-10-08.md) — proposta; proposto-sem-implementacao.
+- [contrato-f2-despesa-unica-2026-10-08](propostas/contrato-f2-despesa-unica-2026-10-08.md) — proposta; proposto-sem-implementacao.
 
 ### qualidade
 
