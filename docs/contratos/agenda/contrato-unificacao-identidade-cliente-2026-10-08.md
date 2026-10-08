@@ -9,7 +9,7 @@ Versão **0.2**, correção técnica submetida à revisão antes da implementaç
 - [F1](../financeiro/contrato-f1-recebimento-manual-2026-10-07.md), v1.2, e [inventário F1](../financeiro/inventario-f1-recebimentos-manuais-2026-10-07.md): `ManualBookingReceipts` contém o `BookingId`, o `CustomerId`, `CustomerName` e valores/termos capturados; suas FKs são `Restrict` e as propriedades não podem ser alteradas após gravação. PR #50 integrada em `3007222d32818d74f6fde9dac500005ead930465`; CI pós-merge `37643388744` passou.
 - PR #49 integrada em `a06938567466d0b11daa0e560e58a12a7cb123eb`; manteve G2.2 readonly. A main iniciou a retomada em `b61e147` e recebeu a continuação documental #57 em `1de69af`.
 
-As restrições de preservação acima são aprovadas. O modelo técnico abaixo ainda recebe revisão após correção da inventory de constraints; não foi implementado nem validado por PostgreSQL.
+As restrições de preservação e o modelo técnico v0.2 foram aprovados em revisão técnica independente após correção da inventory das constraints, na fonte `6f901677548375ef231e8206d596fa4569179b6d`. O reviewer foi acionado com `model=gpt-6-luna` e `reasoning_effort=max`; isso registra os parâmetros verificáveis da invocação, não a identidade interna do runtime. O contrato ainda não foi implementado nem validado por PostgreSQL.
 
 ## Modelo proposto de identidade corrente
 
@@ -48,4 +48,4 @@ Um retry com a mesma revisão e mesmas escolhas deve reencontrar a decisão pers
 
 Sem backfill de cadastros antigos, cross-context, grupo acima de duas identidades, desfazer merge, resolver conflitos de agenda, reatribuir IDs históricos, corrigir/devolver recebimentos, calcular dívida/saldo, enviar e-mail externo, IA real ou campanha global de QA. F1, seus snapshots e fatos financeiros não recebem migração nem alteração de comportamento. Se a revisão técnica demonstrar que a projeção nas reservas/propostas compromete um consumidor histórico, interromper essa implementação, ajustar o contrato e preservar as referências originais antes de continuar.
 
-Estado: **v0.2 corrige as duas GiSTs e está aguardando nova revisão técnica; implementação pendente; G2.2 permanece readonly até a confirmação desta fatia**.
+Estado: **v0.2 aprovada em revisão técnica; implementação pendente; G2.2 permanece readonly até a confirmação desta fatia**.
