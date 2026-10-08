@@ -16,7 +16,7 @@ public sealed record CompanyExportContractedPeriod(Guid Id, Guid InvitationId, G
 public sealed record CompanyExportMembershipExit(Guid Id, Guid MembershipId, DateOnly DesiredExitDate,
     string Status, DateTime RequestedAtUtc, DateTime? DecidedAtUtc, Guid? DecidedById, DateTime? CompletedAtUtc);
 public sealed record CompanyExportCustomer(Guid Id, string Name, string Email, string Mobile,
-    bool Active, Guid RegisteredById);
+    bool Active, Guid RegisteredById, Guid IdentityCustomerId);
 public sealed record CompanyExportService(Guid Id, Guid? ProfessionalOwnerId, string Name,
     int DurationMinutes, decimal Price, bool Active);
 public sealed record CompanyExportBooking(Guid Id, Guid ProfessionalId, Guid SpaceId, Guid CustomerId,
@@ -33,7 +33,9 @@ public sealed record CompanyExportProposal(Guid Id, Guid BookingId, Guid Custome
     DateTime ExpiresAtUtc, DateTime? DecidedAtUtc);
 public sealed record CompanyExportCustomerReview(Guid Id, Guid FirstCustomerId, Guid SecondCustomerId,
     bool EmailMatches, bool MobileMatches, string Status, DateTime CreatedAtUtc,
-    Guid InitialDetectedById, DateTime? DecidedAtUtc, Guid? DecidedById);
+    Guid InitialDetectedById, DateTime? DecidedAtUtc, Guid? DecidedById, Guid? SurvivorCustomerId,
+    Guid? NameSourceCustomerId, Guid? EmailSourceCustomerId, Guid? MobileSourceCustomerId,
+    Guid? ActiveSourceCustomerId);
 public sealed record CompanyExportCommunication(Guid Id, Guid? BookingId, Guid? SeriesId,
     Guid? ProposalId, Guid CustomerId, string Kind, string Status, DateTime DueAtUtc,
     DateTime NextAttemptAtUtc, DateTime? BookingStartsAtUtc, int AttemptCount, int ManualRetryCount,

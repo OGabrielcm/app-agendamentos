@@ -6,11 +6,13 @@ using Agendamentos.Api.Communications;
 using Agendamentos.Api.Companies;
 using Agendamentos.Api.Contexts;
 using Agendamentos.Api.Data;
+using Agendamentos.Api.Finance;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Npgsql;
 
 namespace Agendamentos.IntegrationTests;
 
@@ -39,8 +41,8 @@ public sealed class CustomerMergePreviewTests(PostgresFixture fixture) : Databas
     private static async Task<CustomerDuplicateReviewItem> Review(HttpClient client, string endpoint = Reviews) =>
         Assert.Single((await client.GetFromJsonAsync<CustomerDuplicateReviewPage>(endpoint))!.Items);
     private static CustomerMergePreviewInput Input(CustomerDuplicateReviewItem item, bool second = false) =>
-        new(item.Fingerprint, second ? item.SecondCustomer.Id : item.FirstCustomer.Id,
-            new("Second", "First", "Second", "First"));
+        new(item.ReviewFingerprint, second ? item.SecondCustomer.Id : item.FirstCustomer.Id,
+            new(item.SecondCustomer.Id, item.FirstCustomer.Id, item.SecondCustomer.Id, item.FirstCustomer.Id));
     private static Task<HttpResponseMessage> Preview(HttpClient client, CustomerDuplicateReviewItem item,
         CustomerMergePreviewInput? input = null, string endpoint = Reviews) =>
         client.PostAsJsonAsync($"{endpoint}/{item.Id}/previa-unificacao", input ?? Input(item));
@@ -114,7 +116,9 @@ public sealed class CustomerMergePreviewTests(PostgresFixture fixture) : Databas
         Assert.True(response.Headers.CacheControl!.NoStore);
         var payload = await response.Content.ReadAsStringAsync();
         var result = JsonSerializer.Deserialize<CustomerMergePreview>(payload, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
-        Assert.Equal("0.1", result.ContractVersion);
+        Assert.Equal("0.4", result.ContractVersion);
+        Assert.Equal(item.ReviewFingerprint, result.ReviewFingerprint);
+        Assert.Matches("^[0-9A-F]{64}$", result.PreviewDigest);
         Assert.Equal(second ? item.SecondCustomer.Id : item.FirstCustomer.Id, result.SurvivorCustomerId);
         Assert.Equal(result.SurvivorCustomerId, result.Result.Id);
         Assert.Equal(item.SecondCustomer.Name, result.Result.Name);
@@ -149,13 +153,13 @@ public sealed class CustomerMergePreviewTests(PostgresFixture fixture) : Databas
         var valid = Input(item);
         var invalid = new[]
         {
-            valid with { Fingerprint = null }, valid with { Fingerprint = "invalid" },
+            valid with { ReviewFingerprint = null }, valid with { ReviewFingerprint = "invalid" },
             valid with { SurvivorCustomerId = Guid.NewGuid() }, valid with { Fields = null },
-            valid with { Fields = new(null, "First", "Second", "First") },
-            valid with { Fields = new("first", "First", "Second", "First") },
-            valid with { Fields = new("First", "Other", "Second", "First") },
-            valid with { Fields = new("First", "First", null, "First") },
-            valid with { Fields = new("First", "First", "Second", null) }
+            valid with { Fields = new(null, item.FirstCustomer.Id, item.SecondCustomer.Id, item.FirstCustomer.Id) },
+            valid with { Fields = new(Guid.NewGuid(), item.FirstCustomer.Id, item.SecondCustomer.Id, item.FirstCustomer.Id) },
+            valid with { Fields = new(item.FirstCustomer.Id, Guid.NewGuid(), item.SecondCustomer.Id, item.FirstCustomer.Id) },
+            valid with { Fields = new(item.FirstCustomer.Id, item.FirstCustomer.Id, null, item.FirstCustomer.Id) },
+            valid with { Fields = new(item.FirstCustomer.Id, item.FirstCustomer.Id, item.SecondCustomer.Id, null) }
         };
         var before = await Snapshot();
         foreach (var input in invalid)
@@ -170,7 +174,7 @@ public sealed class CustomerMergePreviewTests(PostgresFixture fixture) : Databas
         })).EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.Conflict, (await Preview(owner, item)).StatusCode);
         item = await Review(owner);
-        (await owner.PostAsJsonAsync($"{Reviews}/{item.Id}/pessoas-diferentes", new ConfirmDifferentCustomersInput(item.Fingerprint)))
+        (await owner.PostAsJsonAsync($"{Reviews}/{item.Id}/pessoas-diferentes", new ConfirmDifferentCustomersInput(item.ReviewFingerprint)))
             .EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.Conflict, (await Preview(owner, item)).StatusCode);
         Assert.Empty((await owner.GetFromJsonAsync<CustomerDuplicateReviewPage>(Reviews))!.Items);
@@ -219,16 +223,12 @@ public sealed class CustomerMergePreviewTests(PostgresFixture fixture) : Databas
         Assert.Equal("Pending", (await Review(owner, companyReviews)).Status);
     }
 
-    [Theory]
-    [InlineData("booking")]
-    [InlineData("proposal")]
-    [InlineData("notification")]
-    [InlineData("review")]
-    public async Task ContaminatedAssociationsFailWithoutLeakingOrWriting(string kind)
+    [Fact]
+    public async Task ContaminatedNotificationsFailWithoutLeakingOrWriting()
     {
         await using var api = Api();
-        var (owner, actor) = await Account(api);
-        var (other, otherId) = await Account(api);
+        var (owner, _) = await Account(api);
+        var (other, _) = await Account(api);
         using var account = owner;
         using var outsider = other;
         var own = await Create(owner, "Cliente próprio");
@@ -245,34 +245,7 @@ public sealed class CustomerMergePreviewTests(PostgresFixture fixture) : Databas
         (await owner.PostAsJsonAsync($"/api/v2/particular/agendamentos/{booking.Id}/propostas",
             new { date, startTime = "12:00" })).EnsureSuccessStatusCode();
         await using (var setup = Fixture.CreateContext())
-        {
-            switch (kind)
-            {
-                case "booking":
-                    await setup.ContextBookings.Where(x => x.Id == booking.Id).ExecuteUpdateAsync(x =>
-                        x.SetProperty(b => b.PersonalOwnerId, otherId).SetProperty(b => b.ProfessionalId, otherId));
-                    break;
-                case "proposal":
-                    await setup.BookingChangeProposals.ExecuteUpdateAsync(x => x.SetProperty(p => p.CustomerId, foreign.Id));
-                    break;
-                case "notification":
-                    await setup.NotificationJobs.ExecuteUpdateAsync(x => x.SetProperty(n => n.CustomerId, foreign.Id));
-                    break;
-                case "review":
-                    var canonical = string.CompareOrdinal(own.Id.ToString("N"), foreign.Id.ToString("N")) < 0;
-                    setup.CustomerDuplicateReviews.Add(new CustomerDuplicateReview
-                    {
-                        PersonalOwnerId = actor,
-                        FirstCustomerId = canonical ? own.Id : foreign.Id,
-                        SecondCustomerId = canonical ? foreign.Id : own.Id,
-                        EmailMatches = true,
-                        InitialDetectedById = actor,
-                        CreatedAtUtc = DateTime.UtcNow
-                    });
-                    await setup.SaveChangesAsync();
-                    break;
-            }
-        }
+            await setup.NotificationJobs.ExecuteUpdateAsync(x => x.SetProperty(n => n.CustomerId, foreign.Id));
         var before = await Snapshot();
         var response = await Preview(owner, item);
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
@@ -284,7 +257,93 @@ public sealed class CustomerMergePreviewTests(PostgresFixture fixture) : Databas
     }
 
     [Fact]
-    public async Task PastScheduledOverlapAndPendingAlternativeAreReportedWithoutResolvingBookings()
+    public async Task PendingReviewCannotReferenceCustomerFromAnotherContext()
+    {
+        await using var api = Api();
+        var (owner, actor) = await Account(api);
+        var (other, _) = await Account(api);
+        using var account = owner;
+        using var outsider = other;
+        var own = await Create(owner, "Cliente deste contexto");
+        var foreign = await Create(other, "Cliente de outro contexto");
+        await using (var setup = Fixture.CreateContext())
+        {
+            var canonical = string.CompareOrdinal(own.Id.ToString("N"), foreign.Id.ToString("N")) < 0;
+            setup.CustomerDuplicateReviews.Add(new CustomerDuplicateReview
+            {
+                PersonalOwnerId = actor,
+                FirstCustomerId = canonical ? own.Id : foreign.Id,
+                SecondCustomerId = canonical ? foreign.Id : own.Id,
+                EmailMatches = true,
+                InitialDetectedById = actor,
+                CreatedAtUtc = DateTime.UtcNow
+            });
+            await AssertPostgresConstraintFailureAsync(async () => { await setup.SaveChangesAsync(); });
+        }
+
+        await Create(owner, "Outro cadastro deste contexto");
+        var validReview = await Review(owner);
+        await using var update = Fixture.CreateContext();
+        await AssertPostgresConstraintFailureAsync(async () =>
+        {
+            await update.ContextCustomers.Where(x => x.Id == validReview.FirstCustomer.Id)
+                .ExecuteUpdateAsync(change => change.SetProperty(x => x.PersonalOwnerId, other.Id));
+        });
+    }
+
+    [Fact]
+    public async Task HistoricalCustomerReferencesCannotBeRewritten()
+    {
+        await using var api = Api();
+        var (owner, _) = await Account(api);
+        var (other, _) = await Account(api);
+        using var account = owner;
+        using var outsider = other;
+        var own = await Create(owner, "Cliente da reserva");
+        var service = (await (await owner.PostAsJsonAsync("/api/v2/particular/servicos",
+            new { name = "Serviço histórico", durationMinutes = 30, price = 40m })).EnsureSuccessStatusCode()
+            .Content.ReadFromJsonAsync<ContextServiceDto>())!;
+        var foreign = await Create(other, "Cliente de outro contexto");
+        var date = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(10));
+        var booking = (await (await owner.PostAsJsonAsync("/api/v2/particular/agendamentos",
+            new { customerId = own.Id, serviceId = service.Id, date, startTime = "10:00" }))
+            .EnsureSuccessStatusCode().Content.ReadFromJsonAsync<ContextBookingDto>())!;
+        (await owner.PostAsJsonAsync($"/api/v2/particular/agendamentos/{booking.Id}/propostas",
+            new { date, startTime = "12:00" })).EnsureSuccessStatusCode();
+
+        await using (var setup = Fixture.CreateContext())
+            await AssertPostgresConstraintFailureAsync(async () =>
+            {
+                await setup.ContextBookings.Where(x => x.Id == booking.Id)
+                    .ExecuteUpdateAsync(update => update.SetProperty(x => x.CustomerId, foreign.Id));
+            });
+        await using (var setup = Fixture.CreateContext())
+            await AssertPostgresConstraintFailureAsync(async () =>
+            {
+                await setup.BookingChangeProposals.Where(x => x.BookingId == booking.Id)
+                    .ExecuteUpdateAsync(update => update.SetProperty(x => x.CustomerId, foreign.Id));
+            });
+        await using (var setup = Fixture.CreateContext())
+            await AssertPostgresConstraintFailureAsync(async () =>
+            {
+                await setup.ContextBookings.Where(x => x.Id == booking.Id)
+                    .ExecuteUpdateAsync(update => update.SetProperty(x => x.IdentityCustomerId, foreign.Id));
+            });
+        await using (var setup = Fixture.CreateContext())
+            await AssertPostgresConstraintFailureAsync(async () =>
+            {
+                await setup.BookingChangeProposals.Where(x => x.BookingId == booking.Id)
+                    .ExecuteUpdateAsync(update => update.SetProperty(x => x.IdentityCustomerId, foreign.Id));
+            });
+
+        await using var verify = Fixture.CreateContext();
+        Assert.Equal(own.Id, (await verify.ContextBookings.SingleAsync(x => x.Id == booking.Id)).CustomerId);
+        Assert.Equal(own.Id, (await verify.BookingChangeProposals.SingleAsync(x =>
+            x.BookingId == booking.Id)).CustomerId);
+    }
+
+    [Fact]
+    public async Task G2AndCompanyGiSTConflictsBlockMergeWithoutChangingHistoricalRows()
     {
         await using var api = Api();
         var (owner, actor) = await Account(api);
@@ -328,9 +387,17 @@ public sealed class CustomerMergePreviewTests(PostgresFixture fixture) : Databas
             };
             var firstPast = Booking(item.FirstCustomer.Id, actor, firstSpace.Id, past);
             var secondPast = Booking(item.SecondCustomer.Id, professional.Id, secondSpace.Id, past);
+            firstPast.AllowCustomerOverlap = true;
+            secondPast.AllowCustomerOverlap = true;
+            var firstTerminal = Booking(item.FirstCustomer.Id, actor, firstSpace.Id, past.AddHours(-2));
+            firstTerminal.Status = ContextBookingStatus.Concluido;
+            var secondTerminal = Booking(item.SecondCustomer.Id, professional.Id, secondSpace.Id, past.AddHours(-2));
+            secondTerminal.Status = ContextBookingStatus.NaoCompareceu;
             var firstFuture = Booking(item.FirstCustomer.Id, actor, firstSpace.Id, future);
             var secondFuture = Booking(item.SecondCustomer.Id, professional.Id, secondSpace.Id, future.AddHours(2));
-            setup.ContextBookings.AddRange(firstPast, secondPast, firstFuture, secondFuture);
+            setup.ContextBookings.AddRange(firstPast, secondPast, firstTerminal, secondTerminal, firstFuture, secondFuture);
+            var createdAt = DateTime.UtcNow.AddDays(-2);
+            var expiredAt = DateTime.UtcNow.AddHours(-1);
             setup.BookingChangeProposals.Add(new BookingChangeProposal
             {
                 CompanyId = company.Id,
@@ -350,8 +417,30 @@ public sealed class CustomerMergePreviewTests(PostgresFixture fixture) : Databas
                 OriginalEndTime = firstFuture.EndTime,
                 OriginalStartsAtUtc = firstFuture.StartsAtUtc,
                 OriginalEndsAtUtc = firstFuture.EndsAtUtc,
-                CreatedAtUtc = DateTime.UtcNow,
-                ExpiresAtUtc = DateTime.UtcNow.AddHours(20)
+                CreatedAtUtc = createdAt,
+                ExpiresAtUtc = expiredAt
+            });
+            setup.BookingChangeProposals.Add(new BookingChangeProposal
+            {
+                CompanyId = company.Id,
+                BookingId = secondFuture.Id,
+                CustomerId = item.SecondCustomer.Id,
+                ProfessionalId = professional.Id,
+                OriginalProfessionalId = professional.Id,
+                SpaceId = secondSpace.Id,
+                OriginalSpaceId = secondSpace.Id,
+                Date = secondFuture.Date,
+                StartTime = secondFuture.StartTime,
+                EndTime = secondFuture.EndTime,
+                StartsAtUtc = secondFuture.StartsAtUtc,
+                EndsAtUtc = secondFuture.EndsAtUtc,
+                OriginalDate = secondFuture.Date,
+                OriginalStartTime = secondFuture.StartTime,
+                OriginalEndTime = secondFuture.EndTime,
+                OriginalStartsAtUtc = secondFuture.StartsAtUtc,
+                OriginalEndsAtUtc = secondFuture.EndsAtUtc,
+                CreatedAtUtc = createdAt,
+                ExpiresAtUtc = expiredAt
             });
             await setup.SaveChangesAsync();
         }
@@ -360,9 +449,313 @@ public sealed class CustomerMergePreviewTests(PostgresFixture fixture) : Databas
         response.EnsureSuccessStatusCode();
         var preview = (await response.Content.ReadFromJsonAsync<CustomerMergePreview>())!;
         Assert.Equal(1, Assert.Single(preview.Conflicts, x => x.Code == "ATENDIMENTOS_SOBREPOSTOS").Count);
-        Assert.Equal(1, Assert.Single(preview.Conflicts, x => x.Code == "PROPOSTAS_SOBREPOSTAS").Count);
-        Assert.Equal(4, preview.Associations.Sum(x => x.Bookings));
+        Assert.DoesNotContain(preview.Conflicts, x => x.Code == "PROPOSTAS_SOBREPOSTAS");
+        Assert.Equal(1, Assert.Single(preview.Conflicts, x => x.Code == "EXCLUSAO_ATENDIMENTO_EMPRESA").Count);
+        Assert.Equal(1, Assert.Single(preview.Conflicts, x => x.Code == "EXCLUSAO_PROPOSTA_EMPRESA").Count);
+        Assert.Equal(6, preview.Associations.Sum(x => x.Bookings));
+        var confirm = await owner.PostAsJsonAsync($"{reviews}/{item.Id}/confirmar-unificacao",
+            new CustomerMergeConfirmationInput(preview.ReviewFingerprint, preview.PreviewDigest,
+                preview.SurvivorCustomerId, Input(item).Fields));
+        Assert.Equal(HttpStatusCode.Conflict, confirm.StatusCode);
         Assert.Equal(before, await Snapshot());
+    }
+
+    [Fact]
+    public async Task ConfirmationPersistsIdentityAndPreservesHistoricalReferencesAndF1Receipt()
+    {
+        var data = new ManualReceiptTestData(Fixture);
+        await using var api = data.Api();
+        using var scope = await data.Personal(api);
+        await data.Paid(scope.Owner.Id, null);
+        var duplicateResponse = await scope.Owner.Client.PostAsJsonAsync(Customers, new
+        {
+            name = "Cadastro escolhido",
+            email = "receipt-private@example.test",
+            mobile = "11912345678"
+        });
+        duplicateResponse.EnsureSuccessStatusCode();
+        var survivor = (await duplicateResponse.Content.ReadFromJsonAsync<ContextCustomerDto>())!;
+        var sourceId = scope.CustomerId;
+        var source = (await scope.Owner.Client.GetFromJsonAsync<ContextCustomerDto>($"{Customers}/{sourceId}"))!;
+        await (await scope.Owner.Client.PutAsJsonAsync($"{Customers}/{sourceId}", new
+        {
+            source.Name,
+            email = "identity-source@example.test",
+            mobile = "11987654321",
+            active = source.Active
+        })).EnsureSuccessStatusCode();
+        await (await scope.Owner.Client.PutAsJsonAsync($"{Customers}/{survivor.Id}", new
+        {
+            survivor.Name,
+            survivor.Email,
+            survivor.Mobile,
+            active = false
+        })).EnsureSuccessStatusCode();
+        var bookingId = await data.Book(scope, "10:00", conclude: false);
+        var proposalResponse = await scope.Owner.Client.PostAsJsonAsync(
+            $"{scope.BookingsPath}/{bookingId}/propostas", new { date = scope.Date, startTime = "12:00" });
+        proposalResponse.EnsureSuccessStatusCode();
+        (await scope.Owner.Client.PostAsync($"{scope.BookingsPath}/{bookingId}/link-cliente", null)).EnsureSuccessStatusCode();
+        var receiptBookingId = await data.Book(scope, "14:00");
+        var receiptPreview = await ManualReceiptTestData.Preview(scope.Owner, receiptBookingId);
+        var receipt = await ManualReceiptTestData.Confirm(scope.Owner, receiptBookingId,
+            ManualReceiptTestData.Input(receiptPreview, scope.Owner, "Personal"));
+
+        var review = await Review(scope.Owner.Client);
+        var fields = new CustomerMergeFieldSources(survivor.Id, sourceId, survivor.Id, sourceId);
+        var mergeInput = new CustomerMergePreviewInput(review.ReviewFingerprint, survivor.Id, fields);
+        var previewResponse = await Preview(scope.Owner.Client, review, mergeInput);
+        previewResponse.EnsureSuccessStatusCode();
+        var preview = (await previewResponse.Content.ReadFromJsonAsync<CustomerMergePreview>())!;
+        var trackedBookingIds = new[] { bookingId, receiptBookingId };
+        var before = await ProtectedSnapshot(trackedBookingIds, [sourceId, survivor.Id], receiptBookingId);
+
+        var confirmInput = new CustomerMergeConfirmationInput(preview.ReviewFingerprint,
+            preview.PreviewDigest, survivor.Id, fields);
+        var confirmResponse = await scope.Owner.Client.PostAsJsonAsync(
+            $"{Reviews}/{review.Id}/confirmar-unificacao", confirmInput);
+        Assert.Equal(HttpStatusCode.OK, confirmResponse.StatusCode);
+        var confirmed = (await confirmResponse.Content.ReadFromJsonAsync<CustomerDuplicateReviewItem>())!;
+        Assert.Equal("Merged", confirmed.Status);
+        Assert.Equal(survivor.Id, confirmed.SurvivorCustomerId);
+        Assert.Equal(fields.NameSourceCustomerId, confirmed.NameSourceCustomerId);
+        Assert.Equal(fields.EmailSourceCustomerId, confirmed.EmailSourceCustomerId);
+        Assert.Equal(fields.MobileSourceCustomerId, confirmed.MobileSourceCustomerId);
+        Assert.Equal(fields.ActiveSourceCustomerId, confirmed.ActiveSourceCustomerId);
+        Assert.Equal(before, await ProtectedSnapshot(trackedBookingIds, [sourceId, survivor.Id], receiptBookingId));
+
+        await using (var db = Fixture.CreateContext())
+        {
+            var bookings = await db.ContextBookings.Where(x => trackedBookingIds.Contains(x.Id)).ToArrayAsync();
+            Assert.All(bookings, row =>
+            {
+                Assert.Equal(sourceId, row.CustomerId);
+                Assert.Equal(survivor.Id, row.IdentityCustomerId);
+            });
+            var original = await db.ContextCustomers.AsNoTracking().SingleAsync(x => x.Id == sourceId);
+            var current = await db.ContextCustomers.AsNoTracking().SingleAsync(x => x.Id == survivor.Id);
+            Assert.Equal(survivor.Name, current.Name);
+            Assert.Equal("identity-source@example.test", current.Email);
+            Assert.Equal(survivor.Mobile, current.Mobile);
+            Assert.Equal(original.Active, current.Active);
+            var proposal = await db.BookingChangeProposals.SingleAsync(x => x.BookingId == bookingId);
+            Assert.Equal(sourceId, proposal.CustomerId);
+            Assert.Equal(survivor.Id, proposal.IdentityCustomerId);
+            Assert.Equal(sourceId, (await db.Set<ManualBookingReceipt>().SingleAsync(x =>
+                x.BookingId == receiptBookingId)).CustomerId);
+            Assert.Equal(receipt.Id, (await db.Set<ManualBookingReceipt>().SingleAsync(x =>
+                x.BookingId == receiptBookingId)).Id);
+            Assert.Equal(2, await db.CustomerIdentityMergeMembers.CountAsync(x => x.ReviewId == review.Id));
+            Assert.Single(await db.AuditEvents.Where(x => x.Action == "ClienteSemelhante.Unificado" &&
+                x.ResourceId == review.Id && x.ActorId == scope.Owner.Id && x.EmpresaId == null).ToArrayAsync());
+        }
+
+        var retry = await scope.Owner.Client.PostAsJsonAsync($"{Reviews}/{review.Id}/confirmar-unificacao", confirmInput);
+        Assert.Equal(HttpStatusCode.OK, retry.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await scope.Owner.Client.PostAsJsonAsync(
+            $"{Reviews}/{review.Id}/confirmar-unificacao", confirmInput with
+            {
+                Fields = fields with { ActiveSourceCustomerId = survivor.Id }
+            })).StatusCode);
+        var current = await scope.Owner.Client.GetFromJsonAsync<CustomerDuplicateReviewItem>($"{Reviews}/{review.Id}");
+        Assert.Equal(fields.ActiveSourceCustomerId, current!.ActiveSourceCustomerId);
+
+        var nextDate = scope.Date.AddDays(1);
+        var createdAfterMerge = await scope.Owner.Client.PostAsJsonAsync(scope.BookingsPath, new
+        {
+            customerId = sourceId,
+            serviceId = scope.ServiceId,
+            date = nextDate,
+            startTime = "10:00"
+        });
+        createdAfterMerge.EnsureSuccessStatusCode();
+        var createdDto = (await createdAfterMerge.Content.ReadFromJsonAsync<ContextBookingDto>())!;
+        Assert.Equal(survivor.Id, createdDto.CustomerId);
+        await using var verify = Fixture.CreateContext();
+        var created = await verify.ContextBookings.SingleAsync(x => x.Id == createdDto.Id);
+        Assert.Equal(survivor.Id, created.CustomerId);
+        Assert.Equal(survivor.Id, created.IdentityCustomerId);
+    }
+
+    [Fact]
+    public async Task CompanyBookingCreatedThroughSourceUsesSurvivorReference()
+    {
+        var data = new ManualReceiptTestData(Fixture);
+        await using var api = data.Api();
+        using var scope = await data.Company(api);
+        var customers = $"/api/v2/empresas/{scope.CompanyId}/clientes";
+        var reviews = customers + "/revisoes";
+        var source = await scope.Owner.Client.GetFromJsonAsync<ContextCustomerDto>($"{customers}/{scope.CustomerId}");
+        var survivor = (await (await scope.Owner.Client.PostAsJsonAsync(customers, new
+        {
+            name = "Cadastro empresarial sobrevivente",
+            email = source!.Email,
+            mobile = source.Mobile
+        })).EnsureSuccessStatusCode().Content.ReadFromJsonAsync<ContextCustomerDto>())!;
+        var review = await Review(scope.Owner.Client, reviews);
+        var fields = new CustomerMergeFieldSources(survivor.Id, survivor.Id, source.Id, survivor.Id);
+        var input = new CustomerMergePreviewInput(review.ReviewFingerprint, survivor.Id, fields);
+        var previewResponse = await Preview(scope.Owner.Client, review, input, reviews);
+        previewResponse.EnsureSuccessStatusCode();
+        var preview = (await previewResponse.Content.ReadFromJsonAsync<CustomerMergePreview>())!;
+        var confirmResponse = await scope.Owner.Client.PostAsJsonAsync(
+            $"{reviews}/{review.Id}/confirmar-unificacao",
+            new CustomerMergeConfirmationInput(preview.ReviewFingerprint, preview.PreviewDigest,
+                survivor.Id, fields));
+        confirmResponse.EnsureSuccessStatusCode();
+
+        var response = await scope.Owner.Client.PostAsJsonAsync(scope.BookingsPath, new
+        {
+            customerId = source.Id,
+            serviceId = scope.ServiceId,
+            professionalId = scope.Professional.Id,
+            spaceId = scope.SpaceId,
+            date = scope.Date,
+            startTime = "10:00"
+        });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var created = (await response.Content.ReadFromJsonAsync<CompanyBookingDto>())!;
+        Assert.Equal(survivor.Id, created.CustomerId);
+        await using var verify = Fixture.CreateContext();
+        var booking = await verify.ContextBookings.SingleAsync(x => x.Id == created.Id);
+        Assert.Equal(survivor.Id, booking.CustomerId);
+        Assert.Equal(survivor.Id, booking.IdentityCustomerId);
+    }
+
+    [Fact]
+    public async Task ConcurrentMergeAndF1ReceiptKeepFinancialSnapshotAndAbortReceipt()
+    {
+        var data = new ManualReceiptTestData(Fixture);
+        var gate = new MergeWriteGate();
+        var receiptLock = new BookingShareLockObserver();
+        await using var api = data.Api(gate, receiptLock);
+        using var scope = await data.Personal(api);
+        await data.Paid(scope.Owner.Id, null);
+        var source = (await scope.Owner.Client.GetFromJsonAsync<ContextCustomerDto>(
+            $"{Customers}/{scope.CustomerId}"))!;
+        var survivor = (await (await scope.Owner.Client.PostAsJsonAsync(Customers, new
+        {
+            name = "Sobrevivente F1",
+            email = source.Email,
+            mobile = source.Mobile
+        })).EnsureSuccessStatusCode().Content.ReadFromJsonAsync<ContextCustomerDto>())!;
+        var bookingId = await data.Book(scope, "14:00");
+        var receiptPreview = await ManualReceiptTestData.Preview(scope.Owner, bookingId);
+        var receiptInput = ManualReceiptTestData.Input(receiptPreview, scope.Owner, "Personal");
+        var review = await Review(scope.Owner.Client);
+        var fields = new CustomerMergeFieldSources(survivor.Id, survivor.Id, survivor.Id, survivor.Id);
+        var mergeInput = new CustomerMergePreviewInput(review.ReviewFingerprint, survivor.Id, fields);
+        var preview = (await (await Preview(scope.Owner.Client, review, mergeInput))
+            .EnsureSuccessStatusCode().Content.ReadFromJsonAsync<CustomerMergePreview>())!;
+        var snapshotPath = $"/api/v2/financeiro/atendimentos/{bookingId}/snapshot";
+        var financialSnapshot = await scope.Owner.Client.GetFromJsonAsync<BookingFinancialSnapshotDto>(snapshotPath);
+
+        gate.Enabled = true;
+        receiptLock.Enabled = true;
+        var mergeTask = scope.Owner.Client.PostAsJsonAsync($"{Reviews}/{review.Id}/confirmar-unificacao",
+            new CustomerMergeConfirmationInput(preview.ReviewFingerprint, preview.PreviewDigest,
+                survivor.Id, fields));
+        await gate.MergeReached.Task.WaitAsync(TimeSpan.FromSeconds(20));
+        var receiptTask = scope.Owner.Client.PostAsJsonAsync(
+            ManualReceiptTestData.ReceiptPath(bookingId), receiptInput);
+        try
+        {
+            await receiptLock.Reached.Task.WaitAsync(TimeSpan.FromSeconds(20));
+        }
+        finally
+        {
+            gate.MergeRelease.TrySetResult();
+        }
+
+        var mergeResponse = await mergeTask.WaitAsync(TimeSpan.FromSeconds(30));
+        var receiptResponse = await receiptTask.WaitAsync(TimeSpan.FromSeconds(30));
+        gate.Enabled = false;
+        receiptLock.Enabled = false;
+        Assert.Equal(HttpStatusCode.OK, mergeResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, receiptResponse.StatusCode);
+        Assert.Equal(financialSnapshot,
+            await scope.Owner.Client.GetFromJsonAsync<BookingFinancialSnapshotDto>(snapshotPath));
+        await using var verify = Fixture.CreateContext();
+        var booking = await verify.ContextBookings.SingleAsync(x => x.Id == bookingId);
+        Assert.Equal(source.Id, booking.CustomerId);
+        Assert.Equal(survivor.Id, booking.IdentityCustomerId);
+        Assert.Empty(await verify.Set<ManualBookingReceipt>().Where(x => x.BookingId == bookingId).ToArrayAsync());
+        Assert.Empty(await verify.AuditEvents.Where(x => x.Action == "RecebimentoManual.Confirmado").ToArrayAsync());
+    }
+
+    [Fact]
+    public async Task ConcurrentMergeAndProposalCreationLeaveOneSerializableOutcome()
+    {
+        var data = new ManualReceiptTestData(Fixture);
+        var gate = new MergeAndProposalWriteGate();
+        await using var api = data.Api(gate);
+        using var scope = await data.Personal(api);
+        var source = (await scope.Owner.Client.GetFromJsonAsync<ContextCustomerDto>(
+            $"{Customers}/{scope.CustomerId}"))!;
+        var survivor = (await (await scope.Owner.Client.PostAsJsonAsync(Customers, new
+        {
+            name = "Sobrevivente proposta",
+            email = source.Email,
+            mobile = source.Mobile
+        })).EnsureSuccessStatusCode().Content.ReadFromJsonAsync<ContextCustomerDto>())!;
+        var bookingId = await data.Book(scope, "10:00", conclude: false);
+        var review = await Review(scope.Owner.Client);
+        var fields = new CustomerMergeFieldSources(survivor.Id, survivor.Id, survivor.Id, survivor.Id);
+        var mergePreviewInput = new CustomerMergePreviewInput(review.ReviewFingerprint, survivor.Id, fields);
+        var preview = (await (await Preview(scope.Owner.Client, review, mergePreviewInput))
+            .EnsureSuccessStatusCode().Content.ReadFromJsonAsync<CustomerMergePreview>())!;
+
+        gate.Enabled = true;
+        var mergeTask = scope.Owner.Client.PostAsJsonAsync($"{Reviews}/{review.Id}/confirmar-unificacao",
+            new CustomerMergeConfirmationInput(preview.ReviewFingerprint, preview.PreviewDigest,
+                survivor.Id, fields));
+        await gate.MergeReached.Task.WaitAsync(TimeSpan.FromSeconds(20));
+        var proposalTask = scope.Owner.Client.PostAsJsonAsync(
+            $"{scope.BookingsPath}/{bookingId}/propostas",
+            new { date = scope.Date.AddDays(1), startTime = "11:00" });
+        HttpResponseMessage mergeResponse;
+        try
+        {
+            await gate.ProposalReached.Task.WaitAsync(TimeSpan.FromSeconds(20));
+            gate.MergeRelease.TrySetResult();
+            mergeResponse = await mergeTask.WaitAsync(TimeSpan.FromSeconds(30));
+        }
+        finally
+        {
+            gate.MergeRelease.TrySetResult();
+            gate.ProposalRelease.TrySetResult();
+        }
+        var proposalResponse = await proposalTask.WaitAsync(TimeSpan.FromSeconds(30));
+        gate.Enabled = false;
+        Assert.Contains(mergeResponse.StatusCode, new[] { HttpStatusCode.OK, HttpStatusCode.Conflict });
+        Assert.Contains(proposalResponse.StatusCode, new[] { HttpStatusCode.Created, HttpStatusCode.Conflict });
+        Assert.True(mergeResponse.StatusCode == HttpStatusCode.Conflict ||
+            proposalResponse.StatusCode == HttpStatusCode.Conflict);
+
+        await using var verify = Fixture.CreateContext();
+        var persistedReview = await verify.CustomerDuplicateReviews.SingleAsync(x => x.Id == review.Id);
+        var booking = await verify.ContextBookings.SingleAsync(x => x.Id == bookingId);
+        var proposals = await verify.BookingChangeProposals.Where(x => x.BookingId == bookingId).ToArrayAsync();
+        if (persistedReview.Status == CustomerDuplicateReviewStatus.Merged)
+        {
+            Assert.Equal(HttpStatusCode.OK, mergeResponse.StatusCode);
+            Assert.Equal(survivor.Id, booking.IdentityCustomerId);
+            Assert.Empty(proposals);
+        }
+        else
+        {
+            Assert.Equal(CustomerDuplicateReviewStatus.Pending, persistedReview.Status);
+            Assert.Equal(HttpStatusCode.Conflict, mergeResponse.StatusCode);
+            Assert.Equal(source.Id, booking.IdentityCustomerId);
+            if (proposalResponse.StatusCode == HttpStatusCode.Created)
+            {
+                var proposal = Assert.Single(proposals);
+                Assert.Equal(source.Id, proposal.CustomerId);
+                Assert.Equal(source.Id, proposal.IdentityCustomerId);
+                Assert.Equal(BookingProposalStatus.Pending, proposal.Status);
+            }
+            else Assert.Empty(proposals);
+        }
     }
 
     [Fact]
@@ -408,6 +801,87 @@ public sealed class CustomerMergePreviewTests(PostgresFixture fixture) : Databas
         }
     }
 
+    private sealed class MergeWriteGate : SaveChangesInterceptor
+    {
+        private int _entered;
+        public bool Enabled { get; set; }
+        public TaskCompletionSource MergeReached { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource MergeRelease { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData,
+            InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (Enabled && eventData.Context!.ChangeTracker.Entries<CustomerDuplicateReview>().Any(x =>
+                    x.State == EntityState.Modified && x.Entity.Status == CustomerDuplicateReviewStatus.Merged) &&
+                Interlocked.Exchange(ref _entered, 1) == 0)
+            {
+                MergeReached.TrySetResult();
+                await MergeRelease.Task.WaitAsync(TimeSpan.FromSeconds(20), cancellationToken);
+            }
+            return result;
+        }
+    }
+
+    private sealed class MergeAndProposalWriteGate : SaveChangesInterceptor
+    {
+        private int _mergeEntered;
+        private int _proposalEntered;
+        public bool Enabled { get; set; }
+        public TaskCompletionSource MergeReached { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource MergeRelease { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource ProposalReached { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource ProposalRelease { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData,
+            InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (!Enabled) return result;
+            var context = eventData.Context!;
+            if (context.ChangeTracker.Entries<CustomerDuplicateReview>().Any(x =>
+                    x.State == EntityState.Modified && x.Entity.Status == CustomerDuplicateReviewStatus.Merged) &&
+                Interlocked.Exchange(ref _mergeEntered, 1) == 0)
+            {
+                MergeReached.TrySetResult();
+                await MergeRelease.Task.WaitAsync(TimeSpan.FromSeconds(20), cancellationToken);
+            }
+            if (context.ChangeTracker.Entries<BookingChangeProposal>().Any(x => x.State == EntityState.Added) &&
+                Interlocked.Exchange(ref _proposalEntered, 1) == 0)
+            {
+                ProposalReached.TrySetResult();
+                await ProposalRelease.Task.WaitAsync(TimeSpan.FromSeconds(20), cancellationToken);
+            }
+            return result;
+        }
+    }
+
+    private sealed class BookingShareLockObserver : DbCommandInterceptor
+    {
+        public bool Enabled { get; set; }
+        public TaskCompletionSource Reached { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(DbCommand command,
+            CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (Enabled && command.CommandText.Contains("FROM \"AgendamentosContextuais\"", StringComparison.Ordinal) &&
+                command.CommandText.Contains("FOR SHARE", StringComparison.Ordinal))
+                Reached.TrySetResult();
+            return ValueTask.FromResult(result);
+        }
+    }
+
+    private static async Task AssertPostgresConstraintFailureAsync(Func<Task> operation)
+    {
+        var error = await Assert.ThrowsAnyAsync<Exception>(operation);
+        var postgres = ExceptionChain(error).FirstOrDefault(x => x is PostgresException);
+        Assert.Equal(PostgresErrorCodes.CheckViolation, Assert.IsType<PostgresException>(postgres).SqlState);
+    }
+
+    private static IEnumerable<Exception> ExceptionChain(Exception error)
+    {
+        for (Exception? current = error; current is not null; current = current.InnerException)
+            yield return current;
+    }
+
     private async Task<byte[]> Snapshot()
     {
         await using var db = Fixture.CreateContext();
@@ -420,6 +894,45 @@ public sealed class CustomerMergePreviewTests(PostgresFixture fixture) : Databas
             inbox = await db.LocalInboxEntries.AsNoTracking().OrderBy(x => x.JobId).ToListAsync(),
             reviews = await db.CustomerDuplicateReviews.AsNoTracking().OrderBy(x => x.Id).ToListAsync(),
             audit = await db.AuditEvents.AsNoTracking().OrderBy(x => x.Id).ToListAsync()
+        });
+    }
+
+    private async Task<byte[]> ProtectedSnapshot(Guid[] bookingIds, Guid[] customerIds, Guid receiptBookingId)
+    {
+        await using var db = Fixture.CreateContext();
+        return JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            bookings = await db.ContextBookings.AsNoTracking().Where(x => bookingIds.Contains(x.Id)).OrderBy(x => x.Id)
+                .Select(x => new { x.Id, x.CustomerId, x.Status, x.StartsAtUtc, x.EndsAtUtc, x.CustomerLinkHash,
+                    x.ServiceId, x.ServiceName, x.DurationMinutes, x.Price, x.Date, x.StartTime, x.EndTime,
+                    x.SeriesId, x.SeriesIndex, x.AllowCustomerOverlap, x.CancelledAtUtc, x.LateCancellation })
+                .ToArrayAsync(),
+            proposals = await db.BookingChangeProposals.AsNoTracking().Where(x => bookingIds.Contains(x.BookingId))
+                .OrderBy(x => x.Id).Select(x => new { x.Id, x.BookingId, x.CustomerId, x.Status, x.StartsAtUtc,
+                    x.EndsAtUtc, x.OriginalStartsAtUtc, x.OriginalEndsAtUtc, x.CreatedAtUtc, x.ExpiresAtUtc,
+                    x.DecidedAtUtc, x.ProfessionalId, x.SpaceId }).ToArrayAsync(),
+            notifications = await db.NotificationJobs.AsNoTracking().Where(x => customerIds.Contains(x.CustomerId))
+                .OrderBy(x => x.Id).Select(x => new { x.Id, x.CustomerId, x.BookingId, x.ProposalId, x.SeriesId,
+                    x.Status, x.Kind, x.RecipientEmail, x.Subject, x.Body, x.DueAtUtc, x.NextAttemptAtUtc,
+                    x.BookingStartsAtUtc, x.AttemptCount, x.ManualRetryCount, x.FailureCode, x.CapturedAtUtc })
+                .ToArrayAsync(),
+            inbox = await db.LocalInboxEntries.AsNoTracking().Where(x => db.NotificationJobs.Any(n =>
+                    n.Id == x.JobId && customerIds.Contains(n.CustomerId))).OrderBy(x => x.JobId)
+                .Select(x => new { x.JobId, x.CapturedAtUtc }).ToArrayAsync(),
+            receipt = await db.Set<ManualBookingReceipt>().AsNoTracking().Where(x => x.BookingId == receiptBookingId)
+                .Select(x => new { x.Id, x.CommandId, x.ActorId, x.BookingId, x.PersonalOwnerId, x.CompanyId,
+                    x.ReceiverKind, x.ReceiverUserId, x.ReceiverName, x.FinancialOwnerUserId,
+                    x.OriginalProfessionalId, x.CustomerId, x.CustomerName, x.ServiceId, x.ServiceName,
+                    x.PriceCents, x.Currency, x.SnapshotState, x.FinancialTermsVersionId, x.ConfirmedAtUtc })
+                .SingleAsync(),
+            financialSnapshot = await db.Set<BookingFinancialSnapshot>().AsNoTracking()
+                .Where(x => x.BookingId == receiptBookingId).Select(x => new { x.BookingId, x.State,
+                    x.OriginalServiceDate, x.PriceCents, x.PersonalOwnerId, x.CompanyId,
+                    x.OriginalProfessionalId, x.MembershipId, x.AgreementInvitationId,
+                    x.FinancialTermsVersionId, x.FinancialTermsVersionNumber, x.FinancialTermsEffectiveFrom,
+                    x.RequiresAbsenceApproval, x.Currency, x.RentCents, x.RentPeriod,
+                    x.CommissionPercent, x.CommissionBasis, x.SettlementPeriod, x.CapturedById, x.CapturedAtUtc })
+                .SingleAsync()
         });
     }
 }

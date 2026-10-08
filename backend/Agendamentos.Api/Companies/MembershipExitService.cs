@@ -173,6 +173,8 @@ public sealed class MembershipExitService(AppDbContext db, AgendaClock agendaClo
             .ToListAsync(ct);
         foreach (var proposal in proposals)
         {
+            await CustomerIdentityResolver.EnsureProjectionAsync(db, proposal.CustomerId,
+                proposal.IdentityCustomerId, proposal.PersonalOwnerId, proposal.CompanyId, ct);
             proposal.Status = BookingProposalStatus.Invalidated;
             proposal.DecidedAtUtc = now;
             await NotificationPlanner.CancelProposalNoticeAsync(db, proposal.Id, ct);

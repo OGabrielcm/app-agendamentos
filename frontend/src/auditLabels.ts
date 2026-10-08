@@ -17,6 +17,7 @@ const actions: Record<string, string> = {
   "ClienteSemelhante.Detectado": "Possível cliente semelhante detectado",
   "ClienteSemelhante.PessoasDiferentes":
     "Clientes confirmados como pessoas diferentes",
+  "ClienteSemelhante.Unificado": "Cadastros de clientes unificados",
   "Comunicacao.DestinatarioCorrigido": "Destinatário da comunicação corrigido",
   "Comunicacao.ReenvioSolicitado": "Reenvio de comunicação solicitado",
   "Comunicacao.FalhaPersistente": "Falha persistente na comunicação",

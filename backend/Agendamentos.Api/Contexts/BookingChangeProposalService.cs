@@ -63,6 +63,7 @@ public sealed class BookingChangeProposalService(AppDbContext db, CompanyService
                 x.BookingId == bookingId && x.Status == BookingProposalStatus.Pending, ct)
                 ?? throw new BusinessException(409, "PROPOSTA_INDISPONIVEL",
                     "Não há proposta pendente para revogar.");
+            await EnsureIdentityCurrentAsync(proposal, ct);
             var now = clock.GetUtcNow().UtcDateTime;
             proposal.Status = BookingProposalStatus.Invalidated;
             proposal.DecidedAtUtc = now;
@@ -103,6 +104,7 @@ public sealed class BookingChangeProposalService(AppDbContext db, CompanyService
                 x.BookingId == booking.Id && x.Status == BookingProposalStatus.Pending, ct)
                 ?? throw new BusinessException(409, "PROPOSTA_INDISPONIVEL",
                     "Não há proposta pendente para este atendimento.");
+            await EnsureIdentityCurrentAsync(proposal, ct);
             var now = clock.GetUtcNow().UtcDateTime;
             if (proposal.ExpiresAtUtc <= now || booking.Status != ContextBookingStatus.Agendado ||
                 booking.StartsAtUtc <= now || proposal.OriginalStartsAtUtc != booking.StartsAtUtc ||
@@ -116,7 +118,7 @@ public sealed class BookingChangeProposalService(AppDbContext db, CompanyService
                     proposal.Date, proposal.StartTime,
                     proposal.EndTime, proposal.StartsAtUtc, proposal.EndsAtUtc, ct);
                 await holds.EnsureAvailableAsync(proposal.ProfessionalId, booking.CompanyId,
-                    proposal.SpaceId, booking.CustomerId, proposal.StartsAtUtc, proposal.EndsAtUtc,
+                    proposal.SpaceId, booking.IdentityCustomerId, proposal.StartsAtUtc, proposal.EndsAtUtc,
                     booking.Id, ct);
                 var transferred = booking.ProfessionalId != proposal.ProfessionalId ||
                     booking.SpaceId != proposal.SpaceId;
@@ -222,6 +224,7 @@ public sealed class BookingChangeProposalService(AppDbContext db, CompanyService
             .SingleOrDefaultAsync(x => x.Id == bookingId &&
                 (companyId.HasValue ? x.CompanyId == companyId : x.PersonalOwnerId == actor), ct)
             ?? throw BusinessException.NotFound();
+        await EnsureIdentityCurrentAsync(booking, ct);
         await EnsureOperatorAsync(actor, companyId, booking, ct);
         var now = clock.GetUtcNow().UtcDateTime;
         if (booking.Status != ContextBookingStatus.Agendado || booking.StartsAtUtc <= now)
@@ -248,7 +251,7 @@ public sealed class BookingChangeProposalService(AppDbContext db, CompanyService
             throw new BusinessException(409, "PROPOSTA_PENDENTE",
                 "Resolva a proposta atual antes de criar outra.");
         await holds.EnsureAvailableAsync(professionalId, booking.CompanyId,
-            spaceId, booking.CustomerId, slot.StartsAtUtc, slot.EndsAtUtc, null, ct);
+            spaceId, booking.IdentityCustomerId, slot.StartsAtUtc, slot.EndsAtUtc, null, ct);
         return new(booking, professionalId, spaceId, date, start, slot.End,
             slot.StartsAtUtc, slot.EndsAtUtc, expires);
     }
@@ -262,7 +265,7 @@ public sealed class BookingChangeProposalService(AppDbContext db, CompanyService
             throw new BusinessException(409, "PROPOSTA_INDISPONIVEL",
                 "Não há tempo para confirmar a alternativa antes do atendimento.");
         await holds.ExpireForBookingOrSlotAsync(booking.Id, prepared.ProfessionalId,
-            booking.CompanyId, prepared.SpaceId, booking.CustomerId, prepared.StartsAtUtc,
+            booking.CompanyId, prepared.SpaceId, booking.IdentityCustomerId, prepared.StartsAtUtc,
             prepared.EndsAtUtc, ct);
         await db.SaveChangesAsync(ct);
         if (await db.BookingChangeProposals.AnyAsync(x => x.BookingId == booking.Id &&
@@ -270,13 +273,14 @@ public sealed class BookingChangeProposalService(AppDbContext db, CompanyService
             throw new BusinessException(409, "PROPOSTA_PENDENTE",
                 "Resolva a proposta atual antes de criar outra.");
         await holds.EnsureAvailableAsync(prepared.ProfessionalId, booking.CompanyId,
-            prepared.SpaceId, booking.CustomerId, prepared.StartsAtUtc, prepared.EndsAtUtc, null, ct);
+            prepared.SpaceId, booking.IdentityCustomerId, prepared.StartsAtUtc, prepared.EndsAtUtc, null, ct);
         var proposal = new BookingChangeProposal
         {
             BookingId = booking.Id,
             PersonalOwnerId = booking.PersonalOwnerId,
             CompanyId = booking.CompanyId,
             CustomerId = booking.CustomerId,
+            IdentityCustomerId = booking.IdentityCustomerId,
             ProfessionalId = prepared.ProfessionalId,
             Professional = await db.Users.SingleAsync(x => x.Id == prepared.ProfessionalId, ct),
             SpaceId = prepared.SpaceId,
@@ -387,7 +391,7 @@ public sealed class BookingChangeProposalService(AppDbContext db, CompanyService
             x.StartsAtUtc < endsAtUtc && x.EndsAtUtc > startsAtUtc &&
             (x.ProfessionalId == professionalId ||
                 booking.CompanyId != null && x.CompanyId == booking.CompanyId &&
-                (x.SpaceId == spaceId || x.CustomerId == booking.CustomerId)), ct))
+                (x.SpaceId == spaceId || x.IdentityCustomerId == booking.IdentityCustomerId)), ct))
             throw new BusinessException(409, "HORARIO_INDISPONIVEL",
                 "O profissional, espaço ou cliente já está ocupado na alternativa.");
     }
@@ -400,6 +404,18 @@ public sealed class BookingChangeProposalService(AppDbContext db, CompanyService
             proposal.ProfessionalId, proposal.SpaceId,
             proposal.OriginalProfessional.Nome, proposal.OriginalSpace?.Nome,
             proposal.Professional.Nome, proposal.Space?.Nome);
+
+    private async Task EnsureIdentityCurrentAsync(BookingChangeProposal proposal, CancellationToken ct)
+    {
+        await CustomerIdentityResolver.EnsureProjectionAsync(db, proposal.CustomerId,
+            proposal.IdentityCustomerId, proposal.PersonalOwnerId, proposal.CompanyId, ct);
+    }
+
+    private async Task EnsureIdentityCurrentAsync(ContextBooking booking, CancellationToken ct)
+    {
+        await CustomerIdentityResolver.EnsureProjectionAsync(db, booking.CustomerId,
+            booking.IdentityCustomerId, booking.PersonalOwnerId, booking.CompanyId, ct);
+    }
 
     private IQueryable<BookingChangeProposal> ProposalsWithNames() =>
         db.BookingChangeProposals.Include(x => x.OriginalProfessional)

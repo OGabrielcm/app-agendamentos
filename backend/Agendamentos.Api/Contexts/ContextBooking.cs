@@ -42,6 +42,8 @@ public sealed class ContextBooking
     public EspacoEmpresa? Space { get; set; }
     public Guid CustomerId { get; set; }
     public ContextCustomer Customer { get; set; } = null!;
+    public Guid IdentityCustomerId { get; set; }
+    public ContextCustomer IdentityCustomer { get; set; } = null!;
     public Guid ServiceId { get; set; }
     public ContextService Service { get; set; } = null!;
     public required string ServiceName { get; set; }
@@ -85,6 +87,7 @@ public sealed class ContextBookingConfiguration : IEntityTypeConfiguration<Conte
         entity.Property(x => x.Status).HasConversion<string>().HasMaxLength(20).IsConcurrencyToken();
         entity.Property(x => x.AllowCustomerOverlap).HasDefaultValue(false);
         entity.Property(x => x.CustomerLinkHash).HasMaxLength(64).IsConcurrencyToken();
+        entity.Property(x => x.IdentityCustomerId).IsRequired();
         entity.Property(x => x.CancelledByCustomer).HasDefaultValue(false);
         entity.Property(x => x.CancellationNote).HasMaxLength(500);
         // Impede uma transição validada no horário antigo de sobrescrever uma remarcação.
@@ -95,6 +98,7 @@ public sealed class ContextBookingConfiguration : IEntityTypeConfiguration<Conte
         entity.HasIndex(x => new { x.PersonalOwnerId, x.Date, x.Status });
         entity.HasIndex(x => new { x.CompanyId, x.Date });
         entity.HasIndex(x => new { x.CompanyId, x.CustomerId, x.Date });
+        entity.HasIndex(x => x.IdentityCustomerId);
         entity.HasIndex(x => new { x.SeriesId, x.SeriesIndex }).IsUnique().HasFilter("\"SeriesId\" IS NOT NULL");
         entity.HasIndex(x => x.CustomerLinkHash).IsUnique().HasFilter("\"CustomerLinkHash\" IS NOT NULL");
         entity.HasOne(x => x.PersonalOwner).WithMany().HasForeignKey(x => x.PersonalOwnerId).OnDelete(DeleteBehavior.Restrict);
@@ -102,6 +106,7 @@ public sealed class ContextBookingConfiguration : IEntityTypeConfiguration<Conte
         entity.HasOne(x => x.Professional).WithMany().HasForeignKey(x => x.ProfessionalId).OnDelete(DeleteBehavior.Restrict);
         entity.HasOne(x => x.Space).WithMany().HasForeignKey(x => x.SpaceId).OnDelete(DeleteBehavior.Restrict);
         entity.HasOne(x => x.Customer).WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
+        entity.HasOne(x => x.IdentityCustomer).WithMany().HasForeignKey(x => x.IdentityCustomerId).OnDelete(DeleteBehavior.Restrict);
         entity.HasOne(x => x.Service).WithMany().HasForeignKey(x => x.ServiceId).OnDelete(DeleteBehavior.Restrict);
     }
 }

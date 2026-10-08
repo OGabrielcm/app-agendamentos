@@ -47,7 +47,7 @@ function Panel({ api, companyId }: Props) {
         return;
       if (
         !data ||
-        data.schemaVersion !== 1 ||
+        data.schemaVersion !== 2 ||
         data.scope !== "company-operational-basic" ||
         data.company?.id !== companyId ||
         !Number.isFinite(Date.parse(data.exportedAtUtc))

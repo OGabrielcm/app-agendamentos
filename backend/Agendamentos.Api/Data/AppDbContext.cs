@@ -26,6 +26,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<MembershipExitRequest> MembershipExitRequests => Set<MembershipExitRequest>();
     public DbSet<ContextCustomer> ContextCustomers => Set<ContextCustomer>();
     public DbSet<CustomerDuplicateReview> CustomerDuplicateReviews => Set<CustomerDuplicateReview>();
+    public DbSet<CustomerIdentityMergeMember> CustomerIdentityMergeMembers => Set<CustomerIdentityMergeMember>();
     public DbSet<ContextService> ContextServices => Set<ContextService>();
     public DbSet<ContextBooking> ContextBookings => Set<ContextBooking>();
     public DbSet<BookingChangeProposal> BookingChangeProposals => Set<BookingChangeProposal>();

@@ -15,7 +15,9 @@ namespace Agendamentos.Api.Contexts;
 
 public sealed record CustomerDuplicateReviewItem(Guid Id, string Status, DateTime CreatedAtUtc,
     DateTime? DecidedAtUtc, bool EmailMatches, bool MobileMatches,
-    ContextCustomerDto FirstCustomer, ContextCustomerDto SecondCustomer, string Fingerprint);
+    ContextCustomerDto FirstCustomer, ContextCustomerDto SecondCustomer, string ReviewFingerprint,
+    Guid? SurvivorCustomerId, Guid? NameSourceCustomerId, Guid? EmailSourceCustomerId,
+    Guid? MobileSourceCustomerId, Guid? ActiveSourceCustomerId);
 public sealed record CustomerDuplicateReviewPage(IReadOnlyList<CustomerDuplicateReviewItem> Items, string? NextCursor);
 public sealed record ConfirmDifferentCustomersInput(string? Fingerprint);
 
@@ -33,6 +35,8 @@ public sealed partial class CustomerDuplicateReviewService(AppDbContext db, Comp
         var mobile = customer.Mobile.Trim();
         var candidates = await db.ContextCustomers.AsNoTracking().Where(x => x.Id != customer.Id &&
                 x.PersonalOwnerId == customer.PersonalOwnerId && x.CompanyId == customer.CompanyId &&
+                !db.CustomerIdentityMergeMembers.Any(m => m.CustomerId == x.Id &&
+                    m.Role == CustomerIdentityMergeRole.Source) &&
                 (x.Email.Trim().ToLower() == email || x.Mobile.Trim() == mobile))
             .Select(x => new
             {
@@ -82,6 +86,7 @@ public sealed partial class CustomerDuplicateReviewService(AppDbContext db, Comp
         {
             "Pending" => CustomerDuplicateReviewStatus.Pending,
             "Different" => CustomerDuplicateReviewStatus.Different,
+            "Merged" => CustomerDuplicateReviewStatus.Merged,
             _ => throw BusinessException.Invalid()
         };
         var query = Scoped(companyId is null ? actor : null, companyId).AsNoTracking().Where(x => x.Status == state);
@@ -121,7 +126,7 @@ public sealed partial class CustomerDuplicateReviewService(AppDbContext db, Comp
                 ?? throw BusinessException.NotFound();
             ValidateReferences(review, actor, companyId);
             if (review.Status != CustomerDuplicateReviewStatus.Pending ||
-                !string.Equals(Map(review, actor, companyId).Fingerprint, fingerprint, StringComparison.Ordinal))
+                !string.Equals(Map(review, actor, companyId).ReviewFingerprint, fingerprint, StringComparison.Ordinal))
                 throw Changed();
             var now = clock.GetUtcNow().UtcDateTime;
             if (now < review.CreatedAtUtc) throw Changed();
@@ -191,13 +196,20 @@ public sealed partial class CustomerDuplicateReviewService(AppDbContext db, Comp
             review.InitialDetectedById,
             review.DecidedAtUtc,
             review.DecidedById,
+            review.SurvivorCustomerId,
+            review.NameSourceCustomerId,
+            review.EmailSourceCustomerId,
+            review.MobileSourceCustomerId,
+            review.ActiveSourceCustomerId,
             review.EmailMatches,
             review.MobileMatches,
             first,
             second
         })));
         return new(review.Id, review.Status.ToString(), review.CreatedAtUtc, review.DecidedAtUtc,
-            review.EmailMatches, review.MobileMatches, first, second, fingerprint);
+            review.EmailMatches, review.MobileMatches, first, second, fingerprint,
+            review.SurvivorCustomerId, review.NameSourceCustomerId, review.EmailSourceCustomerId,
+            review.MobileSourceCustomerId, review.ActiveSourceCustomerId);
     }
 
     private static (DateTime CreatedAt, Guid Id) DecodeCursor(string cursor, Guid actor, Guid? companyId, string status)
@@ -223,7 +235,7 @@ public sealed partial class CustomerDuplicateReviewService(AppDbContext db, Comp
             if (current is DbUpdateConcurrencyException) return true;
             if (current is PostgresException postgres && postgres.SqlState is
                 PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.DeadlockDetected or
-                PostgresErrorCodes.UniqueViolation) return true;
+                PostgresErrorCodes.UniqueViolation or PostgresErrorCodes.ExclusionViolation) return true;
         }
         return false;
     }

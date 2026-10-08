@@ -88,7 +88,7 @@ public sealed class CompanyOperationalExportPlanStateTests(PostgresFixture fixtu
         Properties(body, ["schemaVersion", "exportedAtUtc", "scope", "excludedScopes", "company", "settings",
             "people", "spaces", "memberships", "permissions", "invitations", "contractedPeriods", "membershipExits",
             "customers", "services", "bookings", "series", "proposals", "customerReviews", "communications", "communicationCaptures"]);
-        Assert.Equal(1, body.GetProperty("schemaVersion").GetInt32());
+        Assert.Equal(2, body.GetProperty("schemaVersion").GetInt32());
         Assert.Equal("company-operational-basic", body.GetProperty("scope").GetString());
         Assert.Equal(new[] { "financial", "personal-account", "company-audit", "professional-historical-audit" },
             body.GetProperty("excludedScopes").EnumerateArray().Select(x => x.GetString()));

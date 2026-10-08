@@ -84,6 +84,10 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
             await EnsurePersonalActor(actor, ct);
             var customer = await db.ContextCustomers.SingleOrDefaultAsync(x => x.Id == customerId && x.PersonalOwnerId == actor, ct)
                 ?? throw BusinessException.NotFound();
+            var identityCustomerId = await CustomerIdentityResolver.ResolveAsync(db, customerId, actor, null, ct);
+            if (identityCustomerId != customer.Id)
+                customer = await db.ContextCustomers.SingleOrDefaultAsync(x =>
+                    x.Id == identityCustomerId && x.PersonalOwnerId == actor, ct) ?? throw BusinessException.NotFound();
             var service = await db.ContextServices.SingleOrDefaultAsync(x => x.Id == serviceId && x.PersonalOwnerId == actor, ct)
                 ?? throw BusinessException.NotFound();
             if (!customer.Active || !service.Active)
@@ -91,13 +95,14 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
             var slot = BookingSlotValidator.Validate(date, start, service.DurationMinutes, agendaClock);
             await EnsureOutsideCompanyPeriods(actor, date, start, slot.End, ct);
             await EnsureQuota(actor, date, ct);
-            await holds.EnsureAvailableAsync(actor, null, null, customerId,
+            await holds.EnsureAvailableAsync(actor, null, null, identityCustomerId,
                 slot.StartsAtUtc, slot.EndsAtUtc, null, ct);
             var booking = new ContextBooking
             {
                 PersonalOwnerId = actor,
                 ProfessionalId = actor,
-                CustomerId = customerId,
+                CustomerId = identityCustomerId,
+                IdentityCustomerId = identityCustomerId,
                 ServiceId = serviceId,
                 ServiceName = service.Name,
                 DurationMinutes = service.DurationMinutes,
@@ -133,6 +138,10 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
         await EnsurePersonalActor(actor, ct);
         var customer = await db.ContextCustomers.AsNoTracking().SingleOrDefaultAsync(x =>
             x.Id == customerId && x.PersonalOwnerId == actor, ct) ?? throw BusinessException.NotFound();
+        var identityCustomerId = await CustomerIdentityResolver.ResolveAsync(db, customerId, actor, null, ct);
+        if (identityCustomerId != customer.Id)
+            customer = await db.ContextCustomers.AsNoTracking().SingleOrDefaultAsync(x =>
+                x.Id == identityCustomerId && x.PersonalOwnerId == actor, ct) ?? throw BusinessException.NotFound();
         var service = await db.ContextServices.AsNoTracking().SingleOrDefaultAsync(x =>
             x.Id == serviceId && x.PersonalOwnerId == actor, ct) ?? throw BusinessException.NotFound();
         if (!customer.Active || !service.Active)
@@ -235,19 +244,24 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
             var customerId = input.CustomerId ?? throw BusinessException.Invalid();
             var customer = await db.ContextCustomers.SingleAsync(x => x.Id == customerId &&
                 x.PersonalOwnerId == actor, ct);
+            var identityCustomerId = await CustomerIdentityResolver.ResolveAsync(db, customerId, actor, null, ct);
+            if (identityCustomerId != customer.Id)
+                customer = await db.ContextCustomers.SingleOrDefaultAsync(x =>
+                    x.Id == identityCustomerId && x.PersonalOwnerId == actor, ct) ?? throw BusinessException.NotFound();
             var seriesId = Guid.NewGuid();
             var bookings = new List<ContextBooking>(preview.Occurrences.Count);
             foreach (var occurrence in preview.Occurrences)
             {
                 var slot = BookingSlotValidator.Validate(occurrence.Date, occurrence.StartTime,
                     service.DurationMinutes, agendaClock);
-                await holds.EnsureAvailableAsync(actor, null, null, customer.Id,
+                await holds.EnsureAvailableAsync(actor, null, null, identityCustomerId,
                     slot.StartsAtUtc, slot.EndsAtUtc, null, ct);
                 var booking = new ContextBooking
                 {
                     PersonalOwnerId = actor,
                     ProfessionalId = actor,
-                    CustomerId = customerId,
+                    CustomerId = identityCustomerId,
+                    IdentityCustomerId = identityCustomerId,
                     ServiceId = service.Id,
                     ServiceName = service.Name,
                     DurationMinutes = service.DurationMinutes,
@@ -282,6 +296,8 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
         => RunCancellationAsync(db, async () =>
         {
             var booking = await PersonalScheduled(actor, id, ct);
+            await CustomerIdentityResolver.EnsureProjectionAsync(db, booking.CustomerId,
+                booking.IdentityCustomerId, actor, null, ct);
             booking.Status = ContextBookingStatus.Cancelado;
             booking.CancelledAtUtc = time.GetUtcNow().UtcDateTime;
             var hours = await NoticeHours(actor, ct);
@@ -295,19 +311,24 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
             return Map(booking, await CustomerName(booking.CustomerId, ct));
         }, ct);
 
-    public async Task<ContextBookingDto> PersonalFinishAsync(Guid actor, Guid id, ContextBookingStatus status, CancellationToken ct)
+    public Task<ContextBookingDto> PersonalFinishAsync(Guid actor, Guid id, ContextBookingStatus status, CancellationToken ct)
     {
         if (status is not (ContextBookingStatus.Concluido or ContextBookingStatus.NaoCompareceu))
-            throw BusinessException.Invalid();
-        var booking = await PersonalScheduled(actor, id, ct);
-        if (booking.StartsAtUtc > time.GetUtcNow().UtcDateTime)
-            throw new BusinessException(409, "ATENDIMENTO_FUTURO", "O resultado só pode ser registrado após o início do atendimento.");
-        booking.Status = status;
-        Audit(actor, status == ContextBookingStatus.Concluido ? "AgendamentoContextual.Concluido" : "AgendamentoContextual.NaoCompareceu", id);
-        await holds.InvalidateForBookingAsync(id, ct);
-        await notifications.OutcomeRecordedAsync(id, ct);
-        await SaveTransition(ct);
-        return Map(booking, await CustomerName(booking.CustomerId, ct));
+            return Task.FromException<ContextBookingDto>(BusinessException.Invalid());
+        return RunCancellationAsync(db, async () =>
+        {
+            var booking = await PersonalScheduled(actor, id, ct);
+            await CustomerIdentityResolver.EnsureProjectionAsync(db, booking.CustomerId,
+                booking.IdentityCustomerId, actor, null, ct);
+            if (booking.StartsAtUtc > time.GetUtcNow().UtcDateTime)
+                throw new BusinessException(409, "ATENDIMENTO_FUTURO", "O resultado só pode ser registrado após o início do atendimento.");
+            booking.Status = status;
+            Audit(actor, status == ContextBookingStatus.Concluido ? "AgendamentoContextual.Concluido" : "AgendamentoContextual.NaoCompareceu", id);
+            await holds.InvalidateForBookingAsync(id, ct);
+            await notifications.OutcomeRecordedAsync(id, ct);
+            await SaveTransition(ct);
+            return Map(booking, await CustomerName(booking.CustomerId, ct));
+        }, ct);
     }
 
     private async Task EnsurePersonalActor(Guid actor, CancellationToken ct)

@@ -40,6 +40,8 @@ public sealed class BookingProposalExpiryWorker(IDbContextFactory<AppDbContext> 
         var proposals = await db.BookingChangeProposals.Where(x => ids.Contains(x.Id)).ToListAsync(ct);
         foreach (var proposal in proposals)
         {
+            await CustomerIdentityResolver.EnsureProjectionAsync(db, proposal.CustomerId,
+                proposal.IdentityCustomerId, proposal.PersonalOwnerId, proposal.CompanyId, ct);
             proposal.Status = BookingProposalStatus.Expired;
             proposal.DecidedAtUtc = now;
             await NotificationPlanner.CancelProposalNoticeAsync(db, proposal.Id, ct);

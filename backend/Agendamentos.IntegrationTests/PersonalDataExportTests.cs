@@ -53,6 +53,7 @@ public sealed class PersonalDataExportTests(PostgresFixture fixture) : DatabaseT
             PersonalOwnerId = actor,
             ProfessionalId = actor,
             Customer = customer,
+            IdentityCustomerId = customer.Id,
             Service = service,
             ServiceName = "Snapshot combinado",
             DurationMinutes = 30,
@@ -89,6 +90,7 @@ public sealed class PersonalDataExportTests(PostgresFixture fixture) : DatabaseT
                 ProfessionalId = booking.ProfessionalId,
                 OriginalProfessionalId = booking.ProfessionalId,
                 CustomerId = booking.CustomerId,
+                IdentityCustomerId = booking.IdentityCustomerId,
                 OriginalDate = booking.Date,
                 OriginalStartTime = booking.StartTime,
                 OriginalEndTime = booking.EndTime,
@@ -120,7 +122,7 @@ public sealed class PersonalDataExportTests(PostgresFixture fixture) : DatabaseT
         Assert.Equal("dados-pessoais-agenda.json", response.Content.Headers.ContentDisposition.FileName!.Trim('"'));
         Assert.True(response.Headers.CacheControl!.NoStore);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal(2, body.GetProperty("schemaVersion").GetInt32());
+        Assert.Equal(3, body.GetProperty("schemaVersion").GetInt32());
         Assert.Equal("personal-basic", body.GetProperty("scope").GetString());
         Assert.Equal(actor, body.GetProperty("profile").GetProperty("id").GetGuid());
         Assert.False(body.GetProperty("profile").GetProperty("emailConfirmed").GetBoolean());
@@ -183,10 +185,13 @@ public sealed class PersonalDataExportTests(PostgresFixture fixture) : DatabaseT
         Assert.Single(await after.ContextCustomers.ToListAsync());
     }
 
-    private async Task<CustomerDuplicateReview> SeedReview(Guid actor, bool different = false, Guid? companyId = null)
+    private async Task<CustomerDuplicateReview> SeedReview(Guid actor, bool different = false,
+        Guid? companyId = null, bool merged = false, Guid? sourceCustomerId = null)
     {
         await using var db = Fixture.CreateContext();
-        var first = new ContextCustomer
+        var first = sourceCustomerId is Guid sourceId
+            ? await db.ContextCustomers.SingleAsync(x => x.Id == sourceId)
+            : new ContextCustomer
         {
             PersonalOwnerId = companyId is null ? actor : null,
             CompanyId = companyId,
@@ -205,8 +210,17 @@ public sealed class PersonalDataExportTests(PostgresFixture fixture) : DatabaseT
             Email = first.Email,
             Mobile = first.Mobile
         };
+        if (merged && sourceCustomerId is not null)
+        {
+            second.Email = "other-merged@example.test";
+            second.Mobile = "11911111111";
+        }
         if (string.CompareOrdinal(first.Id.ToString("N"), second.Id.ToString("N")) > 0)
             (first, second) = (second, first);
+        var source = sourceCustomerId is Guid mergedSourceId
+            ? first.Id == mergedSourceId ? first : second
+            : second;
+        var survivor = ReferenceEquals(source, first) ? second : first;
         var created = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         var review = new CustomerDuplicateReview
         {
@@ -218,13 +232,49 @@ public sealed class PersonalDataExportTests(PostgresFixture fixture) : DatabaseT
             MobileMatches = true,
             CreatedAtUtc = created,
             InitialDetectedById = actor,
-            Status = different ? CustomerDuplicateReviewStatus.Different : CustomerDuplicateReviewStatus.Pending,
-            DecidedAtUtc = different ? created.AddHours(1) : null,
-            DecidedById = different ? actor : null
+            Status = merged ? CustomerDuplicateReviewStatus.Merged :
+                different ? CustomerDuplicateReviewStatus.Different : CustomerDuplicateReviewStatus.Pending,
+            DecidedAtUtc = different || merged ? created.AddHours(1) : null,
+            DecidedById = different || merged ? actor : null,
+            SurvivorCustomerId = merged ? survivor.Id : null,
+            NameSourceCustomerId = merged ? source.Id : null,
+            EmailSourceCustomerId = merged ? survivor.Id : null,
+            MobileSourceCustomerId = merged ? source.Id : null,
+            ActiveSourceCustomerId = merged ? survivor.Id : null
         };
         db.CustomerDuplicateReviews.Add(review);
+        if (merged)
+            db.CustomerIdentityMergeMembers.AddRange(
+                new CustomerIdentityMergeMember
+                {
+                    Customer = survivor,
+                    Review = review,
+                    Role = CustomerIdentityMergeRole.Survivor
+                },
+                new CustomerIdentityMergeMember
+                {
+                    Customer = source,
+                    Review = review,
+                    Role = CustomerIdentityMergeRole.Source
+                });
+        if (merged && sourceCustomerId is not null)
+        {
+            foreach (var booking in await db.ContextBookings.Where(x => x.CustomerId == sourceCustomerId).ToListAsync())
+                booking.IdentityCustomerId = survivor.Id;
+            foreach (var proposal in await db.BookingChangeProposals.Where(x => x.CustomerId == sourceCustomerId).ToListAsync())
+                proposal.IdentityCustomerId = survivor.Id;
+        }
         await db.SaveChangesAsync();
         return review;
+    }
+
+    private static async Task SetIdentityProjectionGuardsAsync(AppDbContext db, bool enabled)
+    {
+        var operation = enabled ? "ENABLE" : "DISABLE";
+        await db.Database.ExecuteSqlRawAsync($"ALTER TABLE \"AgendamentosContextuais\" {operation} TRIGGER \"TR_AgendamentosContextuais_HistoricalCustomer\"");
+        await db.Database.ExecuteSqlRawAsync($"ALTER TABLE \"AgendamentosContextuais\" {operation} TRIGGER \"CT_AgendamentosContextuais_IdentityProjection\"");
+        await db.Database.ExecuteSqlRawAsync($"ALTER TABLE \"PropostasMudancaAtendimento\" {operation} TRIGGER \"TR_PropostasMudancaAtendimento_HistoricalCustomer\"");
+        await db.Database.ExecuteSqlRawAsync($"ALTER TABLE \"PropostasMudancaAtendimento\" {operation} TRIGGER \"CT_PropostasMudancaAtendimento_IdentityProjection\"");
     }
 
     [Fact]
@@ -238,8 +288,15 @@ public sealed class PersonalDataExportTests(PostgresFixture fixture) : DatabaseT
         using var other = otherClient;
         var pending = await SeedReview(actor);
         var different = await SeedReview(actor, true);
+        var historicalBooking = await Seed(actor);
+        await SeedProposals(historicalBooking);
+        var sourceCustomerId = historicalBooking.CustomerId;
+        var merged = await SeedReview(actor, merged: true, sourceCustomerId: sourceCustomerId);
         var foreign = await SeedReview(outsider);
         await using var db = Fixture.CreateContext();
+        var storedBooking = await db.ContextBookings.SingleAsync(x => x.Id == historicalBooking.Id);
+        Assert.Equal(sourceCustomerId, storedBooking.CustomerId);
+        Assert.Equal(merged.SurvivorCustomerId, storedBooking.IdentityCustomerId);
         var company = new Empresa { Nome = "Empresa excluída", ProprietarioId = actor };
         db.Empresas.Add(company);
         await db.SaveChangesAsync();
@@ -252,15 +309,34 @@ public sealed class PersonalDataExportTests(PostgresFixture fixture) : DatabaseT
         var raw = await response.Content.ReadAsStringAsync();
         var body = JsonDocument.Parse(raw).RootElement;
         var reviews = body.GetProperty("customerReviews").EnumerateArray().ToArray();
-        Assert.Equal(2, body.GetProperty("schemaVersion").GetInt32());
-        Assert.Equal(2, reviews.Length);
+        Assert.Equal(3, body.GetProperty("schemaVersion").GetInt32());
+        Assert.Equal(3, reviews.Length);
         var ownPending = Assert.Single(reviews, x => x.GetProperty("id").GetGuid() == pending.Id);
         Assert.Equal(pending.FirstCustomerId, ownPending.GetProperty("firstCustomerId").GetGuid());
         Assert.Equal(pending.SecondCustomerId, ownPending.GetProperty("secondCustomerId").GetGuid());
         Assert.Equal("Pending", ownPending.GetProperty("status").GetString());
         Assert.Equal(JsonValueKind.Null, ownPending.GetProperty("decidedAtUtc").ValueKind);
-        Assert.Equal("Different", Assert.Single(reviews, x => x.GetProperty("id").GetGuid() == different.Id)
-            .GetProperty("status").GetString());
+        var ownDifferent = Assert.Single(reviews, x => x.GetProperty("id").GetGuid() == different.Id);
+        Assert.Equal("Different", ownDifferent.GetProperty("status").GetString());
+        var ownMerged = Assert.Single(reviews, x => x.GetProperty("id").GetGuid() == merged.Id);
+        Assert.Equal("Merged", ownMerged.GetProperty("status").GetString());
+        Assert.Equal(merged.SurvivorCustomerId, ownMerged.GetProperty("survivorCustomerId").GetGuid());
+        Assert.Equal(merged.NameSourceCustomerId, ownMerged.GetProperty("nameSourceCustomerId").GetGuid());
+        Assert.Equal(merged.EmailSourceCustomerId, ownMerged.GetProperty("emailSourceCustomerId").GetGuid());
+        Assert.Equal(merged.MobileSourceCustomerId, ownMerged.GetProperty("mobileSourceCustomerId").GetGuid());
+        Assert.Equal(merged.ActiveSourceCustomerId, ownMerged.GetProperty("activeSourceCustomerId").GetGuid());
+        foreach (var review in new[] { ownPending, ownDifferent })
+            foreach (var field in new[] { "survivorCustomerId", "nameSourceCustomerId", "emailSourceCustomerId",
+                "mobileSourceCustomerId", "activeSourceCustomerId" })
+                Assert.Equal(JsonValueKind.Null, review.GetProperty(field).ValueKind);
+        Assert.Equal(merged.SurvivorCustomerId, Assert.Single(body.GetProperty("customers").EnumerateArray(),
+            x => x.GetProperty("id").GetGuid() == sourceCustomerId).GetProperty("identityCustomerId").GetGuid());
+        Assert.Equal(merged.SurvivorCustomerId, Assert.Single(body.GetProperty("customers").EnumerateArray(),
+            x => x.GetProperty("id").GetGuid() == merged.SurvivorCustomerId).GetProperty("identityCustomerId").GetGuid());
+        Assert.Equal(sourceCustomerId, Assert.Single(body.GetProperty("bookings").EnumerateArray())
+            .GetProperty("customerId").GetGuid());
+        Assert.All(body.GetProperty("proposals").EnumerateArray(), x =>
+            Assert.Equal(sourceCustomerId, x.GetProperty("customerId").GetGuid()));
         foreach (var excluded in new[] { foreign.Id.ToString(), foreign.FirstCustomerId.ToString(),
             foreign.SecondCustomerId.ToString(), enterprise.Id.ToString(), company.Id.ToString(), outsider.ToString(),
             "initialDetectedById", "decidedById", "fingerprint" }) Assert.DoesNotContain(excluded, raw);
@@ -268,7 +344,7 @@ public sealed class PersonalDataExportTests(PostgresFixture fixture) : DatabaseT
         Assert.DoesNotContain(observer.Commands, x => x.Contains("INSERT", StringComparison.OrdinalIgnoreCase) ||
             x.Contains("UPDATE", StringComparison.OrdinalIgnoreCase) || x.Contains("DELETE", StringComparison.OrdinalIgnoreCase));
         await using var check = Fixture.CreateContext();
-        Assert.Equal(4, await check.CustomerDuplicateReviews.CountAsync());
+        Assert.Equal(5, await check.CustomerDuplicateReviews.CountAsync());
         Assert.Equal(audits, await check.AuditEvents.CountAsync());
     }
 
@@ -360,6 +436,8 @@ public sealed class PersonalDataExportTests(PostgresFixture fixture) : DatabaseT
         var own = await Seed(actor);
         var foreign = await Seed(outsider);
         await using var db = Fixture.CreateContext();
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        await SetIdentityProjectionGuardsAsync(db, false);
         if (resource == "proposal")
         {
             await SeedProposals(own);
@@ -373,6 +451,8 @@ public sealed class PersonalDataExportTests(PostgresFixture fixture) : DatabaseT
             else booking.ServiceId = foreign.ServiceId;
         }
         await db.SaveChangesAsync();
+        await SetIdentityProjectionGuardsAsync(db, true);
+        await transaction.CommitAsync();
         var response = await client.GetAsync(Route);
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         Assert.Null(response.Content.Headers.ContentDisposition);

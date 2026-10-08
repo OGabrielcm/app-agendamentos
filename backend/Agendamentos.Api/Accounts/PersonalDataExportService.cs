@@ -1,5 +1,6 @@
 using System.Data;
 using System.Text.Json;
+using Agendamentos.Api.Contexts;
 using Agendamentos.Api.Data;
 using Agendamentos.Api.Services;
 using Microsoft.EntityFrameworkCore;
@@ -58,7 +59,10 @@ public sealed class PersonalDataExportService(IDbContextFactory<AppDbContext> fa
             throw new BusinessException(409, "EXPORTACAO_DADOS_INCONSISTENTES",
                 "Não foi possível exportar dados consistentes. Solicite a revisão dos cadastros particulares.");
         var customers = await customersQuery.OrderBy(x => x.Id).Take(CollectionLimit + 1)
-            .Select(x => new PersonalExportCustomer(x.Id, x.Name, x.Email, x.Mobile, x.Active)).ToListAsync(ct);
+            .Select(x => new PersonalExportCustomer(x.Id, x.Name, x.Email, x.Mobile, x.Active,
+                db.CustomerIdentityMergeMembers.Where(member => member.CustomerId == x.Id &&
+                        member.Role == CustomerIdentityMergeRole.Source)
+                    .Select(member => member.Review.SurvivorCustomerId).SingleOrDefault() ?? x.Id)).ToListAsync(ct);
         CheckCount(customers.Count);
         var services = await servicesQuery.OrderBy(x => x.Id).Take(CollectionLimit + 1)
             .Select(x => new PersonalExportService(x.Id, x.Name, x.DurationMinutes, x.Price, x.Active)).ToListAsync(ct);
@@ -79,9 +83,10 @@ public sealed class PersonalDataExportService(IDbContextFactory<AppDbContext> fa
         var reviews = await reviewsQuery.OrderBy(x => x.CreatedAtUtc).ThenBy(x => x.Id)
             .Take(CollectionLimit + 1).Select(x => new PersonalExportCustomerReview(x.Id, x.FirstCustomerId,
                 x.SecondCustomerId, x.EmailMatches, x.MobileMatches, x.Status.ToString(), x.CreatedAtUtc,
-                x.DecidedAtUtc)).ToListAsync(ct);
+                x.DecidedAtUtc, x.SurvivorCustomerId, x.NameSourceCustomerId, x.EmailSourceCustomerId,
+                x.MobileSourceCustomerId, x.ActiveSourceCustomerId)).ToListAsync(ct);
         CheckCount(reviews.Count);
-        return new(2, exportedAt, "personal-basic", profile, settings, customers, services, bookings, proposals, reviews);
+        return new(3, exportedAt, "personal-basic", profile, settings, customers, services, bookings, proposals, reviews);
     }
 
     private static void CheckCount(int count)

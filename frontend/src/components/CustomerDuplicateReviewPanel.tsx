@@ -1,29 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiError, json, message, uncertainMessage } from "../api";
 import type { Api } from "../api";
+import {
+  listCustomerReviews,
+  pendingCustomerMergeRecovery,
+} from "../customerMergeApi";
+import type {
+  CustomerReview,
+  CustomerReviewPage,
+  CustomerReviewStatus,
+} from "../customerMergeApi";
 import { ErrorBox } from "./UI";
 import CustomerMergePreviewControl from "./CustomerMergePreviewControl";
 
-type Customer = {
-  id: string;
-  name: string;
-  email: string;
-  mobile: string;
-  active: boolean;
-};
-type Review = {
-  id: string;
-  status: "Pending" | "Different";
-  createdAtUtc: string;
-  decidedAtUtc: string | null;
-  emailMatches: boolean;
-  mobileMatches: boolean;
-  firstCustomer: Customer;
-  secondCustomer: Customer;
-  fingerprint: string;
-};
-type ReviewPage = { items: Review[]; nextCursor: string | null };
 type Props = { api: Api; basePath: string; reloadKey?: string | number };
+
 function when(value: string) {
   return new Intl.DateTimeFormat("pt-BR", {
     dateStyle: "short",
@@ -31,28 +22,40 @@ function when(value: string) {
     timeZone: "UTC",
   }).format(new Date(value));
 }
+
+function customerName(review: CustomerReview, id: string | null) {
+  if (id === review.firstCustomer.id) return review.firstCustomer.name;
+  if (id === review.secondCustomer.id) return review.secondCustomer.name;
+  return "Cadastro indisponível";
+}
+
 function Panel({ api, basePath, reloadKey }: Props) {
-  const endpoint = `${basePath}/revisoes`;
   const request = useRef<AbortController | null>(null);
   const writing = useRef(false);
   const identity = useRef(api);
-  const [status, setStatus] = useState<"Pending" | "Different">("Pending");
-  const [page, setPage] = useState<ReviewPage | null>(null);
-  const [selected, setSelected] = useState<Review | null>(null);
-  const [previewSelected, setPreviewSelected] = useState<Review | null>(null);
+  const initialRecovery = pendingCustomerMergeRecovery(api, basePath);
+  const [status, setStatus] = useState<CustomerReviewStatus>("Pending");
+  const [page, setPage] = useState<CustomerReviewPage | null>(null);
+  const [selected, setSelected] = useState<CustomerReview | null>(null);
+  const [previewSelected, setPreviewSelected] = useState<CustomerReview | null>(
+    initialRecovery?.review ?? null,
+  );
+  const [mergeRecovery, setMergeRecovery] = useState(initialRecovery);
+  const [mergeLocked, setMergeLocked] = useState(!!initialRecovery);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [uncertain, setUncertain] = useState(false);
   const [retryMore, setRetryMore] = useState(false);
+
   useEffect(() => {
     const sessionChanged = identity.current !== api;
     identity.current = api;
     const interruptedWrite = writing.current;
     writing.current = false;
+    const pending = pendingCustomerMergeRecovery(api, basePath);
     setPage(null);
     setSelected(null);
-    setPreviewSelected(null);
     setBusy(false);
     setRetryMore(false);
     setNotice("");
@@ -60,13 +63,19 @@ function Panel({ api, basePath, reloadKey }: Props) {
     setUncertain((current) =>
       sessionChanged ? false : current || interruptedWrite,
     );
+    setMergeRecovery(pending);
+    setMergeLocked(!!pending);
+    setPreviewSelected(pending?.review ?? null);
     return () => request.current?.abort();
-  }, [api, reloadKey]);
+  }, [api, basePath, reloadKey]);
+
   function current(controller: AbortController) {
     return !controller.signal.aborted && request.current === controller;
   }
+
   async function consult(more = false) {
-    if (busy || (more && (!page?.nextCursor || uncertain))) return;
+    if (busy || mergeLocked || (more && (!page?.nextCursor || uncertain)))
+      return;
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
@@ -78,11 +87,13 @@ function Panel({ api, basePath, reloadKey }: Props) {
     setRetryMore(more);
     if (!more) setPage(null);
     try {
-      const params = new URLSearchParams({ status });
-      if (more && page?.nextCursor) params.set("cursor", page.nextCursor);
-      const result = await api<ReviewPage>(`${endpoint}?${params}`, {
-        signal: controller.signal,
-      });
+      const result = await listCustomerReviews(
+        api,
+        basePath,
+        status,
+        more ? (page?.nextCursor ?? null) : null,
+        controller.signal,
+      );
       if (!current(controller)) return;
       setPage({
         ...result,
@@ -91,7 +102,7 @@ function Panel({ api, basePath, reloadKey }: Props) {
       if (uncertain) {
         setUncertain(false);
         setNotice(
-          "Revisões consultadas novamente. Confira o estado atual antes de decidir; decisões concluídas estão no histórico de pessoas diferentes.",
+          "Revisões consultadas novamente. Confira o estado atual antes de decidir; decisões concluídas estão no histórico correspondente.",
         );
       }
     } catch (failure) {
@@ -103,11 +114,17 @@ function Panel({ api, basePath, reloadKey }: Props) {
         setPage(null);
       setError(message(failure));
     } finally {
-      if (current(controller)) setBusy(false);
+      if (current(controller)) {
+        request.current = null;
+        setBusy(false);
+      }
     }
   }
-  function changeStatus(value: "Pending" | "Different") {
+
+  function changeStatus(value: CustomerReviewStatus) {
+    if (mergeLocked || uncertain) return;
     request.current?.abort();
+    request.current = null;
     setStatus(value);
     setPage(null);
     setSelected(null);
@@ -117,8 +134,9 @@ function Panel({ api, basePath, reloadKey }: Props) {
     setNotice("");
     setRetryMore(false);
   }
-  async function confirm() {
-    if (!selected || busy || uncertain) return;
+
+  async function confirmDifferent() {
+    if (!selected || busy || uncertain || mergeLocked) return;
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
@@ -127,10 +145,10 @@ function Panel({ api, basePath, reloadKey }: Props) {
     setError("");
     setNotice("");
     try {
-      const result = await api<Review>(
-        `${endpoint}/${selected.id}/pessoas-diferentes`,
+      const result = await api<CustomerReview>(
+        `${basePath}/revisoes/${selected.id}/pessoas-diferentes`,
         {
-          ...json("POST", { fingerprint: selected.fingerprint }),
+          ...json("POST", { fingerprint: selected.reviewFingerprint }),
           signal: controller.signal,
         },
       );
@@ -165,10 +183,49 @@ function Panel({ api, basePath, reloadKey }: Props) {
     } finally {
       if (current(controller)) {
         writing.current = false;
+        request.current = null;
         setBusy(false);
       }
     }
   }
+
+  function resolved(detail: CustomerReview, sameChoices: boolean) {
+    setStatus(detail.status);
+    setPage({ items: [detail], nextCursor: null });
+    setSelected(null);
+    setPreviewSelected(null);
+    setMergeRecovery(null);
+    setMergeLocked(false);
+    setError("");
+    setNotice(
+      detail.status === "Merged"
+        ? sameChoices
+          ? "A unificação foi registrada com as mesmas escolhas. A decisão persistida está abaixo."
+          : "A revisão já foi unificada com escolhas diferentes. A decisão persistida está abaixo e não pode ser substituída."
+        : "A revisão foi encerrada como pessoas diferentes. Nenhuma unificação foi registrada.",
+    );
+  }
+
+  function pendingRefresh(detail: CustomerReview, reason: string) {
+    setStatus("Pending");
+    setPage((previous) =>
+      previous
+        ? {
+            ...previous,
+            items: previous.items.map((item) =>
+              item.id === detail.id ? detail : item,
+            ),
+          }
+        : previous,
+    );
+    setSelected(null);
+    setPreviewSelected(detail);
+    setMergeRecovery(null);
+    setMergeLocked(false);
+    setError("");
+    setNotice(reason);
+  }
+
   return (
     <section
       className="panel access-panel operations-audit"
@@ -178,28 +235,29 @@ function Panel({ api, basePath, reloadKey }: Props) {
       <p>
         Contatos coincidentes não confirmam que os cadastros sejam da mesma
         pessoa. Revise cada par; o atendimento urgente continua permitido.
-        Confirmar pessoas diferentes conserva clientes e histórico. A unificação
-        de cadastros ainda não está disponível. Você pode consultar uma prévia
-        sem alterar dados.
+        Pessoas diferentes conserva os cadastros e o histórico. A unificação
+        exige escolhas explícitas, uma nova prévia quando elas mudam e uma
+        confirmação separada.
       </p>
       <label>
         Estado das revisões
         <select
           aria-label="Estado das revisões"
           value={status}
-          disabled={uncertain || (busy && writing.current)}
+          disabled={mergeLocked || uncertain || (busy && writing.current)}
           onChange={(event) =>
-            changeStatus(event.target.value as "Pending" | "Different")
+            changeStatus(event.target.value as CustomerReviewStatus)
           }
         >
           <option value="Pending">Pendentes</option>
           <option value="Different">Pessoas diferentes · histórico</option>
+          <option value="Merged">Unificadas · histórico</option>
         </select>
       </label>
       <button
         type="button"
         className="button secondary"
-        disabled={busy}
+        disabled={busy || mergeLocked}
         onClick={() => void consult()}
       >
         {uncertain
@@ -208,13 +266,18 @@ function Panel({ api, basePath, reloadKey }: Props) {
             ? "Atualizar revisões"
             : "Consultar revisões"}
       </button>
-      {busy ? <p role="status">Consultando revisões…</p> : null}
+      {busy && !mergeLocked ? <p role="status">Consultando revisões…</p> : null}
       {error ? (
         <ErrorBox retry={() => void consult(uncertain ? false : retryMore)}>
           {error}
         </ErrorBox>
       ) : null}
       {notice ? <p role="status">{notice}</p> : null}
+      {mergeLocked ? (
+        <p>
+          A revisão está bloqueada até reconciliar o resultado da confirmação.
+        </p>
+      ) : null}
       {page ? (
         <>
           <p>Até 50 revisões por página. Instantes apresentados em UTC.</p>
@@ -253,6 +316,40 @@ function Panel({ api, basePath, reloadKey }: Props) {
                         : ""}
                       .
                     </p>
+                  ) : item.status === "Merged" ? (
+                    <div
+                      role="group"
+                      aria-label="Decisão persistida de unificação"
+                    >
+                      <p>
+                        Unificação registrada
+                        {item.decidedAtUtc
+                          ? ` · Decisão em ${when(item.decidedAtUtc)} · UTC`
+                          : ""}
+                        .
+                      </p>
+                      <p>
+                        Cadastro sobrevivente:{" "}
+                        {customerName(item, item.survivorCustomerId)}.
+                      </p>
+                      <ul>
+                        <li>
+                          Nome: {customerName(item, item.nameSourceCustomerId)}
+                        </li>
+                        <li>
+                          E-mail:{" "}
+                          {customerName(item, item.emailSourceCustomerId)}
+                        </li>
+                        <li>
+                          Celular:{" "}
+                          {customerName(item, item.mobileSourceCustomerId)}
+                        </li>
+                        <li>
+                          Situação:{" "}
+                          {customerName(item, item.activeSourceCustomerId)}
+                        </li>
+                      </ul>
+                    </div>
                   ) : selected?.id === item.id ? (
                     <div
                       role="group"
@@ -266,8 +363,8 @@ function Panel({ api, basePath, reloadKey }: Props) {
                       <button
                         type="button"
                         className="button"
-                        disabled={busy || uncertain}
-                        onClick={() => void confirm()}
+                        disabled={busy || uncertain || mergeLocked}
+                        onClick={() => void confirmDifferent()}
                       >
                         {busy
                           ? "Registrando decisão…"
@@ -276,7 +373,7 @@ function Panel({ api, basePath, reloadKey }: Props) {
                       <button
                         type="button"
                         className="button secondary"
-                        disabled={busy || uncertain}
+                        disabled={busy || uncertain || mergeLocked}
                         onClick={() => setSelected(null)}
                       >
                         Voltar
@@ -287,7 +384,7 @@ function Panel({ api, basePath, reloadKey }: Props) {
                       <button
                         type="button"
                         className="button secondary"
-                        disabled={busy || uncertain}
+                        disabled={busy || uncertain || mergeLocked}
                         onClick={() => {
                           setSelected(item);
                           setPreviewSelected(null);
@@ -300,9 +397,10 @@ function Panel({ api, basePath, reloadKey }: Props) {
                       <button
                         type="button"
                         className="button secondary"
-                        disabled={busy || uncertain}
+                        disabled={busy || uncertain || mergeLocked}
                         onClick={() => {
                           setPreviewSelected(item);
+                          setMergeRecovery(null);
                           setSelected(null);
                           setError("");
                           setNotice("");
@@ -319,33 +417,16 @@ function Panel({ api, basePath, reloadKey }: Props) {
             <p>
               {status === "Pending"
                 ? "Nenhuma revisão pendente neste contexto."
-                : "Nenhuma decisão de pessoas diferentes neste contexto."}
+                : status === "Different"
+                  ? "Nenhuma decisão de pessoas diferentes neste contexto."
+                  : "Nenhuma unificação registrada neste contexto."}
             </p>
           )}
-          {previewSelected ? (
-            <CustomerMergePreviewControl
-              key={`${previewSelected.id}:${previewSelected.fingerprint}`}
-              api={api}
-              basePath={basePath}
-              review={previewSelected}
-              onClose={() => setPreviewSelected(null)}
-              onUnavailable={(failure) => {
-                setPage(null);
-                setSelected(null);
-                setPreviewSelected(null);
-                setRetryMore(false);
-                setError(
-                  message(failure) +
-                    " Consulte as revisões novamente antes de consultar outra prévia.",
-                );
-              }}
-            />
-          ) : null}
           {page.nextCursor ? (
             <button
               type="button"
               className="button secondary"
-              disabled={busy || uncertain}
+              disabled={busy || uncertain || mergeLocked}
               onClick={() => void consult(true)}
             >
               Mostrar mais revisões
@@ -355,9 +436,35 @@ function Panel({ api, basePath, reloadKey }: Props) {
           )}
         </>
       ) : null}
+      {previewSelected ? (
+        <CustomerMergePreviewControl
+          key={`${previewSelected.id}:${previewSelected.reviewFingerprint}`}
+          api={api}
+          basePath={basePath}
+          review={previewSelected}
+          initialRecovery={mergeRecovery}
+          onClose={() => setPreviewSelected(null)}
+          onUnavailable={(failure) => {
+            setPage(null);
+            setSelected(null);
+            setPreviewSelected(null);
+            setMergeRecovery(null);
+            setMergeLocked(false);
+            setRetryMore(false);
+            setError(
+              message(failure) +
+                " Consulte as revisões novamente antes de continuar.",
+            );
+          }}
+          onLockChange={(locked) => setMergeLocked(locked)}
+          onResolved={resolved}
+          onPendingRefresh={pendingRefresh}
+        />
+      ) : null}
     </section>
   );
 }
+
 export default function CustomerDuplicateReviewPanel(props: Props) {
   return <Panel key={props.basePath} {...props} />;
 }

@@ -29,12 +29,12 @@ public sealed class CompanyOperationalDataExportTests(PostgresFixture fixture) :
         ["invitations"] = ["id", "inviteeId", "role", "status", "createdAtUtc", "expiresAtUtc", "resolvedAtUtc", "replacesInvitationId"],
         ["contractedPeriods"] = ["id", "invitationId", "spaceId", "dayOfWeek", "startsAt", "endsAt"],
         ["membershipExits"] = ["id", "membershipId", "desiredExitDate", "status", "requestedAtUtc", "decidedAtUtc", "decidedById", "completedAtUtc"],
-        ["customers"] = ["id", "name", "email", "mobile", "active", "registeredById"],
+        ["customers"] = ["id", "name", "email", "mobile", "active", "registeredById", "identityCustomerId"],
         ["services"] = ["id", "professionalOwnerId", "name", "durationMinutes", "price", "active"],
         ["bookings"] = ["id", "professionalId", "spaceId", "customerId", "serviceId", "serviceName", "durationMinutes", "price", "date", "startTime", "endTime", "startsAtUtc", "endsAtUtc", "status", "createdAtUtc", "cancelledAtUtc", "lateCancellation", "cancelledByCustomer", "allowCustomerOverlap", "seriesId", "seriesIndex"],
         ["series"] = ["id", "bookingIds"],
         ["proposals"] = ["id", "bookingId", "customerId", "professionalId", "spaceId", "originalProfessionalId", "originalSpaceId", "originalDate", "originalStartTime", "originalEndTime", "originalStartsAtUtc", "originalEndsAtUtc", "date", "startTime", "endTime", "startsAtUtc", "endsAtUtc", "status", "createdAtUtc", "expiresAtUtc", "decidedAtUtc"],
-        ["customerReviews"] = ["id", "firstCustomerId", "secondCustomerId", "emailMatches", "mobileMatches", "status", "createdAtUtc", "initialDetectedById", "decidedAtUtc", "decidedById"],
+        ["customerReviews"] = ["id", "firstCustomerId", "secondCustomerId", "emailMatches", "mobileMatches", "status", "createdAtUtc", "initialDetectedById", "decidedAtUtc", "decidedById", "survivorCustomerId", "nameSourceCustomerId", "emailSourceCustomerId", "mobileSourceCustomerId", "activeSourceCustomerId"],
         ["communications"] = ["id", "bookingId", "seriesId", "proposalId", "customerId", "kind", "status", "dueAtUtc", "nextAttemptAtUtc", "bookingStartsAtUtc", "attemptCount", "manualRetryCount", "createdAtUtc", "capturedAtUtc"],
         ["communicationCaptures"] = ["jobId", "capturedAtUtc"]
     };
@@ -108,6 +108,7 @@ public sealed class CompanyOperationalDataExportTests(PostgresFixture fixture) :
             ProfessionalId = owner,
             SpaceId = space,
             Customer = customer,
+            IdentityCustomerId = customer.Id,
             Service = service,
             ServiceName = "Snapshot operacional preservado",
             DurationMinutes = 30,
@@ -135,6 +136,7 @@ public sealed class CompanyOperationalDataExportTests(PostgresFixture fixture) :
             CompanyId = company,
             Booking = booking,
             CustomerId = booking.CustomerId,
+            IdentityCustomerId = booking.IdentityCustomerId,
             ProfessionalId = owner,
             OriginalProfessionalId = owner,
             SpaceId = booking.SpaceId,
@@ -349,6 +351,42 @@ public sealed class CompanyOperationalDataExportTests(PostgresFixture fixture) :
             CreatedAtUtc = CreatedAt,
             InitialDetectedById = invitedOnly
         });
+        var mergedCustomer = Customer(owner, seed.CompanyId);
+        db.ContextCustomers.Add(mergedCustomer);
+        var mergedPair = new[] { seed.Customers[0], mergedCustomer }
+            .OrderBy(x => x.Id.ToString("N"), StringComparer.Ordinal).ToArray();
+        var mergedReview = new CustomerDuplicateReview
+        {
+            CompanyId = seed.CompanyId,
+            FirstCustomerId = mergedPair[0].Id,
+            SecondCustomerId = mergedPair[1].Id,
+            EmailMatches = true,
+            MobileMatches = true,
+            Status = CustomerDuplicateReviewStatus.Merged,
+            CreatedAtUtc = CreatedAt,
+            InitialDetectedById = owner,
+            DecidedAtUtc = CreatedAt.AddHours(1),
+            DecidedById = owner,
+            SurvivorCustomerId = mergedCustomer.Id,
+            NameSourceCustomerId = seed.Customers[0].Id,
+            EmailSourceCustomerId = mergedCustomer.Id,
+            MobileSourceCustomerId = seed.Customers[0].Id,
+            ActiveSourceCustomerId = mergedCustomer.Id
+        };
+        db.CustomerDuplicateReviews.Add(mergedReview);
+        db.CustomerIdentityMergeMembers.AddRange(
+            new CustomerIdentityMergeMember
+            {
+                Customer = seed.Customers[0],
+                Review = mergedReview,
+                Role = CustomerIdentityMergeRole.Source
+            },
+            new CustomerIdentityMergeMember
+            {
+                Customer = mergedCustomer,
+                Review = mergedReview,
+                Role = CustomerIdentityMergeRole.Survivor
+            });
         var kinds = Enum.GetValues<NotificationKind>().Where(x => x != NotificationKind.Confirmation).ToArray();
         foreach (var (kind, index) in kinds.Select((kind, index) => (kind, index)))
         {
@@ -366,7 +404,12 @@ public sealed class CompanyOperationalDataExportTests(PostgresFixture fixture) :
         {
             proposal.ProfessionalId = closedProfessional;
             proposal.OriginalProfessionalId = closedProfessional;
+            if (proposal.CustomerId == seed.Customers[0].Id)
+                proposal.IdentityCustomerId = mergedCustomer.Id;
         }
+        foreach (var booking in await db.ContextBookings.Where(x => x.CompanyId == seed.CompanyId &&
+                     x.CustomerId == seed.Customers[0].Id).ToListAsync())
+            booking.IdentityCustomerId = mergedCustomer.Id;
         var user = await db.Users.SingleAsync(x => x.Id == invitedOnly);
         user.PendingInvitation = true;
         user.AccessEnabled = false;
@@ -383,10 +426,20 @@ public sealed class CompanyOperationalDataExportTests(PostgresFixture fixture) :
     private static void Properties(JsonElement value, IEnumerable<string> names) =>
         Assert.Equal(names.Order(StringComparer.Ordinal), value.EnumerateObject().Select(x => x.Name).Order(StringComparer.Ordinal));
 
+    private static async Task SetIdentityConsistencyGuardsAsync(AppDbContext db, bool enabled)
+    {
+        var operation = enabled ? "ENABLE" : "DISABLE";
+        await db.Database.ExecuteSqlRawAsync($"ALTER TABLE \"AgendamentosContextuais\" {operation} TRIGGER \"TR_AgendamentosContextuais_HistoricalCustomer\"");
+        await db.Database.ExecuteSqlRawAsync($"ALTER TABLE \"AgendamentosContextuais\" {operation} TRIGGER \"CT_AgendamentosContextuais_IdentityProjection\"");
+        await db.Database.ExecuteSqlRawAsync($"ALTER TABLE \"PropostasMudancaAtendimento\" {operation} TRIGGER \"TR_PropostasMudancaAtendimento_HistoricalCustomer\"");
+        await db.Database.ExecuteSqlRawAsync($"ALTER TABLE \"PropostasMudancaAtendimento\" {operation} TRIGGER \"CT_PropostasMudancaAtendimento_IdentityProjection\"");
+        await db.Database.ExecuteSqlRawAsync($"ALTER TABLE \"RevisoesClientesSemelhantes\" {operation} TRIGGER \"TR_CustomerDuplicateReview_Immutable\"");
+    }
+
     private static void Envelope(JsonElement body, Guid company, Guid owner)
     {
         Properties(body, new[] { "schemaVersion", "exportedAtUtc", "scope", "excludedScopes" }.Concat(Fields.Keys));
-        Assert.Equal(1, body.GetProperty("schemaVersion").GetInt32());
+        Assert.Equal(2, body.GetProperty("schemaVersion").GetInt32());
         Assert.Equal("company-operational-basic", body.GetProperty("scope").GetString());
         Assert.True(body.GetProperty("exportedAtUtc").TryGetDateTimeOffset(out _));
         Assert.Equal(new[] { "financial", "personal-account", "company-audit", "professional-historical-audit" },
@@ -486,6 +539,28 @@ public sealed class CompanyOperationalDataExportTests(PostgresFixture fixture) :
             Assert.Equal("contato-empresarial@example.test", x.GetProperty("email").GetString());
             Assert.Equal("11987654321", x.GetProperty("mobile").GetString());
         });
+        var mergedReview = Assert.Single(body.GetProperty("customerReviews").EnumerateArray(),
+            x => x.GetProperty("status").GetString() == "Merged");
+        var survivorId = mergedReview.GetProperty("survivorCustomerId").GetGuid();
+        Assert.Contains(new[] { mergedReview.GetProperty("firstCustomerId").GetGuid(),
+            mergedReview.GetProperty("secondCustomerId").GetGuid() }, x => x == survivorId);
+        foreach (var field in new[] { "nameSourceCustomerId", "emailSourceCustomerId", "mobileSourceCustomerId",
+            "activeSourceCustomerId" })
+            Assert.Contains(new[] { mergedReview.GetProperty("firstCustomerId").GetGuid(),
+                mergedReview.GetProperty("secondCustomerId").GetGuid() },
+                x => x == mergedReview.GetProperty(field).GetGuid());
+        Assert.All(body.GetProperty("customerReviews").EnumerateArray()
+            .Where(x => x.GetProperty("status").GetString() != "Merged"), review =>
+        {
+            foreach (var field in new[] { "survivorCustomerId", "nameSourceCustomerId", "emailSourceCustomerId",
+                "mobileSourceCustomerId", "activeSourceCustomerId" })
+                Assert.Equal(JsonValueKind.Null, review.GetProperty(field).ValueKind);
+        });
+        var sourceCustomer = Assert.Single(body.GetProperty("customers").EnumerateArray(),
+            x => x.GetProperty("id").GetGuid() == seed.Customers[0].Id);
+        Assert.Equal(survivorId, sourceCustomer.GetProperty("identityCustomerId").GetGuid());
+        Assert.Equal(survivorId, Assert.Single(body.GetProperty("customers").EnumerateArray(),
+            x => x.GetProperty("id").GetGuid() == survivorId).GetProperty("identityCustomerId").GetGuid());
         var service = Assert.Single(body.GetProperty("services").EnumerateArray());
         Assert.False(service.GetProperty("active").GetBoolean());
         Assert.Equal(99, service.GetProperty("price").GetDecimal());
@@ -504,7 +579,10 @@ public sealed class CompanyOperationalDataExportTests(PostgresFixture fixture) :
             Assert.Equal("Snapshot operacional preservado", x.GetProperty("serviceName").GetString());
             Assert.Equal(30, x.GetProperty("durationMinutes").GetInt32());
             Assert.Equal(70, x.GetProperty("price").GetDecimal());
+            Assert.Equal(seed.Customers[0].Id, x.GetProperty("customerId").GetGuid());
         });
+        Assert.All(body.GetProperty("proposals").EnumerateArray(), x =>
+            Assert.Equal(seed.Customers[0].Id, x.GetProperty("customerId").GetGuid()));
         var cancelled = Assert.Single(body.GetProperty("bookings").EnumerateArray(), x => x.GetProperty("status").GetString() == "Cancelado");
         Assert.True(cancelled.GetProperty("lateCancellation").GetBoolean());
         Assert.True(cancelled.GetProperty("cancelledByCustomer").GetBoolean());
@@ -688,7 +766,9 @@ public sealed class CompanyOperationalDataExportTests(PostgresFixture fixture) :
         var foreignCompany = await Company(outsider);
         var foreign = await SeedCompany(outsider, foreignCompany.Id);
         await using (var db = Fixture.CreateContext())
+        await using (var transaction = await db.Database.BeginTransactionAsync())
         {
+            await SetIdentityConsistencyGuardsAsync(db, false);
             var booking = await db.ContextBookings.SingleAsync(x => x.Id == own.Bookings[0].Id);
             var proposal = await db.BookingChangeProposals.SingleAsync(x => x.Id == own.Proposal.Id);
             var job = await db.NotificationJobs.SingleAsync(x => x.Id == own.Job.Id);
@@ -736,6 +816,8 @@ public sealed class CompanyOperationalDataExportTests(PostgresFixture fixture) :
                 default: throw new ArgumentOutOfRangeException(nameof(mutation));
             }
             await db.SaveChangesAsync();
+            await SetIdentityConsistencyGuardsAsync(db, true);
+            await transaction.CommitAsync();
         }
         await Rejection(client, company.Id, HttpStatusCode.Conflict, "EXPORTACAO_DADOS_INCONSISTENTES");
     }
@@ -753,7 +835,9 @@ public sealed class CompanyOperationalDataExportTests(PostgresFixture fixture) :
         var company = await Company(owner);
         var seed = await SeedCompany(owner, company.Id);
         await using (var db = Fixture.CreateContext())
+        await using (var transaction = await db.Database.BeginTransactionAsync())
         {
+            await SetIdentityConsistencyGuardsAsync(db, false);
             var customer = Customer(owner);
             db.ContextCustomers.Add(customer);
             await db.SaveChangesAsync();
@@ -767,6 +851,8 @@ public sealed class CompanyOperationalDataExportTests(PostgresFixture fixture) :
                 review.FirstCustomerId = pair[0]; review.SecondCustomerId = pair[1];
             }
             await db.SaveChangesAsync();
+            await SetIdentityConsistencyGuardsAsync(db, true);
+            await transaction.CommitAsync();
         }
         await Rejection(client, company.Id, HttpStatusCode.Conflict, "EXPORTACAO_DADOS_INCONSISTENTES");
     }
