@@ -903,35 +903,124 @@ public sealed class CustomerMergePreviewTests(PostgresFixture fixture) : Databas
         return JsonSerializer.SerializeToUtf8Bytes(new
         {
             bookings = await db.ContextBookings.AsNoTracking().Where(x => bookingIds.Contains(x.Id)).OrderBy(x => x.Id)
-                .Select(x => new { x.Id, x.CustomerId, x.Status, x.StartsAtUtc, x.EndsAtUtc, x.CustomerLinkHash,
-                    x.ServiceId, x.ServiceName, x.DurationMinutes, x.Price, x.Date, x.StartTime, x.EndTime,
-                    x.SeriesId, x.SeriesIndex, x.AllowCustomerOverlap, x.CancelledAtUtc, x.LateCancellation })
+                .Select(x => new
+                {
+                    x.Id,
+                    x.CustomerId,
+                    x.Status,
+                    x.StartsAtUtc,
+                    x.EndsAtUtc,
+                    x.CustomerLinkHash,
+                    x.ServiceId,
+                    x.ServiceName,
+                    x.DurationMinutes,
+                    x.Price,
+                    x.Date,
+                    x.StartTime,
+                    x.EndTime,
+                    x.SeriesId,
+                    x.SeriesIndex,
+                    x.AllowCustomerOverlap,
+                    x.CancelledAtUtc,
+                    x.LateCancellation
+                })
                 .ToArrayAsync(),
             proposals = await db.BookingChangeProposals.AsNoTracking().Where(x => bookingIds.Contains(x.BookingId))
-                .OrderBy(x => x.Id).Select(x => new { x.Id, x.BookingId, x.CustomerId, x.Status, x.StartsAtUtc,
-                    x.EndsAtUtc, x.OriginalStartsAtUtc, x.OriginalEndsAtUtc, x.CreatedAtUtc, x.ExpiresAtUtc,
-                    x.DecidedAtUtc, x.ProfessionalId, x.SpaceId }).ToArrayAsync(),
+                .OrderBy(x => x.Id).Select(x => new
+                {
+                    x.Id,
+                    x.BookingId,
+                    x.CustomerId,
+                    x.Status,
+                    x.StartsAtUtc,
+                    x.EndsAtUtc,
+                    x.OriginalStartsAtUtc,
+                    x.OriginalEndsAtUtc,
+                    x.CreatedAtUtc,
+                    x.ExpiresAtUtc,
+                    x.DecidedAtUtc,
+                    x.ProfessionalId,
+                    x.SpaceId
+                }).ToArrayAsync(),
             notifications = await db.NotificationJobs.AsNoTracking().Where(x => customerIds.Contains(x.CustomerId))
-                .OrderBy(x => x.Id).Select(x => new { x.Id, x.CustomerId, x.BookingId, x.ProposalId, x.SeriesId,
-                    x.Status, x.Kind, x.RecipientEmail, x.Subject, x.Body, x.DueAtUtc, x.NextAttemptAtUtc,
-                    x.BookingStartsAtUtc, x.AttemptCount, x.ManualRetryCount, x.FailureCode, x.CapturedAtUtc })
+                .OrderBy(x => x.Id).Select(x => new
+                {
+                    x.Id,
+                    x.CustomerId,
+                    x.BookingId,
+                    x.ProposalId,
+                    x.SeriesId,
+                    x.Status,
+                    x.Kind,
+                    x.RecipientEmail,
+                    x.Subject,
+                    x.Body,
+                    x.DueAtUtc,
+                    x.NextAttemptAtUtc,
+                    x.BookingStartsAtUtc,
+                    x.AttemptCount,
+                    x.ManualRetryCount,
+                    x.FailureCode,
+                    x.CapturedAtUtc
+                })
                 .ToArrayAsync(),
             inbox = await db.LocalInboxEntries.AsNoTracking().Where(x => db.NotificationJobs.Any(n =>
                     n.Id == x.JobId && customerIds.Contains(n.CustomerId))).OrderBy(x => x.JobId)
-                .Select(x => new { x.JobId, x.CapturedAtUtc }).ToArrayAsync(),
+                .Select(x => new
+                {
+                    x.JobId,
+                    x.CapturedAtUtc
+                }).ToArrayAsync(),
             receipt = await db.Set<ManualBookingReceipt>().AsNoTracking().Where(x => x.BookingId == receiptBookingId)
-                .Select(x => new { x.Id, x.CommandId, x.ActorId, x.BookingId, x.PersonalOwnerId, x.CompanyId,
-                    x.ReceiverKind, x.ReceiverUserId, x.ReceiverName, x.FinancialOwnerUserId,
-                    x.OriginalProfessionalId, x.CustomerId, x.CustomerName, x.ServiceId, x.ServiceName,
-                    x.PriceCents, x.Currency, x.SnapshotState, x.FinancialTermsVersionId, x.ConfirmedAtUtc })
+                .Select(x => new
+                {
+                    x.Id,
+                    x.CommandId,
+                    x.ActorId,
+                    x.BookingId,
+                    x.PersonalOwnerId,
+                    x.CompanyId,
+                    x.ReceiverKind,
+                    x.ReceiverUserId,
+                    x.ReceiverName,
+                    x.FinancialOwnerUserId,
+                    x.OriginalProfessionalId,
+                    x.CustomerId,
+                    x.CustomerName,
+                    x.ServiceId,
+                    x.ServiceName,
+                    x.PriceCents,
+                    x.Currency,
+                    x.SnapshotState,
+                    x.FinancialTermsVersionId,
+                    x.ConfirmedAtUtc
+                })
                 .SingleAsync(),
             financialSnapshot = await db.Set<BookingFinancialSnapshot>().AsNoTracking()
-                .Where(x => x.BookingId == receiptBookingId).Select(x => new { x.BookingId, x.State,
-                    x.OriginalServiceDate, x.PriceCents, x.PersonalOwnerId, x.CompanyId,
-                    x.OriginalProfessionalId, x.MembershipId, x.AgreementInvitationId,
-                    x.FinancialTermsVersionId, x.FinancialTermsVersionNumber, x.FinancialTermsEffectiveFrom,
-                    x.RequiresAbsenceApproval, x.Currency, x.RentCents, x.RentPeriod,
-                    x.CommissionPercent, x.CommissionBasis, x.SettlementPeriod, x.CapturedById, x.CapturedAtUtc })
+                .Where(x => x.BookingId == receiptBookingId).Select(x => new
+                {
+                    x.BookingId,
+                    x.State,
+                    x.OriginalServiceDate,
+                    x.PriceCents,
+                    x.PersonalOwnerId,
+                    x.CompanyId,
+                    x.OriginalProfessionalId,
+                    x.MembershipId,
+                    x.AgreementInvitationId,
+                    x.FinancialTermsVersionId,
+                    x.FinancialTermsVersionNumber,
+                    x.FinancialTermsEffectiveFrom,
+                    x.RequiresAbsenceApproval,
+                    x.Currency,
+                    x.RentCents,
+                    x.RentPeriod,
+                    x.CommissionPercent,
+                    x.CommissionBasis,
+                    x.SettlementPeriod,
+                    x.CapturedById,
+                    x.CapturedAtUtc
+                })
                 .SingleAsync()
         });
     }

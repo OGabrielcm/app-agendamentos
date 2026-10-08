@@ -428,12 +428,21 @@ public sealed class CompanyOperationalDataExportTests(PostgresFixture fixture) :
 
     private static async Task SetIdentityConsistencyGuardsAsync(AppDbContext db, bool enabled)
     {
-        var operation = enabled ? "ENABLE" : "DISABLE";
-        await db.Database.ExecuteSqlRawAsync($"ALTER TABLE \"AgendamentosContextuais\" {operation} TRIGGER \"TR_AgendamentosContextuais_HistoricalCustomer\"");
-        await db.Database.ExecuteSqlRawAsync($"ALTER TABLE \"AgendamentosContextuais\" {operation} TRIGGER \"CT_AgendamentosContextuais_IdentityProjection\"");
-        await db.Database.ExecuteSqlRawAsync($"ALTER TABLE \"PropostasMudancaAtendimento\" {operation} TRIGGER \"TR_PropostasMudancaAtendimento_HistoricalCustomer\"");
-        await db.Database.ExecuteSqlRawAsync($"ALTER TABLE \"PropostasMudancaAtendimento\" {operation} TRIGGER \"CT_PropostasMudancaAtendimento_IdentityProjection\"");
-        await db.Database.ExecuteSqlRawAsync($"ALTER TABLE \"RevisoesClientesSemelhantes\" {operation} TRIGGER \"TR_CustomerDuplicateReview_Immutable\"");
+        await db.Database.ExecuteSqlRawAsync(enabled
+            ? "ALTER TABLE \"AgendamentosContextuais\" ENABLE TRIGGER \"TR_AgendamentosContextuais_HistoricalCustomer\""
+            : "ALTER TABLE \"AgendamentosContextuais\" DISABLE TRIGGER \"TR_AgendamentosContextuais_HistoricalCustomer\"");
+        await db.Database.ExecuteSqlRawAsync(enabled
+            ? "ALTER TABLE \"AgendamentosContextuais\" ENABLE TRIGGER \"CT_AgendamentosContextuais_IdentityProjection\""
+            : "ALTER TABLE \"AgendamentosContextuais\" DISABLE TRIGGER \"CT_AgendamentosContextuais_IdentityProjection\"");
+        await db.Database.ExecuteSqlRawAsync(enabled
+            ? "ALTER TABLE \"PropostasMudancaAtendimento\" ENABLE TRIGGER \"TR_PropostasMudancaAtendimento_HistoricalCustomer\""
+            : "ALTER TABLE \"PropostasMudancaAtendimento\" DISABLE TRIGGER \"TR_PropostasMudancaAtendimento_HistoricalCustomer\"");
+        await db.Database.ExecuteSqlRawAsync(enabled
+            ? "ALTER TABLE \"PropostasMudancaAtendimento\" ENABLE TRIGGER \"CT_PropostasMudancaAtendimento_IdentityProjection\""
+            : "ALTER TABLE \"PropostasMudancaAtendimento\" DISABLE TRIGGER \"CT_PropostasMudancaAtendimento_IdentityProjection\"");
+        await db.Database.ExecuteSqlRawAsync(enabled
+            ? "ALTER TABLE \"RevisoesClientesSemelhantes\" ENABLE TRIGGER \"TR_CustomerDuplicateReview_Immutable\""
+            : "ALTER TABLE \"RevisoesClientesSemelhantes\" DISABLE TRIGGER \"TR_CustomerDuplicateReview_Immutable\"");
     }
 
     private static void Envelope(JsonElement body, Guid company, Guid owner)

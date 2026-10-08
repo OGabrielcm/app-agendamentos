@@ -192,15 +192,15 @@ public sealed class PersonalDataExportTests(PostgresFixture fixture) : DatabaseT
         var first = sourceCustomerId is Guid sourceId
             ? await db.ContextCustomers.SingleAsync(x => x.Id == sourceId)
             : new ContextCustomer
-        {
-            PersonalOwnerId = companyId is null ? actor : null,
-            CompanyId = companyId,
-            RegisteredById = actor,
-            Name = "Primeiro contato",
-            Email = "coincidente@example.test",
-            Mobile = "11999999999",
-            Active = false
-        };
+                {
+                    PersonalOwnerId = companyId is null ? actor : null,
+                    CompanyId = companyId,
+                    RegisteredById = actor,
+                    Name = "Primeiro contato",
+                    Email = "coincidente@example.test",
+                    Mobile = "11999999999",
+                    Active = false
+                };
         var second = new ContextCustomer
         {
             PersonalOwnerId = first.PersonalOwnerId,
@@ -270,11 +270,18 @@ public sealed class PersonalDataExportTests(PostgresFixture fixture) : DatabaseT
 
     private static async Task SetIdentityProjectionGuardsAsync(AppDbContext db, bool enabled)
     {
-        var operation = enabled ? "ENABLE" : "DISABLE";
-        await db.Database.ExecuteSqlRawAsync($"ALTER TABLE \"AgendamentosContextuais\" {operation} TRIGGER \"TR_AgendamentosContextuais_HistoricalCustomer\"");
-        await db.Database.ExecuteSqlRawAsync($"ALTER TABLE \"AgendamentosContextuais\" {operation} TRIGGER \"CT_AgendamentosContextuais_IdentityProjection\"");
-        await db.Database.ExecuteSqlRawAsync($"ALTER TABLE \"PropostasMudancaAtendimento\" {operation} TRIGGER \"TR_PropostasMudancaAtendimento_HistoricalCustomer\"");
-        await db.Database.ExecuteSqlRawAsync($"ALTER TABLE \"PropostasMudancaAtendimento\" {operation} TRIGGER \"CT_PropostasMudancaAtendimento_IdentityProjection\"");
+        await db.Database.ExecuteSqlRawAsync(enabled
+            ? "ALTER TABLE \"AgendamentosContextuais\" ENABLE TRIGGER \"TR_AgendamentosContextuais_HistoricalCustomer\""
+            : "ALTER TABLE \"AgendamentosContextuais\" DISABLE TRIGGER \"TR_AgendamentosContextuais_HistoricalCustomer\"");
+        await db.Database.ExecuteSqlRawAsync(enabled
+            ? "ALTER TABLE \"AgendamentosContextuais\" ENABLE TRIGGER \"CT_AgendamentosContextuais_IdentityProjection\""
+            : "ALTER TABLE \"AgendamentosContextuais\" DISABLE TRIGGER \"CT_AgendamentosContextuais_IdentityProjection\"");
+        await db.Database.ExecuteSqlRawAsync(enabled
+            ? "ALTER TABLE \"PropostasMudancaAtendimento\" ENABLE TRIGGER \"TR_PropostasMudancaAtendimento_HistoricalCustomer\""
+            : "ALTER TABLE \"PropostasMudancaAtendimento\" DISABLE TRIGGER \"TR_PropostasMudancaAtendimento_HistoricalCustomer\"");
+        await db.Database.ExecuteSqlRawAsync(enabled
+            ? "ALTER TABLE \"PropostasMudancaAtendimento\" ENABLE TRIGGER \"CT_PropostasMudancaAtendimento_IdentityProjection\""
+            : "ALTER TABLE \"PropostasMudancaAtendimento\" DISABLE TRIGGER \"CT_PropostasMudancaAtendimento_IdentityProjection\"");
     }
 
     [Fact]

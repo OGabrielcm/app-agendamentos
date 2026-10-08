@@ -70,8 +70,18 @@ public sealed partial class CustomerDuplicateReviewService
             throw InconsistentAssociations();
         var bookingRows = await bookingsQuery.OrderBy(x => x.Id).Select(x => new
         {
-            x.Id, x.CustomerId, x.IdentityCustomerId, x.PersonalOwnerId, x.CompanyId, x.ServiceId,
-            x.Status, x.StartsAtUtc, x.EndsAtUtc, x.AllowCustomerOverlap, x.SeriesId, x.CustomerLinkHash
+            x.Id,
+            x.CustomerId,
+            x.IdentityCustomerId,
+            x.PersonalOwnerId,
+            x.CompanyId,
+            x.ServiceId,
+            x.Status,
+            x.StartsAtUtc,
+            x.EndsAtUtc,
+            x.AllowCustomerOverlap,
+            x.SeriesId,
+            x.CustomerLinkHash
         }).ToListAsync(ct);
         var bookingIds = bookingRows.Select(x => x.Id).ToArray();
         var seriesIds = bookingRows.Where(x => x.SeriesId.HasValue).Select(x => x.SeriesId!.Value).Distinct().ToArray();
@@ -83,8 +93,16 @@ public sealed partial class CustomerDuplicateReviewService
             throw InconsistentAssociations();
         var proposalRows = await proposalsQuery.OrderBy(x => x.Id).Select(x => new
         {
-            x.Id, x.BookingId, x.CustomerId, x.IdentityCustomerId, x.PersonalOwnerId, x.CompanyId,
-            x.Status, x.StartsAtUtc, x.EndsAtUtc, x.ExpiresAtUtc
+            x.Id,
+            x.BookingId,
+            x.CustomerId,
+            x.IdentityCustomerId,
+            x.PersonalOwnerId,
+            x.CompanyId,
+            x.Status,
+            x.StartsAtUtc,
+            x.EndsAtUtc,
+            x.ExpiresAtUtc
         }).ToListAsync(ct);
         var proposalIds = proposalRows.Select(x => x.Id).ToArray();
         var notificationsQuery = db.NotificationJobs.AsNoTracking().Where(x => ids.Contains(x.CustomerId) ||
@@ -105,8 +123,16 @@ public sealed partial class CustomerDuplicateReviewService
         var notificationRows = await notificationsQuery
             .OrderBy(x => x.Id).Select(x => new
             {
-                x.Id, x.CustomerId, x.PersonalOwnerId, x.CompanyId, x.BookingId, x.ProposalId,
-                x.SeriesId, x.Status, x.Kind, x.CapturedAtUtc
+                x.Id,
+                x.CustomerId,
+                x.PersonalOwnerId,
+                x.CompanyId,
+                x.BookingId,
+                x.ProposalId,
+                x.SeriesId,
+                x.Status,
+                x.Kind,
+                x.CapturedAtUtc
             }).ToListAsync(ct);
         var jobIds = notificationRows.Select(x => x.Id).ToArray();
         var inboxRows = await db.LocalInboxEntries.AsNoTracking().Where(x => jobIds.Contains(x.JobId))
@@ -115,7 +141,12 @@ public sealed partial class CustomerDuplicateReviewService
             ids.Contains(x.FirstCustomerId) || ids.Contains(x.SecondCustomerId));
         var relatedReviewRows = await relatedReviewsQuery.OrderBy(x => x.Id).Select(x => new
         {
-            x.Id, x.FirstCustomerId, x.SecondCustomerId, x.PersonalOwnerId, x.CompanyId, x.Status
+            x.Id,
+            x.FirstCustomerId,
+            x.SecondCustomerId,
+            x.PersonalOwnerId,
+            x.CompanyId,
+            x.Status
         }).ToListAsync(ct);
         var memberRows = await db.CustomerIdentityMergeMembers.AsNoTracking().Where(x => ids.Contains(x.CustomerId))
             .OrderBy(x => x.CustomerId).Select(x => new { x.CustomerId, x.ReviewId, x.Role }).ToListAsync(ct);
