@@ -248,6 +248,8 @@ public sealed class SchemaTests(PostgresFixture fixture) : DatabaseTest(fixture)
         {
             PersonalOwnerId = actor.Id,
             ProfessionalId = actor.Id,
+            CustomerId = customer.Id,
+            ServiceId = service.Id,
             Customer = customer,
             Service = service,
             ServiceName = service.Name,

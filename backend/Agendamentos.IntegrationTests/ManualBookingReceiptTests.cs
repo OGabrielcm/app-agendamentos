@@ -448,6 +448,10 @@ public sealed class ManualBookingReceiptTests(PostgresFixture fixture) : Databas
         var error = await Assert.ThrowsAsync<NotSupportedException>(() => baseline.GetService<IMigrator>()
             .MigrateAsync("20261005220758_AddMonetaryTermsAndBookingFinancialSnapshots"));
         Assert.Contains("recebimentos", error.Message, StringComparison.OrdinalIgnoreCase);
+        var afterRejectedRollback = (await baseline.Database.GetAppliedMigrationsAsync()).ToArray();
+        Assert.Equal(applied.Where(x => x != "20261008221200_AddCustomerIdentityMerges"), afterRejectedRollback);
+        Assert.Equal(7001L, (await baseline.Set<BookingFinancialSnapshot>().SingleAsync()).PriceCents);
+        await baseline.Database.MigrateAsync();
         Assert.Equal(applied, await baseline.Database.GetAppliedMigrationsAsync());
         Assert.Equal(7001L, (await baseline.Set<BookingFinancialSnapshot>().SingleAsync()).PriceCents);
     }

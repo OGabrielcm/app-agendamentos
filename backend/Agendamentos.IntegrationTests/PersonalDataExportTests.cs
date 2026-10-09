@@ -438,12 +438,12 @@ public sealed class PersonalDataExportTests(PostgresFixture fixture) : DatabaseT
         using var other = otherClient;
         var own = await Seed(actor);
         var foreign = await Seed(outsider);
+        if (resource == "proposal") await SeedProposals(own);
         await using var db = Fixture.CreateContext();
         await using var transaction = await db.Database.BeginTransactionAsync();
         await SetIdentityProjectionGuardsAsync(db, false);
         if (resource == "proposal")
         {
-            await SeedProposals(own);
             var proposal = await db.BookingChangeProposals.OrderBy(x => x.Id).FirstAsync();
             proposal.BookingId = foreign.Id;
         }
