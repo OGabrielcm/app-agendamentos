@@ -54,6 +54,7 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 - [contrato-auditoria-particular-2026-10-05](contratos/auditoria/contrato-auditoria-particular-2026-10-05.md) — contrato; vigente-parcial.
 - [contrato-auditoria-profissional-2026-10-07](contratos/auditoria/contrato-auditoria-profissional-2026-10-07.md) — contrato; consulta-temporal-readonly-parcial.
+- [matriz-prova-temporal-unificacao-financeiro-2026-10-09](contratos/auditoria/matriz-prova-temporal-unificacao-financeiro-2026-10-09.md) — matriz de evidências; revisão, sem classes autorizadas.
 - [plano-v1-auditoria-empresa-2026-10-01](contratos/auditoria/plano-v1-auditoria-empresa-2026-10-01.md) — contrato; vigente-parcial.
 
 ### contratos/empresas

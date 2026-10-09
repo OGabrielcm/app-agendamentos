@@ -369,6 +369,12 @@
       "status": "consulta-temporal-readonly-parcial"
     },
     {
+      "path": "docs/contratos/auditoria/matriz-prova-temporal-unificacao-financeiro-2026-10-09.md",
+      "role": "matriz",
+      "domain": "auditoria",
+      "status": "em-revisao"
+    },
+    {
       "path": "docs/contratos/auditoria/plano-v1-auditoria-empresa-2026-10-01.md",
       "role": "contrato",
       "domain": "auditoria",
