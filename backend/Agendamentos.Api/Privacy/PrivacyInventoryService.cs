@@ -5,6 +5,7 @@ using Agendamentos.Api.Companies;
 using Agendamentos.Api.Communications;
 using Agendamentos.Api.Contexts;
 using Agendamentos.Api.Data;
+using Agendamentos.Api.Finance;
 using Agendamentos.Api.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -102,6 +103,9 @@ public sealed class PrivacyInventoryService(IDbContextFactory<AppDbContext> fact
         await Add(counts, db.CustomerDuplicateReviews.Where(x => x.CompanyId != null && (x.InitialDetectedById == actor || x.DecidedById == actor)), "autoria_revisoes_empresa", "Autoria própria de revisões empresariais.", Minimal, ct);
         await Add(counts, db.PermissoesVinculo.Where(x => x.ConcedidaPorId == actor), "autoria_permissoes_empresa", "Autoria própria de concessões de permissões empresariais.", Minimal, ct);
         await Add(counts, db.MembershipExitRequests.Where(x => x.DecidedById == actor), "autoria_saidas_empresa", "Autoria própria das decisões de saída empresarial.", Minimal, ct);
+        await Add(counts, db.Set<ManualBookingReceipt>().Where(x => x.ActorId == actor ||
+            x.PersonalOwnerId == actor || x.FinancialOwnerUserId == actor || x.OriginalProfessionalId == actor),
+            "recebimentos_manuais_f1", "Referências F1 por FK; autoria em caixa empresarial não indica titularidade individual.", Minimal, ct);
         await Add(counts, db.UserClaims.Where(x => x.UserId == actor).Select(x => x.UserId)
             .Concat(db.UserLogins.Where(x => x.UserId == actor).Select(x => x.UserId))
             .Concat(db.UserRoles.Where(x => x.UserId == actor).Select(x => x.UserId))
@@ -138,6 +142,8 @@ public sealed class PrivacyInventoryService(IDbContextFactory<AppDbContext> fact
         await Add(counts, db.NotificationJobs.Where(x => x.CompanyId == company), "comunicacoes", "Fila e conteúdo das comunicações locais empresariais.", Policy, ct,
             x => x.Status == NotificationStatus.Queued || x.Status == NotificationStatus.Failed);
         await Add(counts, db.LocalInboxEntries.Where(x => x.Job.CompanyId == company), "capturas", "Capturas locais de comunicação empresarial.", Policy, ct);
+        await Add(counts, db.Set<ManualBookingReceipt>().Where(x => x.CompanyId == company),
+            "recebimentos_manuais_f1", "Confirmações F1 com origem registrada nesta empresa; somente quantidade.", Minimal, ct);
         await Add(counts, db.AuditEvents.Where(x => x.EmpresaId == company), "auditoria", "Alterações empresariais com autoria e data.", Minimal, ct);
         var authors = db.Empresas.Where(x => x.Id == company).Select(x => x.ProprietarioId)
             .Concat(db.VinculosEmpresa.Where(x => x.EmpresaId == company).Select(x => x.UsuarioId))
@@ -180,7 +186,7 @@ public sealed class PrivacyInventoryService(IDbContextFactory<AppDbContext> fact
     {
         var blockers = new List<PrivacyInventoryBlocker>
         {
-            new("FINANCEIRO_NAO_INTEGRADO", "Dívidas, assinatura, ciclo e pendências financeiras ainda não foram verificados; ausência de integração não significa ausência de dívida."),
+            new("FINANCEIRO_NAO_INTEGRADO", "F1 inclui somente a contagem de recebimentos manuais; inventário financeiro completo, dívida, assinatura, ciclo e renovação continuam sem verificação. Ausência desses fatos não significa dívida zero."),
             new("POLITICA_RETENCAO_INDEFINIDA", "Os prazos, finalidades, obrigações e destinos dos dados e backups precisam de política e estratégia aprovadas."),
             new("RESOLUCAO_AGENDA_NAO_INTEGRADA", "A resolução dos compromissos precisa ser integrada e revalidada antes de qualquer execução.")
         };
@@ -200,7 +206,7 @@ public sealed class PrivacyInventoryService(IDbContextFactory<AppDbContext> fact
 
     private static IReadOnlyList<PrivacyInventoryDependency> Dependencies() =>
     [
-        new("financeiro", "nao_integrada", "Inventário financeiro, dívida, assinatura, ciclo e renovação dependem da frente financeira."),
+        new("financeiro", "nao_integrada", "A coleção parcial F1 é contada sem avaliar saldo; inventário financeiro completo, dívida, assinatura, ciclo e renovação dependem de contratos e integrações próprios."),
         new("resolucao_agenda", "nao_integrada", "Resolução de atendimentos, propostas e vínculos depende do contrato da frente de agenda."),
         new("retencao", "nao_definida", "Política por finalidade, obrigação, acesso, prazo e ação ainda não foi definida."),
         new("backups", "nao_definida", "Backups externos não foram inventariados; retenção, eliminação e recuperação coerente aguardam estratégia.")
