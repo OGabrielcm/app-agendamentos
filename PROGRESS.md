@@ -1,18 +1,6 @@
 # Estado de trabalho do app-agendamentos
 
-Atualização documental em **09/10/2026, UTC**. Esta é a síntese corrente; evidências datadas, contratos e checkpoints conservam suas fontes. Não há promessa de acompanhamento fora da execução ativa.
-
-## Retomada Dev #03 — inventário readonly F1 e prova temporal — 09/10/2026
-
-`origin/main` foi buscada e confirmada em `1de69afdc54674824ec46502759270a3a6813620` por `git fetch` e `git ls-remote`; PR #57 e suas instruções estão nessa base. A fundação F1 continua integrada pela PR #50 em `3007222d32818d74f6fde9dac500005ead930465`. Nenhum schema ou publicação de produção é inferido. Sem troca de branch, worktree, reset ou force-push.
-
-A [PR #59](https://github.com/OGabrielcm/app-agendamentos/pull/59) preserva o contrato consumidor revisado antes da implementação (`aaaa41e1180b29bfb525af84b0cc51a506a79541`) e compõe F1 nos inventários readonly. `ActorId OR PersonalOwnerId OR FinancialOwnerUserId OR OriginalProfessionalId` define a referência por conta, apoiado pelo CHECK produtor `ReceiverUserId = ActorId`; empresa usa somente `CompanyId == company`. O resultado é apenas contagem, sem detalhes financeiros; autorização atual, `no-store`, `READ ONLY`/`RepeatableRead` e ausência de escrita permanecem. Elegibilidade continua indeterminada, dívida financeira desconhecida continua `Unknown`; isso não autoriza transferência, exportação, exclusão, encerramento nem acesso empresarial após a saída.
-
-Evidência da #59 em `f9046c5563f9d4a10f6b66f682d0671739368428`: PostgreSQL `PrivacyInventoryTests` 33/33, cobrindo isolamento entre contas/empresas, revogação corrente, snapshot concorrente e ausência de escrita/detalhes. Backend Release: 0 warnings/0 errors; `dotnet format --verify-no-changes`, formato e build do frontend passaram; documentação: 42 testes, 270 documentos e zero erros correntes. Documentation CI `37863517717` e Backend CI `37863517712` passaram nessa ponta. PR continua draft; merge/fechamento pertencem ao orquestrador.
-
-A [PR #63](https://github.com/OGabrielcm/app-agendamentos/pull/63), commit `639665dd3c2bb596dd3779b51f36a9826c8f33c0`, publica a matriz de prova temporal para G2.2, M2, F1, correção/devolução, F2 e raízes A→B→A. Ela separa ator, pessoa afetada, recurso/contexto, autorização e raiz causal por participante; não cria classes profissionais, produtores, migrations nem backfill. `ActorId` isolado não prova associação. Revisão read-only independente não encontrou lacunas na matriz nem na implementação da #59; o auxiliar foi iniciado com argumentos `model=gpt-6-luna` e `reasoning_effort=max`. A configuração/runtime do agente raiz não é exposta para verificação, portanto não é declarada.
-
-Na #63, os dois jobs iniciais da Documentation CI falharam antes de apresentar runner/etapas/logs (runs `37865232372`, `37865904424`); uma repetição do job da PR continuou sem etapas ou `logs_url`. Não há evidência de defeito do documento, mas a causa da falha da CI segue indeterminada. A mesma árvore da PR passou localmente nos 42 testes documentais e no validador completo: 270 documentos, zero erros correntes. Não executar nova repetição sem sinal novo. IA real, e-mail externo e QA global permanecem fora deste recorte.
+Atualização documental em **08/10/2026, America/Sao_Paulo**. Esta é a síntese corrente; evidências datadas, contratos e checkpoints conservam suas fontes. Não há promessa de acompanhamento fora da execução ativa.
 
 ## Continuação retomada — Luna/Max e três chats preservados
 
@@ -79,3 +67,15 @@ Autorizações e restrições vigentes estão em [AGENTS](AGENTS.md); responsabi
 ## Evidências anteriores
 
 O [snapshot integral de PROGRESS](docs/historico/continuidade/2026-10-08/PROGRESS.md) preserva todos os registros anteriores e suas autorizações datadas; o [índice documental](docs/README.md) organiza snapshots e evidências. Histórico das primeiras fases continua em [PROGRESS-historico-2026-09-08](docs/historico/v1/PROGRESS-historico-2026-09-08.md). ADR/KNOWLEDGE não são reescritos por esta reconciliação.
+
+## Atualização posterior — Dev #03, inventário readonly F1 e matriz temporal — 09/10/2026 UTC
+
+`origin/main` foi buscada e confirmada em `1de69afdc54674824ec46502759270a3a6813620` por `git fetch` e `git ls-remote`; PR #57 e suas instruções estão nessa base. A fundação F1 continua integrada pela PR #50 em `3007222d32818d74f6fde9dac500005ead930465`. Nenhum schema ou publicação de produção é inferido. Sem troca de branch, worktree, reset ou force-push.
+
+A [PR #59](https://github.com/OGabrielcm/app-agendamentos/pull/59) preserva o contrato consumidor revisado antes da implementação (`aaaa41e1180b29bfb525af84b0cc51a506a79541`) e compõe F1 nos inventários readonly. `ActorId OR PersonalOwnerId OR FinancialOwnerUserId OR OriginalProfessionalId` define a referência por conta, apoiado pelo CHECK produtor `ReceiverUserId = ActorId`; empresa usa somente `CompanyId == company`. O resultado é apenas contagem, sem detalhes financeiros; autorização atual, `no-store`, `READ ONLY`/`RepeatableRead` e ausência de escrita permanecem. Elegibilidade continua indeterminada, dívida financeira desconhecida continua `Unknown`; isso não autoriza transferência, exportação, exclusão, encerramento nem acesso empresarial após a saída.
+
+Evidência da #59 em `f9046c5563f9d4a10f6b66f682d0671739368428`: PostgreSQL `PrivacyInventoryTests` 33/33, cobrindo isolamento entre contas/empresas, revogação corrente, snapshot concorrente e ausência de escrita/detalhes. Backend Release: 0 warnings/0 errors; `dotnet format --verify-no-changes`, formato e build do frontend passaram; documentação: 42 testes, 270 documentos e zero erros correntes. Documentation CI `37863517717` e Backend CI `37863517712` passaram nessa ponta. Registro final publicado na #59 em `78d43665f29ad677f99d349c15075e67abc6241e`; PR continua draft; merge/fechamento pertencem ao orquestrador.
+
+A [PR #63](https://github.com/OGabrielcm/app-agendamentos/pull/63), commit `639665dd3c2bb596dd3779b51f36a9826c8f33c0`, publica a matriz de prova temporal para G2.2, M2, F1, correção/devolução, F2 e raízes A→B→A. Ela separa ator, pessoa afetada, recurso/contexto, autorização e raiz causal por participante; não cria classes profissionais, produtores, migrations nem backfill. `ActorId` isolado não prova associação. Revisão read-only independente não encontrou lacunas na matriz nem na implementação da #59; o auxiliar foi iniciado com argumentos `model=gpt-6-luna` e `reasoning_effort=max`. A configuração/runtime do agente raiz não é exposta para verificação, portanto não é declarada.
+
+Na #63, os dois jobs iniciais da Documentation CI falharam antes de apresentar runner/etapas/logs (runs `37865232372`, `37865904424`); uma repetição do job da PR continuou sem etapas ou `logs_url`. Não há evidência de defeito do documento, mas a causa da falha da CI segue indeterminada. A mesma árvore da PR passou localmente nos 42 testes documentais e no validador completo: 270 documentos, zero erros correntes. Não executar nova repetição sem sinal novo. IA real, e-mail externo e QA global permanecem fora deste recorte.
