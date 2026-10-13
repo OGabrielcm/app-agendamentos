@@ -1,8 +1,10 @@
 # Estado de trabalho do app-agendamentos
 
-Atualização documental em **08/10/2026, America/Sao_Paulo**. Esta é a síntese corrente; evidências datadas, contratos e checkpoints conservam suas fontes. Não há promessa de acompanhamento fora da execução ativa.
+Atualização documental em **13/10/2026, UTC**. Esta é a síntese corrente; evidências datadas, contratos e checkpoints conservam suas fontes. Não há promessa de acompanhamento fora da execução ativa.
 
 ## Continuação retomada — Luna/Max e três chats preservados
+
+Registro da retomada publicada em 08/10/2026; main, branches e chats citados naquele registro são fontes históricas, atualizadas na seção corrente Dev #02 abaixo.
 
 Gabriel pediu manter **Luna/Max** nos Devs/auxiliares e reutilizar os três chats cloud existentes após a documentação acadêmica. [AGENTS](AGENTS.md), [padrão](padroes/agentes.md), [plano](docs/planejamento/orquestracao-cloud-2026-10-05.md#retomada-vigente--08102026-americasao_paulo) e notas afetadas do vault registram a preferência, distinguindo solicitação de runtime verificado. XHigh do orquestrador continua solicitado, sem confirmação técnica.
 
@@ -74,21 +76,28 @@ Na primeira ponta da PR #58, documentação CI 37847712060 passou em 19017d59d83
 
 Configuração enviada para a revisão auxiliar: gpt-6-luna / reasoning max. A identidade do runtime da agente raiz não é exposta. Nenhum código/teste de aplicação, migration, produção, custo ou dados reais foi alterado nesta fatia.
 
-## Dev #02 — proposta F1 de correção/devolução (PR #60)
+## Dev #02 — reconciliação contratual F1/F2 (PR #61)
 
-A PR #60 deriva da PR #58 e publica uma preparação separada para correção de declaração e devolução real; não muda o contrato F1 existente. Fonte F1 consultada na main `1de69afdc54674824ec46502759270a3a6813620`, PR #58 HEAD `29db2b6671a4065ecbef166812fdaba0624a6d75`. Origem da proposta: contrato F1 v1.2 integrado; não há coleção/endpoint de correção, devolução ou reconfirmação.
+Main consultada nesta retomada: `1de69afdc54674824ec46502759270a3a6813620`. A PR #61 continua aberta/draft, na cadeia #61 → #60 → #58, sem atualizar base, rebase, merge ou alterar branches alheias. O HEAD-base da #61 permanece `a9adb69e40eed36bfb4eb2cf4f6e40d98a00e8b1`; a ponta de publicação documental das propostas é `737fe98bc7d51ab1f95707cce37c1070b54c12d9`. O commit atualiza somente as duas propostas de contrato; catálogo/README já listavam ambos os caminhos.
 
-Decisões já contratadas delimitadas: recebimento/snapshot imutáveis; correção não comprova devolução; desconhecido não é zero; consulta/resolução F1 segue sua matriz existente sem preservar credencial revogada. Ator/direito, elegibilidade pós-encerramento, reconfirmação, parcial/limites, evidência, idempotência e concorrência são pendentes. Nenhuma escrita dependente dessas decisões, teste de app ou migration foi introduzida.
+| Aprovado no produto | Escolhas técnicas de contrato | Decisões de produto indispensáveis |
+| --- | --- | --- |
+| F2 §11.3: valor/data/categoria/descrição obrigatórios, comprovante opcional, recorrência aprovada e só despesa paga reduz saldo realizado. BRL-centavos e benefício financeiro pessoal pago também estão aprovados. | Validação, BRL-centavos, idempotência, FKs, concorrência, autoria e auditoria transacional; resolver no contrato sem nova autorização rotineira. | F1: quem pode corrigir declaração própria/de outra pessoa e resolver novas ações após fim de ciclo/vínculo; se cabe reconfirmação; devolução parcial/múltipla e limite. F2: significado da data e transição prevista→paga; valores zero/negativos; acesso/resolução pós-saída para registro em contexto empresarial, preservando regras gerais já aprovadas. |
 
-Primeiro commit do novo documento: `0dabe150fb4919b72540f568a480e87939d82247`; README, catálogo e PROGRESS atualizados nesta branch. A PR/CI exatos serão registrados após publicar e consultar comentários, reviews e threads da PR.
+A proposta F2 v0.2 corrige §11.3 e separa o único lançamento deste recorte da recorrência aprovada para o produto. A proposta F1 v0.2 descendente corrige a preparação da #60: §11.1 já exige motivo/auditoria ao desfazer uma marcação incorreta e só admite devolução após retorno efetivo do dinheiro. Idempotência e atomicidade/auditoria são técnicas. O caso de profissional que recebe diretamente atendimento empresarial permanece no financeiro pessoal pago conforme decisão anterior.
 
-## Dev #02 — proposta F2 de despesa única (PR #61)
+A PR #58 (HEAD `29db2b6671a4065ecbef166812fdaba0624a6d75`) continua coerente com a implementação F1: cinco coleções financeiras; ManualBookingReceipts é a única com FK direta `CustomerId → ClientesContextuais.Id`; `BookingId` referencia atendimento e snapshot; FKs Restrict; recebimento/snapshot preservam dados capturados, autoria e termos. A PR #60 permanece em `a9adb69e40eed36bfb4eb2cf4f6e40d98a00e8b1`; a correção v0.2 está somente no branch descendente #61 para preservar a cadeia até o orquestrador atualizar bases.
 
-A PR #61 publica proposta de uma despesa individual, sem recorrência. Aprovado: apenas a representação monetária geral BRL-centavos se e quando o valor vier a ser contratado. Pendentes: contexto/titular, direito exato de leitura/criação/resolução, estado do fato, faixa e zero, data, categoria/descrição, evidência, correção, idempotência e retenção. O direito pessoal e recebimento direto de F1 não foram ampliados para despesa. Nenhuma escrita, grant, preço, provedor ou pagamento foi criado.
+Consumidores conferidos sem alterar seus branches: #59, contrato v1/HEAD `6f0af8540e38d2a134edb30fee5ea3c6e02a000b`, inventaria F1 sem expor valores/detalhes; #62, contrato v0.4/HEAD `1395bb0312fc6fa2f4c96add8458e5cf0518045c`, preserva IDs, recebimentos, snapshots e auditoria, excluindo detalhes F1 da prévia. Comentários de coordenação foram publicados em #59/#62; em #60 foi registrada a correção descendente e as decisões restantes. Comentários/reviews/linhas da PR #58/#60/#61 foram consultados; não havia reviews nem threads inline no momento das consultas.
 
-Fonte: direitos/planos v0.2 e termos/snapshot v1, main `1de69afdc54674824ec46502759270a3a6813620`; F1 produtor em #58 HEAD `29db2b6671a4065ecbef166812fdaba0624a6d75`. Esta branch deriva da PR #60 HEAD `a9adb69e40eed36bfb4eb2cf4f6e40d98a00e8b1`, encadeada à #58. No SHA exato de #60, run documental `37848370664` passou o teste `test_documentation_validation.py` e `validate-docs.py --root . --contract docs/documentation-contract.json`; comentários, reviews e threads estavam vazios na consulta anterior ao registro de resposta.
+Validação documental na árvore de `737fe98bc7d51ab1f95707cce37c1070b54c12d9`: regras aprovadas, decisões pendentes, paths no catálogo e links relativos conferidos; JSON do catálogo parseado; sem links internos quebrados. Não houve código, teste de aplicação, migration, permissão, dado real ou dependência alterados.
 
-Documento F2 commit inicial `138ac313a5409a8a4dec2814fc74e90c111b7c35`; índice e catálogo atualizados. HEAD #61 antes desta atualização `c2a55916ea688f5131151187fd199602fefa5c00`; esta alteração exige CI documental próprio. Na última consulta, #61 não tinha comentários/reviews/threads nem execução CI visível; no final serão consultados de novo. Sem código/testes de aplicação, migration ou alteração de produção.
+CI da ponta documental `737fe98bc7d51ab1f95707cce37c1070b54c12d9`: run Documentation CI `38475665866` terminou `failure`; job `documentation` sem etapas/log URL retornados. À luz do bloqueio recente por limite/billing e da instrução vigente, não houve reexecução manual. CI da atualização final de PROGRESS segue sujeito à execução automática e será consultado na PR; nenhuma despesa foi alterada.
+
+PRs consumidoras observadas: #59 run backend `37867007874` e docs `37867007871` falharam na ponta documental, sem etapas ou logs; sem nova tentativa. #62 Documentation CI `37863682809` passou; o workflow Backend `37863682759` aparece como falha na consulta da ponta, embora comentário do responsável registre `verify` verde e workflows completos ainda não verdes. Nenhum QA global foi inspecionado ou iniciado.
+
+Configuração: a plataforma não expôs o modelo do runtime raiz; nesta rodada não foram enviados argumentos de modelo a auxiliares. Nenhum gasto, ação de produção, IA real, e-mail externo ou QA global foi iniciado. Próxima entrega, depois das decisões indispensáveis: uma despesa única ou correção F1, com persistência real, revisão e testes próprios antes de expansão.
+
 ## Evidências anteriores
 
 O [snapshot integral de PROGRESS](docs/historico/continuidade/2026-10-08/PROGRESS.md) preserva todos os registros anteriores e suas autorizações datadas; o [índice documental](docs/README.md) organiza snapshots e evidências. Histórico das primeiras fases continua em [PROGRESS-historico-2026-09-08](docs/historico/v1/PROGRESS-historico-2026-09-08.md). ADR/KNOWLEDGE não são reescritos por esta reconciliação.
