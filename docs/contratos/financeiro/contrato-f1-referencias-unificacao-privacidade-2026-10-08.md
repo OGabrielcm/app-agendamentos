@@ -96,4 +96,3 @@ Main **b61e147241795fabebc3a62e5cfb6d7632cb4a73**; [PR #50 integrada](https://gi
 | Unificação agenda v0.1 | docs/contratos/agenda/contrato-paralelo-agenda-2026-10-05.md | e42283bec517dd604bed07cb4cc5cb95603c46fb |
 | Privacidade v1 | docs/contratos/privacidade/contrato-paralelo-privacidade-2026-10-05.md | 874ee974ed870984ba544a42efc6cdbb34042bb5 |
 | Auditoria profissional v1 | docs/contratos/auditoria/contrato-auditoria-profissional-2026-10-07.md | 09f057a79021e6c0a0a766991e2e14a3bb305e63 |
-
