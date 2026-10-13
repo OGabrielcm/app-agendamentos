@@ -1,46 +1,41 @@
 # Preparação contratual F1 — correção e devolução
 
-Versão **0.1**, 08/10/2026. Maturidade: proposta de contrato para revisão; **nenhuma escrita, permissão, coleção ou migration autorizada**. Esta fatia depende da PR #58, HEAD `29db2b6671a4065ecbef166812fdaba0624a6d75`, ainda aberta, que inventaria referências F1 reais para consumidores. Fonte funcional: contrato F1 v1.2, blob `cfd3a94ec0ef82a255e40549e75dead8ad72825d`, já integrado na main `1de69afdc54674824ec46502759270a3a6813620`. Não editar a proposta histórica de 07/10; este documento separa preparação revisável de decisão implementável.
+Versão **0.2**, 13/10/2026. Maturidade: proposta reconciliada com regras aprovadas; **nenhuma nova escrita, permissão, coleção ou migration autorizada por este documento**. Esta cópia descendente corrige a preparação publicada pela PR #60 e será entregue pela ponta #61, sem alterar o branch-base da #60. A PR #61 permanece encadeada à #60 e à #58; atualização de base e integração pertencem ao orquestrador.
+
+## Proveniência
+
+- Regras aprovadas v2, main `1de69afdc54674824ec46502759270a3a6813620`, blob `00cbe2511290218d8f7cb783220871d8640b8b12`, §§2.1, 11.1 e 14.1.
+- Contrato F1 v1.2 e coleção integrada na main consultada; PR #50 integrada em `3007222d32818d74f6fde9dac500005ead930465`.
+- Contrato produtor financeiro para consumidores: PR #58, HEAD `29db2b6671a4065ecbef166812fdaba0624a6d75`; o contrato descreve referências, FKs, snapshots, autoria e limites efetivamente implementados. Não presumir a PR #58 na main.
+- Proposta anterior: PR #60 HEAD `a9adb69e40eed36bfb4eb2cf4f6e40d98a00e8b1`; correção documental publicada como descendente na PR #61.
 
 ## Escopo e fatos existentes
 
-F1 atual registra uma declaração manual positiva de recebimento integral para atendimento concluído. O recebimento e o snapshot são registros históricos; a API não os atualiza/exclui e a FK protege referências. Não há coleção ou fluxo de correção, devolução ou reconfirmação. A ausência dessas coleções não significa dívida zero.
+F1 registra uma declaração manual positiva de recebimento integral após o atendimento concluído. Não há coleção nem endpoint de correção, devolução ou reconfirmação. A ausência dessas coleções não significa dívida zero.
 
-O contrato F1 atual preserva consulta/resolução autorizada do recebimento após encerramento do ciclo/vínculo, sem manter credencial revogada. Isso não define novos direitos para eventos futuros. O inventário F1 observa apenas cinco coleções já implementadas; nenhum saldo, dívida calculada, despesa ou devolução é persistido.
+O produtor #58 inventaria cinco coleções financeiras existentes. ManualBookingReceipts é a única com FK direta CustomerId → ClientesContextuais.Id; BookingId referencia o atendimento e BookingFinancialSnapshots. As FKs são Restrict. Recebimento, snapshot, CustomerId, CustomerName, valor/preço capturado, autoria e versão de termos são fontes históricas. A aplicação não oferece atualização/exclusão do recebimento e a migration protege referências; não se afirma impossibilidade de escrita SQL administrativa externa à aplicação. Não reatribuir recebimentos nem snapshots durante unificação, saída ou correção.
 
-## Limites aprovados ou já contratados
+## Regras aprovadas e limites existentes
 
-| Limite | Fonte e efeito |
+| Regra ou limite | Fonte e efeito |
 | --- | --- |
-| Não editar nem apagar recebimento, captura, preço ou atendimento para representar uma correção posterior. | F1 v1.2 e implementação integrada; a história original permanece distinguível. |
-| Uma declaração incorreta e uma devolução de dinheiro são fatos diferentes. | Limite já registrado na preparação financeira de 07/10; corrigir a declaração não comprova transferência de dinheiro. |
-| Consulta e resolução histórica seguem o contrato F1 mesmo após fim de ciclo/vínculo; credencial revogada não conserva acesso. | F1 v1.2; não transfere essa autorização para novas ações. |
-| Desconhecido não equivale a zero, quitação ou prova de ausência de obrigação. | Contrato financeiro v0.2 e instrução vigente. |
-| Nenhum gateway/provedor, confirmação externa, cobrança automática, migration ou escrita de produção é parte deste recorte. | Limite operacional deste trabalho. |
+| Pagamento do cliente é integral e posterior ao atendimento; quem recebeu confirma, e atendente somente com permissão financeira delegada. | Regras v2 §11.1. A confirmação direta do profissional empresarial usa financeiro pessoal pago, decisão já aprovada. |
+| Marcação incorreta como paga é desfeita com motivo e auditoria. | Regras v2 §11.1. Motivo e auditoria não estão pendentes. |
+| Devolução só existe quando dinheiro realmente recebido foi devolvido. | Regras v2 §11.1. Não transformar correção de declaração em prova de devolução ou de pagamento externo. |
+| Recebimento/snapshot e referências capturadas não são editados ou apagados para representar ação posterior. | Contrato F1 v1.2, implementação integrada e produtor #58; preservar fatos originais e sua ligação via FK. |
+| Consulta/resolução de dados existentes após fim do ciclo/vínculo conserva a matriz F1 e credencial válida; revogação da credencial não mantém acesso. | Contrato F1 v1.2 e direitos v0.2. Isso não concede direito de gravar uma nova correção ou devolução. |
+| BRL em centavos, idempotência de comando e autoria/auditoria transacional. | BRL está aprovado; idempotência e atomicidade são escolhas do contrato técnico e não exigem autorização rotineira. |
 
-Esta tabela registra limites preexistentes; não escolhe o ator, valor ou direito de uma futura correção/devolução.
+## Escolhas técnicas para o contrato
 
-## Proposta técnica para revisão — sem aprovação de negócio
+A proposta pode especificar evento posterior append-only ligado por FK ao recebimento original, autoria e instante UTC, motivo de correção, chave de idempotência/conciliação, constraints concorrentes e gravação do evento/auditoria na mesma transação. Os campos imutáveis do recebimento e snapshot permanecem intactos. A consulta apresenta a declaração original e eventos posteriores autorizados separadamente. Essas são escolhas de integridade e persistência, não novas decisões de produto.
 
-Uma correção deve ser um fato novo que referencia o recebimento original e informa que a declaração de recebimento foi corrigida. A devolução deve ser outro fato, que só pode ser registrada quando o dinheiro tiver realmente voltado ao pagador. Cada fato futuro deve conservar autor e instante UTC, e ser consultável junto da origem sem alterar o recebimento nem o snapshot.
+## Decisões de produto indispensáveis antes da escrita
 
-Como candidata de implementação, revisar evento append-only com referência restrita ao recebimento, autoria/instante/motivo, auditoria na mesma transação e chave de comando para reconciliar resposta incerta. Essa lista não fixa nomes de campos, obrigatoriedade de motivo, unicidade, cardinalidade, sequência, permissões ou esquema. Concorrência entre correção, devolução e eventual nova confirmação precisa ser especificada sobre o mesmo histórico antes de escolher constraints.
+1. **Autoridade e direitos de resolução:** quem pode corrigir a própria declaração e a de outra pessoa em cada modalidade (particular, caixa empresarial ou recebimento direto)? Quais ações novas permanecem disponíveis após fim do ciclo/vínculo, e para quais papéis? A decisão aprovada para o recebimento direto — financeiro pessoal pago do profissional — não responde autorização de correção/devolução.
+2. **Reconfirmação:** depois de desmarcar uma confirmação incorreta, pode existir uma nova confirmação para o mesmo atendimento? Quem pode fazê-la e sob quais condições, preservando a declaração corrigida?
+3. **Parcialidade e limites da devolução:** devoluções somente são registradas após dinheiro retornar. Podem ser parciais ou múltiplas? Qual limite total e vínculo com o recebimento original se aplica?
 
-O resultado de consulta precisará mostrar separadamente a declaração original e os eventos posteriores que o ator pode ler. Não derivar saldo ou dívida automaticamente, não transformar correção em valor negativo e não apresentar uma devolução como prova de gateway. A resolução futura deve continuar possível após encerramento segundo uma matriz de leitura explícita, sem reabrir escrita automaticamente.
+## Gate de implementação futura
 
-## Decisões pendentes antes de escrita
-
-1. Quem pode corrigir a própria declaração e quem pode corrigir uma declaração feita por outra pessoa? A modalidade particular, caixa empresarial ou recebimento direto profissional não ganha direito por inferência.
-2. Qual função/grant e qual prova de plano autorizam correção e devolução em cada modalidade? `CanCreateFinancialEntries`, `FinanceiroPagamentosConfirmar`, autoria de auditoria e gestão de clientes não bastam sem contrato explícito.
-3. Quais direitos de leitura, reconciliação e resolução persistem após saída, expiração e revogação de vínculo/credencial, e quais deixam de existir?
-4. A correção permite nova declaração de recebimento para o mesmo atendimento? Em que condição e com que vínculo ao original? O estado atual, com uma confirmação por atendimento, não responde.
-5. A devolução é sempre integral ou pode ser parcial? Qual valor é admissível, quem é o recebedor material elegível e como registrar mais de uma devolução? **Não definido.**
-6. Quais evidências, motivo, confirmação humana e autoria são necessários para cada ação? Não presumir comprovante ou integração externa.
-7. Qual unicidade/idempotência vale por autor, comando e evento? Como disputa concorrente é resolvida e como uma resposta incerta é reconciliada?
-8. Como casos com preço capturado zero são tratados? Permanecem bloqueados até decisão específica; não inferir recebimento, correção ou devolução de valor zero.
-
-## Gate técnico para futura implementação
-
-Depois de resolver e aprovar essas decisões, publicar contrato específico antes de escrever. A implementação deve demonstrar persistência real em PostgreSQL, FKs e auditoria atômica, imutabilidade do recebimento/snapshot, isolamento entre modalidades, direitos e revogações, concorrência/idempotência e consulta/resolução após término. Cobrir declaração corrigida sem devolução, devolução sem correção da declaração e os casos permitidos de reconfirmação. A suíte deve provar o armazenamento e os efeitos observáveis; mocks não substituem banco.
-
-Esta PR é somente documental. Não cria endpoint, entidade, teste de aplicação, direito novo ou migration. Integração/merge pertence ao orquestrador; produção permanece fora de autorização.
+Resolver apenas as perguntas aplicáveis à fatia escolhida e publicar o contrato correspondente antes da escrita. Demonstrar persistência real, FKs, autoria, auditoria transacional, idempotência/concorrência, imutabilidade do recebimento/snapshot e consulta/resolução segundo os direitos aprovados. A revisão e testes próprios precedem expansão para outros fluxos. Sem endpoint, entidade, grant, migration de produção, preço/provedor, confirmação externa ou pagamento automatizado nesta proposta.
