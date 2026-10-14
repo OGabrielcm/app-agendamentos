@@ -23,7 +23,7 @@ A autorização antiga para `emmanuelulb/app-agendamentos` e os HOLDs histórico
 
 Consultar o [protocolo de revisão/retomada](docs/planejamento/protocolo-revisao-cloud-2026-10-05.md) ao iniciar, antes de depender de outra frente e depois de publicar. Conferir main, HEAD da PR, comentários gerais, reviews, linhas e CI. Aprovação de outro SHA exige nova avaliação proporcional. Comentários e documentos não retomam chats nem modificam automaticamente instruções já carregadas.
 
-Paralelizar somente escopos independentes e exclusivos; reutilizar agentes nas correções. O modelo explicitamente solicitado pelo usuário prevalece sobre tabelas genéricas de `padroes/agentes.md`. Nesta orquestração, auxiliares são configurados explicitamente em `gpt-6.1-sol`/`ultra`; não afirmar identidade interna verificável do modelo raiz nem substituir os três Devs externos. Relatar fonte, evidências e pendências; não prometer monitoramento futuro automático.
+Paralelizar somente escopos independentes e exclusivos; reutilizar agentes nas correções e preservar os três Devs cloud externos. Em 08/10/2026, Gabriel definiu **GPT-6 Luna / Max** como padrão dos Devs e auxiliares (`gpt-6-luna`, `max`, quando configurável); o orquestrador mantém a preferência solicitada **XHigh**. A solicitação prevalece sobre tabelas genéricas de `padroes/agentes.md`, sem comprovar configuração interna do runtime. Registrar argumentos efetivamente configurados ou informação exposta pela plataforma; título do chat não comprova modelo. Relatar fonte, evidências e pendências; não prometer monitoramento futuro automático.
 
 ## Gates de comportamento e autorização
 

@@ -2,6 +2,12 @@
 
 Atualização de revisão em **14/10/2026**. Esta é a síntese corrente; evidências datadas, contratos e checkpoints conservam suas fontes. Não há promessa de acompanhamento fora da execução ativa.
 
+## Continuação preservada da main #57
+
+A documentação de retomada integrada na #57 permanece em [plano cloud](docs/planejamento/orquestracao-cloud-2026-10-05.md) e [primeira rodada](docs/planejamento/roadmap-execucao-v2.md#primeira-rodada-de-continuação): Luna/Max nos três chats externos/auxiliares, root XHigh solicitado, React vigente e refatoração por recorte. A observação de três chats ativos de 08/10 é datada; não comprova atividade atual. A fonte documental `7959ef7` passou nos runs `37846418597`/`37846483914`; a main atual é `1de69af`, não a base antiga `b61e147`.
+
+A branch própria do orquestrador compõe a main atual sem alterar branches externas. As únicas diferenças da main desde a base comum são documentais; backend, frontend, scripts e workflow conservam os mesmos hashes de árvore da candidata testada. O conflito de PROGRESS foi reconciliado preservando o estado atual e os ponteiros de continuidade.
+
 ## Organização documental #53 — concluída e integrada
 
 Gabriel autorizou planejar e aplicar a [demanda #53](https://github.com/OGabrielcm/app-agendamentos/issues/53). A [PR #55](https://github.com/OGabrielcm/app-agendamentos/pull/55), fonte `7b7c897ac1255edd2275a205498a95717fb15fd7`, foi integrada em `f43bbd9fbb38fc56a51276fb82d35c24f64f2974`, sobre a base documental `a92f7ff`. Pais e árvore do merge idêntica à fonte aprovada foram conferidos. O CI completo e documental pós-merge passaram; o fechamento documental registra essas fontes e a issue conserva o protocolo de encerramento.

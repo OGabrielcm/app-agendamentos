@@ -6,6 +6,14 @@ Repositório: OGabrielcm/app-agendamentos.
 Base inicial: c21acd7ce9ee2aa2532d5130eca4051c0d56641e.
 A PR #36 está integrada; publicação e schema de produção continuam sem verificação.
 
+## Retomada vigente — 08/10/2026, America/Sao_Paulo
+
+Gabriel confirmou a continuação após a documentação de requisitos e pediu manter Devs/auxiliares em **Luna/Max**, preservando os três chats cloud existentes; preferência XHigh do orquestrador registrada sem comprovação do runtime. [AGENTS](../../AGENTS.md) e [padrão de agentes](../../padroes/agentes.md) concentram a configuração e seus limites de verificação.
+
+A ordem é agenda/unificação → financeiro/planos → administração, com auditoria/inventários e refatorações locais acompanhando cada fatia. A [primeira rodada](roadmap-execucao-v2.md#primeira-rodada-de-continuação) define os resultados paralelos e a [parada explícita](roadmap-execucao-v2.md#parada-antes-do-fechamento). Estado e evidências correntes ficam em [PROGRESS](../../PROGRESS.md); os checkpoints abaixo conservam suas datas e não reabrem HOLDs de integração já superados.
+
+As ferramentas desta retomada permitem ler os chats e operar GitHub, mas não enviar o comando que inicia nova execução nos chats externos. Preparar as orientações para encaminhamento; não declarar os Devs em implementação enquanto estiverem ociosos. Título contendo L/Max não comprova configuração efetiva do modelo.
+
 ## Checkpoint vigente e próxima fila — 06/10/2026 UTC (05/10 em Fortaleza)
 
 O ciclo dos três Devs foi entregue; os chats estão `completed/idle`. O [checkpoint de coordenação](checkpoint-orquestracao-2026-10-05.md) registra #47/#46/#45 integradas e main `9dce9c8`, com CI das pontas finais e gate pós-merge da main final `37387488590` aprovados. #42/`cd96d85` e #44/`1a9b84d` estão publicadas em rascunho, sem merge, com CI final da PR e do push de ambas aprovada; #42/#44 mantêm **MERGE HOLD** enquanto o comando real de pre-deploy/migration no Railway não estiver confirmado. Consumir main/protocolo/SHAs efetivos; comentários não retomam chats. Blocos datados abaixo preservam consultas anteriores; CI/merge não comprovam produção.
