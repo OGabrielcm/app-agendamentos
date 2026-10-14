@@ -1,6 +1,6 @@
 # Estado de trabalho do app-agendamentos
 
-Atualização documental em **13/10/2026, UTC**. Esta é a síntese corrente; evidências datadas, contratos e checkpoints conservam suas fontes. Não há promessa de acompanhamento fora da execução ativa.
+Atualização documental em **14/10/2026, UTC**. Esta é a síntese corrente; evidências datadas, contratos e checkpoints conservam suas fontes. Não há promessa de acompanhamento fora da execução ativa.
 
 ## Continuação retomada — Luna/Max e três chats preservados
 
@@ -68,27 +68,45 @@ Autorizações e restrições vigentes estão em [AGENTS](AGENTS.md); responsabi
 
 ## Dev #02 — reconciliação documental F1/F2 (PR #58/#60/#61)
 
-Main remota confirmada nesta rodada: `1de69afdc54674824ec46502759270a3a6813620`. PRs abertas e draft; nenhuma integração, rebase ou atualização manual de base. A cadeia permanece #61 → #60 → #58. Ponta #61 antes desta atualização final: `492bea04b410c5baf757ce7937bc639beeddd12e`, baseada na PR #60 em `a9adb69e40eed36bfb4eb2cf4f6e40d98a00e8b1`.
+### Pontas, reviews e CI — 14/10/2026 UTC
 
-| Regras de produto aprovadas | Escolhas técnicas de contrato | Decisões de produto ainda necessárias |
+Main confirmada via GitHub API em 1de69afdc54674824ec46502759270a3a6813620; fetch local falhou pois o proxy na porta 8080 recusou conexão. O checkout preservado está limpo em work nesse SHA. Nenhuma branch foi trocada, rebaseada ou integrada. A cadeia segue #61 → #60 → #58; todas abertas, e bases/merge são do orquestrador.
+
+| PR | ponta/base efetivas consultadas | Documentation CI |
 | --- | --- | --- |
-| F2 §11.3: valor, data, categoria e descrição obrigatórios; comprovante opcional; recorrência aprovada; só despesa paga reduz saldo realizado. Financeiro pessoal pago e histórico consultável/exportável após downgrade. BRL-centavos também aprovado. | Validação, centavos, idempotência, FKs, concorrência, autoria e auditoria na mesma transação; fechar no contrato técnico sem nova autorização rotineira. | F1: autoridade/direitos para corrigir declaração própria/de outra pessoa e novas ações após fim de ciclo/vínculo; reconfirmação; parcialidade/limite de devoluções. F2: significado da data e transição prevista→paga; zero/negativos; acesso/resolução após saída para lançamentos em contexto empresarial. |
+| #58 | 949f9c244435899436565b09186ac4728311fa24 / main 1de69af | run 38476344184: failure; job 115567858217 sem steps/logs. |
+| #60 | a9adb69e40eed36bfb4eb2cf4f6e40d98a00e8b1 / #58 29db2b6671a4065ecbef166812fdaba0624a6d75 | run 37848370664: sucesso, ambos os validadores. |
+| #61 | 7e93392a8609cbea3c7c31fb6c9f288025d27c1a / #60 a9adb69 | run 38476593948: failure; job 115568675910 sem steps/logs. |
 
-**Fontes consumidas:** PRD v2 em main, blob `5da9333adf7aaacafeb354288590c6c6365bd205`; regras aprovadas v2 §§2.1, 5.1, 11.1, 11.3, 14.1, blob `00cbe2511290218d8f7cb783220871d8640b8b12`; direitos/planos v0.2, blob `b7a9afbee92e9c3c35145299b1516c0cd51fac34`; termos monetários/snapshot v1, blob `4d206dc8a667c3f34c334085372a7fecadf76bce`. O contrato produtor F1 foi consumido no HEAD #58 `29db2b6671a4065ecbef166812fdaba0624a6d75`; não se presume na main.
+Reviews/comentários/threads foram consultados: #58 COMMENTED resolveu whitespace; #60 sem review; #61 COMMENTED confirma correção §11.3 e aguarda validação local; threads inline da #61 vazias. A review do orquestrador atribui os jobs sem execução à cota Actions 2.000/2.000, US$ 0 na evidência fornecida. Sem rerun nem alteração de workflow/gate; resultado local não equivale a CI verde.
 
-**Produtor #58:** inventário de cinco coleções; ManualBookingReceipts é a única com FK direta CustomerId → ClientesContextuais.Id; BookingId referencia atendimento e snapshot; FKs Restrict. Recebimento/snapshot conservam identificadores, nomes, valores, autoria e termos capturados. O HEAD atual da PR #58 avançou por correção aditiva de EOF para `949f9c244435899436565b09186ac4728311fa24`; verificação da versão publicada confirma newline final único e nenhuma linha com whitespace final. A review técnica foi respondida. CI Documentation `38476344184` falhou sem steps/log URL; nenhuma repetição manual.
+### Produto aprovado, escolhas técnicas e decisões indispensáveis
 
-**Proposta F1 #60/#61:** o branch #60 continua em `a9adb69e40eed36bfb4eb2cf4f6e40d98a00e8b1`; sua base registrada continua sendo a fonte antiga #58 `29db2b6671a4065ecbef166812fdaba0624a6d75`. Não atualizei a base/head da #60 ou #61; composição pertence ao orquestrador. A cópia v0.2 da proposta F1 foi corrigida no descendente #61: §11.1 já exige motivo/auditoria para desfazer marcação incorreta, e devolução só após retorno real do dinheiro; idempotência/atomicidade são técnicas. A review de produto na #61 foi respondida no comentário com evidência.
+| Aprovado | Contrato técnico | Ainda depende de decisão de produto |
+| --- | --- | --- |
+| F2 §11.3: valor/data/categoria/descrição obrigatórios, comprovante opcional, recorrência aprovada (fora desta despesa única), só despesa paga reduz saldo realizado. BRL-centavos, histórico pessoal consultável/exportável após downgrade e recebimento empresarial direto pelo financeiro pessoal pago também estão aprovados. F1 §11.1: motivo/auditoria ao desfazer marcação incorreta; devolução apenas após retorno real. | Formato/validação, FKs, idempotência, concorrência, autoria e auditoria transacional podem ser fechados no contrato, sem autorização rotineira. | F1: autoridade para resolver declaração própria/de outra pessoa por modalidade e após fim do ciclo/vínculo; reconfirmação; parcialidade/múltiplas devoluções e limite total. F2: significado da data e ator/regra prevista→paga; valores zero/negativos; acesso/resolução após saída para despesa empresarial, sem reabrir histórico pessoal já aprovado. |
 
-**Proposta F2 #61:** v0.2 corrige §11.3, preserva esta fatia como uma despesa única, mas reconhece recorrência aprovada fora dela. A escrita aguarda apenas as decisões listadas na coluna acima; nenhum campo obrigatório, BRL-centavos, idempotência ou auditoria virou pedido de autorização rotineiro.
+Fontes lidas na main 1de69af: PRD v2 5da9333adf7aaacafeb354288590c6c6365bd205; regras §§2.1/5.1/11.1/11.3/14.1 00cbe2511290218d8f7cb783220871d8640b8b12; direitos/planos b7a9afbee92e9c3c35145299b1516c0cd51fac34; termos/snapshot 4d206dc8a667c3f34c334085372a7fecadf76bce; F1 v1.2 cfd3a94ec0ef82a255e40549e75dead8ad72825d; inventário F1 ff3b37ed1ec4d45e2cee0d36cf42dd1c6ef3f190. Contrato produtor #58 não está na main.
 
-**Consumidores sem alteração de branch:** PR #59, contrato v1/HEAD `6f0af8540e38d2a134edb30fee5ea3c6e02a000b`, conta referências F1 sem divulgar valores/detalhes; PR #62, contrato v0.4/HEAD `1395bb0312fc6fa2f4c96add8458e5cf0518045c`, preserva IDs/recebimentos/snapshots/auditoria e exclui finanças da prévia. Comentários de coordenação foram registrados nas duas PRs. O workflow #59 na ponta documental falhou (Backend `37867007874`, Docs `37867007871`) sem steps/logs; #62 Docs `37863682809` passou, Backend `37863682759` aparece como falha embora o comentário do responsável registre `verify` verde. Nenhum QA global foi inspecionado/iniciado.
+### Produtor F1 e consumidores
 
-**Verificação documental:** no commit de contrato #61 `737fe98bc7d51ab1f95707cce37c1070b54c12d9`, conferi as regras exigidas/aprovadas, perguntas pendentes, paths do catálogo, parsing do JSON e destinos relativos dos links; sem links internos quebrados. Não houve código, testes de aplicação, schema, migration, permissão, dependência ou dado real alterados. Documentation CI #61 nos commits `737fe98bc7d51ab1f95707cce37c1070b54c12d9` e `492bea04b410c5baf757ce7937bc639beeddd12e` falhou; jobs sem steps/log URL. Não repetirei Actions devido ao limite/billing observado. A atualização final deste PROGRESS é somente documental e não tem CI verde verificado.
+Contrato produtor #58 na ponta atual 949f9c2 (blob 5108e2780fac2ef44370472fd165676d57db289b) foi comparado com a versão consumida 29db2b6: só removeu linha em branco extra no EOF; conteúdo/proveniência iguais. A #61 ainda contém a versão ancestral até recomposição da cadeia.
 
-Comentários/reviews/linhas foram consultados nas PRs #58/#60/#61 após publicação. As solicitações técnicas da #58 (whitespace) e da #61 (§11.3) foram respondidas com commits/evidências; #60 sem review; threads inline vazias. O HEAD final da #61 será confirmado na consulta à PR após este registro.
+O inventário F1 tem cinco coleções; somente ManualBookingReceipts possui FK direta CustomerId → ClientesContextuais.Id. BookingId referencia atendimento e snapshot. São 20 colunas, 11 FKs Restrict e sete CHECKs. Recebimentos/snapshots preservam contexto, identidade, preço, autoria e termos; API sem update/delete, EF AfterSaveBehavior.Throw e migration Down protegida. Isso não impede SQL administrativo fora da aplicação. Fontes main: ManualBookingReceipt.cs 29fc7e532f6808f4b32f8d456e9eeb038c5fff32, migration b211242c42c486237f1da35a1d5c869dc0944c0a, BookingFinancialSnapshot.cs e5e0441d49ab70c950815966c6893c05eecbab2f. Ausência de coleção/lançamento não significa dívida zero.
 
-Configuração: a plataforma não expõe o modelo do runtime raiz; nesta rodada não enviei argumentos de modelo a auxiliares. Sem gastos, produção, IA real, e-mail externo ou QA global. Próximo passo após recomposição da cadeia pelo orquestrador e decisões aplicáveis: uma despesa única ou correção F1, com persistência real, revisão e testes próprios antes da expansão.
+F1 v0.2 na #61 mantém §11.1 e não cria escrita; F2 v0.2 mantém §11.3 e recorte único. Nenhuma escrita fica habilitada antes das decisões pendentes. Consumidores #59/#62 mantêm contratos/branches próprios; não alterados.
+
+### Verificação e limites
+
+Árvore candidata #61 7e93392 foi reconstruída sobre main usando os seis caminhos do compare autenticado (PROGRESS, índice, catálogo e três contratos/propostas); os seis hashes locais conferem com a API. O checkout real permaneceu intacto.
+
+- python3 -B scripts/tests/test_documentation_validation.py — exit 0, 42 testes.
+- python3 -B scripts/validate-docs.py --root . --contract docs/documentation-contract.json — exit 0; 272 documentos, 314 links externos, 17 fragments, 18 snapshots, 1.793 links Markdown, 25 wikilinks, zero erros correntes.
+- git diff --check — exit 0, sem saída.
+
+Há um erro legado no README congelado, segregado pelo validador; snapshots preservados. Não executei testes/builds da aplicação nem PostgreSQL: o recorte é documental. Vault 01 permanece ponteiro único para PROGRESS; sua data foi atualizada para 14/10 sem duplicar estado.
+
+Preferência Luna/Max registrada; modelo raiz não exposto e nenhum argumento enviado a auxiliares nesta execução. Sem mudanças de código/schema/migration/dependências, custos, produção, credenciais ou dados reais. Parada antes de IA real, e-mail externo e QA global. Próxima fatia após recomposição e decisões aplicáveis: uma despesa única ou correção F1, com persistência, revisão e testes próprios.
 ## Evidências anteriores
 
 O [snapshot integral de PROGRESS](docs/historico/continuidade/2026-10-08/PROGRESS.md) preserva todos os registros anteriores e suas autorizações datadas; o [índice documental](docs/README.md) organiza snapshots e evidências. Histórico das primeiras fases continua em [PROGRESS-historico-2026-09-08](docs/historico/v1/PROGRESS-historico-2026-09-08.md). ADR/KNOWLEDGE não são reescritos por esta reconciliação.
