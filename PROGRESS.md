@@ -99,3 +99,7 @@ M2 v0.4 reconstruída de #68 `6126d9c` e revisão pública, preservando v0.3. Fe
 ## Correção contratual F2 — preparação independente
 
 F2 v0.3 de #69 `a8eeaac`/revisão pública, v0.2 preservada. Especifica NOT NULL/guardas SQL nos dois fatos, precedência de command mismatch, cursor sem autenticação e exclusão operacional global antes dos produtores. Sem aplicação/integração; validação local e CI próprios na PR desta branch.
+
+## Correção contratual de auditoria — preparação independente
+
+Auditoria v0.2 de #70 `b25c086`/revisão pública; v0.1 preservada. Nomes/relógios/provas iguais a M2 v0.4/F2 v0.3, lazy invalidation, fatos históricos, digest nas decisões e duas tabelas F2. Exclui F2 da operação global e limita simultaneidade à prova M2. Validação local/CI próprios na PR; sem implementação/integração.

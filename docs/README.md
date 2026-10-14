@@ -55,6 +55,7 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ### contratos/auditoria
 
+- [Fatos M2/F2 v0.2 alinhados](contratos/auditoria/contrato-fatos-m2-f2-2026-10-14-v0.2.md) — consumidor em revisão; preserva [v0.1](contratos/auditoria/contrato-fatos-m2-f2-2026-10-14-v0.1.md).
 - [contrato-auditoria-particular-2026-10-05](contratos/auditoria/contrato-auditoria-particular-2026-10-05.md) — contrato; vigente-parcial.
 - [contrato-auditoria-profissional-2026-10-07](contratos/auditoria/contrato-auditoria-profissional-2026-10-07.md) — contrato; consulta-temporal-readonly-parcial.
 - [plano-v1-auditoria-empresa-2026-10-01](contratos/auditoria/plano-v1-auditoria-empresa-2026-10-01.md) — contrato; vigente-parcial.
