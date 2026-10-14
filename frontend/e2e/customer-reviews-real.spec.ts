@@ -47,7 +47,7 @@ type Review = {
   mobileMatches: boolean;
   firstCustomer: Customer;
   secondCustomer: Customer;
-  fingerprint: string;
+  reviewFingerprint: string;
 };
 type ReviewPage = { items: Review[]; nextCursor: string | null };
 
@@ -182,10 +182,11 @@ for (const width of [1440, 390]) {
           Authorization: `Bearer ${providerSession.accessToken}`,
           "X-Agenda-Request": "1",
         },
-        data: { fingerprint: pending!.fingerprint },
+        data: { fingerprint: pending!.reviewFingerprint },
       },
     );
     expect(denied.status()).toBe(404);
+    expect(denied.headers()["cache-control"]).toContain("no-store");
     const denial = JSON.stringify(await denied.json());
     for (const value of [
       ...created.map((customer) => customer.name),

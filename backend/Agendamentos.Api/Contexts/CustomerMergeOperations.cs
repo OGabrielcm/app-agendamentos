@@ -100,8 +100,13 @@ public sealed partial class CustomerDuplicateReviewService
                 OccurredAt = now
             });
             await db.SaveChangesAsync(ct);
+            await db.Entry(review).ReloadAsync(ct);
+            await db.Entry(review.FirstCustomer).ReloadAsync(ct);
+            await db.Entry(review.SecondCustomer).ReloadAsync(ct);
+            await EnsureManagerAsync(actor, companyId, ct);
+            var result = Map(review, actor, companyId);
             await transaction.CommitAsync(ct);
-            return Map(review, actor, companyId);
+            return result;
         }
         catch (Exception error) when (Concurrent(error))
         {

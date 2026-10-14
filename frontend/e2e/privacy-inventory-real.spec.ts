@@ -117,7 +117,7 @@ for (const width of [1440, 390]) {
     const authorization = headers(session.accessToken);
     const exportPath = "/api/v2/minha-conta/exportacao";
     const before = await read(request, exportPath, authorization);
-    expect(before.schemaVersion).toBe(2);
+    expect(before.schemaVersion).toBe(3);
     expect(
       before.bookings.some(
         (item: { id: string }) => item.id === env.personalBookingId,

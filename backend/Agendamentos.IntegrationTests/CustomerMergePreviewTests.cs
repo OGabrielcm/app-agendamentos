@@ -10,6 +10,7 @@ using Agendamentos.Api.Finance;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
@@ -20,8 +21,13 @@ public sealed class CustomerMergePreviewTests(PostgresFixture fixture) : Databas
 {
     private const string Customers = "/api/v2/particular/clientes";
     private const string Reviews = Customers + "/revisoes";
-    private TestApi Api(IInterceptor? interceptor = null) => new(Fixture.ConnectionString, services =>
+    private TestApi Api(IInterceptor? interceptor = null, TimeProvider? clock = null) => new(Fixture.ConnectionString, services =>
     {
+        if (clock is not null)
+        {
+            services.RemoveAll<TimeProvider>();
+            services.AddSingleton(clock);
+        }
         if (interceptor is null) return;
         services.RemoveAll<IDbContextFactory<AppDbContext>>();
         services.AddSingleton<IDbContextFactory<AppDbContext>>(new PooledDbContextFactory<AppDbContext>(
@@ -550,6 +556,8 @@ public sealed class CustomerMergePreviewTests(PostgresFixture fixture) : Databas
                 x.ResourceId == review.Id && x.ActorId == scope.Owner.Id && x.EmpresaId == null).ToArrayAsync());
         }
 
+        await AssertPersistedMergeGuardsAsync(review.Id, sourceId, survivor.Id, scope.Owner.Id);
+
         var retry = await scope.Owner.Client.PostAsJsonAsync($"{Reviews}/{review.Id}/confirmar-unificacao", confirmInput);
         Assert.Equal(HttpStatusCode.OK, retry.StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await scope.Owner.Client.PostAsJsonAsync(
@@ -575,6 +583,192 @@ public sealed class CustomerMergePreviewTests(PostgresFixture fixture) : Databas
         var created = await verify.ContextBookings.SingleAsync(x => x.Id == createdDto.Id);
         Assert.Equal(survivor.Id, created.CustomerId);
         Assert.Equal(survivor.Id, created.IdentityCustomerId);
+    }
+
+    [Fact]
+    public async Task MergeResponseUsesPersistedTimestampForFingerprintAcrossReadsAndReplay()
+    {
+        var instant = DateTimeOffset.UtcNow.AddMinutes(-1);
+        instant = instant.AddTicks((7 - instant.Ticks % 10 + 10) % 10);
+        Assert.Equal(7, instant.UtcDateTime.Ticks % 10);
+        await using var api = Api(clock: new FixedClock(instant));
+        var (owner, _) = await Account(api);
+        using var account = owner;
+        await Create(owner, "Cadastro com precisão");
+        await Create(owner, "Segundo cadastro com precisão");
+        var review = await Review(owner);
+        var input = Input(review);
+        var previewResponse = await Preview(owner, review, input);
+        previewResponse.EnsureSuccessStatusCode();
+        var preview = (await previewResponse.Content.ReadFromJsonAsync<CustomerMergePreview>())!;
+        var confirmation = new CustomerMergeConfirmationInput(preview.ReviewFingerprint, preview.PreviewDigest,
+            preview.SurvivorCustomerId, input.Fields);
+        var path = $"{Reviews}/{review.Id}/confirmar-unificacao";
+        var postResponse = await owner.PostAsJsonAsync(path, confirmation);
+        Assert.Equal(HttpStatusCode.OK, postResponse.StatusCode);
+        var posted = (await postResponse.Content.ReadFromJsonAsync<CustomerDuplicateReviewItem>())!;
+
+        var fetched = (await owner.GetFromJsonAsync<CustomerDuplicateReviewItem>($"{Reviews}/{review.Id}"))!;
+        var listed = Assert.Single((await owner.GetFromJsonAsync<CustomerDuplicateReviewPage>(Reviews + "?status=Merged"))!.Items);
+        var replayResponse = await owner.PostAsJsonAsync(path, confirmation);
+        Assert.Equal(HttpStatusCode.OK, replayResponse.StatusCode);
+        var replayed = (await replayResponse.Content.ReadFromJsonAsync<CustomerDuplicateReviewItem>())!;
+
+        Assert.Equal("Merged", posted.Status);
+        Assert.NotNull(posted.DecidedAtUtc);
+        Assert.Equal(0, posted.DecidedAtUtc!.Value.Ticks % 10);
+        Assert.Equal(posted.DecidedAtUtc, fetched.DecidedAtUtc);
+        Assert.Equal(posted.DecidedAtUtc, listed.DecidedAtUtc);
+        Assert.Equal(posted.DecidedAtUtc, replayed.DecidedAtUtc);
+        Assert.Equal(posted.ReviewFingerprint, fetched.ReviewFingerprint);
+        Assert.Equal(posted.ReviewFingerprint, listed.ReviewFingerprint);
+        Assert.Equal(posted.ReviewFingerprint, replayed.ReviewFingerprint);
+        await using var db = Fixture.CreateContext();
+        Assert.Equal(posted.DecidedAtUtc,
+            await db.CustomerDuplicateReviews.Where(x => x.Id == review.Id).Select(x => x.DecidedAtUtc).SingleAsync());
+    }
+
+    [Fact]
+    public async Task PostgreSqlRefusesIdentityRollbackAfterPersistedMergeAndKeepsSchemaAndHistory()
+    {
+        var connection = await Fixture.CreateEmptyDatabaseAsync();
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connection).Options);
+        await db.Database.MigrateAsync();
+        await using var api = new TestApi(connection);
+        var (owner, _) = await Account(api);
+        using var account = owner;
+        await Create(owner, "Cadastro para reversão");
+        await Create(owner, "Cadastro sobrevivente para reversão");
+        var review = await Review(owner);
+        var input = Input(review);
+        var previewResponse = await Preview(owner, review, input);
+        previewResponse.EnsureSuccessStatusCode();
+        var preview = (await previewResponse.Content.ReadFromJsonAsync<CustomerMergePreview>())!;
+        var confirmation = new CustomerMergeConfirmationInput(preview.ReviewFingerprint, preview.PreviewDigest,
+            preview.SurvivorCustomerId, input.Fields);
+        var response = await owner.PostAsJsonAsync($"{Reviews}/{review.Id}/confirmar-unificacao", confirmation);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var migrations = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
+        var persistedReview = await db.CustomerDuplicateReviews.AsNoTracking()
+            .Where(x => x.Id == review.Id)
+            .Select(x => new
+            {
+                x.Id,
+                x.Status,
+                x.FirstCustomerId,
+                x.SecondCustomerId,
+                x.SurvivorCustomerId,
+                x.NameSourceCustomerId,
+                x.EmailSourceCustomerId,
+                x.MobileSourceCustomerId,
+                x.ActiveSourceCustomerId,
+                x.DecidedById,
+                x.DecidedAtUtc
+            }).SingleAsync();
+        var members = await db.CustomerIdentityMergeMembers.AsNoTracking().OrderBy(x => x.Role)
+            .Select(x => new { x.CustomerId, x.ReviewId, x.Role }).ToArrayAsync();
+        Assert.Equal(2, members.Length);
+        Assert.Empty(await db.ContextBookings.AsNoTracking().Select(x => x.IdentityCustomerId).ToArrayAsync());
+        Assert.Empty(await db.BookingChangeProposals.AsNoTracking().Select(x => x.IdentityCustomerId).ToArrayAsync());
+
+        var error = await Assert.ThrowsAnyAsync<Exception>(() => db.GetService<IMigrator>()
+            .MigrateAsync("20261007133522_AddManualBookingReceipts"));
+        var postgres = Assert.IsType<PostgresException>(ExceptionChain(error).FirstOrDefault(x => x is PostgresException));
+        Assert.Contains("Cannot roll back persisted customer identity merges", postgres.MessageText);
+
+        Assert.Equal(migrations, (await db.Database.GetAppliedMigrationsAsync()).ToArray());
+        Assert.Equal(persistedReview, await db.CustomerDuplicateReviews.AsNoTracking()
+            .Where(x => x.Id == review.Id)
+            .Select(x => new
+            {
+                x.Id,
+                x.Status,
+                x.FirstCustomerId,
+                x.SecondCustomerId,
+                x.SurvivorCustomerId,
+                x.NameSourceCustomerId,
+                x.EmailSourceCustomerId,
+                x.MobileSourceCustomerId,
+                x.ActiveSourceCustomerId,
+                x.DecidedById,
+                x.DecidedAtUtc
+            }).SingleAsync());
+        Assert.Equal(members, await db.CustomerIdentityMergeMembers.AsNoTracking().OrderBy(x => x.Role)
+            .Select(x => new { x.CustomerId, x.ReviewId, x.Role }).ToArrayAsync());
+        Assert.Empty(await db.ContextBookings.AsNoTracking().Select(x => x.IdentityCustomerId).ToArrayAsync());
+        Assert.Empty(await db.BookingChangeProposals.AsNoTracking().Select(x => x.IdentityCustomerId).ToArrayAsync());
+    }
+
+    private async Task AssertPersistedMergeGuardsAsync(Guid reviewId, Guid sourceId, Guid survivorId, Guid ownerId)
+    {
+        var unrelated = new ContextCustomer
+        {
+            PersonalOwnerId = ownerId,
+            RegisteredById = ownerId,
+            Name = "Cadastro válido sem vínculo de unificação",
+            Email = "unrelated-identity@example.test",
+            Mobile = "11999998888"
+        };
+        await using (var setup = Fixture.CreateContext())
+        {
+            setup.ContextCustomers.Add(unrelated);
+            await setup.SaveChangesAsync();
+        }
+
+        await AssertPostgresGuardFailureAsync(async () =>
+        {
+            await using var db = Fixture.CreateContext();
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                UPDATE "RevisoesClientesSemelhantes"
+                   SET "NameSourceCustomerId" = {sourceId}
+                 WHERE "Id" = {reviewId}
+                """);
+        }, "TR_CustomerDuplicateReview_Immutable");
+        await AssertPostgresGuardFailureAsync(async () =>
+        {
+            await using var db = Fixture.CreateContext();
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                UPDATE "CustomerIdentityMergeMember"
+                   SET "CustomerId" = {unrelated.Id}
+                 WHERE "CustomerId" = {sourceId}
+                """);
+        }, "TR_CustomerIdentityMergeMember_Immutable");
+        await AssertPostgresGuardFailureAsync(async () =>
+        {
+            await using var db = Fixture.CreateContext();
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                DELETE FROM "CustomerIdentityMergeMember"
+                 WHERE "CustomerId" = {sourceId}
+                """);
+        }, "TR_CustomerIdentityMergeMember_Immutable");
+        await AssertPostgresGuardFailureAsync(async () =>
+        {
+            await using var db = Fixture.CreateContext();
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                DELETE FROM "RevisoesClientesSemelhantes"
+                 WHERE "Id" = {reviewId}
+                """);
+        }, "TR_CustomerDuplicateReview_Immutable");
+
+        await using var verify = Fixture.CreateContext();
+        var persisted = await verify.CustomerDuplicateReviews.AsNoTracking().SingleAsync(x => x.Id == reviewId);
+        Assert.Equal(CustomerDuplicateReviewStatus.Merged, persisted.Status);
+        Assert.Equal(survivorId, persisted.SurvivorCustomerId);
+        Assert.Equal(survivorId, persisted.NameSourceCustomerId);
+        Assert.Equal(2, await verify.CustomerIdentityMergeMembers.CountAsync(x => x.ReviewId == reviewId));
+        Assert.Equal(1, await verify.CustomerIdentityMergeMembers.CountAsync(x =>
+            x.ReviewId == reviewId && x.CustomerId == sourceId && x.Role == CustomerIdentityMergeRole.Source));
+        Assert.Equal(1, await verify.CustomerIdentityMergeMembers.CountAsync(x =>
+            x.ReviewId == reviewId && x.CustomerId == survivorId && x.Role == CustomerIdentityMergeRole.Survivor));
+    }
+
+    private static async Task AssertPostgresGuardFailureAsync(Func<Task> operation, string constraint)
+    {
+        var error = await Assert.ThrowsAnyAsync<Exception>(operation);
+        var postgres = Assert.IsType<PostgresException>(ExceptionChain(error).FirstOrDefault(x => x is PostgresException));
+        Assert.Equal(PostgresErrorCodes.CheckViolation, postgres.SqlState);
+        Assert.Equal(constraint, postgres.ConstraintName);
     }
 
     [Fact]
@@ -799,6 +993,11 @@ public sealed class CustomerMergePreviewTests(PostgresFixture fixture) : Databas
             }
             return result;
         }
+    }
+
+    private sealed class FixedClock(DateTimeOffset instant) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => instant;
     }
 
     private sealed class MergeWriteGate : SaveChangesInterceptor

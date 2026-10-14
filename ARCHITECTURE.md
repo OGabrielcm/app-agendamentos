@@ -1,6 +1,6 @@
 # Arquitetura do app-agendamentos
 
-Snapshot da implementação conferido em 08/10/2026 na fonte `a92f7ff` de `OGabrielcm/app-agendamentos`. Fontes: [índice](docs/README.md), [regras v2](docs/produto/regras-negocio-v2.md), [API](docs/contratos/api.md) e [ADR](ADR.md). O [snapshot anterior](docs/historico/continuidade/2026-10-08/ARCHITECTURE.md) preserva checkpoints históricos.
+Snapshot reconciliado em 14/10/2026: main `1de69af` e candidata de identidade da PR #62 sobre `1395bb0`, com correções do orquestrador. A candidata ainda não está integrada. Repositório `OGabrielcm/app-agendamentos`. Fontes: [índice](docs/README.md), [regras v2](docs/produto/regras-negocio-v2.md), [API](docs/contratos/api.md) e [ADR](ADR.md). O [snapshot anterior](docs/historico/continuidade/2026-10-08/ARCHITECTURE.md) preserva checkpoints históricos.
 
 A main funcional `a069385` já integra #51 (auditoria profissional), #50 (F1) e #49 (M2), nessa ordem. O [checkpoint de integração](docs/planejamento/checkpoint-orquestracao-2026-10-05.md) registra a CI da integração funcional. A organização #53 adiciona tooling documental e passa pelos checks aplicáveis da própria fonte; resultados em [PROGRESS](PROGRESS.md) e na [evidência documental](docs/evidencias/organizacao-repositorio-2026-10-08.md). Integração no Git e publicação de API/schema são estados distintos.
 
@@ -19,16 +19,16 @@ flowchart LR
 
 O fluxo é **Controller → serviço contextual → EF Core/Npgsql**. Controllers adaptam HTTP/DTOs e identidade; serviços usam `AppDbContext` diretamente e conduzem regras, autorização e transações. Contratos, entidades e configurações ficam na API, sem camada Repository ativa ou projetos Domain/Application/Infrastructure. Há interfaces específicas para autenticação e IA.
 
-| Módulo/pasta da API                                       | Responsabilidade implementada                                                                                                   |
+| Módulo/pasta da API | Responsabilidade implementada |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `Accounts/`, `Services/`                                  | Identidade, sessões, provisionamento/recuperação, administração global, exportação e auditoria particular.                      |
-| [Companies](backend/Agendamentos.Api/Companies)           | Empresas/espaços, vínculos/permissões, acordos versionados/saída, prévias, exportação operacional e auditorias.                 |
-| [Contexts](backend/Agendamentos.Api/Contexts)             | Clientes/catálogos por contexto, agenda, séries, propostas/transferências, links do cliente, revisão de duplicidades e prévias. |
-| [Finance](backend/Agendamentos.Api/Finance)               | Direitos por ciclo pago, termos aceitos/versionados, capturas financeiras e primeiro recebimento manual F1.                     |
-| [Communications](backend/Agendamentos.Api/Communications) | Planejamento de fila durável, revalidação, captura em caixa local e gestão dos avisos.                                          |
-| [Privacy](backend/Agendamentos.Api/Privacy)               | Inventário e prévia de encerramento/exclusão, somente leitura e com elegibilidade indeterminada.                                |
-| [AI](backend/Agendamentos.Api/AI)                         | Resumo da própria agenda e explicação de períodos livres, com modelo local opcional.                                            |
-| `Operations/`, `Health/`, `Configuration/`                | Estado operacional, auditoria global, contadores, saúde, autenticação, validação e comandos administrativos.                    |
+| `Accounts/`, `Services/` | Identidade, sessões, provisionamento/recuperação, administração global, exportação e auditoria particular. |
+| [Companies](backend/Agendamentos.Api/Companies) | Empresas/espaços, vínculos/permissões, acordos versionados/saída, prévias, exportação operacional e auditorias. |
+| [Contexts](backend/Agendamentos.Api/Contexts) | Clientes/catálogos por contexto, agenda, séries, propostas/transferências, links do cliente, revisão de duplicidades e prévias. |
+| [Finance](backend/Agendamentos.Api/Finance) | Direitos por ciclo pago, termos aceitos/versionados, capturas financeiras e primeiro recebimento manual F1. |
+| [Communications](backend/Agendamentos.Api/Communications) | Planejamento de fila durável, revalidação, captura em caixa local e gestão dos avisos. |
+| [Privacy](backend/Agendamentos.Api/Privacy) | Inventário e prévia de encerramento/exclusão, somente leitura e com elegibilidade indeterminada. |
+| [AI](backend/Agendamentos.Api/AI) | Resumo da própria agenda e explicação de períodos livres, com modelo local opcional. |
+| `Operations/`, `Health/`, `Configuration/` | Estado operacional, auditoria global, contadores, saúde, autenticação, validação e comandos administrativos. |
 
 [Program.cs](backend/Agendamentos.Api/Program.cs) registra esses serviços e os três workers. Agenda e empresas reutilizam políticas financeiras; exportações e auditorias compartilham verificações de credencial. Essas dependências são chamadas internas, com possibilidade de uma transação comum.
 
@@ -40,7 +40,7 @@ Contas, sessões, links, auditoria, operação e módulos de negócio compartilh
 
 O isolamento depende de autorização/filtros explícitos por ator, empresa e recurso; o checkout não configura Row-Level Security ou filtros globais EF. Funções efetivas delimitam o acesso do vínculo ativo; profissional sem função geral recebe apenas recursos relacionados à própria atuação. Uma conta atua em vários contextos com a mesma identidade.
 
-As [28 migrations versionadas](backend/Agendamentos.Api/Data/Migrations) incluem a história da v1 e sua retirada. `RetireLegacyPrototype` remove tabelas/colunas do protótipo, preservando contas e componentes compartilhados; o banco novo percorre essa história. `AppDbContextDesignFactory` serve ao CLI do EF. O startup HTTP não migra o banco: a aplicação só chama `MigrateAsync` no modo explícito `dotnet Agendamentos.Api.dll migrate`.
+Na main há 28 migrations; a candidata de identidade acrescenta a 29ª às [migrations versionadas](backend/Agendamentos.Api/Data/Migrations) incluem a história da v1 e sua retirada. `RetireLegacyPrototype` remove tabelas/colunas do protótipo, preservando contas e componentes compartilhados; o banco novo percorre essa história. `AppDbContextDesignFactory` serve ao CLI do EF. O startup HTTP não migra o banco: a aplicação só chama `MigrateAsync` no modo explícito `dotnet Agendamentos.Api.dll migrate`.
 
 ## Identidade, sessão e autorização
 
@@ -72,7 +72,7 @@ Exportações pessoal/empresarial e auditorias usam DTOs explícitos, validaçã
 
 **M2 implementado somente como prévia:** opções e POST de consulta em serviço/controller/DTO dedicados, snapshot RepeatableRead/READ ONLY e revalidação da autoridade/fatos. O resultado explica impedimentos fora do acordo sem expor valores/versão financeira, criar proposta, hold, reserva, aviso ou auditoria. Escrita, expiração/desistência/hold dependem do contrato próprio. [Contrato M2](docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-07.md) e ADR-60.
 
-Prévia de unificação de clientes não confirma merge; inventário de privacidade não executa exclusão/encerramento nem declara elegibilidade. Dívida desconhecida não é dívida zero. Prévia de fechamento de uma data não implementa ausência integral. M3 e transferência de propriedade permanecem propostas documentais. [Prévia de unificação](docs/contratos/agenda/contrato-paralelo-agenda-2026-10-05.md), [privacidade](docs/contratos/privacidade/contrato-paralelo-privacidade-2026-10-05.md) e ADR-52/53.
+Na main, a unificação de clientes permanece prévia readonly. A candidata da PR #62 grava uma decisão `Merged` com sobrevivente e origens explícitas, conserva os IDs históricos e resolve novas operações pela identidade corrente. `CustomerIdentityMergeMember` e projeções `IdentityCustomerId` preservam referências F1, propostas, links e comunicação; triggers protegem contexto/decisão terminal e o Down recusa eliminar decisões persistidas. A resposta da confirmação é mapeada após reload dos valores persistidos dentro da transação, para igualdade exata de data/fingerprint com GET e replay. Exportações pessoal/empresarial avançam para schemas 3/2 na candidata. [Contrato v0.4](docs/contratos/agenda/contrato-unificacao-identidade-cliente-2026-10-08.md), ADR-61 e [evidências/gates](PROGRESS.md). Inventário de privacidade não executa exclusão/encerramento nem declara elegibilidade. Dívida desconhecida não é dívida zero. Prévia de fechamento de uma data não implementa ausência integral. M3 e transferência de propriedade permanecem propostas documentais. [Prévia de unificação](docs/contratos/agenda/contrato-paralelo-agenda-2026-10-05.md), [privacidade](docs/contratos/privacidade/contrato-paralelo-privacidade-2026-10-05.md) e ADR-52/53.
 
 ## Workers e comunicação
 

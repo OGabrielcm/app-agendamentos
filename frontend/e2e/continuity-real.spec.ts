@@ -238,19 +238,73 @@ for (const width of [1440, 390]) {
     );
     await download.saveAs(filename);
     const data = JSON.parse(await readFile(filename, "utf8"));
-    expect(data.schemaVersion).toBe(2);
+    expect(data.schemaVersion).toBe(3);
     expect(data.scope).toBe("personal-basic");
     expect(data.profile.id).toBe(session.usuario.id);
     expect(data.profile.nome).toBe(session.usuario.nome);
     expect(data.customers).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ id: customer.id, email, name: customerName }),
+        expect.objectContaining({
+          id: customer.id,
+          identityCustomerId: customer.id,
+          email,
+          name: customerName,
+        }),
         expect.objectContaining({
           id: duplicate.id,
+          identityCustomerId: duplicate.id,
           email,
           name: duplicateName,
         }),
       ]),
+    );
+    for (const id of [customer.id, duplicate.id]) {
+      const exportedCustomer = data.customers.find(
+        (item: { id: string }) => item.id === id,
+      );
+      expect(exportedCustomer).toBeDefined();
+      expect(Object.keys(exportedCustomer).sort()).toEqual(
+        [
+          "id",
+          "name",
+          "email",
+          "mobile",
+          "active",
+          "identityCustomerId",
+        ].sort(),
+      );
+    }
+    const exportedReview = data.customerReviews.find(
+      (item: { firstCustomerId: string; secondCustomerId: string }) =>
+        new Set([item.firstCustomerId, item.secondCustomerId]).size === 2 &&
+        [item.firstCustomerId, item.secondCustomerId].includes(customer.id) &&
+        [item.firstCustomerId, item.secondCustomerId].includes(duplicate.id),
+    );
+    expect(exportedReview).toBeDefined();
+    expect(exportedReview).toMatchObject({
+      status: "Pending",
+      survivorCustomerId: null,
+      nameSourceCustomerId: null,
+      emailSourceCustomerId: null,
+      mobileSourceCustomerId: null,
+      activeSourceCustomerId: null,
+    });
+    expect(Object.keys(exportedReview).sort()).toEqual(
+      [
+        "id",
+        "firstCustomerId",
+        "secondCustomerId",
+        "emailMatches",
+        "mobileMatches",
+        "status",
+        "createdAtUtc",
+        "decidedAtUtc",
+        "survivorCustomerId",
+        "nameSourceCustomerId",
+        "emailSourceCustomerId",
+        "mobileSourceCustomerId",
+        "activeSourceCustomerId",
+      ].sort(),
     );
     expect(data.services).toEqual(
       expect.arrayContaining([
