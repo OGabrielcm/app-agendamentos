@@ -119,6 +119,8 @@ Conflitos `40001`, `40P01` e `23505`, procurados em toda a cadeia de exceções 
 
 Os instantes são truncados a microssegundo antes do save e a resposta vem dos valores recarregados na mesma transação (lição do ADR-61), para que POST, detalhe, lista, consulta de comando e replay sejam iguais byte a byte. Erro de rede, 5xx ou resposta ilegível podem significar commit. A UI conserva o `commandId` e bloqueia novo envio até consultar `/comandos/{commandId}`. O armazenamento local contém somente IDs, tipo do comando e SHA-256 opaco do payload canônico, sem valor, categoria ou descrição.
 
+Replay devolve o detalhe corrente do mesmo fato: uma criação já paga pode retornar Paid. Igualdade exata POST/leitura/replay vale para o mesmo estado persistido, sem cache de uma resposta Planned antiga. A mesma chave não cria segundo fato/evento e nunca paga por inferência.
+
 ## Auditoria atômica e produtor de evento
 
 O fato, o comando (embutido no fato como `CommandId`, padrão F1) e o `AuditEvent` são gravados no mesmo `SaveChanges` da mesma transação. Falha antes do commit desfaz tudo; replay não cria novo evento.
