@@ -6,7 +6,7 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends docker.io iptables python3 curl ca-certificates git jq unzip zip \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /runner
-RUN curl -fsSL -o runner.tar.gz https://github.com/actions/runner/releases/download/v${RUNNER_VERSION}/actions-runner-linux-x64-${RUNNER_VERSION}.tar.gz \
+RUN curl -fsSL --retry 5 --retry-all-errors -o runner.tar.gz https://github.com/actions/runner/releases/download/v${RUNNER_VERSION}/actions-runner-linux-x64-${RUNNER_VERSION}.tar.gz \
  && echo "${RUNNER_SHA256}  runner.tar.gz" | sha256sum -c - \
  && tar -xzf runner.tar.gz && rm runner.tar.gz \
  && ./bin/installdependencies.sh

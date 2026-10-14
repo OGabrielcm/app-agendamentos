@@ -18,11 +18,13 @@ Comandos de referência a partir da raiz do repositório, com Docker Desktop abe
 
 ```bash
 docker build -t agendamentos-ci-runner infra/ci-runner
-docker run -d --name agendamentos-ci-runner --privileged --shm-size=2g --restart unless-stopped -e RUNNER_REPOSITORY_URL=https://github.com/OGabrielcm/app-agendamentos -e RUNNER_NAME=gabriel-pc-linux agendamentos-ci-runner
+docker run -d --name agendamentos-ci-runner --privileged --shm-size=2g --restart unless-stopped -v agendamentos-ci-docker:/var/lib/docker -e RUNNER_REPOSITORY_URL=https://github.com/OGabrielcm/app-agendamentos -e RUNNER_NAME=gabriel-pc-linux agendamentos-ci-runner
 gh api -X POST repos/OGabrielcm/app-agendamentos/actions/runners/registration-token --jq .token | docker exec -i agendamentos-ci-runner sh -c 'umask 077; cat > /run/runner-registration-token'
 gh api repos/OGabrielcm/app-agendamentos/actions/runners --jq '.runners[] | [.name, .status, .busy] | @tsv'
 ```
 
-O token de registro expira em uma hora, não é impresso nem gravado em Git e é apagado do container após o registro. A credencial própria do runner fica dentro do container. Para remover: `docker rm -f agendamentos-ci-runner` e excluir o runner em Settings → Actions → Runners.
+O volume `agendamentos-ci-docker` é obrigatório: sem ele o Docker interno grava camadas sobre o overlay do container e falha ao extrair imagens (`failed to convert whiteout file`). Ele também conserva imagens baixadas entre jobs.
+
+O token de registro expira em uma hora, não é impresso nem gravado em Git e é apagado do container após o registro. A credencial própria do runner fica dentro do container. Para remover: `docker rm -f agendamentos-ci-runner`, `docker volume rm agendamentos-ci-docker` e excluir o runner em Settings → Actions → Runners.
 
 Com o PC desligado ou o Docker fechado, os jobs ficam na fila até o runner voltar. Um único runner executa os jobs em série. Check verde nesse runner tem o mesmo valor de gate da CI hospedada para a fonte executada; não comprova produção, publicação ou schema remoto.
