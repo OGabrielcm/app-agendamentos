@@ -10,7 +10,7 @@ if [ ! -f .runner ]; then
   until [ -s "$token_file" ]; do sleep 2; done
   ./config.sh --unattended --replace \
     --url "${RUNNER_REPOSITORY_URL}" \
-    --token "$(cat "$token_file")" \
+    --token "$(tr -d '[:space:]' < "$token_file")" \
     --name "${RUNNER_NAME}" \
     --labels agendamentos-ci \
     --work /runner/_work
