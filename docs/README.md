@@ -184,6 +184,8 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ### planejamento
 
+- [handoff-claude-opus-5-5-2026-10-14](planejamento/handoff-claude-opus-5-5-2026-10-14.md) — handoff; checkpoint de continuidade, sem CI/merge final comprovado.
+
 - [checkpoint-orquestracao-2026-10-05](planejamento/checkpoint-orquestracao-2026-10-05.md) — planejamento; planejamento-com-checkpoints-datados.
 - [orquestracao-cloud-2026-10-05](planejamento/orquestracao-cloud-2026-10-05.md) — planejamento; planejamento-com-checkpoints-datados.
 - [plano-demo-multicontexto-local](planejamento/plano-demo-multicontexto-local.md) — planejamento; plano-executado-localmente-sem-aceite-global-presumido.
