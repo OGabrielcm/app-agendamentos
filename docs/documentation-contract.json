@@ -1317,6 +1317,12 @@
       "status": "planejamento-com-checkpoints-datados"
     },
     {
+      "path": "docs/planejamento/handoff-codex-2026-10-14.md",
+      "role": "handoff",
+      "domain": "planejamento",
+      "status": "checkpoint-datado-continuacao"
+    },
+    {
       "path": "docs/planejamento/handoff-claude-opus-5-5-2026-10-14.md",
       "role": "handoff",
       "domain": "planejamento",

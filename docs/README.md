@@ -184,6 +184,7 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ### planejamento
 
+- [handoff-codex-2026-10-14](planejamento/handoff-codex-2026-10-14.md) — handoff; checkpoint para Codex na nuvem, sem CI/merge final comprovado.
 - [handoff-claude-opus-5-5-2026-10-14](planejamento/handoff-claude-opus-5-5-2026-10-14.md) — handoff; checkpoint de continuidade, sem CI/merge final comprovado.
 
 - [checkpoint-orquestracao-2026-10-05](planejamento/checkpoint-orquestracao-2026-10-05.md) — planejamento; planejamento-com-checkpoints-datados.
