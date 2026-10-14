@@ -70,13 +70,13 @@ Autorizações e restrições vigentes estão em [AGENTS](AGENTS.md); responsabi
 
 ### Pontas, reviews e CI — 14/10/2026 UTC
 
-Main confirmada via GitHub API em 1de69afdc54674824ec46502759270a3a6813620; fetch local falhou pois o proxy na porta 8080 recusou conexão. O checkout preservado está limpo em work nesse SHA. Nenhuma branch foi trocada, rebaseada ou integrada. A cadeia segue #61 → #60 → #58; todas abertas, e bases/merge são do orquestrador.
+Main confirmada via GitHub API em 1de69afdc54674824ec46502759270a3a6813620; fetch local falhou pois o proxy na porta 8080 recusou conexão. O checkout preservado está limpo em work nesse SHA. Nenhuma branch foi trocada, rebaseada ou integrada. A cadeia segue #61 → #60 → #58; todas abertas, e bases/merge são do orquestrador. Antes deste registro, a ponta da #61 era 460b075a9fc2908e85e0e330ec24d86b0431652a; seu run 38585148722 também falhou sem steps/logs.
 
-| PR | ponta/base efetivas consultadas | Documentation CI |
+| PR | ponta/base avaliadas | Documentation CI |
 | --- | --- | --- |
 | #58 | 949f9c244435899436565b09186ac4728311fa24 / main 1de69af | run 38476344184: failure; job 115567858217 sem steps/logs. |
 | #60 | a9adb69e40eed36bfb4eb2cf4f6e40d98a00e8b1 / #58 29db2b6671a4065ecbef166812fdaba0624a6d75 | run 37848370664: sucesso, ambos os validadores. |
-| #61 | 7e93392a8609cbea3c7c31fb6c9f288025d27c1a / #60 a9adb69 | run 38476593948: failure; job 115568675910 sem steps/logs. |
+| #61 | propostas validadas localmente em 7e93392a8609cbea3c7c31fb6c9f288025d27c1a; antes deste registro em 460b075a9fc2908e85e0e330ec24d86b0431652a / #60 a9adb69 | runs 38476593948 e 38585148722: failure, jobs sem steps/logs. |
 
 Reviews/comentários/threads foram consultados: #58 COMMENTED resolveu whitespace; #60 sem review; #61 COMMENTED confirma correção §11.3 e aguarda validação local; threads inline da #61 vazias. A review do orquestrador atribui os jobs sem execução à cota Actions 2.000/2.000, US$ 0 na evidência fornecida. Sem rerun nem alteração de workflow/gate; resultado local não equivale a CI verde.
 
@@ -98,7 +98,7 @@ F1 v0.2 na #61 mantém §11.1 e não cria escrita; F2 v0.2 mantém §11.3 e reco
 
 ### Verificação e limites
 
-Árvore candidata #61 7e93392 foi reconstruída sobre main usando os seis caminhos do compare autenticado (PROGRESS, índice, catálogo e três contratos/propostas); os seis hashes locais conferem com a API. O checkout real permaneceu intacto.
+Árvore candidata #61 7e93392 foi reconstruída sobre main usando os seis caminhos do compare autenticado (PROGRESS, índice, catálogo e três contratos/propostas); os seis hashes locais conferem com a API. As atualizações posteriores de PROGRESS/vault até 460b também foram conferidas na API. O checkout real permaneceu intacto.
 
 - python3 -B scripts/tests/test_documentation_validation.py — exit 0, 42 testes.
 - python3 -B scripts/validate-docs.py --root . --contract docs/documentation-contract.json — exit 0; 272 documentos, 314 links externos, 17 fragments, 18 snapshots, 1.793 links Markdown, 25 wikilinks, zero erros correntes.
