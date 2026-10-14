@@ -95,3 +95,7 @@ Três chats externos Dev01/02/03 observados idle e preservados; título não com
 ## Correção contratual M2 — preparação independente
 
 M2 v0.4 reconstruída de #68 `6126d9c` e revisão pública, preservando v0.3. Fecha digest nas decisões, desistência sem aceite, terminalidade/projeção, replay autorizado e simultaneidade §17.1. Revisão/coerência documental e CI próprios são gates; sem implementação nem integração. Validação local registrada na PR desta branch.
+
+## Correção contratual F2 — preparação independente
+
+F2 v0.3 de #69 `a8eeaac`/revisão pública, v0.2 preservada. Especifica NOT NULL/guardas SQL nos dois fatos, precedência de command mismatch, cursor sem autenticação e exclusão operacional global antes dos produtores. Sem aplicação/integração; validação local e CI próprios na PR desta branch.
