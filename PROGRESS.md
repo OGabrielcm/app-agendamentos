@@ -87,3 +87,7 @@ Autorizações e restrições vigentes estão em [AGENTS](AGENTS.md); responsabi
 ## Evidências anteriores
 
 O [snapshot integral de PROGRESS](docs/historico/continuidade/2026-10-08/PROGRESS.md) preserva todos os registros anteriores e suas autorizações datadas; o [índice documental](docs/README.md) organiza snapshots e evidências. Histórico das primeiras fases continua em [PROGRESS-historico-2026-09-08](docs/historico/v1/PROGRESS-historico-2026-09-08.md). ADR/KNOWLEDGE não são reescritos por esta reconciliação.
+
+## Transferência solicitada para Claude Opus 5.5 — 14/10
+
+Gabriel pediu continuidade por limite da sessão. [Prompt e checkpoint](docs/planejamento/handoff-claude-opus-5-5-2026-10-14.md) registram #64/código `63a3fcf`, #65/regras `239f3f5`, evidências e dependências; ambas abertas/drafts, nenhuma integração. QA novo preparado e saudável após a fixture, mas runner integral não iniciado porque a transferência foi solicitada. Próximo passo: executar esse check, resolver CI/provider effects e compor fontes sem apagar trabalho. Parada combinada mantida.
