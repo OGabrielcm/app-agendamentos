@@ -174,6 +174,7 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ### operacao
 
+- [ci-runner-self-hosted](operacao/ci-runner-self-hosted.md) — procedimento; ultima-verificacao-datada.
 - [demo-multicontexto-local](operacao/demo-multicontexto-local.md) — procedimento; ultima-verificacao-datada.
 - [operacao-automatizada](operacao/operacao-automatizada.md) — procedimento; ultima-verificacao-datada.
 - [operacao](operacao/operacao.md) — procedimento; ultima-verificacao-datada.
