@@ -453,6 +453,12 @@
       "status": "primeira-despesa-em-revisao-nao-implementada"
     },
     {
+      "path": "docs/contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.2.md",
+      "role": "contrato",
+      "domain": "financeiro",
+      "status": "contrato-tecnico-em-revisao-nao-implementado"
+    },
+    {
       "path": "docs/contratos/financeiro/contrato-paralelo-financeiro-planos-2026-10-05.md",
       "role": "contrato",
       "domain": "financeiro",
@@ -1842,6 +1848,7 @@
     "docs/README.md",
     "docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.2.md",
     "docs/contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.1.md",
+    "docs/contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.2.md",
     "docs/documentation-contract.json",
     "docs/historico/continuidade/2026-10-08/.claude/skills/agendamentos-conventions/SKILL.md",
     "docs/historico/continuidade/2026-10-08/.claude/skills/ef-core-migrations/SKILL.md",
@@ -1981,6 +1988,10 @@
     {
       "source": "docs/README.md",
       "target": "docs/contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.1.md"
+    },
+    {
+      "source": "docs/README.md",
+      "target": "docs/contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.2.md"
     },
     {
       "source": "docs/README.md",

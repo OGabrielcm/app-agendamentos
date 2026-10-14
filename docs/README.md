@@ -72,6 +72,7 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 - [contrato-f1-recebimento-manual-2026-10-07](contratos/financeiro/contrato-f1-recebimento-manual-2026-10-07.md) — contrato; primeiro-recebimento-manual-positivo-demais-fatias-pendentes.
 - [contrato-f2-despesa-unica-2026-10-14-v0.1](contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.1.md) — contrato; primeira-despesa-em-revisão, não implementada.
+- [contrato-f2-despesa-unica-2026-10-14-v0.2](contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.2.md) — contrato; contrato técnico em revisão, não implementado.
 - [contrato-paralelo-financeiro-planos-2026-10-05](contratos/financeiro/contrato-paralelo-financeiro-planos-2026-10-05.md) — contrato; vigente-parcial.
 - [contrato-termos-monetarios-snapshot-2026-10-05](contratos/financeiro/contrato-termos-monetarios-snapshot-2026-10-05.md) — contrato; vigente-parcial.
 - [inventario-f1-recebimentos-manuais-2026-10-07](contratos/financeiro/inventario-f1-recebimentos-manuais-2026-10-07.md) — inventario-consumidor; vigente-parcial.
