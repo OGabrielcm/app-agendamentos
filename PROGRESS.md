@@ -91,3 +91,7 @@ Main confirmada `574255db102b21dc549de4e56b15cf8351f68f70`; pós-merge [CI aplic
 Novo ambiente running/conectado, spec/observed 2/2 e observações atuais; rede declarada restricted/package_managers, enforcement unknown, diferente da preferência All. Campos/scripts/domínios preservados; ferramenta de configuração não exposta. Git fetch funcionou com permissão de rede do executor; gh API Forbidden, conector GitHub funcional. Sem acesso autenticado Railway/Vercel disponível. Vínculo Git/autodeploy desconhecido; campos dos painéis solicitados para cumprir AGENTS antes de integrar código. Nenhum merge ou operação manual de produção nesta retomada.
 
 Três chats externos Dev01/02/03 observados idle e preservados; título não comprova modelo. Nenhum auxiliar invocado; Luna/Max e root XHigh seguem preferências solicitadas. Pacote externo citado não está disponível neste workspace; correções dos contratos usarão refs/revisões públicas de #68–#70. Fila: #64 → #65 → contratos corrigidos → #58/#60/#61 documental → composição #59 e matriz #63 → implementação/administração. Parada antes de IA real, e-mail externo e QA global não atingida.
+
+## Correção contratual M2 — preparação independente
+
+M2 v0.4 reconstruída de #68 `6126d9c` e revisão pública, preservando v0.3. Fecha digest nas decisões, desistência sem aceite, terminalidade/projeção, replay autorizado e simultaneidade §17.1. Revisão/coerência documental e CI próprios são gates; sem implementação nem integração. Validação local registrada na PR desta branch.

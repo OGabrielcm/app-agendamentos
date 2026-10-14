@@ -255,6 +255,18 @@
       "status": "escrita-em-revisao-nao-implementada"
     },
     {
+      "path": "docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.3.md",
+      "role": "contrato",
+      "domain": "agenda",
+      "status": "proposto-sem-implementacao"
+    },
+    {
+      "path": "docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.4.md",
+      "role": "contrato",
+      "domain": "agenda",
+      "status": "proposto-sem-implementacao"
+    },
+    {
       "path": "docs/contratos/agenda/contrato-paralelo-agenda-2026-10-05.md",
       "role": "contrato",
       "domain": "agenda",
