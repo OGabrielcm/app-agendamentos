@@ -103,7 +103,7 @@ Lista: `status` ∈ `pending` (persistido aguardando e `StartsAtUtc > now`), `cl
 
 ### 4.3 Digest dos fatos consentidos
 
-`FactsDigest` = hexadecimal maiúsculo SHA-256 do UTF-8 de um objeto JSON de ordem fixa: `schema` (`m2-facts-v1`), `contractVersion`, `proposalId`, `companyId`, `professionalId`, `membershipId`, `currentInvitationId`, `rootInvitationId`, `ownerIdAtCreation`, `customerId`, `spaceId`, `serviceId`, `serviceName`, `durationMinutes`, `price`, `date`, `startTime`, `endTime`, `timeZoneId`, `startsAtUtc`, `endsAtUtc`, `expiresAtUtc`, `financialTermsState`, `confirmSimultaneous`. Serialização compacta, sem whitespace: GUIDs lowercase formato `N`; datas `yyyy-MM-dd`; horas `HH:mm`; instantes UTC ISO com exatamente seis casas e `Z`; preço string invariant com duas casas; inteiros base 10 e booleanos JSON. Nome de serviço usa o snapshot exato, sem normalização adicional. Nenhum campo depende de cultura/ordem de reflection. Contrato e testes mantêm vetores canônicos de igualdade/diferença.
+`FactsDigest` = hexadecimal maiúsculo SHA-256 do UTF-8 de um objeto JSON de ordem fixa: `schema` (`m2-facts-v1`), `contractVersion`, `proposalId`, `companyId`, `professionalId`, `membershipId`, `currentInvitationId`, `rootInvitationId`, `ownerIdAtCreation`, `customerId`, `spaceId`, `serviceId`, `serviceName`, `durationMinutes`, `price`, `date`, `startTime`, `endTime`, `timeZoneId`, `startsAtUtc`, `endsAtUtc`, `expiresAtUtc`, `financialTermsState`, `confirmSimultaneous`. Serialização compacta, sem whitespace: GUIDs lowercase formato `N`; datas `yyyy-MM-dd`; horas `HH:mm`; instantes UTC ISO com exatamente seis casas e `Z`; preço string invariant com duas casas; inteiros base 10 e booleanos JSON. Nome de serviço usa o snapshot exato, sem normalização adicional. Strings usam escaping padrão explícito de System.Text.Json (mesmas JsonSerializerOptions congeladas no helper, sem mudar encoder); conteúdo textual exato, sem normalização Unicode. O helper escreve os nomes na ordem declarada. Nenhum campo depende de cultura/ordem de reflection. Contrato e testes mantêm vetores canônicos de igualdade/diferença.
 
 Ficam fora: `IdentityCustomerId` corrente, nome corrente do cliente/profissional/espaço, estado, aceites, terminais, ações permitidas e mensagens. Mudanças de projeção não alteram o digest nem os fatos antigos; identidade posterior invalida somente propostas aguardando. A criação calcula o digest dos campos persistíveis do snapshot antes da decisão `Create`. Todas as decisões incluem `FactsDigest NOT NULL` igual ao snapshot; `PayloadHash` sozinho não prova quais fatos foram aceitos.
 
@@ -247,6 +247,8 @@ Migration aditiva `AddCompanyBookingExceptionProposals`, aplicada só a banco si
 
 `CHECK`s de coerência: `AwaitingBoth` ⇔ ambos os aceites nulos e sem terminal; `AwaitingProfessional` ⇔ só `OwnerAcceptedAtUtc`; `AwaitingOwner` ⇔ só `ProfessionalAcceptedAtUtc`; `Effective` ⇔ ambos os aceites, `BookingId` e `TerminalAtUtc` não nulos; demais terminais ⇔ `TerminalAtUtc` não nulo e `BookingId` nulo; `Expired` ⇒ `TerminalCausalAtUtc = StartsAtUtc`; `Invalidated` ⇔ `TerminalReason` não nulo.
 
+Todos os terminais exigem TerminalAtUtc e TerminalCausalAtUtc não nulos. Expired tem causal=início e registro>=causal; outros terminais têm causal=registro<início. Aceites, quando presentes, são anteriores ao início. A projeção atualizada pela unificação preserva essas colunas.
+
 Índices: `(CompanyId, Status, StartsAtUtc)`, `(ProfessionalId, Status, StartsAtUtc)`, `(StartsAtUtc)` parcial em estados aguardando (worker), `(CustomerId)` e `(IdentityCustomerId)` (inventário da unificação), único parcial `(BookingId)`. **Nenhuma** constraint de exclusão: a proposta não segura horário.
 
 ### 9.2 `DecisoesExcecaoAgenda` (`CompanyBookingExceptionDecision`)
@@ -265,6 +267,8 @@ Registro append-only de cada fato da proposta.
 | `ReasonCode` varchar(48) nulo | Só `Invalidate` |
 | `CausalAtUtc`, `RecordedAtUtc` timestamptz | `Expire`: causal = `StartsAtUtc`; demais: causal = registro |
 | `TriggeredByDecisionId` uuid FK nulo | `Effectivate` aponta o aceite final |
+
+No aceite final, AcceptProfessional/AcceptCompany e Effectivate compartilham FromStatus aguardando e ToStatus=Effective, instante e digest; Effectivate aponta ao aceite final por TriggeredByDecisionId. São duas provas da mesma efetivação, sem estado intermediário inventado nem segunda transição terminal. No primeiro aceite, a decisão registra exatamente AwaitingBoth→AwaitingOwner/AwaitingProfessional. Create registra inserção AwaitingBoth.
 
 Índices únicos: `(ActorId, CommandId)` parcial onde `CommandId` não nulo; `(ProposalId, Kind)` parcial para `Create`, `AcceptProfessional`, `AcceptCompany`, `Effectivate`; `(ProposalId)` parcial para os tipos terminais (`Decline`, `Withdraw`, `Expire`, `Invalidate`, `Effectivate`).
 

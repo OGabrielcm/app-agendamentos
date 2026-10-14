@@ -1,6 +1,6 @@
 ---
 tags: [agenda, roadmap]
-atualizado_em: 2026-10-08
+atualizado_em: 2026-10-14
 ---
 
 # Roadmap de entrega
@@ -15,3 +15,5 @@ A [primeira rodada de continuação](../docs/planejamento/roadmap-execucao-v2.md
 - [Qualidade/fechamento](../docs/qualidade): IA real, e-mail externo e QA global local preservam dependências e autorizações específicas.
 
 O [snapshot integral anterior](../docs/historico/continuidade/2026-10-08/vault-app-agendamentos/08%20Roadmap.md) conserva estados e limites datados. HOLDs de integração antigos não são instruções atuais; integração, publicação e aceite humano exigem fontes próprias. [Índice documental](../docs/README.md).
+
+Em revisão: [M2 v0.4](../docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.4.md), [F2 v0.3](../docs/contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.3.md), [auditoria v0.2](../docs/contratos/auditoria/contrato-fatos-m2-f2-2026-10-14-v0.2.md). Produtores/consumidores dependem da fonte integrada; matriz temporal não amplia whitelist.

@@ -613,3 +613,21 @@ O contrato técnico mantém o recorte pessoal e usa direitos financeiros existen
 A franquia de GitHub Actions esgotou e jobs em `ubuntu-latest` falham antes dos steps com anotação de cobrança/limite de gasto. Opções consideradas: aguardar a renovação, aumentar o limite de gasto, tornar o repositório público ou usar runner próprio. Gabriel escolheu o runner self-hosted em container Linux na própria máquina, que não consome minutos hospedados nem altera custos ou visibilidade.
 
 Os workflows `ci` e `docs` passam a exigir `self-hosted`, `linux`, `x64` e `agendamentos-ci`. Steps, gates, timeouts, artefatos e o gate remoto de PR/pós-merge exigido por AGENTS permanecem; muda apenas o executor. Check verde nesse runner vale para a fonte executada, não para produção. Limites: execução só com o PC ligado e o Docker aberto, um job por vez, container privilegiado que executa código das branches do repositório privado, sem segredos de produção. Voltar a `ubuntu-latest` é uma nova decisão registrada, por exemplo quando a franquia for restabelecida ou se o runner próprio também for bloqueado ou cobrado.
+
+## ADR-65 — Prova de consentimento M2 conserva fatos e identidade histórica
+
+**Data:** 14/10/2026. **Estado:** proposta técnica corrigida e revisada pelo orquestrador; integração/implementação pendentes. [M2 v0.4](docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.4.md), [PR #73](https://github.com/OGabrielcm/app-agendamentos/pull/73). Consome ADR-62; não reescreve v0.3 nem aprova produção.
+
+FactsDigest canônico imutável é repetido em todas as decisões; PayloadHash não o substitui. Criar não aceita; papéis acumulados exigem dois atos; desistir dispensa aceite prévio. Só pendentes são invalidadas; terminal conserva fatos/estado/decisões, admitindo apenas projeção de identidade pela unificação. Replay verifica acesso atual. Efetivação serializável conserva intervalo/preço/duração consentidos e revalida condições atuais; simultaneidade usa confirmação explícita consentida e configuração vigente conforme §17.1, sem bypass profissional/espaço nem hold.
+
+## ADR-66 — F2 protege dois fatos financeiros e sua visibilidade pessoal
+
+**Data:** 14/10/2026. **Estado:** proposta técnica corrigida e revisada pelo orquestrador; integração/implementação pendentes. [F2 v0.3](docs/contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.3.md), [PR #74](https://github.com/OGabrielcm/app-agendamentos/pull/74). Consome ADR-63; ADR-64 pertence ao runner.
+
+Despesa e pagamento são fatos separados imutáveis; estado deriva do pagamento único. NOT NULL, CHECKs/FKs e guardas SQL UPDATE/DELETE são garantias independentes de EF/Down. Comando divergente tem precedência; replay usa estado corrente sem duplicidade. Cursor codificado não autentica posição. Excluir nominalmente eventos F2 da auditoria global antes dos produtores: Reason/EmpresaId nulos não ocultam metadados pessoais. Resolução/histórico próprios após ciclo/saída seguem contrato vigente, sem criação nova ou acesso de terceiro.
+
+## ADR-67 — Auditoria M2/F2 usa prova nominal do produtor e raiz corrente
+
+**Data:** 14/10/2026. **Estado:** proposta técnica corrigida e revisada pelo orquestrador; integração/implementação pendentes. [Auditoria v0.2](docs/contratos/auditoria/contrato-fatos-m2-f2-2026-10-14-v0.2.md), [PR #75](https://github.com/OGabrielcm/app-agendamentos/pull/75). Mantém ADR-58; sem backfill ou cobertura nova de inventário/exportação por inferência.
+
+Allowlist ExcecaoAgenda.* usa decisões/digest e RootInvitationId; fatos de criação/aceite não exigem estado corrente inicial. CausalAtUtc/RecordedAtUtc e TerminalCausalAtUtc/TerminalAtUtc concordam com produtor. Invalidação registra detecção pelo comando autorizado, não evento retroativo na saída/merge; expiração pode ser materializada depois com causalidade no início. Simultaneidade exige prova M2 específica, sem whitelist genérica ampliada. F2 usa PersonalExpenses/PersonalExpensePayments, não Status/colunas fictícias. Raiz/acesso atuais delimitam leitura; ActorId não prova associação. Paginação permite recarga/reinício para eventos tardios, sem checkpoint de ingestão fictício.

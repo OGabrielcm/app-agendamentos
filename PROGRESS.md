@@ -62,17 +62,9 @@ Prioridade: agenda/unificação → financeiro/planos → administração. Teste
 
 Demais recortes, dependências e pendências ficam no [roadmap de execução v2](docs/planejamento/roadmap-execucao-v2.md), sem serem declarados encerrados por esta reorganização. Ausência de recebimento, financeiro desconhecido e assinatura encerrada não comprovam dívida zero.
 
-## Ambiente e produção — inspeção corrente e limites
+## Ambiente e produção — limites e fontes
 
-Executor anterior, consulta de 14/10: runtime em execução, revisions 2/2, unrestricted com enforcement unknown; Git/API/PRs/CI acessíveis com a autenticação existente; .NET 10.0.400, Node 22.23.3 e Docker 28.4.0 funcionavam. QA sintético próprio com IA/assistente false; runner reinicia somente sua API registrada. Nenhuma credencial ou dado real exposto.
-
-Inspeções de runtime de 07/10 permanecem no [checkpoint](docs/planejamento/checkpoint-orquestracao-2026-10-05.md); configuração salva e runtime observado são evidências distintas, não inspeção nova.
-
-QA integrado sintético de fonte `bc302d7`, com árvore idêntica à main funcional, respondeu API/UI 200 e tinha **28 migrations**, última `20261007133522_AddManualBookingReceipts`; IA/assistente false. Manifesto privado em `work/ui-qa-orchestrator-integrated/environment.json`; startup reutilizou sessão saudável. Isso prova prontidão do bootstrap/schema observado, não uma campanha funcional global. QA global local continua adiado; CI padrão completa permanece exigida quando aplicável.
-
-Hooks/deployments retornaram **403** novamente em 14/10: não existe prova nova de ausência/pausa de acionamento dos provedores. Constatações de instalações em #42/#44 são datadas; CI versionada não executa deploy. Produção/schema exigem janela própria, backup final, imagem/delta e migration antes do startup. Nenhum deploy/migration/startup manual de produção, custo, credencial, dependência de produção ou dado real foi alterado por esta organização.
-
-Autorizações e restrições vigentes estão em [AGENTS](AGENTS.md); responsabilidades e retomada em [plano](docs/planejamento/orquestracao-cloud-2026-10-05.md) e [protocolo](docs/planejamento/protocolo-revisao-cloud-2026-10-05.md). Comentários não retomam chats; próxima rodada precisa de acionamento efetivo, sem monitoramento futuro prometido.
+Inspeções anteriores de runtime/QA e 28 migrations estão no [checkpoint de 07/10](docs/planejamento/checkpoint-orquestracao-2026-10-05.md) e no [handoff Claude](docs/planejamento/handoff-claude-opus-5-5-2026-10-14.md); não comprovam prontidão do novo ambiente ou schema publicado. Hooks/deployments tiveram 403 por permissão da integração; não provam ausência de acionadores. Produção manual exige janela/backup/migration próprios; custos, credenciais e dados reais conservam os limites de [AGENTS](AGENTS.md). Consulta atual e campos dos painéis ficam na retomada abaixo.
 
 ## CI em runner self-hosted — 14/10
 
@@ -92,14 +84,14 @@ Novo ambiente running/conectado, spec/observed 2/2 e observações atuais; rede 
 
 Três chats externos Dev01/02/03 observados idle e preservados; título não comprova modelo. Nenhum auxiliar invocado; Luna/Max e root XHigh seguem preferências solicitadas. Pacote externo citado não está disponível neste workspace; correções dos contratos usarão refs/revisões públicas de #68–#70. Fila: #64 → #65 → contratos corrigidos → #58/#60/#61 documental → composição #59 e matriz #63 → implementação/administração. Parada antes de IA real, e-mail externo e QA global não atingida.
 
-## Correção contratual M2 — preparação independente
+## Contratos corrigidos — preparação independente
 
-M2 v0.4 reconstruída de #68 `6126d9c` e revisão pública, preservando v0.3. Fecha digest nas decisões, desistência sem aceite, terminalidade/projeção, replay autorizado e simultaneidade §17.1. Revisão/coerência documental e CI próprios são gates; sem implementação nem integração. Validação local registrada na PR desta branch.
+| PR própria | Fonte preservada | Resultado em revisão final |
+| --- | --- | --- |
+| [#73 M2 v0.4](https://github.com/OGabrielcm/app-agendamentos/pull/73) | #68 `6126d9c`, v0.3 byte a byte | Digest nas decisões, desistência sem aceite, terminais/projeção/clocks e simultaneidade §17.1 |
+| [#74 F2 v0.3](https://github.com/OGabrielcm/app-agendamentos/pull/74) | #69 `a8eeaac`, v0.2 byte a byte | NOT NULL/guardas SQL, replay corrente, precedência de comando e exclusão global |
+| [#75 auditoria v0.2](https://github.com/OGabrielcm/app-agendamentos/pull/75) | #70 `b25c086`, v0.1 byte a byte | Allowlist/provas/digest e relógios nominais; lazy invalidation, fatos históricos e duas tabelas F2 |
 
-## Correção contratual F2 — preparação independente
+Reconstruídos das refs/revisões públicas, sem alegar recuperação do pacote externo. Stack #72→#73→#74→#75 em branches próprias; originais preservados. ADR-65/66/67 técnicos e vault compostos append-only. Revisão cruzada no root: ações, campos, digest, causal/registro, acesso e terminais coerentes; não equivale a teste de aplicação. Validação local: 42 testes/280 Markdown/zero erros/18 snapshots; aplicação/scripts/workflows/infra idênticos à #64. CI da ponta efetiva e pós-merge continuam gates; runs nas PRs. Nenhuma implementação/integração/produção nesta retomada. Fila restante #58→#60→#61 documental, composição #59, matriz #63 e implementação/administração preservada.
 
-F2 v0.3 de #69 `a8eeaac`/revisão pública, v0.2 preservada. Especifica NOT NULL/guardas SQL nos dois fatos, precedência de command mismatch, cursor sem autenticação e exclusão operacional global antes dos produtores. Sem aplicação/integração; validação local e CI próprios na PR desta branch.
-
-## Correção contratual de auditoria — preparação independente
-
-Auditoria v0.2 de #70 `b25c086`/revisão pública; v0.1 preservada. Nomes/relógios/provas iguais a M2 v0.4/F2 v0.3, lazy invalidation, fatos históricos, digest nas decisões e duas tabelas F2. Exclui F2 da operação global e limita simultaneidade à prova M2. Validação local/CI próprios na PR; sem implementação/integração.
+Imagens atuais fornecidas por Gabriel: Railway source conectado à main de production, indica Auto deploy unavailable (motivo não mostrado), Wait for CI desligado; Vercel ligado ao repositório, main rastreada para Production Deployment a cada commit, associação automática dos domínios habilitada. Vínculo Git confirmado; não inferir disponibilidade/pausa futura do Railway nem schema de produção. Gatilho Vercel exige ajuste específico antes do merge que possa publicar; preparar guard Git da main preservando domínios/scripts, sem deploy de teste. Informação sobre Deploy Hooks não foi fornecida. #64 ainda não integrada.
