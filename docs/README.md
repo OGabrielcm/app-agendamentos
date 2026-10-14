@@ -175,6 +175,7 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ### operacao
 
+- [Guarda Git Vercel main](operacao/vercel-main-git-deploy-guard-2026-10-14.md) — preparada; confirmar Root Directory antes de depender do efeito.
 - [ci-runner-self-hosted](operacao/ci-runner-self-hosted.md) — procedimento; ultima-verificacao-datada.
 - [demo-multicontexto-local](operacao/demo-multicontexto-local.md) — procedimento; ultima-verificacao-datada.
 - [operacao-automatizada](operacao/operacao-automatizada.md) — procedimento; ultima-verificacao-datada.
