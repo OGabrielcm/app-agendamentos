@@ -589,3 +589,19 @@ Registrar uma decisão explícita e terminal por par de clientes, com sobreviven
 A jornada real revelou que `DateTime` antes do save tem precisão maior que o valor persistido pelo PostgreSQL. Gerar a resposta e seu fingerprint dos valores recarregados dentro da mesma transação, revalidando autoridade antes do commit. POST, detalhe, lista e replay devem concordar exatamente; não relaxar a comparação de datas para ocultar essa divergência. A revisão não promete cancelar retroativamente uma operação concorrente já linearizada.
 
 Provas adicionais exercitam backfill a partir de banco preenchido, proteção SQL da decisão terminal e recusa de Down após merge persistido, além da igualdade determinística com relógio de precisão submicrossegundo e jornadas reais desktop/celular preservando F1. Contagens e gates finais estão em [PROGRESS](PROGRESS.md). A branch e os commits originais do Dev permanecem preservados; composição e merge pertencem ao orquestrador. Down não remove decisão persistida, e rollback de produção continua operação separada conforme backup/contrato.
+
+## ADR-62 — Exceção M2 depende de dois aceites atuais e não retém o horário
+
+**Data:** 14/10/2026. **Estado:** regras de produto aprovadas; contrato de escrita v0.2 em revisão, não implementado. [Prévia readonly v0.1](docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-07.md) permanece inalterada; [contrato de escrita proposto](docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.2.md).
+
+A exceção pontual fora do acordo atual exige aceite explícito do profissional do acordo e do proprietário atual da empresa. Só o proprietário atual decide pela empresa; `AgendaGerir`, delegação, papel financeiro ou propriedade passada não substituem esse aceite. A proposta vence no início do atendimento, não reserva o horário enquanto aguarda os dois aceites, e qualquer parte pode desistir livremente antes da efetivação.
+
+O contrato v0.2 em revisão separa escolhas técnicas das regras aprovadas: endpoints explícitos para aceite profissional e empresarial com autoridade revalidada no servidor; nenhum `previewDigest` é presumido na prévia v0.1; GET calcula expiração sem persistir e worker/comando materializa o estado com causalidade correta; mudança de proprietário invalida proposta pendente e exige novos aceites; invalidação de domínio com evento consistente é distinta de rollback integral por falha de serialização/infraestrutura. Esses detalhes não ampliam a regra de produto nem afirmam implementação. Auditoria profissional depende de contrato consumidor temporal próprio.
+
+## ADR-63 — F2 começa pela despesa única pessoal do titular
+
+**Data:** 14/10/2026. **Estado:** regras de produto aprovadas; contrato F2 v0.1 em revisão, não implementado. [Contrato proposto](docs/contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.1.md). A proposta F2 de 07/10 permanece como registro histórico.
+
+A primeira fatia cobre despesa única no financeiro pessoal. O próprio titular registra e marca paga; o valor é positivo em BRL/centavos; a data é a ocorrência, não a data de pagamento. Categoria e descrição são obrigatórias, comprovante opcional, e somente o lançamento pago reduz o realizado, conforme a regra existente. O mesmo titular mantém o lançamento em seu histórico pessoal depois de sair da empresa; essa continuidade não dá acesso à empresa ou a terceiros.
+
+O contrato técnico mantém o recorte pessoal e usa direitos financeiros existentes. Campos, BRL/centavos, idempotência e auditoria seguem as decisões contratuais já aprovadas para esta fatia, sem convertê-las em concessão de acesso ou decisão de produto sobre nova finalidade. Inventário/exportação e retenção após exclusão de conta continuam contratos próprios; esta decisão não cria acesso empresarial nem define retenção destrutiva.
