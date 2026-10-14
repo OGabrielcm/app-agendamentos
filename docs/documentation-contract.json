@@ -1317,6 +1317,12 @@
       "status": "checkpoint-datado-continuacao"
     },
     {
+      "path": "docs/planejamento/handoff-orquestrador-codex-2026-10-14-v2.md",
+      "role": "handoff",
+      "domain": "planejamento",
+      "status": "checkpoint-datado-continuacao"
+    },
+    {
       "path": "docs/planejamento/organizacao-repositorio-2026-10-08.md",
       "role": "plano",
       "domain": "transversal",

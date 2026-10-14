@@ -1,6 +1,6 @@
 ---
 tags: [agenda, estado]
-atualizado_em: 2026-10-08
+atualizado_em: 2026-10-14
 ---
 
 # Estado atual
@@ -10,6 +10,7 @@ A situação corrente, fila, decisões pendentes e última evidência estão em 
 | Para consultar | Fonte |
 | --- | --- |
 | Continuidade, integração/CI e próximos gates | [PROGRESS](../PROGRESS.md) |
+| Transferência do orquestrador | [Handoff Codex v2](../docs/planejamento/handoff-orquestrador-codex-2026-10-14-v2.md), conferir fonte e API |
 | Contratos, propostas e evidências por finalidade | [Índice documental](../docs/README.md) |
 | Autorização e limites de contribuição | [AGENTS](../AGENTS.md) |
 | Publicação, migrations e recuperação | [Operação](../docs/operacao/operacao.md) e evidências datadas apontadas em PROGRESS |
