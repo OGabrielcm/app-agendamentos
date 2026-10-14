@@ -94,4 +94,4 @@ Três chats externos Dev01/02/03 observados idle e preservados; título não com
 
 ## Correção contratual M2 — preparação independente
 
-M2 v0.4 reconstruída de #68 `6126d9c` e revisão pública, preservando v0.3. Fecha digest nas decisões, desistência sem aceite, terminalidade/projeção, replay autorizado e simultaneidade §17.1. Revisão/coerência documental e CI próprios são gates; sem implementação nem integração. Validação local registrada na PR desta branch.
+M2 v0.4 reconstruída de #68 `6126d9c` e revisão pública, preservando v0.3. Fecha digest nas decisões/serialização fixa, desistência sem aceite, terminais causais e prova do aceite final, projeção/replay autorizado e simultaneidade §17.1. Revisão/coerência documental e CI próprios são gates; sem implementação nem integração. Validação local registrada na PR desta branch.
