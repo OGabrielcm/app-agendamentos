@@ -605,3 +605,11 @@ O contrato v0.2 em revisão separa escolhas técnicas das regras aprovadas: endp
 A primeira fatia cobre despesa única no financeiro pessoal. O próprio titular registra e marca paga; o valor é positivo em BRL/centavos; a data é a ocorrência, não a data de pagamento. Categoria e descrição são obrigatórias, comprovante opcional, e somente o lançamento pago reduz o realizado, conforme a regra existente. O mesmo titular mantém o lançamento em seu histórico pessoal depois de sair da empresa; essa continuidade não dá acesso à empresa ou a terceiros.
 
 O contrato técnico mantém o recorte pessoal e usa direitos financeiros existentes. Campos, BRL/centavos, idempotência e auditoria seguem as decisões contratuais já aprovadas para esta fatia, sem convertê-las em concessão de acesso ou decisão de produto sobre nova finalidade. Inventário/exportação e retenção após exclusão de conta continuam contratos próprios; esta decisão não cria acesso empresarial nem define retenção destrutiva.
+
+## ADR-64 — CI usa runner self-hosted enquanto a franquia Actions estiver bloqueada
+
+**Data:** 14/10/2026. **Estado:** aprovado por Gabriel nesta data; aplicado na PR do orquestrador. Números 61–63 ficam com as PRs #64/#65; este ADR não reescreve decisões anteriores. [Procedimento](docs/operacao/ci-runner-self-hosted.md).
+
+A franquia de GitHub Actions esgotou e jobs em `ubuntu-latest` falham antes dos steps com anotação de cobrança/limite de gasto. Opções consideradas: aguardar a renovação, aumentar o limite de gasto, tornar o repositório público ou usar runner próprio. Gabriel escolheu o runner self-hosted em container Linux na própria máquina, que não consome minutos hospedados nem altera custos ou visibilidade.
+
+Os workflows `ci` e `docs` passam a exigir `self-hosted`, `linux`, `x64` e `agendamentos-ci`. Steps, gates, timeouts, artefatos e o gate remoto de PR/pós-merge exigido por AGENTS permanecem; muda apenas o executor. Check verde nesse runner vale para a fonte executada, não para produção. Limites: execução só com o PC ligado e o Docker aberto, um job por vez, container privilegiado que executa código das branches do repositório privado, sem segredos de produção. Voltar a `ubuntu-latest` é uma nova decisão registrada, por exemplo quando a franquia for restabelecida ou se o runner próprio também for bloqueado ou cobrado.
