@@ -1275,6 +1275,12 @@
       "canonical": "docs/operacao/operacao.md"
     },
     {
+      "path": "docs/operacao/ci-runner-self-hosted.md",
+      "role": "procedimento",
+      "domain": "operacao",
+      "status": "ultima-verificacao-datada"
+    },
+    {
       "path": "docs/operacao/demo-multicontexto-local.md",
       "role": "procedimento",
       "domain": "operacao",
