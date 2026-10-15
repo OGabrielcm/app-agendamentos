@@ -8,6 +8,8 @@
 
 ## Ainda não lançado
 
+- Hospedagem unificada preparada: React/Vite na imagem ASP.NET do Railway, fallback público restrito, headers e cache sem dependência do proxy Vercel; testes e gate de imagem. [Plano de corte e rollback](docs/operacao/migracao-vercel-railway-2026-10-15.md). Integração e publicação pendentes.
+
 - M2 na PR #49: prévia real de atendimento fora do acordo habitual com escala atual, contexto, impedimentos globais e dois aceites explícitos pendentes; API/PostgreSQL readonly e UI que descarta resultados antigos. [Contrato](docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-07.md), [gates/estado/retomada](docs/evidencias/entrega-m2-excecao-pontual-2026-10-07.md). Sem reserva, proposta, hold, aviso, schema ou publicação; escrita condicionada a revisão e decisões críticas. Base efetiva `f56c94d` incorpora #42/#44; registros seguintes conservam consultas históricas.
 
 - Integradas #47 → #46 → #45 em main `9dce9c8`, com CI final das três pontas aprovado e árvores integradas iguais às fontes testadas/revisadas. O runner reinicia somente a API QA identificada antes de cada arquivo, preservando PostgreSQL e o limite de autenticação. Correções financeiras locais preservam a política efetiva na exportação e entradas monetárias sem truncamento nativo. [Checkpoint atualizado](docs/planejamento/checkpoint-orquestracao-2026-10-05.md) distingue integrações confirmadas, pós-merges intermediários cancelados pela concorrência e gate da main final `37387488590` aprovado, pontas financeiras #42/`cd96d85` e #44/`1a9b84d` publicadas/revisadas com CIs finais PR/push aprovadas e **MERGE HOLD** factual de #42/#44; produção permanece sem verificação.

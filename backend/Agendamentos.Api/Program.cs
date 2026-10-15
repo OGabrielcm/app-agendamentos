@@ -39,6 +39,7 @@ builder.Services.AddCors(options => options.AddPolicy("Frontend", policy =>
 }));
 
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddRouting(options => options.ConstraintMap["frontend"] = typeof(FrontendPathConstraint));
 builder.Services.AddDbContextFactory<AppDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddControllers().AddJsonOptions(options =>
 {
@@ -151,6 +152,7 @@ app.Use(async (context, next) =>
         throw;
     }
 });
+app.UseFrontendHosting();
 app.UseRouting();
 app.UseMiddleware<Agendamentos.Api.Privacy.PrivacyInventoryResponseCache>();
 app.UseMiddleware<PersonalAuditResponseCache>();
@@ -169,6 +171,7 @@ app.UseRateLimiter();
 app.MapControllers();
 app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") }).AllowAnonymous();
+app.MapFrontend();
 app.Run();
 
 public partial class Program { }

@@ -599,3 +599,11 @@ As imagens atuais comprovam Vercel conectado à main com Production Deployment a
 **Data:** 15/10/2026. **Estado:** correção da proposta ADR-68 na PR #76; integração/CI pendentes. [Campos e procedimento](docs/operacao/vercel-main-git-deploy-guard-2026-10-14.md).
 
 A captura fornecida por Gabriel mostra Root Directory `/`, Project Settings Other e Production Overrides Vite. A regra apenas em frontend/vercel.json não protege esse root. Acrescentar vercel.json na raiz com somente git.deploymentEnabled.main=false; conservar a regra do frontend sem copiar build/headers/rewrites/overrides ao root nem modificar painel/domínios. Incluir o arquivo raiz nos filtros CI push/PR mantém os gates atuais para futuras alterações. CI verde da fonte anterior não aprova a nova árvore; não comprovar a guarda com deploy de teste.
+
+## ADR-70 — Preparar frontend e API na mesma imagem Railway
+
+**Data:** 15/10/2026. **Estado:** implementação solicitada por Gabriel, em preparação/revisão; sem publicação. [Procedimento, inventário, corte e rollback](docs/operacao/migracao-vercel-railway-2026-10-15.md). ADRs 65–67 continuam reservados aos contratos das outras branches; ADR-68/69 preservam a guarda Vercel.
+
+Gabriel pediu migrar completamente a interface da Vercel para Railway. Usar o serviço API existente para servir React compilado e `/api` na mesma origem; manter PostgreSQL privado separado. Estágio Node com lockfile, build de origem relativa e cópia somente de dist para wwwroot; imagem final ASP.NET não root, sem dependências de produção novas. O host passa a fornecer headers e cache antes definidos na Vercel; fallback GET/HEAD público exclui `/api` e `/health` e não transforma arquivo ausente em HTML. A política global de autenticação continua no backend, com origens exatas no guard de escrita.
+
+Adicionar gate de construção da imagem ao CI existente. Não aplicar o patch Railway staged, publicar manualmente, mudar credenciais, migrar banco, adquirir domínio ou retirar recursos por extensão. A retirada completa exige endereço canônico validado, plano para links antigos, compatibilidade da API/schema e janela de produção. Redirecionamento provisório em vercel.app mantém dependência do provedor; sua existência não equivale ao encerramento.

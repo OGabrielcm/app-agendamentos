@@ -1281,6 +1281,12 @@
       "status": "ultima-verificacao-datada"
     },
     {
+      "path": "docs/operacao/migracao-vercel-railway-2026-10-15.md",
+      "role": "procedimento",
+      "domain": "operacao",
+      "status": "preparado-publicacao-pendente"
+    },
+    {
       "path": "docs/operacao/operacao-automatizada.md",
       "role": "procedimento",
       "domain": "operacao",

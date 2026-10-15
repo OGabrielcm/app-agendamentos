@@ -14,7 +14,7 @@ using Microsoft.Extensions.Hosting;
 
 namespace Agendamentos.IntegrationTests;
 
-public sealed class TestApi(string connectionString, Action<IServiceCollection>? configure = null) : WebApplicationFactory<Program>
+public sealed class TestApi(string connectionString, Action<IServiceCollection>? configure = null, string? webRoot = null) : WebApplicationFactory<Program>
 {
     public string Key { get; } = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
     public const string Issuer = "integration-tests";
@@ -22,6 +22,7 @@ public sealed class TestApi(string connectionString, Action<IServiceCollection>?
     public static string Password() => "T!a9" + Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        if (webRoot is not null) builder.UseWebRoot(webRoot);
         builder.UseSetting("ConnectionStrings:Default", connectionString);
         builder.UseSetting("Agenda:TimeZoneId", "Etc/UTC");
         builder.UseSetting("Session:SecureCookie", "false");

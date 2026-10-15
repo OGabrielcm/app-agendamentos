@@ -1,6 +1,16 @@
 # Estado de trabalho do app-agendamentos
 
-Atualização documental em **08/10/2026, America/Sao_Paulo**. Esta é a síntese corrente; evidências datadas, contratos e checkpoints conservam suas fontes. Não há promessa de acompanhamento fora da execução ativa.
+Último checkpoint acrescentado em **15/10/2026, UTC**; seções anteriores conservam suas datas. Esta é a síntese corrente; evidências datadas, contratos e checkpoints conservam suas fontes. Não há promessa de acompanhamento fora da execução ativa.
+
+## Migração Vercel → Railway — preparação de 15/10/2026
+
+Gabriel pediu a migração completa e escolheu inicialmente `https://api-production-ef992.up.railway.app`. Branch própria `feat/railway-unified-hosting-2026-10-15`, sobre #76/`e64aab1`; [procedimento, inventário, gates e retorno](docs/operacao/migracao-vercel-railway-2026-10-15.md), ADR-70. Frontend compilado na imagem ASP.NET existente, host estático com fallback público restrito, headers/cache, fontes em arquivos e gate adicional de imagem. Sem migration ou dependência de produção nova. Implementação local em revisão; main continua `574255d` pela API, nenhuma integração/publicação executada.
+
+Verificação desta árvore: build Release sem avisos/erros, format, EF sem drift, 30 unitários, 14 casos novos de hospedagem; nove testes PostgreSQL de sessão/saúde passaram aqui e na base `e64aab1`. Node 22.23.3: instalação locked, format, 25 testes e build aprovados. Chromium com Kestrel/dist, PostgreSQL e conta sintéticos passou navegação/login/recarga/restauração/logout, zero CSP e tráfego externo bloqueado. Ensaio proporcional, sem IA real, e-mail externo ou QA global. SDK Docker bloqueado por Forbidden; imagem final e CI completo ainda pendentes do runner, sem bypass. Revisão de segurança corrigiu a rota pública sem liberar backend e retirou fontes inline sem afrouxar CSP; JWT/guard, schema e locks preservados. Gate documental: 42 testes/272 Markdown/zero defeitos/18 snapshots; diff sem erros.
+
+MCP Railway somente leitura confirmou configuração live sem source Git e patch STAGED `62fc9e15-d4d7-4912-a94b-337ca74807ad` com repo/main/checkSuites, preservado. Último deployment SUCCESS `d3d74e83-9546-4127-8013-b25ce8becda4`, sem commitHash na metadata; não prova SHA/schema. Não aplicar patch/deploy para testar o vínculo Git. A guarda Vercel #76 e identidade #64 continuam drafts nas pontas `e64aab1`/`678ca09`, CI aguardando runner; respeitar sua revisão/integração e pós-merge antes de compor a migração. A fila #72–#75/legada e os três chats externos permanecem preservados, sem autorização de implementação adicional.
+
+Próximos gates: CI/imagem e composição final, versão/schema e backup restaurável, configuração exata da origem, política dos links vercel.app e janela de produção. O domínio antigo não pode ser transferido por DNS; redirect provisório ainda depende da Vercel. Não declarar retirada completa enquanto essa dependência existir.
 
 ## Continuação retomada — Luna/Max e três chats preservados
 

@@ -1,0 +1,63 @@
+# Migração da interface Vercel para Railway — 15/10/2026
+
+**Estado:** implementação em branch própria, sem integração ou publicação. Gabriel solicitou a migração completa. Este procedimento prepara o corte; CI, revisão e janela de produção continuam necessários conforme [AGENTS](../../AGENTS.md). A fila funcional dos três Devs permanece preservada em [PROGRESS](../../PROGRESS.md).
+
+## Destino e escopo
+
+Uma imagem contém React/Vite compilado e a API ASP.NET Core; o serviço `api` existente entrega ambos na porta `PORT`. PostgreSQL continua privado e separado. Não criar serviço, volume, banco, dependência de produção ou plano. [Dockerfile](../../Dockerfile), [host estático](../../backend/Agendamentos.Api/Configuration/FrontendHosting.cs) e ADR-70 definem o recorte.
+
+O build usa Node 22.23.3, `npm ci`, lockfile e `VITE_API_BASE_URL` vazio; copia somente `dist` para `/app/wwwroot`. Vite usa `assetsInlineLimit: 0` para servir também fontes pequenas como arquivos da própria origem, compatíveis com a CSP sem `data:` em font-src. A imagem final mantém ASP.NET 10.0.11 e usuário não root. Arquivos `.env`, caches, dependências locais e relatórios não entram no contexto. O desenvolvimento Vite e seu proxy continuam disponíveis.
+
+`/api` permanece no mesmo host do navegador, sem proxy Vercel. Origem HTTPS exata continua obrigatória em `Cors__AllowedOrigins__N`, inclusive para o guard de escrita; não confiar automaticamente em Host ou forwarded headers. JWT permanece em memória, cookie HttpOnly/Secure/Strict em `/api`, permissões e revogação no servidor. Cookies pertencentes ao domínio antigo não são transferidos: o primeiro acesso pelo novo domínio exige login.
+
+A interface pública suporta GET/HEAD; HTML usa `no-store`, assets compilados `/assets` usam cache imutável anual. Ausência de arquivo não retorna HTML. Rotas `/api` e `/health`, inclusive diferenças de caixa, são excluídas do fallback público e do middleware estático; erros/autorização continuam JSON. CSP passa a permitir conexões somente à própria origem. O host entrega também nosniff, no-referrer, DENY, Permissions-Policy e HSTS antes fornecidos pela Vercel. Health checks e inicialização sem migration automática permanecem.
+
+## Inventário de controle, somente leitura
+
+Consulta MCP em 15/10/2026, sem leitura de valores secretos, tráfego funcional ou banco:
+
+| Recurso | Estado observado |
+| --- | --- |
+| Projeto / ambiente | `app-agendamentos` / `production`; projeto `b2c204c8-7a3d-488c-9392-ba81f8b2c24f`, ambiente `ee2df3b6-4eda-4889-96f9-a20828e8207a`. |
+| Serviço atual | `api`, ID `a42de6df-e54f-4ad1-b143-b014d436c9bf`; domínio `api-production-ef992.up.railway.app`, porta 8080. |
+| Configuração live | Dockerfile raiz; `/health/ready`, timeout 180; preDeploy vazio; uma réplica em `iad`. Sem source Git no objeto live retornado. |
+| Último deployment | `d3d74e83-9546-4127-8013-b25ce8becda4`, SUCCESS, criado em 14/10 às 22:33 UTC; metadata apenas `reason: redeploy`, sem commitHash. Não comprova SHA ou schema. |
+| Alterações já pendentes | Patch `62fc9e15-d4d7-4912-a94b-337ca74807ad`, STAGED: source.repo, source.branch main e source.checkSuites true. Não aplicadas por esta tarefa. |
+| Vercel | Capturas do usuário: Git conectado, produção main, Root Directory `/`; overrides de produção diferem do projeto. Hooks não confirmados. Guarda raiz da [PR #76](https://github.com/OGabrielcm/app-agendamentos/pull/76) ainda depende de CI/integração. |
+
+O acesso OAuth do MCP não prova autorização da Railway GitHub App. O aviso do painel sobre acesso ao repositório continua uma pendência distinta do patch staged. Não aceitar todas as mudanças para testar a conexão: `accept-deploy` aplica o patch inteiro e dispara publicação.
+
+## Sequência do corte
+
+1. Gabriel escolheu em 15/10 usar inicialmente `https://api-production-ef992.up.railway.app` como domínio canônico. Preparar essa origem exata em Cors e preservar o host atual em AllowedHosts. Definir destino dos links antigos e janela antes da aprovação final de produção; não adquirir domínio.
+2. Concluir CI/revisão da guarda #76 e conferir pós-merge antes de depender de main protegida contra publicação Vercel. A migração é preparada sobre essa branch; antes de integrar, compor a main efetiva e a identidade #64, preservando a sequência funcional e executando gates da nova fonte. Não publicar uma imagem com recortes não revisados por associação.
+3. Concluir CI completo da fonte final, incluindo construção da imagem e presença de frontend/usuário não root. Runner `gabriel-pc-linux/agendamentos-ci` depende do PC ligado. Comparar testes de autenticação/saúde com baseline; validar navegador na imagem unificada com conta e PostgreSQL exclusivamente sintéticos. Isso é teste proporcional de hospedagem, não QA global.
+4. Identificar SHA/imagem e schema efetivamente publicados. Obter backup recente com restauração comprovada e avaliar delta API/schema da imagem candidata. Esta mudança não cria migration; isso não prova que migrations anteriores da main já estejam em produção. Se houver diferença, parar antes de migration/startup de produção e preparar plano específico conforme [operação](operacao.md).
+5. Revisar a configuração live/staged novamente. Preparar lista mínima de origens exatas, `AllowedHosts` com domínio final e healthcheck. Preservar fuso, conexão privada, emissor/audiência/chave JWT, cookie Secure, volume, healthcheck e preDeploy vazio. Remover gradualmente a origem antiga somente após a transição. Não rotacionar credenciais para migrar hospedagem. A configuração não deve depender de variáveis `VITE_` do painel.
+6. Resolver acesso GitHub da Railway App na conta correta, sem tokens em chat. Decidir se o source Git staged deve continuar aguardando ou ser aplicado na janela; não presumir publicação automática segura apenas por Wait for CI. A aprovação de produção deve identificar patch, SHA, efeitos de cada campo, domínio e rollback revisados.
+7. Somente na janela autorizada, publicar a imagem aprovada no serviço existente. Aguardar SUCCESS e conferir versão/readiness; não executar deploy de teste em produção. Verificar no novo domínio assets, CSP, health, login, restauração após recarga, logout, permissão negada e link sintético. Se exigir QA global, IA real ou e-mail externo, parar explicitamente antes dessa etapa.
+8. Transferir referências públicas, scripts de diagnóstico/monitoramento, favoritos e documentação para o domínio verificado. Inventariar links antigos sem registrar segredos individuais. O token fica no fragmento; redirecionamentos devem preservar fragmento e caminho necessários sem enviá-los para logs. Testar isso no navegador com segredo fictício antes do corte.
+9. Substituir a aplicação antiga por redirecionamento temporário somente se essa política for escolhida e validada; ele ainda depende da Vercel. Não chamar essa fase de retirada completa. O domínio `*.vercel.app` não pode ser levado ao Railway por troca DNS. Retirar definitivamente projeto/vínculos/hooks da Vercel apenas depois de resolver ou aceitar explicitamente a perda dos links antigos e confirmar o novo domínio. Preservar evidência privada necessária ao rollback; não apagar recursos por inferência.
+10. Registrar configuração final, SHA, deployment, verificações e limites em PROGRESS. Encerrar a migração somente quando a interface não depender da Vercel e a retirada tiver evidência; PR ou imagem compilada são preparação.
+
+## Retorno
+
+Antes do corte, manter a versão conhecida da interface Vercel e o deployment Railway anterior identificados, com compatibilidade de schema confirmada. Esta migração não faz Down, restaura banco ou limpa volume. Se a hospedagem unificada falhar sem alteração de schema, restaurar a combinação compatível de API/interface e origens exatas na janela autorizada. Se schema mudar por outro recorte, não presumir que a imagem anterior aceite o banco atual: aplicar o procedimento específico de recuperação.
+
+## Evidências e pendências
+
+Os testes novos de hospedagem usam frontend fictício e HTTP real do TestServer, com guard/auth originais. Compilação, testes existentes, imagem, navegador, CI e publicação são evidências diferentes; resultados finais estão em [PROGRESS](../../PROGRESS.md). Construir a imagem no runner é um gate adicional, sem substituir verify/frontend/documentation. Credenciais, dados reais, IA real, e-mail externo e QA global ficam fora dos testes deste recorte.
+
+### Verificação local de 15/10
+
+Na branch `feat/railway-unified-hosting-2026-10-15`, baseada em #76/`e64aab1e4d265e14b88404d215cf7a2ab402c475`:
+
+- SDK 10.0.400: restore locked, build Release sem avisos/erros e format verify aprovados; 30 unitários aprovados; EF sem drift.
+- `dotnet test backend/Agendamentos.IntegrationTests -c Release --no-build --filter FullyQualifiedName~FrontendHostingTests`: 14 casos aprovados, cobrindo navegação, HEAD, cache, headers, arquivos ausentes, backend reservado e origem inválida.
+- Filtro `FullyQualifiedName~BrowserSessionTests|FullyQualifiedName~HealthTests`: nove casos PostgreSQL aprovados nesta fonte e os mesmos nove na cópia temporária da base `e64aab1`, sem worktree ou modificação da branch-base.
+- Node 22.23.3/npm 10.9.9: `npm ci`, format check, 25 testes e build Vite aprovados. O Node 24 preinstalado não foi usado como evidência final.
+- Ensaio proporcional no Chromium instalado: publish Release + dist em wwwroot, API Kestrel local, PostgreSQL 18.6 descartável e conta fictícia; navegação, login, recarga, restauração e logout/revogação aprovados, zero erros de CSP, tráfego externo bloqueado. Recursos sintéticos encerrados pelo próprio ensaio. Não é teste da imagem Docker final ou do domínio público.
+- Revisão de código/segurança: fallback exclui backend antes da seleção do endpoint anônimo; middleware estático não serve arquivos em `/api`; guard e configuração JWT/sessão permanecem iguais à base. Primeira execução detectou bloqueio da SPA pela política global e fontes inline incompatíveis; corrigidos pela rota pública delimitada e fontes externas de mesma origem, sem afrouxar autenticação ou CSP.
+- YAML do workflow válido; passos/gates verify, frontend e documentation preservados; novo gate container-image usa o mesmo runner e remove somente a imagem identificada por SHA/run/tentativa.
+
+A tentativa de obter a imagem oficial do SDK no Docker local retornou `Forbidden` no download. O SDK oficial foi obtido pelo endpoint de pacotes permitido para a validação host; a imagem final ainda precisa passar no CI. Não contornar política de rede. O PostgreSQL Docker local funcionou. Runner externo aguardava o desktop do usuário, sem execução hospedada alternativa. Testes completos de CI, composição com a main final, pós-merge, versão/schema reais, plano dos links antigos e publicação permanecem pendentes.
