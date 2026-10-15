@@ -30,6 +30,7 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
         var command = input.CommandId!.Value;
         await using var db = await contexts.CreateDbContextAsync(ct);
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        var committing = false;
         try
         {
             await ManualBookingReceiptService.LockCredentialAsync(db, credential, ct);
@@ -38,6 +39,7 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
             if (own.Exists)
             {
                 var replay = await ReplayCreateAsync(db, credential, own, candidate, ct);
+                committing = true;
                 await transaction.CommitAsync(ct);
                 return replay;
             }
@@ -73,12 +75,13 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
             });
             await db.SaveChangesAsync(ct);
             var result = await ReadAsync(db, credential.Actor, expense.Id, ct);
+            committing = true;
             await transaction.CommitAsync(ct);
             return result;
         }
         catch (Exception error) when (ManualBookingReceiptService.Concurrent(error))
         {
-            await transaction.RollbackAsync(ct);
+            if (!committing) await transaction.RollbackAsync(ct);
             await using var reconcile = await contexts.CreateDbContextAsync(ct);
             await credential.VerifyAsync(reconcile, clock, ct);
             var own = await OwnCommandAsync(reconcile, credential.Actor, command, ct);
@@ -93,6 +96,7 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
         if (input.CommandId is not Guid command || command == Guid.Empty) throw BusinessException.Invalid();
         await using var db = await contexts.CreateDbContextAsync(ct);
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        var committing = false;
         try
         {
             await ManualBookingReceiptService.LockCredentialAsync(db, credential, ct);
@@ -101,6 +105,7 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
             if (own.Exists)
             {
                 var replay = await ReplayPaymentAsync(db, credential, own, expenseId, ct);
+                committing = true;
                 await transaction.CommitAsync(ct);
                 return replay;
             }
@@ -132,12 +137,13 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
             });
             await db.SaveChangesAsync(ct);
             var result = await ReadAsync(db, credential.Actor, expenseId, ct);
+            committing = true;
             await transaction.CommitAsync(ct);
             return result;
         }
         catch (Exception error) when (ManualBookingReceiptService.Concurrent(error))
         {
-            await transaction.RollbackAsync(ct);
+            if (!committing) await transaction.RollbackAsync(ct);
             await using var reconcile = await contexts.CreateDbContextAsync(ct);
             await credential.VerifyAsync(reconcile, clock, ct);
             var own = await OwnCommandAsync(reconcile, credential.Actor, command, ct);

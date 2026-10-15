@@ -1,6 +1,9 @@
+using System.Text.Json.Serialization;
+
 namespace Agendamentos.Api.Finance;
 
-public sealed record CreatePersonalExpenseInput(Guid? CommandId, long? AmountCents, DateOnly? OccurrenceDate,
+public sealed record CreatePersonalExpenseInput(Guid? CommandId,
+    [property: JsonNumberHandling(JsonNumberHandling.Strict)] long? AmountCents, DateOnly? OccurrenceDate,
     string? Category, string? Description);
 
 public sealed record MarkPersonalExpensePaidInput(Guid? CommandId);
