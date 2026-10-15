@@ -97,3 +97,5 @@ A #64 compõe agora a correção raiz da #76, fonte `e64aab1`. Backend/scripts/c
 ## M2 v0.4 composta — 15/10
 
 #73 preserva contrato corrigido e v0.3 original, compondo #72 `bfe17ff`/guardas atuais. Nenhuma regra ou aplicação alterada. Comparação do contrato com `8cb84e0` idêntica; 42 testes/277 Markdown/zero erros/18 snapshots. Desktop do runner está desligado conforme Gabriel; CIs ficam para a tarde, sem dispensa de gates/merge. Documentos permanecem propostas técnicas revisadas, sem implementação.
+
+Revisão M2 de 15/10: §9.3 esclarece que coincidência integral reserva/snapshot é validada na efetivação. Remarcação/transferência posterior legítima não reescreve a origem M2; consultas/projeções verificam fatos imutáveis e campos estáveis. Regressão futura cobre alteração aceita e identidade posterior; consumidor #75 deve acompanhar. Sem nova regra/DTO/digest ou código nesta PR.
