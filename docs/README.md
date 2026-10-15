@@ -29,9 +29,11 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ### contratos/agenda
 
+- [M2 escrita v0.4 corrigida](contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.4.md) — contrato técnico em revisão; preserva [v0.3](contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.3.md).
 - [contrato-agenda-g3-catalogo-2026-10-05](contratos/agenda/contrato-agenda-g3-catalogo-2026-10-05.md) — contrato; vigente-com-checkpoints-historicos.
 - [contrato-agenda-g3-series-2026-10-05](contratos/agenda/contrato-agenda-g3-series-2026-10-05.md) — contrato; vigente-com-checkpoints-historicos.
 - [contrato-m2-excecao-pontual-2026-10-07](contratos/agenda/contrato-m2-excecao-pontual-2026-10-07.md) — contrato; implementado-parcial-readonly-escrita-pendente.
+- [contrato-m2-excecao-pontual-2026-10-14-v0.2](contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.2.md) — contrato; escrita-em-revisão, não implementada; prévia-readonly-v0.1-preservada.
 - [contrato-paralelo-agenda-2026-10-05](contratos/agenda/contrato-paralelo-agenda-2026-10-05.md) — contrato; implementado-parcial-readonly-escrita-pendente.
 - [contrato-unificacao-identidade-cliente-2026-10-08](contratos/agenda/contrato-unificacao-identidade-cliente-2026-10-08.md) — v0.4 aprovado em revisão técnica; implementação em andamento.
 - [plano-g1-cancelamento-serie-2026-10-01](contratos/agenda/plano-g1-cancelamento-serie-2026-10-01.md) — contrato; vigente-com-checkpoints-historicos.
@@ -53,6 +55,7 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ### contratos/auditoria
 
+- [Fatos M2/F2 v0.2 alinhados](contratos/auditoria/contrato-fatos-m2-f2-2026-10-14-v0.2.md) — consumidor em revisão; preserva [v0.1](contratos/auditoria/contrato-fatos-m2-f2-2026-10-14-v0.1.md).
 - [contrato-auditoria-particular-2026-10-05](contratos/auditoria/contrato-auditoria-particular-2026-10-05.md) — contrato; vigente-parcial.
 - [contrato-auditoria-profissional-2026-10-07](contratos/auditoria/contrato-auditoria-profissional-2026-10-07.md) — contrato; consulta-temporal-readonly-parcial.
 - [plano-v1-auditoria-empresa-2026-10-01](contratos/auditoria/plano-v1-auditoria-empresa-2026-10-01.md) — contrato; vigente-parcial.
@@ -69,7 +72,9 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ### contratos/financeiro
 
+- [F2 v0.3 corrigida](contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.3.md) — dois fatos e privacidade em revisão; preserva [v0.2](contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.2.md).
 - [contrato-f1-recebimento-manual-2026-10-07](contratos/financeiro/contrato-f1-recebimento-manual-2026-10-07.md) — contrato; primeiro-recebimento-manual-positivo-demais-fatias-pendentes.
+- [contrato-f2-despesa-unica-2026-10-14-v0.1](contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.1.md) — contrato; primeira-despesa-em-revisão, não implementada.
 - [contrato-paralelo-financeiro-planos-2026-10-05](contratos/financeiro/contrato-paralelo-financeiro-planos-2026-10-05.md) — contrato; vigente-parcial.
 - [contrato-termos-monetarios-snapshot-2026-10-05](contratos/financeiro/contrato-termos-monetarios-snapshot-2026-10-05.md) — contrato; vigente-parcial.
 - [inventario-f1-recebimentos-manuais-2026-10-07](contratos/financeiro/inventario-f1-recebimentos-manuais-2026-10-07.md) — inventario-consumidor; vigente-parcial.
@@ -82,6 +87,7 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ### evidencias
 
+- [Revisão da fila documental de 15/10](evidencias/revisao-fila-documental-2026-10-15.md) — fontes/dependências preservadas; sem integração.
 - [composicao-financeiro-exportacao-operacional-2026-10-05](evidencias/composicao-financeiro-exportacao-operacional-2026-10-05.md) — evidencia; registro-datado-preservar.
 - [composicao-termos-monetarios-fundacao-2026-10-05](evidencias/composicao-termos-monetarios-fundacao-2026-10-05.md) — evidencia; registro-datado-preservar.
 - [correcao-entrada-monetaria-pr44-2026-10-05](evidencias/correcao-entrada-monetaria-pr44-2026-10-05.md) — evidencia; registro-datado-preservar.

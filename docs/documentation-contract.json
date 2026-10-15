@@ -249,6 +249,24 @@
       "status": "implementado-parcial-readonly-escrita-pendente"
     },
     {
+      "path": "docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.2.md",
+      "role": "contrato",
+      "domain": "agenda",
+      "status": "escrita-em-revisao-nao-implementada"
+    },
+    {
+      "path": "docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.3.md",
+      "role": "contrato",
+      "domain": "agenda",
+      "status": "proposto-sem-implementacao"
+    },
+    {
+      "path": "docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.4.md",
+      "role": "contrato",
+      "domain": "agenda",
+      "status": "proposto-sem-implementacao"
+    },
+    {
       "path": "docs/contratos/agenda/contrato-paralelo-agenda-2026-10-05.md",
       "role": "contrato",
       "domain": "agenda",
@@ -375,6 +393,18 @@
       "status": "consulta-temporal-readonly-parcial"
     },
     {
+      "path": "docs/contratos/auditoria/contrato-fatos-m2-f2-2026-10-14-v0.1.md",
+      "role": "contrato",
+      "domain": "auditoria",
+      "status": "proposto-sem-implementacao"
+    },
+    {
+      "path": "docs/contratos/auditoria/contrato-fatos-m2-f2-2026-10-14-v0.2.md",
+      "role": "contrato",
+      "domain": "auditoria",
+      "status": "proposto-sem-implementacao"
+    },
+    {
       "path": "docs/contratos/auditoria/plano-v1-auditoria-empresa-2026-10-01.md",
       "role": "contrato",
       "domain": "auditoria",
@@ -439,6 +469,24 @@
       "role": "contrato",
       "domain": "financeiro",
       "status": "primeiro-recebimento-manual-positivo-demais-fatias-pendentes"
+    },
+    {
+      "path": "docs/contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.1.md",
+      "role": "contrato",
+      "domain": "financeiro",
+      "status": "primeira-despesa-em-revisao-nao-implementada"
+    },
+    {
+      "path": "docs/contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.2.md",
+      "role": "contrato",
+      "domain": "financeiro",
+      "status": "proposto-sem-implementacao"
+    },
+    {
+      "path": "docs/contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.3.md",
+      "role": "contrato",
+      "domain": "financeiro",
+      "status": "proposto-sem-implementacao"
     },
     {
       "path": "docs/contratos/financeiro/contrato-paralelo-financeiro-planos-2026-10-05.md",
@@ -793,6 +841,12 @@
       "path": "docs/evidencias/revisao-estado-inativo-empresa-2026-10-05.md",
       "role": "evidencia",
       "domain": "empresas",
+      "status": "registro-datado-preservar"
+    },
+    {
+      "path": "docs/evidencias/revisao-fila-documental-2026-10-15.md",
+      "role": "evidencia",
+      "domain": "planejamento",
       "status": "registro-datado-preservar"
     },
     {
@@ -1840,6 +1894,8 @@
     "PROGRESS.md",
     "README.md",
     "docs/README.md",
+    "docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.2.md",
+    "docs/contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.1.md",
     "docs/documentation-contract.json",
     "docs/historico/continuidade/2026-10-08/.claude/skills/agendamentos-conventions/SKILL.md",
     "docs/historico/continuidade/2026-10-08/.claude/skills/ef-core-migrations/SKILL.md",
@@ -1978,7 +2034,15 @@
     },
     {
       "source": "docs/README.md",
+      "target": "docs/contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.1.md"
+    },
+    {
+      "source": "docs/README.md",
       "target": "docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-07.md"
+    },
+    {
+      "source": "docs/README.md",
+      "target": "docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.2.md"
     },
     {
       "source": "docs/README.md",

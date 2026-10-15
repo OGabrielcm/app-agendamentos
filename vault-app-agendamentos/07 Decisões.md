@@ -37,3 +37,7 @@ Implementação/testes da ADR-49 em `99d0a4e`, somente local; [versão verificad
 Preços, provedor de cobrança, política de retenção e uso de e-mail real ainda não foram definidos. Não inventar esses valores na implementação. Os ADRs anteriores permanecem como histórico, mesmo quando decisões posteriores os substituem.
 
 Fonte normativa append-only: [ADR.md](../ADR.md). Próximo destino das escolhas: [[08 Roadmap]].
+
+## Contratos corrigidos em revisão — 14/10/2026
+
+[ADR-65/66/67](../ADR.md#adr-65--prova-de-consentimento-m2-conserva-fatos-e-identidade-histórica) registram consentimento/projeção M2, fatos/privacidade F2 e prova nominal de auditoria. Produto permanece ADR-62/63; contrato não comprova implementação/publicação. Integração/gates somente em [PROGRESS](../PROGRESS.md).
