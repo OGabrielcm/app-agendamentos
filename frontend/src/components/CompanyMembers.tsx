@@ -10,13 +10,33 @@ type Member = {
   estado: string;
   funcoes: string[];
 };
-const functions = [
-  ["AgendaCompletaLer", "Consultar agenda da equipe"],
-  ["AgendaGerir", "Gerenciar agenda"],
-  ["ClientesGerir", "Gerenciar clientes"],
-  ["EspacosGerir", "Gerenciar espaços"],
-  ["CatalogoGerir", "Gerenciar catálogo"],
-];
+const functionGroups = [
+  [
+    "Agenda e cadastros",
+    [
+      ["AgendaCompletaLer", "Consultar agenda da equipe"],
+      ["AgendaGerir", "Gerenciar agenda"],
+      ["ClientesGerir", "Gerenciar clientes"],
+      ["EspacosGerir", "Gerenciar espaços"],
+      ["CatalogoGerir", "Gerenciar catálogo"],
+    ],
+  ],
+  [
+    "Financeiro",
+    [
+      ["FinanceiroDashboardLer", "Consultar financeiro da empresa"],
+      [
+        "FinanceiroPagamentosConfirmar",
+        "Confirmar pagamentos no caixa da empresa",
+      ],
+      ["FinanceiroDespesasGerir", "Gerenciar despesas da empresa"],
+      [
+        "FinanceiroRelatoriosExportar",
+        "Exportar relatórios financeiros da empresa",
+      ],
+    ],
+  ],
+] as const;
 export default function CompanyMembers({
   api,
   companyId,
@@ -107,15 +127,20 @@ function MemberPermissions({
         <legend>
           {member.nome} · {member.papel} · {member.estado}
         </legend>
-        {functions.map(([key, label]) => (
-          <label className="checkbox-row" key={key}>
-            <input
-              type="checkbox"
-              checked={grants.includes(key)}
-              onChange={(event) => void change(key, event.target.checked)}
-            />
-            {label}
-          </label>
+        {functionGroups.map(([title, functions]) => (
+          <fieldset className="permission-group" key={title}>
+            <legend>{title}</legend>
+            {functions.map(([key, label]) => (
+              <label className="checkbox-row" key={key}>
+                <input
+                  type="checkbox"
+                  checked={grants.includes(key)}
+                  onChange={(event) => void change(key, event.target.checked)}
+                />
+                {label}
+              </label>
+            ))}
+          </fieldset>
         ))}
         {busy ? <p role="status">Salvando acesso…</p> : null}
       </fieldset>
