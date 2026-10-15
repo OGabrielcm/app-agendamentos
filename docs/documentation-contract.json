@@ -844,6 +844,12 @@
       "status": "registro-datado-preservar"
     },
     {
+      "path": "docs/evidencias/revisao-fila-documental-2026-10-15.md",
+      "role": "evidencia",
+      "domain": "planejamento",
+      "status": "registro-datado-preservar"
+    },
+    {
       "path": "docs/evidencias/revisao-final-regras-v2.md",
       "role": "evidencia",
       "domain": "transversal",
@@ -1348,6 +1354,12 @@
     },
     {
       "path": "docs/operacao/publicacao-acordo-horarios-pendente.md",
+      "role": "procedimento",
+      "domain": "operacao",
+      "status": "ultima-verificacao-datada"
+    },
+    {
+      "path": "docs/operacao/vercel-main-git-deploy-guard-2026-10-14.md",
       "role": "procedimento",
       "domain": "operacao",
       "status": "ultima-verificacao-datada"

@@ -87,6 +87,7 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ### evidencias
 
+- [Revisão da fila documental de 15/10](evidencias/revisao-fila-documental-2026-10-15.md) — fontes/dependências preservadas; sem integração.
 - [composicao-financeiro-exportacao-operacional-2026-10-05](evidencias/composicao-financeiro-exportacao-operacional-2026-10-05.md) — evidencia; registro-datado-preservar.
 - [composicao-termos-monetarios-fundacao-2026-10-05](evidencias/composicao-termos-monetarios-fundacao-2026-10-05.md) — evidencia; registro-datado-preservar.
 - [correcao-entrada-monetaria-pr44-2026-10-05](evidencias/correcao-entrada-monetaria-pr44-2026-10-05.md) — evidencia; registro-datado-preservar.
@@ -180,6 +181,7 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ### operacao
 
+- [Guarda Git Vercel main](operacao/vercel-main-git-deploy-guard-2026-10-14.md) — root `/` conferido; guarda na raiz preparada, integração/CI pendentes.
 - [ci-runner-self-hosted](operacao/ci-runner-self-hosted.md) — procedimento; ultima-verificacao-datada.
 - [demo-multicontexto-local](operacao/demo-multicontexto-local.md) — procedimento; ultima-verificacao-datada.
 - [operacao-automatizada](operacao/operacao-automatizada.md) — procedimento; ultima-verificacao-datada.

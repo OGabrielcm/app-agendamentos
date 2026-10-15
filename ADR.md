@@ -631,3 +631,15 @@ Despesa e pagamento são fatos separados imutáveis; estado deriva do pagamento 
 **Data:** 14/10/2026. **Estado:** proposta técnica corrigida e revisada pelo orquestrador; integração/implementação pendentes. [Auditoria v0.2](docs/contratos/auditoria/contrato-fatos-m2-f2-2026-10-14-v0.2.md), [PR #75](https://github.com/OGabrielcm/app-agendamentos/pull/75). Mantém ADR-58; sem backfill ou cobertura nova de inventário/exportação por inferência.
 
 Allowlist ExcecaoAgenda.* usa decisões/digest e RootInvitationId; fatos de criação/aceite não exigem estado corrente inicial. CausalAtUtc/RecordedAtUtc e TerminalCausalAtUtc/TerminalAtUtc concordam com produtor. Invalidação registra detecção pelo comando autorizado, não evento retroativo na saída/merge; expiração pode ser materializada depois com causalidade no início. Simultaneidade exige prova M2 específica, sem whitelist genérica ampliada. F2 usa PersonalExpenses/PersonalExpensePayments, não Status/colunas fictícias. Raiz/acesso atuais delimitam leitura; ActorId não prova associação. Paginação permite recarga/reinício para eventos tardios, sem checkpoint de ingestão fictício.
+
+## ADR-68 — Separar integração da main e publicação Git do frontend
+
+**Data:** 14/10/2026. **Estado:** ajuste específico preparado, revisão/CI/integração pendentes. [Procedimento e campos observados](docs/operacao/vercel-main-git-deploy-guard-2026-10-14.md). Números 65–67 reservados aos contratos corrigidos do orquestrador, ainda em branches próprias; ADR-64 permanece o runner.
+
+As imagens atuais comprovam Vercel conectado à main com Production Deployment automático; Railway indica autodeploy indisponível por acesso GitHub e Wait for CI ligado. Acrescentar apenas git.deploymentEnabled.main=false no vercel.json efetivamente carregado, depois de confirmar Root Directory. Preservar domínios, build, rewrites, previews e demais campos. Isso permite integrar código sem liberar automaticamente frontend sobre API/schema não confirmados; não habilita CLI/hooks/manual, migration/startup de produção ou custos. Não alegar pausa aplicada pelo rascunho; CI da fonte e pós-merge continuam gates. Reativar Git da main exige janela de publicação própria.
+
+## ADR-69 — Guarda Vercel acompanha o Root Directory efetivo
+
+**Data:** 15/10/2026. **Estado:** correção da proposta ADR-68 na PR #76; integração/CI pendentes. [Campos e procedimento](docs/operacao/vercel-main-git-deploy-guard-2026-10-14.md).
+
+A captura fornecida por Gabriel mostra Root Directory `/`, Project Settings Other e Production Overrides Vite. A regra apenas em frontend/vercel.json não protege esse root. Acrescentar vercel.json na raiz com somente git.deploymentEnabled.main=false; conservar a regra do frontend sem copiar build/headers/rewrites/overrides ao root nem modificar painel/domínios. Incluir o arquivo raiz nos filtros CI push/PR mantém os gates atuais para futuras alterações. CI verde da fonte anterior não aprova a nova árvore; não comprovar a guarda com deploy de teste.
