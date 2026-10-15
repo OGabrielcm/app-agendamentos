@@ -93,3 +93,11 @@ A #64 compõe agora a correção raiz da #76, fonte `e64aab1`. Backend/scripts/c
 ## Composição das regras atualizada — 15/10
 
 #72 preserva integralmente regras/contratos de #65 `2bdd1d4` e compõe #64 `678ca09`/guarda #76 `e64aab1`. ADR-61/62/63/64/68/69 preservados; sem mudança de produto ou aplicação. Regras aprovadas continuam distintas dos contratos técnicos em revisão; CI novo próprio/pós-merge e ordem #76→#64→#72 permanecem gates. Validação local: 42 testes/275 Markdown/zero erros/18 snapshots; comparação de aplicação/configuração com #64 idêntica. Nenhum merge/produção executado.
+
+## M2 v0.4 composta — 15/10
+
+#73 preserva contrato corrigido e v0.3 original, compondo #72 `bfe17ff`/guardas atuais. Nenhuma regra ou aplicação alterada. Comparação do contrato com `8cb84e0` idêntica; 42 testes/277 Markdown/zero erros/18 snapshots. Desktop do runner está desligado conforme Gabriel; CIs ficam para a tarde, sem dispensa de gates/merge. Documentos permanecem propostas técnicas revisadas, sem implementação.
+
+Revisão M2 de 15/10: §9.3 esclarece que coincidência integral reserva/snapshot é validada na efetivação. Remarcação/transferência posterior legítima não reescreve a origem M2; consultas/projeções verificam fatos imutáveis e campos estáveis. Regressão futura cobre alteração aceita e identidade posterior; consumidor #75 deve acompanhar. Sem nova regra/DTO/digest ou código nesta PR.
+
+M2 também registra ObservedIdentityReviewId imutável somente em Create: compara a revisão observada na criação à corrente para detectar Source/Survivor posteriores, inclusive com timestamps iguais. Elimina dependência da ordenação do relógio sem alterar regra, DTO ou FactsDigest. SQL/testes futuros conferem a prova e o consumidor #75 acompanha; revisão/CI exigidos na nova ponta.
