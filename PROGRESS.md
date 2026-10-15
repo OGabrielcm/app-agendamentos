@@ -1,6 +1,6 @@
 # Estado de trabalho do app-agendamentos
 
-Atualização de revisão em **14/10/2026**. Esta é a síntese corrente; evidências datadas, contratos e checkpoints conservam suas fontes. Não há promessa de acompanhamento fora da execução ativa.
+Atualização de composição em **15/10/2026, America/Fortaleza**. Esta é a síntese corrente; evidências datadas, contratos e checkpoints conservam suas fontes. Não há promessa de acompanhamento fora da execução ativa.
 
 ## Continuação preservada da main #57
 
@@ -14,17 +14,7 @@ A branch própria do orquestrador compõe a main sem alterar branches externas. 
 
 ## Base funcional integrada — evidência de 07/10/2026
 
-Main funcional `a06938567466d0b11daa0e560e58a12a7cb123eb`: as três frentes foram revisadas, corrigidas e integradas na ordem #51 → #50 → #49. O fechamento documental posterior não atribui novos testes ou publicação a commits somente documentais.
-
-| Frente | Integração confirmada | Escopo e evidências |
-| --- | --- | --- |
-| Auditoria profissional #51 | `c078a1391c45c2ea4ddda9c20bd0aa77e61b5b67` | Consulta profissional readonly parcial pela raiz atual. Teto indevido 128/129 corrigido, sem remover proteção contra ciclos/referências incoerentes. [Contrato v1](docs/contratos/auditoria/contrato-auditoria-profissional-2026-10-07.md), [revisão](docs/evidencias/revisao-pr51-orquestrador-2026-10-07.md), [entrega](docs/evidencias/entrega-auditoria-profissional-2026-10-07.md). |
-| F1 #50 | `3007222d32818d74f6fde9dac500005ead930465` | Primeiro recebimento manual integral, positivo e após conclusão; idempotência/reconciliação, snapshot monetário e auditoria atômica. Rejeição definitiva não conserva comando incerto. [Contrato v1.2](docs/contratos/financeiro/contrato-f1-recebimento-manual-2026-10-07.md), [revisão](docs/evidencias/revisao-pr50-orquestrador-2026-10-07.md), [entrega](docs/evidencias/entrega-f1-recebimento-manual-2026-10-07.md). |
-| M2 #49 | `a06938567466d0b11daa0e560e58a12a7cb123eb` | Opções/prévia reais readonly, sem proposta, reserva, hold, aviso ou fato persistente. Composição preserva helper do Dev e regressões de ambos os autores. [Contrato v0.1](docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-07.md), [revisão](docs/evidencias/revisao-pr49-orquestrador-2026-10-07.md), [entrega](docs/evidencias/entrega-m2-excecao-pontual-2026-10-07.md). |
-
-CIs exatas e pós-merges das três frentes aprovadas. CI final da main [37646462722](https://github.com/OGabrielcm/app-agendamentos/actions/runs/37646462722) passou na tentativa 2: verify original preservado, somente frontend reexecutado na mesma fonte após limite total do job. Fonte composta `bc302d76f7ad6d99854324593462dd9436ead7b7`: **744 PostgreSQL/30 unitários, 150 mocks, 57 reais e quatro skips existentes separados**; árvores/artefatos conferidos. A íntegra de runs, fontes, correções e limites está no [checkpoint](docs/planejamento/checkpoint-orquestracao-2026-10-05.md) e nas revisões próprias.
-
-ADR-58 auditoria, ADR-59 F1 e ADR-60 M2 conservam decisões distintas. As integrações anteriores #42/#44 e o HOLD histórico de merge estão superados quanto à integração; publicação/schema permanecem separados, sem nova autorização de produção.
+Main funcional `a06938567466d0b11daa0e560e58a12a7cb123eb` integra #51 → #50 → #49: auditoria profissional readonly parcial, F1 integral manual e prévia M2 readonly. ADR-58/59/60 e o [checkpoint com fontes/runs](docs/planejamento/checkpoint-orquestracao-2026-10-05.md) preservam detalhes de cada merge e pós-merge. CI final da main `37646462722` passou na tentativa 2, sem alteração do verify original; fonte composta `bc302d76f7ad6d99854324593462dd9436ead7b7`: 744 PostgreSQL/30 unitários, 150 mocks, 57 reais e quatro skips existentes separados. #42/#44 já integradas; HOLD histórico superado para Git, sem comprovar publicação/schema. Não atribuir testes de aplicação a registros somente documentais.
 
 ## Identidade persistente — integração do orquestrador em revisão
 
@@ -101,3 +91,11 @@ A #64 compõe agora a correção raiz da #76, fonte `e64aab1`. Backend/scripts/c
 [Revisão da fila documental](docs/evidencias/revisao-fila-documental-2026-10-15.md) registra leitura das fontes/reviews #58/#60/#61/#63 e dependências de #59. Blobs F1 entidade/snapshot/migration idênticos aos inventariados; motivo/auditoria F1 e regras pessoais F2 já aprovadas não são perguntas novas. Pendências de correção/devolução/recorrência/contexto empresarial/retencão mantidas por recorte.
 
 Gabriel informou desktop em casa desligado; CIs serão executáveis à tarde quando runner estiver ligado. Nenhuma dispensa de gates nem novo merge. Validação local desta composição: 42 testes, 282 Markdown/zero erros/18 snapshots; diff/JSON e preservação de fontes/ADRs. CI dos HEADs novos e pós-merge são etapas próprias. Vercel conectado/main automático, guarda raiz só preparada; Railway source conectado, autodeploy indisponível por acesso GitHub, Wait for CI ligado. Nenhum deploy de teste/produção, IA real, e-mail externo ou QA global executado.
+
+## Composição documental F1 e privacidade — 15/10
+
+Gabriel pediu continuar enquanto o runner do Windows fica para a tarde. API GitHub reconfirmou main `574255d`, #64 `678ca09`/CI queued e #77 `a26c6be`/CI pending/queued. A migração unificada permanece separada, domínio Railway existente escolhido, sem corte de produção; preservar patch staged e limites.
+
+Branch própria `docs/orchestrator-f1-legacy-composition-2026-10-15`, sobre #75/`4241608`, compõe #58/#60/#61/#63. [Reconciliação, fontes e dependências](docs/evidencias/composicao-fila-f1-privacidade-2026-10-15.md): quatro documentos byte a byte, produtor atual #58, F1 v0.2 corrigida da #61, F2 antiga qualificada como histórica e matriz sem nova allowlist. Reviews/comentários/linhas das cinco PRs #58–#61/#63 consultados; nenhum merge/fechamento. Fontes F1 preservadas por hash. Regras F2 de 14/10 não são reabertas pelas perguntas antigas; implementação dos produtores continua após contratos aprovados/integrados.
+
+Gate local documental: 42 testes, 287 Markdown, zero defeitos, 18 snapshots e diff sem whitespace incorreto. Aplicação/configuração/scripts permanecem idênticos à #75, sem testes novos de aplicação nesta etapa. A composição seguinte da #59 deve preservar testes da identidade, predicados F1, schema pessoal 3 e bloqueadores/Unknown; exige suas próprias verificações PostgreSQL/navegador/CI. Fontes originais e os três chats externos preservados; nenhuma retomada por comentário.

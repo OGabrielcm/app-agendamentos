@@ -70,6 +70,14 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 - [sdd-v2-piloto-empresarial](contratos/empresas/sdd-v2-piloto-empresarial.md) — contrato; vigente-com-checkpoints-historicos.
 - [sdd-v2-saida-vinculo](contratos/empresas/sdd-v2-saida-vinculo.md) — contrato; vigente-com-checkpoints-historicos.
 
+### Composição legada F1 e prova temporal
+
+- [Reconciliação de 15/10](evidencias/composicao-fila-f1-privacidade-2026-10-15.md) — fontes preservadas; decisões F2 atuais e dependências da identidade/privacidade.
+- [Produtor F1](contratos/financeiro/contrato-f1-referencias-unificacao-privacidade-2026-10-08.md) — inventário factual datado; não concede leitura financeira.
+- [Correção/devolução F1 v0.2](propostas/contrato-f1-correcao-devolucao-2026-10-08.md) — proposta corrigida; direitos/reconfirmação/parcialidade pendentes.
+- [Primeira despesa F2, proposta de 13/10](propostas/contrato-f2-despesa-unica-2026-10-08.md) — histórica; decisões de 14/10 e contrato atual prevalecem no recorte pessoal.
+- [Matriz temporal de 09/10](contratos/auditoria/matriz-prova-temporal-unificacao-financeiro-2026-10-09.md) — preparação datada, sem ampliação da allowlist.
+
 ### contratos/financeiro
 
 - [F2 v0.3 corrigida](contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.3.md) — dois fatos e privacidade em revisão; preserva [v0.2](contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.2.md).
