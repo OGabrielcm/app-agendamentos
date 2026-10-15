@@ -2,15 +2,9 @@
 
 Atualização de revisão em **14/10/2026**. Esta é a síntese corrente; evidências datadas, contratos e checkpoints conservam suas fontes. Não há promessa de acompanhamento fora da execução ativa.
 
-## Continuação preservada da main #57
+## Continuidade e organização preservadas
 
-A documentação de retomada integrada na #57 permanece em [plano cloud](docs/planejamento/orquestracao-cloud-2026-10-05.md) e [primeira rodada](docs/planejamento/roadmap-execucao-v2.md#primeira-rodada-de-continuação): Luna/Max nos três chats externos/auxiliares, root XHigh solicitado, React vigente e refatoração por recorte. A observação de três chats ativos de 08/10 é datada. A fonte documental `7959ef7` passou nos runs `37846418597`/`37846483914`; main agora `574255d` (#66), sucessora de `1de69af` (#57).
-
-A branch própria do orquestrador compõe a main sem alterar branches externas. A #66 muda o executor de CI e acrescenta seu procedimento; backend, frontend e scripts conservam as árvores testadas da candidata. ADR e PROGRESS foram reconciliados preservando decisões e fontes.
-
-## Organização documental #53 — concluída e integrada
-
-[PR #55](https://github.com/OGabrielcm/app-agendamentos/pull/55), fonte `7b7c897ac1255edd2275a205498a95717fb15fd7`, integrada em `f43bbd9fbb38fc56a51276fb82d35c24f64f2974` com árvore idêntica/CI completo pós-merge. Entradas 88,2% menores, 140 fontes organizadas, 42 testes/269 Markdown/zero defeitos/18 snapshots comprovados. [Evidências completas](docs/evidencias/organizacao-repositorio-2026-10-08.md) e Git conservam fontes/runs; ADR/KNOWLEDGE e 396 arquivos não Markdown preservados. Sem aplicação/produção alterada.
+A organização #55 e retomada #57/#66 conservam fontes nos [registros integrais anteriores](https://github.com/OGabrielcm/app-agendamentos/blob/de28171920c199f6436d732fc777082b07802c95/PROGRESS.md) e na [evidência documental](docs/evidencias/organizacao-repositorio-2026-10-08.md). Luna/Max nos Devs/auxiliares e XHigh no root são preferências; registrar somente configuração comprovada. A #66 mantém gates e scripts, migrando CI para agendamentos-ci.
 
 ## Base funcional integrada — evidência de 07/10/2026
 
@@ -100,4 +94,10 @@ A #64 compõe agora a correção raiz da #76, fonte `e64aab1`. Backend/scripts/c
 
 [Revisão da fila documental](docs/evidencias/revisao-fila-documental-2026-10-15.md) registra leitura das fontes/reviews #58/#60/#61/#63 e dependências de #59. Blobs F1 entidade/snapshot/migration idênticos aos inventariados; motivo/auditoria F1 e regras pessoais F2 já aprovadas não são perguntas novas. Pendências de correção/devolução/recorrência/contexto empresarial/retencão mantidas por recorte.
 
-Gabriel informou desktop em casa desligado; CIs serão executáveis à tarde quando runner estiver ligado. Nenhuma dispensa de gates nem novo merge. Validação local desta composição: 42 testes, 282 Markdown/zero erros/18 snapshots; diff/JSON e preservação de fontes/ADRs. CI dos HEADs novos e pós-merge são etapas próprias. Vercel conectado/main automático, guarda raiz só preparada; Railway source conectado, autodeploy indisponível por acesso GitHub, Wait for CI ligado. Nenhum deploy de teste/produção, IA real, e-mail externo ou QA global executado.
+Observações anteriores de ambiente/runner/providers conservadas na [fonte integral #75](https://github.com/OGabrielcm/app-agendamentos/blob/424160864eaa41094da9d79be5b695576802f0ca/PROGRESS.md); são checkpoints datados, sem comprovar estado atual.
+
+## Preparação M2 escrita/auditoria — 15/10
+
+Branch própria feat/m2-exception-write-and-audit-2026-10-15 compõe a identidade #64 e os contratos publicados M2 v0.4/auditoria v0.2, tecnicamente aprovados pelo orquestrador nas #73/#75. Primeira etapa: tipos de domínio/DTOs estritos e FactsDigest de JSON com ordem/encoder fixos, UTC/microssegundo, sem normalização Unicode; estado e projeção não reescrevem consentimento. **Sem registro EF, migration, rota, worker ou UI de escrita nesta etapa.** Não alegar implementação completa/integrada.
+
+Baseline da aplicação de281719: 280 PostgreSQL, zero falhas/skips, em três TRXs com classes distintas (178 recorte,30 unificação,72 auditoria profissional). Candidata: 62 unitários (32 novos), vetores fixos/cultura/Unicode/precisão/inputs, zero falhas/skips; formatação/EF conferidos no fechamento desta etapa. Vstest inicialmente não iniciou por socket negado no sandbox; reexecução com loopback permitido passou sem alterar testes. A integração segue #72→#73→#74→#75→#78→#79; M2 aguarda contratos na main, implementação completa, revisão e CI próprio/pós-merge. Sem IA real/e-mail externo/QA global/CD ou ação de produção.
