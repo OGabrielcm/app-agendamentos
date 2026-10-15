@@ -1317,6 +1317,12 @@
       "status": "ultima-verificacao-datada"
     },
     {
+      "path": "docs/operacao/vercel-main-git-deploy-guard-2026-10-14.md",
+      "role": "procedimento",
+      "domain": "operacao",
+      "status": "ultima-verificacao-datada"
+    },
+    {
       "path": "docs/planejamento/checkpoint-orquestracao-2026-10-05.md",
       "role": "planejamento",
       "domain": "transversal",
