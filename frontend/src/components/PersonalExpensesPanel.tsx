@@ -192,9 +192,15 @@ export default function PersonalExpensesPanel({ api, actorId }: Props) {
     try {
       const hash = await expenseCommandHash(kind, expenseId, body);
       if (controller.signal.aborted) return;
-      if (pending && (pending.payloadHash !== hash || !retryReady))
+      if (
+        pending &&
+        (!retryReady ||
+          pending.kind !== kind ||
+          pending.expenseId !== expenseId ||
+          pending.commandId !== body.commandId)
+      )
         throw new Error(
-          "Há um registro pendente com outros dados. Confira o resultado antes de continuar.",
+          "Há um registro pendente. Confira o resultado antes de continuar.",
         );
       save({ commandId: body.commandId, kind, expenseId, payloadHash: hash });
       submitted = true;

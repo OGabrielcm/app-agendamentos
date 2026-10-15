@@ -282,6 +282,9 @@ test("resultado incerto bloqueia novo envio até consultar o comando", async ({
   await expect(panel(page)).toContainText("A despesa não foi registrada.");
   await fill(page);
   await panel(page)
+    .getByLabel("Descrição", { exact: true })
+    .fill("Mercado do mês corrigido");
+  await panel(page)
     .getByRole("button", { name: "Reenviar a mesma despesa", exact: true })
     .click();
   await expect(panel(page)).toContainText("Despesa registrada: R$ 123,45");
