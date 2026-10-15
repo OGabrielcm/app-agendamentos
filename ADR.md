@@ -609,3 +609,9 @@ As imagens atuais comprovam Vercel conectado à main com Production Deployment a
 **Data:** 15/10/2026. **Estado:** correção da proposta ADR-68 na PR #76; integração/CI pendentes. [Campos e procedimento](docs/operacao/vercel-main-git-deploy-guard-2026-10-14.md).
 
 A captura fornecida por Gabriel mostra Root Directory `/`, Project Settings Other e Production Overrides Vite. A regra apenas em frontend/vercel.json não protege esse root. Acrescentar vercel.json na raiz com somente git.deploymentEnabled.main=false; conservar a regra do frontend sem copiar build/headers/rewrites/overrides ao root nem modificar painel/domínios. Incluir o arquivo raiz nos filtros CI push/PR mantém os gates atuais para futuras alterações. CI verde da fonte anterior não aprova a nova árvore; não comprovar a guarda com deploy de teste.
+
+## ADR-70 — Registro de ciclo pago empresarial exige administrador global
+
+**Data:** 15/10/2026. **Estado:** autoridade aprovada diretamente por Gabriel; contrato técnico proposto, implementação pendente. [Contrato A2](docs/contratos/financeiro/contrato-a2-ciclo-pago-empresa-2026-10-15.md), [coordenação](docs/planejamento/coordenacao-codex-claude-2026-10-15.md).
+
+Somente administrador global com CanManageUsers atual pode registrar pagamento empresarial aprovado e liberar ciclo/plano. Proprietário e grants financeiros não substituem essa autoridade. Preservar SubscriptionPaidCycle/PlanEntitlementService, capacidades/períodos e benefício do proprietário existentes, sem inferir dívida zero, cobrar ou integrar gateway. Contrato precede implementação A2; produção e publicação conservam seus gates. Codex é o único integrador e compõe memória; Claude entrega A1/F2/A2 em drafts separados, CI verde e revisão do orquestrador, sem merge ou edição dessa memória. CD automático fica para depois da parada obrigatória.

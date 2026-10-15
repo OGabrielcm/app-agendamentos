@@ -37,3 +37,5 @@ Implementação/testes da ADR-49 em `99d0a4e`, somente local; [versão verificad
 Preços, provedor de cobrança, política de retenção e uso de e-mail real ainda não foram definidos. Não inventar esses valores na implementação. Os ADRs anteriores permanecem como histórico, mesmo quando decisões posteriores os substituem.
 
 Fonte normativa append-only: [ADR.md](../ADR.md). Próximo destino das escolhas: [[08 Roadmap]].
+
+A autoridade de registro de ciclo pago empresarial foi decidida em 15/10: somente CanManageUsers atual; desenho A2 ainda proposto. Ver [ADR-70](../ADR.md#adr-70--registro-de-ciclo-pago-empresarial-exige-administrador-global) e [contrato A2](../docs/contratos/financeiro/contrato-a2-ciclo-pago-empresa-2026-10-15.md).

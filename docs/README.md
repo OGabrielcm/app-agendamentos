@@ -69,6 +69,8 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ### contratos/financeiro
 
+- [A2: ciclo pago empresarial](contratos/financeiro/contrato-a2-ciclo-pago-empresa-2026-10-15.md) — proposta técnica; somente administrador global registra pagamento aprovado.
+
 - [contrato-f1-recebimento-manual-2026-10-07](contratos/financeiro/contrato-f1-recebimento-manual-2026-10-07.md) — contrato; primeiro-recebimento-manual-positivo-demais-fatias-pendentes.
 - [contrato-paralelo-financeiro-planos-2026-10-05](contratos/financeiro/contrato-paralelo-financeiro-planos-2026-10-05.md) — contrato; vigente-parcial.
 - [contrato-termos-monetarios-snapshot-2026-10-05](contratos/financeiro/contrato-termos-monetarios-snapshot-2026-10-05.md) — contrato; vigente-parcial.
@@ -183,6 +185,8 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 - [publicacao-acordo-horarios-pendente](operacao/publicacao-acordo-horarios-pendente.md) — procedimento; ultima-verificacao-datada.
 
 ### planejamento
+
+- [Coordenação Codex/Claude de 15/10](planejamento/coordenacao-codex-claude-2026-10-15.md) — papéis exclusivos, migrations, runners e parada.
 
 - [handoff-claude-opus-5-5-2026-10-14](planejamento/handoff-claude-opus-5-5-2026-10-14.md) — handoff; checkpoint de continuidade, sem CI/merge final comprovado.
 

@@ -435,6 +435,12 @@
       "status": "vigente-com-checkpoints-historicos"
     },
     {
+      "path": "docs/contratos/financeiro/contrato-a2-ciclo-pago-empresa-2026-10-15.md",
+      "role": "contrato",
+      "domain": "financeiro",
+      "status": "proposta-tecnica-autoridade-aprovada"
+    },
+    {
       "path": "docs/contratos/financeiro/contrato-f1-recebimento-manual-2026-10-07.md",
       "role": "contrato",
       "domain": "financeiro",
@@ -1315,6 +1321,12 @@
       "role": "planejamento",
       "domain": "transversal",
       "status": "planejamento-com-checkpoints-datados"
+    },
+    {
+      "path": "docs/planejamento/coordenacao-codex-claude-2026-10-15.md",
+      "role": "planejamento",
+      "domain": "transversal",
+      "status": "decisao-datada"
     },
     {
       "path": "docs/planejamento/handoff-claude-opus-5-5-2026-10-14.md",
