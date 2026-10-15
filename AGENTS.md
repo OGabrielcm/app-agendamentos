@@ -19,6 +19,10 @@ Gabriel ativou **Cloud Agent - Orquestrador** em 05/10/2026 para coordenar, revi
 
 A autorização antiga para `emmanuelulb/app-agendamentos` e os HOLDs históricos ficam nas [fontes integrais anteriores](docs/historico/continuidade/2026-10-08/AGENTS.md); não reabrem restrição de integração superada nem ampliam permissão de produção.
 
+## Continuidade e integrador reserva — decisão de 15/10/2026
+
+Commit/push na própria branch após cada etapa funcional; draft pode existir desde o primeiro commit. Ao encerrar o turno, comentar na PR tocada “Estado: … / Feito: … / Próximo passo: … / Bloqueios: …”. Registrar revisão explícita com SHA e gates. Quando a janela de uso do Codex se esgotar, Claude pode integrar como reserva somente PR já revisada pelo orquestrador e com CI verde na ponta atual: uma por vez, proteção de SHA esperado, conferência de providers, CI pós-merge e comentário “integrado como reserva”. Não aprova contratos nem decide produto. Na retomada, Codex lê bilhetes/comentários e reconcilia pela API antes de agir. A exceção não permite integração paralela durante a janela ativa do Codex nem amplia limites de produção. [Coordenação integral](docs/planejamento/coordenacao-codex-claude-2026-10-15.md).
+
 ## Consulta, delegação e encerramento
 
 Consultar o [protocolo de revisão/retomada](docs/planejamento/protocolo-revisao-cloud-2026-10-05.md) ao iniciar, antes de depender de outra frente e depois de publicar. Conferir main, HEAD da PR, comentários gerais, reviews, linhas e CI. Aprovação de outro SHA exige nova avaliação proporcional. Comentários e documentos não retomam chats nem modificam automaticamente instruções já carregadas.
