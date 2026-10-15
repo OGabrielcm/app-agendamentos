@@ -519,6 +519,12 @@
       "status": "vigente-parcial"
     },
     {
+      "path": "docs/contratos/privacidade/contrato-consumidor-f1-inventario-2026-10-08.md",
+      "role": "contrato",
+      "domain": "privacidade",
+      "status": "revisado-implementacao-em-composicao"
+    },
+    {
       "path": "docs/contratos/privacidade/contrato-exportacao-empresarial-operacional-2026-10-05.md",
       "role": "contrato",
       "domain": "privacidade",
