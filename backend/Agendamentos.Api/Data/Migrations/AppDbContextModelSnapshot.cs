@@ -569,6 +569,9 @@ namespace Agendamentos.Api.Data.Migrations
                     b.Property<Guid>("CustomerId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid>("IdentityCustomerId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
 
@@ -639,6 +642,8 @@ namespace Agendamentos.Api.Data.Migrations
 
                     b.HasIndex("CustomerId");
 
+                    b.HasIndex("IdentityCustomerId");
+
                     b.HasIndex("OriginalProfessionalId");
 
                     b.HasIndex("OriginalSpaceId");
@@ -699,6 +704,9 @@ namespace Agendamentos.Api.Data.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("IdentityCustomerId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("CustomerLinkHash")
@@ -770,6 +778,8 @@ namespace Agendamentos.Api.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CustomerId");
+
+                    b.HasIndex("IdentityCustomerId");
 
                     b.HasIndex("CustomerLinkHash")
                         .IsUnique()
@@ -945,6 +955,9 @@ namespace Agendamentos.Api.Data.Migrations
                     b.Property<Guid?>("CompanyId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ActiveSourceCustomerId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -952,6 +965,9 @@ namespace Agendamentos.Api.Data.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid?>("DecidedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("EmailSourceCustomerId")
                         .HasColumnType("uuid");
 
                     b.Property<bool>("EmailMatches")
@@ -969,7 +985,16 @@ namespace Agendamentos.Api.Data.Migrations
                     b.Property<Guid?>("PersonalOwnerId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("MobileSourceCustomerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("NameSourceCustomerId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("SecondCustomerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("SurvivorCustomerId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("Status")
@@ -1004,11 +1029,37 @@ namespace Agendamentos.Api.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_RevisaoClientes_Coincidencia", "\"EmailMatches\" OR \"MobileMatches\"");
 
-                            t.HasCheckConstraint("CK_RevisaoClientes_Decisao", "(\"Status\" = 'Pending' AND \"DecidedAtUtc\" IS NULL AND \"DecidedById\" IS NULL) OR (\"Status\" = 'Different' AND \"DecidedAtUtc\" IS NOT NULL AND \"DecidedById\" IS NOT NULL AND \"DecidedAtUtc\" >= \"CreatedAtUtc\")");
+                            t.HasCheckConstraint("CK_RevisaoClientes_Decisao", "(\"Status\" = 'Pending' AND \"DecidedAtUtc\" IS NULL AND \"DecidedById\" IS NULL AND \"SurvivorCustomerId\" IS NULL AND \"NameSourceCustomerId\" IS NULL AND \"EmailSourceCustomerId\" IS NULL AND \"MobileSourceCustomerId\" IS NULL AND \"ActiveSourceCustomerId\" IS NULL) OR (\"Status\" = 'Different' AND \"DecidedAtUtc\" IS NOT NULL AND \"DecidedById\" IS NOT NULL AND \"DecidedAtUtc\" >= \"CreatedAtUtc\" AND \"SurvivorCustomerId\" IS NULL AND \"NameSourceCustomerId\" IS NULL AND \"EmailSourceCustomerId\" IS NULL AND \"MobileSourceCustomerId\" IS NULL AND \"ActiveSourceCustomerId\" IS NULL) OR (\"Status\" = 'Merged' AND \"DecidedAtUtc\" IS NOT NULL AND \"DecidedById\" IS NOT NULL AND \"DecidedAtUtc\" >= \"CreatedAtUtc\" AND \"SurvivorCustomerId\" IS NOT NULL AND \"NameSourceCustomerId\" IS NOT NULL AND \"EmailSourceCustomerId\" IS NOT NULL AND \"MobileSourceCustomerId\" IS NOT NULL AND \"ActiveSourceCustomerId\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_RevisaoClientes_UnificacaoEscolhas", "(\"Status\" <> 'Merged' AND \"SurvivorCustomerId\" IS NULL AND \"NameSourceCustomerId\" IS NULL AND \"EmailSourceCustomerId\" IS NULL AND \"MobileSourceCustomerId\" IS NULL AND \"ActiveSourceCustomerId\" IS NULL) OR (\"Status\" = 'Merged' AND \"SurvivorCustomerId\" IN (\"FirstCustomerId\", \"SecondCustomerId\") AND \"NameSourceCustomerId\" IN (\"FirstCustomerId\", \"SecondCustomerId\") AND \"EmailSourceCustomerId\" IN (\"FirstCustomerId\", \"SecondCustomerId\") AND \"MobileSourceCustomerId\" IN (\"FirstCustomerId\", \"SecondCustomerId\") AND \"ActiveSourceCustomerId\" IN (\"FirstCustomerId\", \"SecondCustomerId\"))");
 
                             t.HasCheckConstraint("CK_RevisaoClientes_Dono", "num_nonnulls(\"PersonalOwnerId\", \"CompanyId\") = 1");
 
                             t.HasCheckConstraint("CK_RevisaoClientes_Par", "\"FirstCustomerId\" < \"SecondCustomerId\"");
+                        });
+                });
+
+            modelBuilder.Entity("Agendamentos.Api.Contexts.CustomerIdentityMergeMember", b =>
+                {
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ReviewId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("CustomerId");
+
+                    b.HasIndex("ReviewId", "Role")
+                        .IsUnique();
+
+                    b.ToTable("CustomerIdentityMergeMember", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_CustomerIdentityMergeMember_Role", "\"Role\" IN ('Source', 'Survivor')");
                         });
                 });
 
@@ -1879,6 +1930,12 @@ namespace Agendamentos.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Agendamentos.Api.Contexts.ContextCustomer", "IdentityCustomer")
+                        .WithMany()
+                        .HasForeignKey("IdentityCustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Agendamentos.Api.Models.Usuario", "OriginalProfessional")
                         .WithMany()
                         .HasForeignKey("OriginalProfessionalId")
@@ -1912,6 +1969,8 @@ namespace Agendamentos.Api.Data.Migrations
 
                     b.Navigation("Customer");
 
+                    b.Navigation("IdentityCustomer");
+
                     b.Navigation("OriginalProfessional");
 
                     b.Navigation("OriginalSpace");
@@ -1933,6 +1992,12 @@ namespace Agendamentos.Api.Data.Migrations
                     b.HasOne("Agendamentos.Api.Contexts.ContextCustomer", "Customer")
                         .WithMany()
                         .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Agendamentos.Api.Contexts.ContextCustomer", "IdentityCustomer")
+                        .WithMany()
+                        .HasForeignKey("IdentityCustomerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -1961,6 +2026,8 @@ namespace Agendamentos.Api.Data.Migrations
                     b.Navigation("Company");
 
                     b.Navigation("Customer");
+
+                    b.Navigation("IdentityCustomer");
 
                     b.Navigation("PersonalOwner");
 
@@ -2077,6 +2144,25 @@ namespace Agendamentos.Api.Data.Migrations
                     b.Navigation("PersonalOwner");
 
                     b.Navigation("SecondCustomer");
+                });
+
+            modelBuilder.Entity("Agendamentos.Api.Contexts.CustomerIdentityMergeMember", b =>
+                {
+                    b.HasOne("Agendamentos.Api.Contexts.ContextCustomer", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Agendamentos.Api.Contexts.CustomerDuplicateReview", "Review")
+                        .WithMany()
+                        .HasForeignKey("ReviewId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Customer");
+
+                    b.Navigation("Review");
                 });
 
             modelBuilder.Entity("Agendamentos.Api.Finance.BookingFinancialSnapshot", b =>

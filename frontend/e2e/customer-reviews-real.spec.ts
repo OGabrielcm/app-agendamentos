@@ -47,7 +47,7 @@ type Review = {
   mobileMatches: boolean;
   firstCustomer: Customer;
   secondCustomer: Customer;
-  fingerprint: string;
+  reviewFingerprint: string;
 };
 type ReviewPage = { items: Review[]; nextCursor: string | null };
 
@@ -137,11 +137,29 @@ for (const width of [1440, 390]) {
     );
     expect(serviceResponse.status()).toBe(201);
     const service = (await serviceResponse.json()) as { id: string };
-    const date = new Date(
-      Date.now() + (330 + (width === 390 ? 1 : 0)) * 86400000,
-    )
-      .toISOString()
-      .slice(0, 10);
+    const candidateDates = Array.from({ length: 28 }, (_, index) =>
+      new Date(Date.now() + (330 + (width === 390 ? 1 : 0) + index) * 86400000)
+        .toISOString()
+        .slice(0, 10),
+    );
+    const calendarResponse = await request.get(
+      `${env.apiUrl}/api/v2/minha-agenda?from=${candidateDates[0]}&to=${candidateDates.at(-1)}`,
+      { headers },
+    );
+    expect(calendarResponse.status()).toBe(200);
+    const calendar = (await calendarResponse.json()) as {
+      bookings: { date: string }[];
+      contractedBlocks: { date: string }[];
+    };
+    const occupiedDates = new Set(
+      [...calendar.bookings, ...calendar.contractedBlocks].map(
+        (item) => item.date,
+      ),
+    );
+    const date = candidateDates.find(
+      (candidate) => !occupiedDates.has(candidate),
+    );
+    expect(date).toBeDefined();
     const bookingResponse = await request.post(
       env.apiUrl + "/api/v2/particular/agendamentos",
       {
@@ -182,10 +200,11 @@ for (const width of [1440, 390]) {
           Authorization: `Bearer ${providerSession.accessToken}`,
           "X-Agenda-Request": "1",
         },
-        data: { fingerprint: pending!.fingerprint },
+        data: { fingerprint: pending!.reviewFingerprint },
       },
     );
     expect(denied.status()).toBe(404);
+    expect(denied.headers()["cache-control"]).toContain("no-store");
     const denial = JSON.stringify(await denied.json());
     for (const value of [
       ...created.map((customer) => customer.name),

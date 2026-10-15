@@ -40,14 +40,19 @@ type Customer = {
 };
 type Review = {
   id: string;
-  status: "Pending" | "Different";
+  status: "Pending" | "Different" | "Merged";
   createdAtUtc: string;
   decidedAtUtc: string | null;
   emailMatches: boolean;
   mobileMatches: boolean;
   firstCustomer: Customer;
   secondCustomer: Customer;
-  fingerprint: string;
+  reviewFingerprint: string;
+  survivorCustomerId: string | null;
+  nameSourceCustomerId: string | null;
+  emailSourceCustomerId: string | null;
+  mobileSourceCustomerId: string | null;
+  activeSourceCustomerId: string | null;
 };
 type ReviewPage = { items: Review[]; nextCursor: string | null };
 type Field = "name" | "email" | "mobile" | "active";
@@ -71,7 +76,8 @@ type Preview = {
     reviews: number;
   }[];
   conflicts: { code: string; count: number; message: string }[];
-  fingerprint: string;
+  reviewFingerprint: string;
+  previewDigest: string;
 };
 const fieldLabels: Record<Field, string> = {
   name: "Origem de Nome",
@@ -273,9 +279,13 @@ for (const width of [1440, 390]) {
     const incomplete = await request.post(env.apiUrl + previewPath, {
       headers,
       data: {
-        fingerprint: review.fingerprint,
+        reviewFingerprint: review.reviewFingerprint,
         survivorCustomerId: review.firstCustomer.id,
-        fields: { name: "First", email: "Second", mobile: "First" },
+        fields: {
+          nameSourceCustomerId: review.firstCustomer.id,
+          emailSourceCustomerId: review.secondCustomer.id,
+          mobileSourceCustomerId: review.firstCustomer.id,
+        },
       },
     });
     expect(incomplete.status()).toBe(400);
@@ -287,9 +297,14 @@ for (const width of [1440, 390]) {
         "X-Agenda-Request": "1",
       },
       data: {
-        fingerprint: review.fingerprint,
+        reviewFingerprint: review.reviewFingerprint,
         survivorCustomerId: review.firstCustomer.id,
-        fields: choices,
+        fields: {
+          nameSourceCustomerId: review.firstCustomer.id,
+          emailSourceCustomerId: review.secondCustomer.id,
+          mobileSourceCustomerId: review.firstCustomer.id,
+          activeSourceCustomerId: review.secondCustomer.id,
+        },
       },
     });
     expect(denied.status()).toBe(404);
@@ -371,16 +386,34 @@ for (const width of [1440, 390]) {
       expect(response.status()).toBe(200);
       expect(response.headers()["cache-control"]).toContain("no-store");
       expect(response.request().postDataJSON()).toEqual({
-        fingerprint: review.fingerprint,
+        reviewFingerprint: review.reviewFingerprint,
         survivorCustomerId,
-        fields: choices,
+        fields: {
+          nameSourceCustomerId:
+            choices.name === "First"
+              ? review.firstCustomer.id
+              : review.secondCustomer.id,
+          emailSourceCustomerId:
+            choices.email === "First"
+              ? review.firstCustomer.id
+              : review.secondCustomer.id,
+          mobileSourceCustomerId:
+            choices.mobile === "First"
+              ? review.firstCustomer.id
+              : review.secondCustomer.id,
+          activeSourceCustomerId:
+            choices.active === "First"
+              ? review.firstCustomer.id
+              : review.secondCustomer.id,
+        },
       });
       const preview = (await response.json()) as Preview;
-      expect(preview.contractVersion).toBe("0.1");
+      expect(preview.contractVersion).toBe("0.4");
       expect(preview.reviewId).toBe(review.id);
-      expect(preview.fingerprint).toMatch(/^[0-9A-Fa-f]{64}$/);
-      expect(previewFingerprints.has(preview.fingerprint)).toBe(false);
-      previewFingerprints.add(preview.fingerprint);
+      expect(preview.reviewFingerprint).toBe(review.reviewFingerprint);
+      expect(preview.previewDigest).toMatch(/^[0-9A-Fa-f]{64}$/);
+      expect(previewFingerprints.has(preview.previewDigest)).toBe(false);
+      previewFingerprints.add(preview.previewDigest);
       expect(preview.survivorCustomerId).toBe(survivorCustomerId);
       expect(preview.sourceCustomerId).toBe(
         survivorCustomerId === review.firstCustomer.id
@@ -458,9 +491,10 @@ for (const width of [1440, 390]) {
       ).toHaveText(expected.active ? "Ativo" : "Inativo");
       await expect(result).toContainText("Associações a preservar");
       await expect(result).toContainText("Conflitos que exigiriam resolução");
+      expect(preview.conflicts).toEqual([]);
       await expect(
-        form.getByRole("button", { name: /Confirmar.*unificação/i }),
-      ).toHaveCount(0);
+        form.getByRole("button", { name: "Confirmar unificação", exact: true }),
+      ).toBeEnabled();
     };
     await consultPreview(review.firstCustomer.id);
     for (const field of fields) {

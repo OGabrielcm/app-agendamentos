@@ -110,7 +110,7 @@ public sealed class SeriesProposalService(AppDbContext db, SeriesCancellationSer
             if (prepared.Values.Any(other => other.Booking.Id != candidate.Booking.Id &&
                 other.StartsAtUtc < candidate.EndsAtUtc && other.EndsAtUtc > candidate.StartsAtUtc &&
                 (other.ProfessionalId == candidate.ProfessionalId || companyId is not null &&
-                    (other.SpaceId == candidate.SpaceId || other.Booking.CustomerId == candidate.Booking.CustomerId))))
+                    (other.SpaceId == candidate.SpaceId || other.Booking.IdentityCustomerId == candidate.Booking.IdentityCustomerId))))
                 results[index] = results[index] with
                 {
                     ProposedDate = null,
@@ -139,18 +139,19 @@ public sealed class SeriesProposalService(AppDbContext db, SeriesCancellationSer
             .Select(x => x.Date!.Value)).ToArray();
         var months = dates.Select(x => x.Year * 12 + x.Month).Distinct().ToArray();
         var originals = await db.ContextBookings.AsNoTracking().Where(x => ids.Contains(x.Id))
-            .OrderBy(x => x.Id).Select(x => new { x.Id, x.CustomerId, x.ServiceId }).ToListAsync(ct);
-        var customerIds = originals.Select(x => x.CustomerId).Distinct().ToArray();
+            .OrderBy(x => x.Id).Select(x => new { x.Id, x.CustomerId, x.IdentityCustomerId, x.ServiceId }).ToListAsync(ct);
+        var customerIds = originals.Select(x => x.IdentityCustomerId).Distinct().ToArray();
         var serviceIds = originals.Select(x => x.ServiceId).Distinct().ToArray();
         var bookings = await db.ContextBookings.AsNoTracking().Where(x => months.Contains(x.Date.Year * 12 + x.Date.Month) &&
                 (professionalIds.Contains(x.ProfessionalId) || companyId != null && x.CompanyId == companyId &&
-                    (customerIds.Contains(x.CustomerId) || x.SpaceId != null && spaceIds.Contains(x.SpaceId.Value))))
+                    (customerIds.Contains(x.IdentityCustomerId) || x.SpaceId != null && spaceIds.Contains(x.SpaceId.Value))))
             .OrderBy(x => x.Id).Select(x => new
             {
                 x.Id,
                 x.PersonalOwnerId,
                 x.CompanyId,
                 x.CustomerId,
+                x.IdentityCustomerId,
                 x.ServiceId,
                 x.ProfessionalId,
                 x.SpaceId,
@@ -170,7 +171,7 @@ public sealed class SeriesProposalService(AppDbContext db, SeriesCancellationSer
         var holds = await db.BookingChangeProposals.AsNoTracking().Where(x =>
                 ids.Contains(x.BookingId) || months.Contains(x.Date.Year * 12 + x.Date.Month) &&
                 (professionalIds.Contains(x.ProfessionalId) || companyId != null && x.CompanyId == companyId &&
-                    (customerIds.Contains(x.CustomerId) || x.SpaceId != null && spaceIds.Contains(x.SpaceId.Value))))
+                    (customerIds.Contains(x.IdentityCustomerId) || x.SpaceId != null && spaceIds.Contains(x.SpaceId.Value))))
             .OrderBy(x => x.Id).Select(x => new
             {
                 x.Id,
@@ -179,6 +180,7 @@ public sealed class SeriesProposalService(AppDbContext db, SeriesCancellationSer
                 x.ProfessionalId,
                 x.SpaceId,
                 x.CustomerId,
+                x.IdentityCustomerId,
                 x.StartsAtUtc,
                 x.EndsAtUtc,
                 x.ExpiresAtUtc

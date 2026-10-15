@@ -18,7 +18,7 @@ public sealed class BookingProposalHoldPolicy(AppDbContext db, TimeProvider cloc
             x.StartsAtUtc < endsAtUtc && x.EndsAtUtc > startsAtUtc &&
             (x.ProfessionalId == professionalId ||
                 companyId != null && x.CompanyId == companyId &&
-                (x.SpaceId == spaceId || x.CustomerId == customerId)));
+                    (x.SpaceId == spaceId || x.IdentityCustomerId == customerId)));
         if (exceptBookingId is Guid bookingId)
             proposals = proposals.Where(x => x.BookingId != bookingId);
         if (await proposals.AnyAsync(ct))
@@ -37,9 +37,10 @@ public sealed class BookingProposalHoldPolicy(AppDbContext db, TimeProvider cloc
                 x.StartsAtUtc < endsAtUtc && x.EndsAtUtc > startsAtUtc &&
                 (x.ProfessionalId == professionalId ||
                     companyId != null && x.CompanyId == companyId &&
-                    (x.SpaceId == spaceId || x.CustomerId == customerId)))).ToListAsync(ct);
+                    (x.SpaceId == spaceId || x.IdentityCustomerId == customerId)))).ToListAsync(ct);
         foreach (var proposal in expired)
         {
+            await ValidateIdentityAsync(proposal, ct);
             ChangeStatus(proposal, BookingProposalStatus.Expired, now);
             await NotificationPlanner.CancelProposalNoticeAsync(db, proposal.Id, ct);
         }
@@ -52,6 +53,7 @@ public sealed class BookingProposalHoldPolicy(AppDbContext db, TimeProvider cloc
         var now = clock.GetUtcNow().UtcDateTime;
         foreach (var proposal in pending)
         {
+            await ValidateIdentityAsync(proposal, ct);
             ChangeStatus(proposal, BookingProposalStatus.Invalidated, now);
             await NotificationPlanner.CancelProposalNoticeAsync(db, proposal.Id, ct);
         }
@@ -69,5 +71,11 @@ public sealed class BookingProposalHoldPolicy(AppDbContext db, TimeProvider cloc
             ResourceId = proposal.Id,
             OccurredAt = now
         });
+    }
+
+    private async Task ValidateIdentityAsync(BookingChangeProposal proposal, CancellationToken ct)
+    {
+        await CustomerIdentityResolver.EnsureProjectionAsync(db, proposal.CustomerId,
+            proposal.IdentityCustomerId, proposal.PersonalOwnerId, proposal.CompanyId, ct);
     }
 }

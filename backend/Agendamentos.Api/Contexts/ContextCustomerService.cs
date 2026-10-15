@@ -27,10 +27,16 @@ public sealed class ContextCustomerService(AppDbContext db, CompanyService compa
     NotificationPlanner notifications, CustomerDuplicateReviewService reviews, TimeProvider clock)
 {
     public Task<IReadOnlyList<ContextCustomerDto>> PersonalListAsync(Guid actor, CancellationToken ct) =>
-        ListAsync(db.ContextCustomers.Where(x => x.PersonalOwnerId == actor), ct);
+        ListAsync(db.ContextCustomers.Where(x => x.PersonalOwnerId == actor &&
+            !db.CustomerIdentityMergeMembers.Any(m => m.CustomerId == x.Id && m.Role == CustomerIdentityMergeRole.Source)), ct);
 
-    public Task<ContextCustomerDto> PersonalGetAsync(Guid actor, Guid id, CancellationToken ct) =>
-        GetAsync(db.ContextCustomers.Where(x => x.PersonalOwnerId == actor), id, ct);
+    public async Task<ContextCustomerDto> PersonalGetAsync(Guid actor, Guid id, CancellationToken ct)
+    {
+        _ = await db.ContextCustomers.AsNoTracking().SingleOrDefaultAsync(x =>
+            x.Id == id && x.PersonalOwnerId == actor, ct) ?? throw BusinessException.NotFound();
+        var currentId = await CustomerIdentityResolver.ResolveAsync(db, id, actor, null, ct);
+        return await GetAsync(db.ContextCustomers.Where(x => x.PersonalOwnerId == actor), currentId, ct);
+    }
 
     public Task<ContextCustomerDto> PersonalCreateAsync(Guid actor, CreateContextCustomerInput input, CancellationToken ct) =>
         InTransactionAsync(() => PersonalCreateCoreAsync(actor, input, ct), ct);
@@ -60,10 +66,13 @@ public sealed class ContextCustomerService(AppDbContext db, CompanyService compa
     private async Task<ContextCustomerDto> PersonalUpdateCoreAsync(Guid actor, Guid id, UpdateContextCustomerInput input, CancellationToken ct)
     {
         var data = Validate(input.Name, input.Email, input.Mobile);
-        var customer = await db.ContextCustomers.SingleOrDefaultAsync(x => x.Id == id && x.PersonalOwnerId == actor, ct)
+        var requested = await db.ContextCustomers.SingleOrDefaultAsync(x => x.Id == id && x.PersonalOwnerId == actor, ct)
             ?? throw BusinessException.NotFound();
+        var currentId = await CustomerIdentityResolver.ResolveAsync(db, requested.Id, actor, null, ct);
+        var customer = currentId == requested.Id ? requested : await db.ContextCustomers.SingleOrDefaultAsync(x =>
+            x.Id == currentId && x.PersonalOwnerId == actor, ct) ?? throw BusinessException.NotFound();
         if (customer.Email != data.Email)
-            await notifications.CustomerEmailChangedAsync(id, data.Email, ct);
+            await notifications.CustomerEmailChangedAsync(customer.Id, data.Email, ct);
         Apply(customer, data, input.Active ?? throw BusinessException.Invalid());
         Audit(actor, null, "ClienteContextual.Atualizado", id);
         await SaveCustomerUpdate(ct);
@@ -81,7 +90,10 @@ public sealed class ContextCustomerService(AppDbContext db, CompanyService compa
     public async Task<ContextCustomerDto> CompanyGetAsync(Guid actor, Guid companyId, Guid id, CancellationToken ct)
     {
         var canManage = await CanManageAsync(actor, companyId, ct);
-        return await GetAsync(CompanyCustomers(actor, companyId, canManage), id, ct);
+        _ = await db.ContextCustomers.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id &&
+            x.CompanyId == companyId, ct) ?? throw BusinessException.NotFound();
+        var currentId = await CustomerIdentityResolver.ResolveAsync(db, id, null, companyId, ct);
+        return await GetAsync(CompanyCustomers(actor, companyId, canManage), currentId, ct);
     }
 
     public Task<ContextCustomerDto> CompanyCreateAsync(Guid actor, Guid companyId, CreateContextCustomerInput input, CancellationToken ct) =>
@@ -125,10 +137,13 @@ public sealed class ContextCustomerService(AppDbContext db, CompanyService compa
         if (!company.OperacaoHabilitada)
             throw new BusinessException(409, "ASSINATURA_INATIVA", "A empresa precisa de assinatura ou piloto ativo para alterar clientes.");
         var data = Validate(input.Name, input.Email, input.Mobile);
-        var customer = await db.ContextCustomers.SingleOrDefaultAsync(x => x.Id == id && x.CompanyId == companyId, ct)
+        var requested = await db.ContextCustomers.SingleOrDefaultAsync(x => x.Id == id && x.CompanyId == companyId, ct)
             ?? throw BusinessException.NotFound();
+        var currentId = await CustomerIdentityResolver.ResolveAsync(db, requested.Id, null, companyId, ct);
+        var customer = currentId == requested.Id ? requested : await db.ContextCustomers.SingleOrDefaultAsync(x =>
+            x.Id == currentId && x.CompanyId == companyId, ct) ?? throw BusinessException.NotFound();
         if (customer.Email != data.Email)
-            await notifications.CustomerEmailChangedAsync(id, data.Email, ct);
+            await notifications.CustomerEmailChangedAsync(customer.Id, data.Email, ct);
         Apply(customer, data, input.Active ?? throw BusinessException.Invalid());
         Audit(actor, companyId, "ClienteContextual.Atualizado", id);
         await SaveCustomerUpdate(ct);
@@ -185,10 +200,11 @@ public sealed class ContextCustomerService(AppDbContext db, CompanyService compa
 
     private IQueryable<ContextCustomer> CompanyCustomers(Guid actor, Guid companyId, bool canManage) =>
         db.ContextCustomers.Where(x => x.CompanyId == companyId &&
+            !db.CustomerIdentityMergeMembers.Any(m => m.CustomerId == x.Id && m.Role == CustomerIdentityMergeRole.Source) &&
             (canManage || db.ContextBookings.Any(b => b.CompanyId == companyId &&
-                b.CustomerId == x.Id && b.ProfessionalId == actor) ||
+                b.IdentityCustomerId == x.Id && b.ProfessionalId == actor) ||
              x.RegisteredById == actor && !db.ContextBookings.Any(b => b.CompanyId == companyId &&
-                 b.CustomerId == x.Id)));
+                 b.IdentityCustomerId == x.Id)));
 
     private static async Task<IReadOnlyList<ContextCustomerDto>> ListAsync(IQueryable<ContextCustomer> query, CancellationToken ct) =>
         await query.AsNoTracking().OrderBy(x => x.Name).ThenBy(x => x.Id)

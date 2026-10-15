@@ -20,6 +20,8 @@ public sealed class BookingChangeProposal
     public Empresa? Company { get; set; }
     public Guid CustomerId { get; set; }
     public ContextCustomer Customer { get; set; } = null!;
+    public Guid IdentityCustomerId { get; set; }
+    public ContextCustomer IdentityCustomer { get; set; } = null!;
     public Guid ProfessionalId { get; set; }
     public Usuario Professional { get; set; } = null!;
     public Guid? SpaceId { get; set; }
@@ -73,15 +75,19 @@ public sealed class BookingChangeProposalConfiguration : IEntityTypeConfiguratio
         entity.Property(x => x.CreatedAtUtc).HasColumnType("timestamp with time zone");
         entity.Property(x => x.ExpiresAtUtc).HasColumnType("timestamp with time zone");
         entity.Property(x => x.DecidedAtUtc).HasColumnType("timestamp with time zone");
+        entity.Property(x => x.IdentityCustomerId).IsRequired();
         entity.Property(x => x.TimeRange).HasColumnType("tstzrange")
             .HasComputedColumnSql("tstzrange(\"StartsAtUtc\", \"EndsAtUtc\", '[)')", stored: true);
         entity.HasIndex(x => x.BookingId).IsUnique().HasFilter("\"Status\" = 'Pending'");
+        entity.HasIndex(x => x.IdentityCustomerId);
         entity.HasIndex(x => new { x.Status, x.ExpiresAtUtc });
         entity.HasIndex(x => new { x.PersonalOwnerId, x.CreatedAtUtc });
         entity.HasIndex(x => new { x.CompanyId, x.CreatedAtUtc });
         entity.HasOne(x => x.Booking).WithMany().HasForeignKey(x => x.BookingId)
             .OnDelete(DeleteBehavior.Restrict);
         entity.HasOne(x => x.Customer).WithMany().HasForeignKey(x => x.CustomerId)
+            .OnDelete(DeleteBehavior.Restrict);
+        entity.HasOne(x => x.IdentityCustomer).WithMany().HasForeignKey(x => x.IdentityCustomerId)
             .OnDelete(DeleteBehavior.Restrict);
         entity.HasOne(x => x.PersonalOwner).WithMany().HasForeignKey(x => x.PersonalOwnerId)
             .OnDelete(DeleteBehavior.Restrict);

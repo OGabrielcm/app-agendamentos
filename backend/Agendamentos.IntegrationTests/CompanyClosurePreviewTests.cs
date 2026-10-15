@@ -347,12 +347,23 @@ public sealed class CompanyClosurePreviewTests(PostgresFixture fixture) : Databa
         var (_, foreign) = await Seed(otherId, day.AddDays(1), 1);
         await using (var setup = Fixture.CreateContext())
         {
-            var row = await setup.ContextBookings.SingleAsync(x => x.Id == rows[0].Id);
-            if (field == "customer") row.CustomerId = foreign[0].CustomerId;
-            if (field == "service") row.ServiceId = foreign[0].ServiceId;
-            if (field == "space") row.SpaceId = foreign[0].SpaceId;
-            if (field == "professional") row.ProfessionalId = foreign[0].ProfessionalId;
-            await setup.SaveChangesAsync();
+            if (field == "customer")
+            {
+                await using var transaction = await setup.Database.BeginTransactionAsync();
+                await CustomerIdentityTestGuards.SetBookingGuardsAsync(setup, false);
+                (await setup.ContextBookings.SingleAsync(x => x.Id == rows[0].Id)).CustomerId = foreign[0].CustomerId;
+                await setup.SaveChangesAsync();
+                await CustomerIdentityTestGuards.SetBookingGuardsAsync(setup, true);
+                await transaction.CommitAsync();
+            }
+            else
+            {
+                var row = await setup.ContextBookings.SingleAsync(x => x.Id == rows[0].Id);
+                if (field == "service") row.ServiceId = foreign[0].ServiceId;
+                if (field == "space") row.SpaceId = foreign[0].SpaceId;
+                if (field == "professional") row.ProfessionalId = foreign[0].ProfessionalId;
+                await setup.SaveChangesAsync();
+            }
         }
         var response = await owner.GetAsync(Route(company.Id, day));
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
@@ -376,13 +387,25 @@ public sealed class CompanyClosurePreviewTests(PostgresFixture fixture) : Databa
         var proposal = await Proposal(rows[0], day, 12);
         await using (var setup = Fixture.CreateContext())
         {
-            var row = await setup.BookingChangeProposals.SingleAsync();
-            if (field == "booking") row.BookingId = foreign[0].Id;
-            if (field == "company") row.CompanyId = foreignCompany.Id;
-            if (field == "customer") row.CustomerId = foreign[0].CustomerId;
-            if (field == "space") row.SpaceId = foreign[0].SpaceId;
-            if (field == "professional") row.ProfessionalId = foreign[0].ProfessionalId;
-            await setup.SaveChangesAsync();
+            if (field is "company" or "customer")
+            {
+                await using var transaction = await setup.Database.BeginTransactionAsync();
+                await CustomerIdentityTestGuards.SetProposalGuardsAsync(setup, false);
+                var row = await setup.BookingChangeProposals.SingleAsync();
+                if (field == "company") row.CompanyId = foreignCompany.Id;
+                else row.CustomerId = foreign[0].CustomerId;
+                await setup.SaveChangesAsync();
+                await CustomerIdentityTestGuards.SetProposalGuardsAsync(setup, true);
+                await transaction.CommitAsync();
+            }
+            else
+            {
+                var row = await setup.BookingChangeProposals.SingleAsync();
+                if (field == "booking") row.BookingId = foreign[0].Id;
+                if (field == "space") row.SpaceId = foreign[0].SpaceId;
+                if (field == "professional") row.ProfessionalId = foreign[0].ProfessionalId;
+                await setup.SaveChangesAsync();
+            }
         }
         var response = await owner.GetAsync(Route(company.Id, day));
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
@@ -401,8 +424,12 @@ public sealed class CompanyClosurePreviewTests(PostgresFixture fixture) : Databa
         var proposal = await Proposal(rows[0], day.AddDays(1), 12);
         await using (var setup = Fixture.CreateContext())
         {
+            await using var transaction = await setup.Database.BeginTransactionAsync();
+            await CustomerIdentityTestGuards.SetProposalGuardsAsync(setup, false);
             (await setup.BookingChangeProposals.SingleAsync()).CompanyId = foreign.Id;
             await setup.SaveChangesAsync();
+            await CustomerIdentityTestGuards.SetProposalGuardsAsync(setup, true);
+            await transaction.CommitAsync();
         }
         var response = await owner.GetAsync(Route(company.Id, day));
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);

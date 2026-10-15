@@ -619,7 +619,10 @@ public sealed class ProfessionalAuditTests(PostgresFixture fixture) : DatabaseTe
         var booking = await Book(graph);
         var root = await Invitation(graph.RootId);
         await using (var db = Fixture.CreateContext())
+        await using (var transaction = await db.Database.BeginTransactionAsync())
         {
+            var bookingIdentityCorruption = corruption is "booking-company" or "booking-customer";
+            if (bookingIdentityCorruption) await CustomerIdentityTestGuards.SetBookingGuardsAsync(db, false);
             var snapshot = await db.Set<BookingFinancialSnapshot>().AsNoTracking().SingleAsync(x => x.BookingId == booking.Id);
             var snapshots = db.Set<BookingFinancialSnapshot>().Where(x => x.BookingId == booking.Id);
             switch (corruption)
@@ -653,6 +656,8 @@ public sealed class ProfessionalAuditTests(PostgresFixture fixture) : DatabaseTe
                     await db.AuditEvents.Where(x => x.ResourceId == booking.Id && x.Action == "AgendamentoEmpresa.Criado")
                     .ExecuteUpdateAsync(s => s.SetProperty(x => x.OccurredAt, DateTime.UtcNow.AddHours(1))); break;
             }
+            if (bookingIdentityCorruption) await CustomerIdentityTestGuards.SetBookingGuardsAsync(db, true);
+            await transaction.CommitAsync();
         }
         await Book(graph, "11:00");
         await AssertFailure(await Get(graph.Professional.Client, Route(graph.CompanyId, "1")), HttpStatusCode.Conflict, booking.Id);

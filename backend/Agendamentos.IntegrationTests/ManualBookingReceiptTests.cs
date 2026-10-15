@@ -5,6 +5,7 @@ using System.Text.Json;
 using Agendamentos.Api.Companies;
 using Agendamentos.Api.Contexts;
 using Agendamentos.Api.Finance;
+using Agendamentos.Api.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -416,15 +417,25 @@ public sealed class ManualBookingReceiptTests(PostgresFixture fixture) : Databas
         var booking = await data.Book(scope);
         var connection = await Fixture.CreateEmptyDatabaseAsync();
         await using var baseline = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connection).Options);
-        await baseline.GetService<IMigrator>().MigrateAsync("20261005220758_AddMonetaryTermsAndBookingFinancialSnapshots");
+        const string baselineMigration = "20261005220758_AddMonetaryTermsAndBookingFinancialSnapshots";
+        await baseline.GetService<IMigrator>().MigrateAsync(baselineMigration);
+        await using var historical = HistoricalMigrationModel.CreateContext(connection,
+            HistoricalMigrationModel.Target(baseline, baselineMigration));
         await using (var source = Fixture.CreateContext())
         {
-            baseline.Users.AddRange(await source.Users.AsNoTracking().ToArrayAsync());
-            baseline.ContextCustomers.AddRange(await source.ContextCustomers.AsNoTracking().ToArrayAsync());
-            baseline.ContextServices.AddRange(await source.ContextServices.AsNoTracking().ToArrayAsync());
-            baseline.ContextBookings.AddRange(await source.ContextBookings.AsNoTracking().ToArrayAsync());
-            baseline.Set<BookingFinancialSnapshot>().AddRange(await source.Set<BookingFinancialSnapshot>().AsNoTracking().ToArrayAsync());
-            await baseline.SaveChangesAsync();
+            var ownerId = scope.Owner.Id;
+            var user = await source.Users.AsNoTracking().SingleAsync(x => x.Id == ownerId);
+            var customer = await source.ContextCustomers.AsNoTracking().SingleAsync(x => x.Id == scope.CustomerId);
+            var service = await source.ContextServices.AsNoTracking().SingleAsync(x => x.Id == scope.ServiceId);
+            var bookingRow = await source.ContextBookings.AsNoTracking().SingleAsync(x => x.Id == booking);
+            var snapshot = await source.Set<BookingFinancialSnapshot>().AsNoTracking()
+                .SingleAsync(x => x.BookingId == booking);
+            HistoricalMigrationModel.AddRow(historical, typeof(Usuario).FullName!, user);
+            HistoricalMigrationModel.AddRow(historical, typeof(ContextCustomer).FullName!, customer);
+            HistoricalMigrationModel.AddRow(historical, typeof(ContextService).FullName!, service);
+            HistoricalMigrationModel.AddRow(historical, typeof(ContextBooking).FullName!, bookingRow);
+            HistoricalMigrationModel.AddRow(historical, typeof(BookingFinancialSnapshot).FullName!, snapshot);
+            await historical.SaveChangesAsync();
         }
         await baseline.Database.MigrateAsync();
         Assert.False(baseline.Database.HasPendingModelChanges());
@@ -437,6 +448,10 @@ public sealed class ManualBookingReceiptTests(PostgresFixture fixture) : Databas
         var error = await Assert.ThrowsAsync<NotSupportedException>(() => baseline.GetService<IMigrator>()
             .MigrateAsync("20261005220758_AddMonetaryTermsAndBookingFinancialSnapshots"));
         Assert.Contains("recebimentos", error.Message, StringComparison.OrdinalIgnoreCase);
+        var afterRejectedRollback = (await baseline.Database.GetAppliedMigrationsAsync()).ToArray();
+        Assert.Equal(applied.Where(x => x != "20261008221200_AddCustomerIdentityMerges"), afterRejectedRollback);
+        Assert.Equal(7001L, (await baseline.Set<BookingFinancialSnapshot>().SingleAsync()).PriceCents);
+        await baseline.Database.MigrateAsync();
         Assert.Equal(applied, await baseline.Database.GetAppliedMigrationsAsync());
         Assert.Equal(7001L, (await baseline.Set<BookingFinancialSnapshot>().SingleAsync()).PriceCents);
     }

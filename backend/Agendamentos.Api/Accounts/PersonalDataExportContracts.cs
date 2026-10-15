@@ -50,7 +50,8 @@ public sealed record PersonalExportCredential(Guid Actor, string SecurityStamp, 
 public sealed record PersonalExportProfile(Guid Id, string Nome, string? Email, bool EmailConfirmed,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? PhoneNumber);
 public sealed record PersonalExportSettings(string TimeZoneId, int CancellationNoticeHours, bool UsesDefaultNoticeHours);
-public sealed record PersonalExportCustomer(Guid Id, string Name, string Email, string Mobile, bool Active);
+public sealed record PersonalExportCustomer(Guid Id, string Name, string Email, string Mobile, bool Active,
+    Guid IdentityCustomerId);
 public sealed record PersonalExportService(Guid Id, string Name, int DurationMinutes, decimal Price, bool Active);
 public sealed record PersonalExportBooking(Guid Id, Guid CustomerId, Guid ServiceId, string ServiceName,
     int DurationMinutes, decimal Price, DateOnly Date, TimeOnly StartTime, TimeOnly EndTime,
@@ -63,7 +64,9 @@ public sealed record PersonalExportProposal(Guid Id, Guid BookingId, Guid Custom
     TimeOnly StartTime, TimeOnly EndTime, DateTime StartsAtUtc, DateTime EndsAtUtc,
     string Status, DateTime CreatedAtUtc, DateTime ExpiresAtUtc, DateTime? DecidedAtUtc);
 public sealed record PersonalExportCustomerReview(Guid Id, Guid FirstCustomerId, Guid SecondCustomerId,
-    bool EmailMatches, bool MobileMatches, string Status, DateTime CreatedAtUtc, DateTime? DecidedAtUtc);
+    bool EmailMatches, bool MobileMatches, string Status, DateTime CreatedAtUtc, DateTime? DecidedAtUtc,
+    Guid? SurvivorCustomerId, Guid? NameSourceCustomerId, Guid? EmailSourceCustomerId,
+    Guid? MobileSourceCustomerId, Guid? ActiveSourceCustomerId);
 public sealed record PersonalDataExport(int SchemaVersion, DateTimeOffset ExportedAtUtc, string Scope,
     PersonalExportProfile Profile, PersonalExportSettings Settings,
     IReadOnlyList<PersonalExportCustomer> Customers, IReadOnlyList<PersonalExportService> Services,

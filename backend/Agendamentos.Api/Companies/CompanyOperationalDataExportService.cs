@@ -134,7 +134,10 @@ public sealed class CompanyOperationalDataExportService(IDbContextFactory<AppDbC
                 (x.FirstCustomer.CompanyId == companyId || x.SecondCustomer.CompanyId == companyId), ct))
             throw Inconsistent();
         var customers = await CollectionAsync(customersQuery.OrderBy(x => x.Id)
-            .Select(x => new CompanyExportCustomer(x.Id, x.Name, x.Email, x.Mobile, x.Active, x.RegisteredById)), ct);
+            .Select(x => new CompanyExportCustomer(x.Id, x.Name, x.Email, x.Mobile, x.Active,
+                x.RegisteredById, db.CustomerIdentityMergeMembers.Where(member => member.CustomerId == x.Id &&
+                        member.Role == CustomerIdentityMergeRole.Source)
+                    .Select(member => member.Review.SurvivorCustomerId).SingleOrDefault() ?? x.Id)), ct);
         var services = await CollectionAsync(servicesQuery.OrderBy(x => x.Id)
             .Select(x => new CompanyExportService(x.Id, x.ProfessionalOwnerId, x.Name,
                 x.DurationMinutes, x.Price, x.Active)), ct);
@@ -153,7 +156,9 @@ public sealed class CompanyOperationalDataExportService(IDbContextFactory<AppDbC
         var reviews = await CollectionAsync(reviewsQuery.OrderBy(x => x.CreatedAtUtc).ThenBy(x => x.Id)
             .Select(x => new CompanyExportCustomerReview(x.Id, x.FirstCustomerId, x.SecondCustomerId,
                 x.EmailMatches, x.MobileMatches, x.Status.ToString(), x.CreatedAtUtc,
-                x.InitialDetectedById, x.DecidedAtUtc, x.DecidedById)), ct);
+                x.InitialDetectedById, x.DecidedAtUtc, x.DecidedById, x.SurvivorCustomerId,
+                x.NameSourceCustomerId, x.EmailSourceCustomerId, x.MobileSourceCustomerId,
+                x.ActiveSourceCustomerId)), ct);
         var series = bookings.Where(x => x.SeriesId != null).GroupBy(x => x.SeriesId!.Value)
             .OrderBy(x => x.Key).Select(x => new CompanyExportSeries(x.Key,
                 x.OrderBy(b => b.SeriesIndex).ThenBy(b => b.Id).Select(b => b.Id).ToArray())).ToArray();
@@ -186,7 +191,7 @@ public sealed class CompanyOperationalDataExportService(IDbContextFactory<AppDbC
             .OrderBy(x => x.CapturedAtUtc).ThenBy(x => x.JobId)
             .Select(x => new CompanyExportCommunicationCapture(x.JobId, x.CapturedAtUtc)), ct);
         await transaction.CommitAsync(ct);
-        return new(1, exportedAt, "company-operational-basic",
+        return new(2, exportedAt, "company-operational-basic",
             ["financial", "personal-account", "company-audit", "professional-historical-audit"],
             company, settings, people, spaces, memberships, permissions, invitations, periods,
             exits, customers, services, bookings, series, proposals, reviews, communications, captures);

@@ -33,6 +33,7 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 - [contrato-agenda-g3-series-2026-10-05](contratos/agenda/contrato-agenda-g3-series-2026-10-05.md) — contrato; vigente-com-checkpoints-historicos.
 - [contrato-m2-excecao-pontual-2026-10-07](contratos/agenda/contrato-m2-excecao-pontual-2026-10-07.md) — contrato; implementado-parcial-readonly-escrita-pendente.
 - [contrato-paralelo-agenda-2026-10-05](contratos/agenda/contrato-paralelo-agenda-2026-10-05.md) — contrato; implementado-parcial-readonly-escrita-pendente.
+- [contrato-unificacao-identidade-cliente-2026-10-08](contratos/agenda/contrato-unificacao-identidade-cliente-2026-10-08.md) — v0.4 aprovado em revisão técnica; implementação em andamento.
 - [plano-g1-cancelamento-serie-2026-10-01](contratos/agenda/plano-g1-cancelamento-serie-2026-10-01.md) — contrato; vigente-com-checkpoints-historicos.
 - [plano-g2-pendencias-clientes-2026-10-02](contratos/agenda/plano-g2-pendencias-clientes-2026-10-02.md) — contrato; vigente-com-checkpoints-historicos.
 - [plano-m4-fechamento-data-2026-10-01](contratos/agenda/plano-m4-fechamento-data-2026-10-01.md) — contrato; M4.1-readonly-M4.2-4-pendentes.
@@ -182,6 +183,8 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 - [publicacao-acordo-horarios-pendente](operacao/publicacao-acordo-horarios-pendente.md) — procedimento; ultima-verificacao-datada.
 
 ### planejamento
+
+- [handoff-claude-opus-5-5-2026-10-14](planejamento/handoff-claude-opus-5-5-2026-10-14.md) — handoff; checkpoint de continuidade, sem CI/merge final comprovado.
 
 - [checkpoint-orquestracao-2026-10-05](planejamento/checkpoint-orquestracao-2026-10-05.md) — planejamento; planejamento-com-checkpoints-datados.
 - [orquestracao-cloud-2026-10-05](planejamento/orquestracao-cloud-2026-10-05.md) — planejamento; planejamento-com-checkpoints-datados.

@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using Agendamentos.Api.Accounts;
 using Agendamentos.Api.Companies;
+using Agendamentos.Api.Contexts;
 using Agendamentos.Api.Data;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
@@ -140,15 +141,75 @@ public sealed class CompanyAuditTests(PostgresFixture fixture) : DatabaseTest(fi
         var company = await Company(ownerId);
         var foreignCompany = await Company(externalId);
         var missingActor = Guid.NewGuid();
+        var mergedCustomers = new[]
+        {
+            new ContextCustomer
+            {
+                CompanyId = company.Id,
+                RegisteredById = ownerId,
+                Name = "Cliente origem da unificação",
+                Email = "unificado@example.test",
+                Mobile = "11911111111"
+            },
+            new ContextCustomer
+            {
+                CompanyId = company.Id,
+                RegisteredById = ownerId,
+                Name = "Cliente sobrevivente da unificação",
+                Email = "unificado@example.test",
+                Mobile = "11911111111"
+            }
+        }.OrderBy(x => x.Id.ToString("N"), StringComparer.Ordinal).ToArray();
+        var mergedReview = new CustomerDuplicateReview
+        {
+            CompanyId = company.Id,
+            FirstCustomer = mergedCustomers[0],
+            SecondCustomer = mergedCustomers[1],
+            EmailMatches = true,
+            MobileMatches = true,
+            Status = CustomerDuplicateReviewStatus.Merged,
+            CreatedAtUtc = OccurredAt.AddHours(-2),
+            InitialDetectedById = ownerId,
+            DecidedAtUtc = OccurredAt.AddHours(-1),
+            DecidedById = ownerId,
+            SurvivorCustomerId = mergedCustomers[1].Id,
+            NameSourceCustomerId = mergedCustomers[0].Id,
+            EmailSourceCustomerId = mergedCustomers[1].Id,
+            MobileSourceCustomerId = mergedCustomers[0].Id,
+            ActiveSourceCustomerId = mergedCustomers[1].Id
+        };
+        var unifiedEvent = new AuditEvent
+        {
+            EmpresaId = company.Id,
+            ActorId = ownerId,
+            Action = "ClienteSemelhante.Unificado",
+            ResourceId = mergedReview.Id,
+            OccurredAt = OccurredAt
+        };
         AuditEvent[] legitimate =
         [
             new() { EmpresaId = company.Id, ActorId = null, Action = "Empresa.Procedimento", OccurredAt = OccurredAt },
             new() { EmpresaId = company.Id, ActorId = missingActor, Action = "Empresa.Historico", OccurredAt = OccurredAt },
-            new() { EmpresaId = company.Id, ActorId = externalId, Action = "Empresa.Administracao", Reason = "Motivo preservado", ResourceId = Guid.NewGuid(), OccurredAt = OccurredAt }
+            new() { EmpresaId = company.Id, ActorId = externalId, Action = "Empresa.Administracao", Reason = "Motivo preservado", ResourceId = Guid.NewGuid(), OccurredAt = OccurredAt },
+            unifiedEvent
         ];
         await using (var db = Fixture.CreateContext())
         {
             (await db.Users.SingleAsync(x => x.Id == externalId)).Nome = "Administrador externo sintético";
+            db.CustomerDuplicateReviews.Add(mergedReview);
+            db.CustomerIdentityMergeMembers.AddRange(
+                new CustomerIdentityMergeMember
+                {
+                    Customer = mergedCustomers[0],
+                    Review = mergedReview,
+                    Role = CustomerIdentityMergeRole.Source
+                },
+                new CustomerIdentityMergeMember
+                {
+                    Customer = mergedCustomers[1],
+                    Review = mergedReview,
+                    Role = CustomerIdentityMergeRole.Survivor
+                });
             db.AuditEvents.AddRange(legitimate);
             db.AuditEvents.AddRange(
                 new AuditEvent { EmpresaId = foreignCompany.Id, ActorId = ownerId, Action = "Empresa.ForaDoContexto", OccurredAt = OccurredAt },
@@ -161,7 +222,7 @@ public sealed class CompanyAuditTests(PostgresFixture fixture) : DatabaseTest(fi
         Assert.Equal(new[] { "companyId", "companyName", "items", "nextCursor", "queriedAtUtc", "timeZoneId" },
             json.RootElement.EnumerateObject().Select(x => x.Name).Order());
         var page = JsonSerializer.Deserialize<CompanyAuditPage>(raw, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
-        Assert.Equal(3, page.Items.Count);
+        Assert.Equal(4, page.Items.Count);
         foreach (var item in json.RootElement.GetProperty("items").EnumerateArray())
             Assert.Equal(new[] { "acao", "autor", "autorId", "id", "motivo", "ocorridoEm", "recursoId" },
                 item.EnumerateObject().Select(x => x.Name).Order());
@@ -172,6 +233,9 @@ public sealed class CompanyAuditTests(PostgresFixture fixture) : DatabaseTest(fi
         Assert.Equal("Motivo preservado", externalEvent.Motivo);
         Assert.Equal(legitimate[2].ResourceId, externalEvent.RecursoId);
         Assert.Equal(OccurredAt, externalEvent.OcorridoEm);
+        var unifiedEntry = page.Items.Single(x => x.Acao == "ClienteSemelhante.Unificado");
+        Assert.Equal(unifiedEvent.ResourceId, unifiedEntry.RecursoId);
+        Assert.Equal(ownerId, unifiedEntry.AutorId);
         foreach (var forbidden in new[] { "ForaDoContexto", "NaoInferirEmpresa", foreignCompany.Id.ToString(),
             "email", "phoneNumber", "passwordHash", "securityStamp", "tokenHash", "browserSessions", "customerLinkHash" })
             Assert.DoesNotContain(forbidden, raw, StringComparison.OrdinalIgnoreCase);

@@ -1,51 +1,48 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { ApiError, json, message } from "../api";
+import { ApiError, message } from "../api";
 import type { Api } from "../api";
+import {
+  clearCustomerMergeRecovery,
+  confirmCustomerMerge,
+  getCustomerReviewDetail,
+  previewCustomerMerge,
+  rememberCustomerMergeRecovery,
+} from "../customerMergeApi";
+import type {
+  CustomerMergeConfirmationRequest,
+  CustomerMergePreview,
+  CustomerMergePreviewRequest,
+  CustomerMergeRecovery,
+  CustomerMergeSelections,
+  CustomerReview,
+} from "../customerMergeApi";
+import {
+  buildCustomerMergePreviewRequest,
+  customerFieldValue,
+  customerMergeFields,
+  customerMergeMatchesDecision,
+  customerSourceValue,
+  emptyCustomerMergeSelections,
+} from "../customerMergeRules";
+import type {
+  CustomerMergeField,
+  CustomerMergeSource,
+} from "../customerMergeRules";
 import { ErrorBox } from "./UI";
 
-type Customer = {
-  id: string;
-  name: string;
-  email: string;
-  mobile: string;
-  active: boolean;
-};
-type Review = {
-  id: string;
-  fingerprint: string;
-  firstCustomer: Customer;
-  secondCustomer: Customer;
-};
-type Source = "First" | "Second";
-type Field = "name" | "email" | "mobile" | "active";
-type Choices = Record<Field, Source | "">;
-type Preview = {
-  contractVersion: string;
-  reviewId: string;
-  survivorCustomerId: string;
-  sourceCustomerId: string;
-  result: Customer;
-  differingFields: string[];
-  associations: {
-    customerId: string;
-    bookings: number;
-    proposals: number;
-    links: number;
-    notifications: number;
-    failedNotifications: number;
-    inboxEntries: number;
-    reviews: number;
-  }[];
-  conflicts: { code: string; count: number; message: string }[];
-  fingerprint: string;
-};
+type Source = CustomerMergeSource;
+type Field = CustomerMergeField;
 type Props = {
   api: Api;
   basePath: string;
-  review: Review;
+  review: CustomerReview;
+  initialRecovery?: CustomerMergeRecovery | null;
   onClose: () => void;
   onUnavailable: (failure: ApiError) => void;
+  onLockChange: (locked: boolean) => void;
+  onResolved: (detail: CustomerReview, sameChoices: boolean) => void;
+  onPendingRefresh: (detail: CustomerReview, reason: string) => void;
 };
 const labels: Record<Field, string> = {
   name: "Nome",
@@ -53,73 +50,268 @@ const labels: Record<Field, string> = {
   mobile: "Celular",
   active: "Situação do cadastro",
 };
-const fieldNames: Field[] = ["name", "email", "mobile", "active"];
-const emptyChoices = (): Choices => ({
-  name: "",
-  email: "",
-  mobile: "",
-  active: "",
-});
-function value(customer: Customer, field: Field) {
-  return field === "active"
-    ? customer.active
-      ? "Ativo"
-      : "Inativo"
-    : customer[field];
-}
 export default function CustomerMergePreviewControl({
   api,
   basePath,
   review,
+  initialRecovery = null,
   onClose,
   onUnavailable,
+  onLockChange,
+  onResolved,
+  onPendingRefresh,
 }: Props) {
   const request = useRef<AbortController | null>(null);
-  const [survivor, setSurvivor] = useState("");
-  const [fields, setFields] = useState<Choices>(emptyChoices);
-  const [preview, setPreview] = useState<Preview | null>(null);
+  const [survivor, setSurvivor] = useState(
+    initialRecovery?.request?.survivorCustomerId ?? "",
+  );
+  const [selections, setSelections] = useState<CustomerMergeSelections>(
+    initialRecovery?.selections ?? emptyCustomerMergeSelections(),
+  );
+  const [preview, setPreview] = useState<CustomerMergePreview | null>(
+    initialRecovery?.preview ?? null,
+  );
+  const [previewPayload, setPreviewPayload] =
+    useState<CustomerMergePreviewRequest | null>(
+      initialRecovery?.request
+        ? {
+            reviewFingerprint: initialRecovery.request.reviewFingerprint,
+            survivorCustomerId: initialRecovery.request.survivorCustomerId,
+            fields: initialRecovery.request.fields,
+          }
+        : null,
+    );
+  const [stage, setStage] = useState<
+    | "editing"
+    | "previewing"
+    | "preview"
+    | "confirming"
+    | "uncertain"
+    | "resolved"
+  >(initialRecovery ? "uncertain" : "editing");
+  const [recoveryPhase, setRecoveryPhase] = useState<
+    "reading" | "retry-ready" | "failed"
+  >("reading");
+  const [recovery, setRecovery] = useState<CustomerMergeRecovery | null>(
+    initialRecovery,
+  );
+  const [resolvedDetail, setResolvedDetail] = useState<CustomerReview | null>(
+    null,
+  );
+  const [resolvedMatches, setResolvedMatches] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const complete = !!survivor && fieldNames.every((field) => fields[field]);
-  useEffect(() => {
-    setSurvivor("");
-    setFields(emptyChoices());
-    setPreview(null);
-    setBusy(false);
-    setError("");
-    return () => request.current?.abort();
-  }, [api, basePath, review.id, review.fingerprint]);
-  function invalidate() {
-    request.current?.abort();
-    setPreview(null);
-    setBusy(false);
-    setError("");
-  }
+  const locked =
+    stage === "uncertain" || stage === "confirming" || stage === "resolved";
+
   function current(controller: AbortController) {
     return !controller.signal.aborted && request.current === controller;
   }
-  async function consult(event: FormEvent) {
-    event.preventDefault();
-    if (!complete || busy) return;
+
+  function clearRecovery(intent: CustomerMergeRecovery) {
+    clearCustomerMergeRecovery(api, basePath, intent.review.id);
+    setRecovery(null);
+  }
+
+  function finish(detail: CustomerReview, intent: CustomerMergeRecovery) {
+    const sameChoices =
+      detail.status === "Merged" &&
+      customerMergeMatchesDecision(detail, intent.request);
+    clearRecovery(intent);
+    setResolvedDetail(detail);
+    setResolvedMatches(sameChoices);
+    setStage("resolved");
+    setBusy(false);
+    setError("");
+    onLockChange(false);
+    onResolved(detail, sameChoices);
+  }
+
+  async function reconcile(intent: CustomerMergeRecovery) {
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
-    setPreview(null);
+    setRecovery(intent);
+    setStage("uncertain");
+    setRecoveryPhase("reading");
+    setBusy(true);
     setError("");
+    onLockChange(true);
+    try {
+      const detail = await getCustomerReviewDetail(
+        api,
+        basePath,
+        intent.review.id,
+        controller.signal,
+      );
+      if (!current(controller)) return;
+      if (detail.status === "Merged" || detail.status === "Different") {
+        finish(detail, intent);
+        return;
+      }
+      if (detail.status === "Pending") {
+        if (
+          !intent.request ||
+          detail.reviewFingerprint !== intent.request.reviewFingerprint
+        ) {
+          clearRecovery(intent);
+          setPreview(null);
+          setPreviewPayload(null);
+          setSurvivor("");
+          setSelections(emptyCustomerMergeSelections());
+          setStage("editing");
+          setBusy(false);
+          setError("");
+          onLockChange(false);
+          onPendingRefresh(
+            detail,
+            intent.request
+              ? "A revisão mudou. As escolhas e a prévia anteriores foram descartadas; faça novas escolhas e gere outra prévia."
+              : "A confirmação anterior não pode ser retomada. Faça novas escolhas e gere outra prévia.",
+          );
+          return;
+        }
+        setRecovery(intent);
+        setStage("uncertain");
+        setRecoveryPhase("retry-ready");
+        setBusy(false);
+        setError("");
+        onLockChange(true);
+        return;
+      }
+      setRecoveryPhase("failed");
+      setBusy(false);
+      setError("A releitura não retornou um estado de revisão reconhecido.");
+    } catch (failure) {
+      if (!current(controller)) return;
+      setRecoveryPhase("failed");
+      setBusy(false);
+      setError(message(failure));
+    } finally {
+      if (request.current === controller) request.current = null;
+    }
+  }
+
+  async function sendConfirmation(intent: CustomerMergeRecovery) {
+    if (!intent.request) return;
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    rememberCustomerMergeRecovery(api, basePath, intent);
+    setRecovery(intent);
+    setStage("confirming");
+    setBusy(true);
+    setError("");
+    onLockChange(true);
+    try {
+      const detail = await confirmCustomerMerge(
+        api,
+        basePath,
+        intent.review.id,
+        intent.request,
+        controller.signal,
+      );
+      if (!current(controller)) return;
+      if (detail.status === "Merged") {
+        finish(detail, intent);
+        return;
+      }
+      setStage("uncertain");
+      setRecoveryPhase("reading");
+      await reconcile(intent);
+    } catch (failure) {
+      if (!current(controller)) return;
+      if (!(failure instanceof ApiError) || failure.uncertain) {
+        setStage("uncertain");
+        setRecoveryPhase("reading");
+        await reconcile(intent);
+      } else {
+        clearRecovery(intent);
+        setBusy(false);
+        onLockChange(false);
+        if ([401, 403, 404, 409].includes(failure.status)) {
+          onUnavailable(failure);
+        } else {
+          setStage("editing");
+          setPreview(null);
+          setPreviewPayload(null);
+          setError(message(failure));
+        }
+      }
+    } finally {
+      if (request.current === controller) request.current = null;
+    }
+  }
+
+  useEffect(() => {
+    if (!initialRecovery || initialRecovery.review.id !== review.id) {
+      setSurvivor("");
+      setSelections(emptyCustomerMergeSelections());
+      setPreview(null);
+      setPreviewPayload(null);
+      setRecovery(null);
+      setStage("editing");
+      setRecoveryPhase("reading");
+      setResolvedDetail(null);
+      setError("");
+      setBusy(false);
+      return () => request.current?.abort();
+    }
+    setSurvivor(initialRecovery.request?.survivorCustomerId ?? "");
+    setSelections(initialRecovery.selections);
+    setPreview(initialRecovery.preview);
+    setPreviewPayload(
+      initialRecovery.request
+        ? {
+            reviewFingerprint: initialRecovery.request.reviewFingerprint,
+            survivorCustomerId: initialRecovery.request.survivorCustomerId,
+            fields: initialRecovery.request.fields,
+          }
+        : null,
+    );
+    void reconcile(initialRecovery);
+    return () => request.current?.abort();
+  }, [api, basePath, initialRecovery, review.id, review.reviewFingerprint]);
+
+  async function consult(event: FormEvent) {
+    event.preventDefault();
+    if (!fieldsComplete || busy || locked || review.status !== "Pending")
+      return;
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    const payload = buildCustomerMergePreviewRequest(
+      review,
+      survivor,
+      selections,
+    );
+    setPreview(null);
+    setPreviewPayload(null);
+    setError("");
+    setStage("previewing");
     setBusy(true);
     try {
-      const result = await api<Preview>(
-        `${basePath}/revisoes/${review.id}/previa-unificacao`,
-        {
-          ...json("POST", {
-            fingerprint: review.fingerprint,
-            survivorCustomerId: survivor,
-            fields,
-          }),
-          signal: controller.signal,
-        },
+      const result = await previewCustomerMerge(
+        api,
+        basePath,
+        review.id,
+        payload,
+        controller.signal,
       );
-      if (current(controller)) setPreview(result);
+      if (!current(controller)) return;
+      if (
+        result.reviewId !== review.id ||
+        result.reviewFingerprint !== payload.reviewFingerprint ||
+        result.survivorCustomerId !== payload.survivorCustomerId ||
+        !result.previewDigest
+      ) {
+        setStage("editing");
+        setError("A resposta da prévia não corresponde às escolhas enviadas.");
+        return;
+      }
+      setPreview(result);
+      setPreviewPayload(payload);
+      setStage("preview");
     } catch (failure) {
       if (!current(controller)) return;
       if (
@@ -127,21 +319,75 @@ export default function CustomerMergePreviewControl({
         [401, 403, 404, 409].includes(failure.status)
       ) {
         onUnavailable(failure);
-      } else setError(message(failure));
+      } else {
+        setStage("editing");
+        setError(message(failure));
+      }
     } finally {
-      if (current(controller)) setBusy(false);
+      if (current(controller)) {
+        request.current = null;
+        setBusy(false);
+      }
     }
   }
-  const customerName = (id: string) =>
-    id === review.firstCustomer.id
-      ? review.firstCustomer.name
-      : review.secondCustomer.name;
+
+  function changeSelection(field: Field, selected: Source | "") {
+    request.current?.abort();
+    request.current = null;
+    setSelections((previous) => ({ ...previous, [field]: selected }));
+    setPreview(null);
+    setPreviewPayload(null);
+    setStage("editing");
+    setBusy(false);
+    setError("");
+  }
+
+  function changeSurvivor(selected: string) {
+    request.current?.abort();
+    request.current = null;
+    setSurvivor(selected);
+    setPreview(null);
+    setPreviewPayload(null);
+    setStage("editing");
+    setBusy(false);
+    setError("");
+  }
+
+  function confirm() {
+    if (
+      !preview ||
+      !previewPayload ||
+      busy ||
+      locked ||
+      preview.conflicts.length
+    )
+      return;
+    const payload: CustomerMergeConfirmationRequest = {
+      ...previewPayload,
+      previewDigest: preview.previewDigest,
+    };
+    void sendConfirmation({
+      review,
+      selections,
+      preview,
+      request: payload,
+    });
+  }
+
+  const customerName = (id: string | null) => {
+    if (id === review.firstCustomer.id) return review.firstCustomer.name;
+    if (id === review.secondCustomer.id) return review.secondCustomer.name;
+    return "Cadastro indisponível";
+  };
+  const fieldsComplete =
+    !!survivor && customerMergeFields.every((field) => selections[field]);
+
   return (
     <div role="group" aria-label="Escolhas para prévia de unificação">
       <h3>Prévia de unificação</h3>
       <p>
-        Escolha o cadastro que sobreviveria e a origem de cada campo. Esta
-        consulta não altera clientes, revisões, atendimentos ou histórico.
+        Escolha o cadastro que sobreviveria e a origem de cada campo. A prévia
+        não grava alterações; só a confirmação explícita registra a decisão.
       </p>
       <form className="form-grid" onSubmit={(event) => void consult(event)}>
         <label>
@@ -149,10 +395,8 @@ export default function CustomerMergePreviewControl({
           <select
             required
             value={survivor}
-            onChange={(event) => {
-              invalidate();
-              setSurvivor(event.target.value);
-            }}
+            disabled={locked || review.status !== "Pending"}
+            onChange={(event) => changeSurvivor(event.target.value)}
           >
             <option value="">Escolha o cadastro</option>
             <option value={review.firstCustomer.id}>
@@ -163,39 +407,55 @@ export default function CustomerMergePreviewControl({
             </option>
           </select>
         </label>
-        {fieldNames.map((field) => (
+        {customerMergeFields.map((field) => (
           <label key={field}>
             Origem de {labels[field]}
             <select
               required
-              value={fields[field]}
-              onChange={(event) => {
-                invalidate();
-                setFields((previous) => ({
-                  ...previous,
-                  [field]: event.target.value as Source | "",
-                }));
-              }}
+              value={selections[field]}
+              disabled={locked || review.status !== "Pending"}
+              onChange={(event) =>
+                changeSelection(field, event.target.value as Source | "")
+              }
             >
               <option value="">Escolha a origem</option>
               <option value="First">
-                Primeiro cadastro: {value(review.firstCustomer, field)}
+                Primeiro cadastro:{" "}
+                {customerFieldValue(review.firstCustomer, field)}
               </option>
               <option value="Second">
-                Segundo cadastro: {value(review.secondCustomer, field)}
+                Segundo cadastro:{" "}
+                {customerFieldValue(review.secondCustomer, field)}
               </option>
             </select>
           </label>
         ))}
-        <button className="button" disabled={busy || !complete}>
-          {busy ? "Consultando prévia…" : "Consultar prévia de unificação"}
+        <button
+          className="button"
+          disabled={
+            busy || locked || !fieldsComplete || review.status !== "Pending"
+          }
+        >
+          {stage === "previewing"
+            ? "Consultando prévia…"
+            : "Consultar prévia de unificação"}
         </button>
-        <button className="button secondary" type="button" onClick={onClose}>
+        <button
+          className="button secondary"
+          type="button"
+          disabled={locked}
+          onClick={onClose}
+        >
           Voltar às revisões
         </button>
       </form>
-      {busy ? <p role="status">Consultando prévia sem alterar dados…</p> : null}
-      {error ? <ErrorBox>{error}</ErrorBox> : null}
+      {stage === "previewing" ? (
+        <p role="status">Consultando prévia sem alterar dados…</p>
+      ) : null}
+      {stage === "confirming" ? (
+        <p role="status">Gravando a decisão de unificação…</p>
+      ) : null}
+      {error && stage !== "uncertain" ? <ErrorBox>{error}</ErrorBox> : null}
       {preview ? (
         <section role="region" aria-label="Resultado da prévia de unificação">
           <h3>Cadastro resultante proposto</h3>
@@ -203,10 +463,10 @@ export default function CustomerMergePreviewControl({
             Cadastro sobrevivente: {customerName(preview.survivorCustomerId)}.
           </p>
           <dl className="detail-list">
-            {fieldNames.map((field) => (
+            {customerMergeFields.map((field) => (
               <div key={field}>
                 <dt>{labels[field]}</dt>
-                <dd>{value(preview.result, field)}</dd>
+                <dd>{customerFieldValue(preview.result, field)}</dd>
               </div>
             ))}
           </dl>
@@ -244,10 +504,102 @@ export default function CustomerMergePreviewControl({
             <p>Nenhum conflito identificado nesta consulta.</p>
           )}
           <p>
-            A prévia não confirma identidade nem autoriza unificação. Nenhum
-            dado foi alterado; a confirmação de unificação ainda não está
-            disponível.
+            A prévia não confirma identidade. Ao confirmar, estas escolhas ficam
+            registradas para a revisão; não serão repetidas automaticamente se a
+            resposta se perder.
           </p>
+          {stage === "preview" && preview.conflicts.length === 0 ? (
+            <button
+              type="button"
+              className="button"
+              disabled={busy || !preview.previewDigest}
+              onClick={confirm}
+            >
+              Confirmar unificação
+            </button>
+          ) : null}
+          {preview.conflicts.length ? (
+            <p role="status">
+              Resolva os conflitos nos fluxos existentes antes de confirmar.
+            </p>
+          ) : null}
+        </section>
+      ) : null}
+      {stage === "uncertain" ? (
+        <section
+          role="region"
+          aria-label="Recuperação da confirmação de unificação"
+        >
+          <h3>Resultado da confirmação incerto</h3>
+          {recoveryPhase === "reading" ? (
+            <p role="status">Conferindo a decisão persistida…</p>
+          ) : recoveryPhase === "retry-ready" ? (
+            <>
+              <p role="status">
+                A revisão continua pendente com o mesmo fingerprint. Nenhuma
+                repetição foi feita automaticamente.
+              </p>
+              <button
+                type="button"
+                className="button"
+                disabled={busy || !recovery?.request}
+                onClick={() => recovery && void sendConfirmation(recovery)}
+              >
+                Tentar novamente com as mesmas escolhas
+              </button>
+            </>
+          ) : (
+            <>
+              <ErrorBox>
+                {error || "Não foi possível confirmar o estado da decisão."}
+              </ErrorBox>
+              <button
+                type="button"
+                className="button secondary"
+                disabled={busy || !recovery}
+                onClick={() => recovery && void reconcile(recovery)}
+              >
+                Conferir a decisão novamente
+              </button>
+            </>
+          )}
+        </section>
+      ) : null}
+      {stage === "resolved" && resolvedDetail ? (
+        <section role="region" aria-label="Decisão persistida de unificação">
+          <h3>Decisão persistida</h3>
+          {resolvedDetail.status === "Merged" ? (
+            <>
+              <p role="status">
+                {resolvedMatches
+                  ? "A unificação foi registrada com as mesmas escolhas."
+                  : "A revisão já foi unificada com escolhas diferentes; esta decisão é imutável."}
+              </p>
+              <p>
+                Cadastro sobrevivente:{" "}
+                {customerName(resolvedDetail.survivorCustomerId)}.
+              </p>
+              <dl className="detail-list">
+                {customerMergeFields.map((field) => {
+                  const sourceId =
+                    resolvedDetail[`${field}SourceCustomerId` as const];
+                  return (
+                    <div key={field}>
+                      <dt>Origem de {labels[field]}</dt>
+                      <dd>
+                        {customerSourceValue(resolvedDetail, sourceId, field)}
+                      </dd>
+                    </div>
+                  );
+                })}
+              </dl>
+            </>
+          ) : (
+            <p role="status">
+              A revisão foi encerrada como pessoas diferentes. Nenhuma
+              unificação foi registrada.
+            </p>
+          )}
         </section>
       ) : null}
     </div>

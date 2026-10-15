@@ -1,6 +1,7 @@
 using System.Data;
 using System.Globalization;
 using System.Text;
+using Agendamentos.Api.Contexts;
 using Agendamentos.Api.Data;
 using Agendamentos.Api.Services;
 using Microsoft.AspNetCore.WebUtilities;
@@ -20,7 +21,8 @@ public sealed class PersonalAuditService(IDbContextFactory<AppDbContext> factory
     private static readonly string[] CustomerActions = ["ClienteContextual.Criado", "ClienteContextual.Atualizado",
         "Comunicacao.DestinatarioCorrigido"];
     private static readonly string[] ServiceActions = ["ServicoContextual.Criado", "ServicoContextual.Atualizado"];
-    private static readonly string[] ReviewActions = ["ClienteSemelhante.Detectado", "ClienteSemelhante.PessoasDiferentes"];
+    private static readonly string[] ReviewActions = ["ClienteSemelhante.Detectado", "ClienteSemelhante.PessoasDiferentes",
+        "ClienteSemelhante.Unificado"];
     private static readonly string[] CommunicationActions = ["Comunicacao.ReenvioSolicitado", "Comunicacao.FalhaPersistente"];
 
     public async Task<PersonalAuditPage> GetAsync(PersonalExportCredential credential, int limit, string? cursor, CancellationToken ct)
@@ -167,7 +169,10 @@ public sealed class PersonalAuditService(IDbContextFactory<AppDbContext> factory
                                Kind = "revisao_cliente",
                                Inconsistent = review.CompanyId != null || review.FirstCustomer.PersonalOwnerId != actor ||
                                    review.FirstCustomer.CompanyId != null || review.SecondCustomer.PersonalOwnerId != actor ||
-                                   review.SecondCustomer.CompanyId != null
+                                   review.SecondCustomer.CompanyId != null ||
+                                   entry.Action == "ClienteSemelhante.Unificado" &&
+                                   (review.Status != CustomerDuplicateReviewStatus.Merged ||
+                                    entry.ActorId == null || entry.ActorId != review.DecidedById)
                            };
         var communicationEvents = from entry in events
                                   join job in db.NotificationJobs.AsNoTracking() on entry.ResourceId equals (Guid?)job.Id

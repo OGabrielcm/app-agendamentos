@@ -34,7 +34,7 @@ const button = (page: Page) =>
 
 function exported(companyId: string) {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     exportedAtUtc: "2026-10-05T12:00:00Z",
     scope: "company-operational-basic",
     excludedScopes: [
