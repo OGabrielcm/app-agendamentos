@@ -633,7 +633,7 @@ public sealed class CustomerMergePreviewTests(PostgresFixture fixture) : Databas
     {
         var connection = await Fixture.CreateEmptyDatabaseAsync();
         await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connection).Options);
-        await db.Database.MigrateAsync();
+        await db.GetService<IMigrator>().MigrateAsync("20261008221200_AddCustomerIdentityMerges");
         await using var api = new TestApi(connection);
         var (owner, _) = await Account(api);
         using var account = owner;

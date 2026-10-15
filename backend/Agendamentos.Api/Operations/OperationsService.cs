@@ -1,4 +1,5 @@
 using Agendamentos.Api.Data;
+using Agendamentos.Api.Finance;
 using Agendamentos.Api.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -43,6 +44,7 @@ public sealed class OperationsService(AppDbContext db, TimeProvider clock, ApiCo
     }
     public async Task<object> AuditAsync(CancellationToken ct) => await (
         from item in db.AuditEvents.AsNoTracking()
+        where item.Action != PersonalExpenseService.CreatedAction && item.Action != PersonalExpenseService.MarkedPaidAction
         join user in db.Users on item.ActorId equals user.Id into actors
         from user in actors.DefaultIfEmpty()
         orderby item.OccurredAt descending, item.Id

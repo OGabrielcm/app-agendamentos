@@ -62,6 +62,7 @@ builder.Services.AddScoped<PlanEntitlementService>();
 builder.Services.AddScoped<FinancialTermsService>();
 builder.Services.AddScoped<BookingFinancialSnapshotService>();
 builder.Services.AddScoped<ManualBookingReceiptService>();
+builder.Services.AddScoped<PersonalExpenseService>();
 builder.Services.AddScoped<CompanyOperationalDataExportService>();
 builder.Services.AddScoped<CompanyPilotAdministration>();
 builder.Services.AddScoped<CompanyInvitationService>();
@@ -127,7 +128,8 @@ if (admin)
 app.UseExceptionHandler();
 app.Use(async (context, next) =>
 {
-    if (context.Request.Path.StartsWithSegments("/api/v2/financeiro"))
+    if (context.Request.Path.StartsWithSegments("/api/v2/financeiro") ||
+        context.Request.Path.StartsWithSegments("/api/v2/particular/despesas"))
         context.Response.OnStarting(() =>
         {
             context.Response.Headers.CacheControl = "no-store";
