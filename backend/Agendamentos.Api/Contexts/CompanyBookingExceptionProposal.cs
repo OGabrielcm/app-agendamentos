@@ -64,6 +64,7 @@ public sealed class CompanyBookingExceptionDecision
     public Guid? ObservedMembershipId { get; set; }
     public Guid? ObservedCurrentInvitationId { get; set; }
     public Guid? ObservedRootInvitationId { get; set; }
+    public Guid? ObservedIdentityReviewId { get; set; }
     public CompanyBookingExceptionStatus FromStatus { get; set; }
     public CompanyBookingExceptionStatus ToStatus { get; set; }
     public string? ReasonCode { get; set; }

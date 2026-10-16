@@ -36,6 +36,7 @@ public sealed class CompanyBookingExceptionDigestTests
     }
 
     [Theory]
+    [InlineData("proposal")]
     [InlineData("company")]
     [InlineData("professional")]
     [InlineData("membership")]
@@ -50,6 +51,9 @@ public sealed class CompanyBookingExceptionDigestTests
     [InlineData("price")]
     [InlineData("date")]
     [InlineData("interval")]
+    [InlineData("startTime")]
+    [InlineData("endTime")]
+    [InlineData("endsAtUtc")]
     [InlineData("zone")]
     [InlineData("financialState")]
     [InlineData("simultaneous")]
@@ -59,6 +63,7 @@ public sealed class CompanyBookingExceptionDigestTests
         var proposal = Proposal();
         switch (fact)
         {
+            case "proposal": proposal.Id = Guid.NewGuid(); break;
             case "company": proposal.CompanyId = Guid.NewGuid(); break;
             case "professional": proposal.ProfessionalId = Guid.NewGuid(); break;
             case "membership": proposal.MembershipId = Guid.NewGuid(); break;
@@ -73,6 +78,9 @@ public sealed class CompanyBookingExceptionDigestTests
             case "price": proposal.Price += 0.01m; break;
             case "date": proposal.Date = proposal.Date.AddDays(1); break;
             case "interval": proposal.StartsAtUtc = proposal.StartsAtUtc.AddMinutes(1); break;
+            case "startTime": proposal.StartTime = proposal.StartTime.AddMinutes(1); break;
+            case "endTime": proposal.EndTime = proposal.EndTime.AddMinutes(1); break;
+            case "endsAtUtc": proposal.EndsAtUtc = proposal.EndsAtUtc.AddMinutes(1); break;
             case "zone": proposal.TimeZoneId = "Etc/UTC"; break;
             case "financialState": proposal.FinancialTermsState = "Unknown"; break;
             case "simultaneous": proposal.ConfirmSimultaneous = true; break;
