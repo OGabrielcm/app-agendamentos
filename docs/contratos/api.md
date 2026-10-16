@@ -204,3 +204,9 @@ Cookie/Bearer e no-store; direitos/funções financeiros e credencial revalidado
 ## M2 — exceção pontual, opções/prévia integradas readonly
 
 `GET /api/v2/empresas/{companyId}/agendamentos/excecoes/opcoes?date=YYYY-MM-DD` exige data explícita; `POST /api/v2/empresas/{companyId}/agendamentos/excecoes/previa` recebe o payload definido no contrato M2. Consultam somente o contexto e atuação autorizados, revalidam autoridade/fatos em snapshot readonly e retornam no-store. Não projetam termos/valores financeiros nem criam proposta, reserva, hold, comunicação ou fato persistente. Prévia não concede autoridade para a escrita futura. [Contrato v0.1](agenda/contrato-m2-excecao-pontual-2026-10-07.md), [entrega](../evidencias/entrega-m2-excecao-pontual-2026-10-07.md).
+
+### M2 escrita v0.4 — implementação parcial em draft #82
+
+Na candidata #82, `POST /api/v2/empresas/{companyId}/agendamentos/excecoes/propostas` recebe os campos estritos do contrato de escrita, incluindo commandId, previewDigest e confirmação explícita de simultaneidade. A transação Serializable relê a prévia e valida cliente/credencial/proprietário atuais; grava proposta AwaitingBoth, decisão Create e auditoria atômica, sem reserva, hold ou aviso. Mesmo comando/payload retorna o detalhe atual sem duplicar fatos; divergência retorna M2_COMANDO_DIVERGENTE, após conferir visibilidade atual. GET de detalhe e de comando são no-store; expiração/invalidação do detalhe são calculadas sem escrita. O comando só expõe Applied/Kind/ProposalId ao próprio ator com visibilidade atual, senão NotFound.
+
+Essa etapa não está integrada/publicada e não implementa lista, decisões, efetivação, worker, consumidor profissional nominal ou UI de escrita. Prévia da candidata é m2-preview-v0.2 com digest, opções permanecem v0.1; a implementação integrada readonly descrita acima continua distinta. [Contrato M2 v0.4](agenda/contrato-m2-excecao-pontual-2026-10-14-v0.4.md), [estado e evidências](../../PROGRESS.md).

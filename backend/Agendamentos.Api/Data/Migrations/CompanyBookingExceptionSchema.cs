@@ -72,7 +72,11 @@ internal static class CompanyBookingExceptionSchema
             IF NEW."ActorId" <> p."CreatedById" OR NOT (owner_part OR professional OR EXISTS (
               SELECT 1 FROM "PermissoesVinculo" g JOIN "VinculosEmpresa" m ON m."Id" = g."VinculoId"
               WHERE m."EmpresaId" = p."CompanyId" AND m."UsuarioId" = NEW."ActorId" AND m."Estado" = 'Ativo'
-                AND g."Funcao" = 'AgendaGerir' AND g."Permitida")) THEN
+                AND g."Funcao" = 'AgendaGerir' AND g."Permitida") OR EXISTS (
+              SELECT 1 FROM "VinculosEmpresa" m WHERE m."EmpresaId" = p."CompanyId"
+                AND m."UsuarioId" = NEW."ActorId" AND m."Estado" = 'Ativo' AND m."Papel" = 'Atendente'
+                AND NOT EXISTS (SELECT 1 FROM "PermissoesVinculo" g WHERE g."VinculoId" = m."Id"
+                  AND g."Funcao" = 'AgendaGerir' AND NOT g."Permitida"))) THEN
               RAISE EXCEPTION 'M2 creator is not authorized' USING ERRCODE = '23514', CONSTRAINT = 'CK_M2_Authority';
             END IF;
             SELECT "ReviewId" INTO identity_review_id FROM "CustomerIdentityMergeMember" WHERE "CustomerId" = p."CustomerId";
