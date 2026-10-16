@@ -55,6 +55,7 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ### contratos/auditoria
 
+- [Fatos M2/F2 v0.2 alinhados](contratos/auditoria/contrato-fatos-m2-f2-2026-10-14-v0.2.md) — consumidor em revisão; preserva [v0.1](contratos/auditoria/contrato-fatos-m2-f2-2026-10-14-v0.1.md).
 - [contrato-auditoria-particular-2026-10-05](contratos/auditoria/contrato-auditoria-particular-2026-10-05.md) — contrato; vigente-parcial.
 - [contrato-auditoria-profissional-2026-10-07](contratos/auditoria/contrato-auditoria-profissional-2026-10-07.md) — contrato; consulta-temporal-readonly-parcial.
 - [plano-v1-auditoria-empresa-2026-10-01](contratos/auditoria/plano-v1-auditoria-empresa-2026-10-01.md) — contrato; vigente-parcial.
@@ -69,8 +70,19 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 - [sdd-v2-piloto-empresarial](contratos/empresas/sdd-v2-piloto-empresarial.md) — contrato; vigente-com-checkpoints-historicos.
 - [sdd-v2-saida-vinculo](contratos/empresas/sdd-v2-saida-vinculo.md) — contrato; vigente-com-checkpoints-historicos.
 
+### Composição legada F1 e prova temporal
+
+- [Reconciliação de 15/10](evidencias/composicao-fila-f1-privacidade-2026-10-15.md) — fontes preservadas; decisões F2 atuais e dependências da identidade/privacidade.
+- [Produtor F1](contratos/financeiro/contrato-f1-referencias-unificacao-privacidade-2026-10-08.md) — inventário factual datado; não concede leitura financeira.
+- [Correção/devolução F1 v0.2](propostas/contrato-f1-correcao-devolucao-2026-10-08.md) — proposta corrigida; direitos/reconfirmação/parcialidade pendentes.
+- [Primeira despesa F2, proposta de 13/10](propostas/contrato-f2-despesa-unica-2026-10-08.md) — histórica; decisões de 14/10 e contrato atual prevalecem no recorte pessoal.
+- [Matriz temporal de 09/10](contratos/auditoria/matriz-prova-temporal-unificacao-financeiro-2026-10-09.md) — preparação datada, sem ampliação da allowlist.
+
 ### contratos/financeiro
 
+- [A2: ciclo pago empresarial](contratos/financeiro/contrato-a2-ciclo-pago-empresa-2026-10-15.md) — proposta técnica; somente administrador global registra pagamento aprovado.
+
+- [F2 v0.3 corrigida](contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.3.md) — contrato aprovado e integrado; implementação em revisão; preserva [v0.2](contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.2.md).
 - [contrato-f1-recebimento-manual-2026-10-07](contratos/financeiro/contrato-f1-recebimento-manual-2026-10-07.md) — contrato; primeiro-recebimento-manual-positivo-demais-fatias-pendentes.
 - [contrato-f2-despesa-unica-2026-10-14-v0.1](contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.1.md) — contrato; primeira-despesa-em-revisão, não implementada.
 - [contrato-paralelo-financeiro-planos-2026-10-05](contratos/financeiro/contrato-paralelo-financeiro-planos-2026-10-05.md) — contrato; vigente-parcial.
@@ -79,12 +91,17 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ### contratos/privacidade
 
+- [Composição e evidências F1/privacidade](evidencias/composicao-consumidor-f1-2026-10-15.md) — identidade preservada, testes locais reais e CI pendente.
+
+- [Consumidor F1 nos inventários](contratos/privacidade/contrato-consumidor-f1-inventario-2026-10-08.md) — contrato revisado da #59; composição preserva inventário schema 1 e exportação pessoal schema 3, sem escrita ou detalhe financeiro.
+
 - [contrato-exportacao-empresarial-operacional-2026-10-05](contratos/privacidade/contrato-exportacao-empresarial-operacional-2026-10-05.md) — contrato; vigente-parcial.
 - [contrato-paralelo-privacidade-2026-10-05](contratos/privacidade/contrato-paralelo-privacidade-2026-10-05.md) — contrato; implementado-parcial-readonly-escrita-pendente.
 - [sdd-v2-exportacao-pessoal](contratos/privacidade/sdd-v2-exportacao-pessoal.md) — contrato; vigente-parcial.
 
 ### evidencias
 
+- [Revisão da fila documental de 15/10](evidencias/revisao-fila-documental-2026-10-15.md) — fontes/dependências preservadas; sem integração.
 - [composicao-financeiro-exportacao-operacional-2026-10-05](evidencias/composicao-financeiro-exportacao-operacional-2026-10-05.md) — evidencia; registro-datado-preservar.
 - [composicao-termos-monetarios-fundacao-2026-10-05](evidencias/composicao-termos-monetarios-fundacao-2026-10-05.md) — evidencia; registro-datado-preservar.
 - [correcao-entrada-monetaria-pr44-2026-10-05](evidencias/correcao-entrada-monetaria-pr44-2026-10-05.md) — evidencia; registro-datado-preservar.
@@ -186,6 +203,8 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 - [publicacao-acordo-horarios-pendente](operacao/publicacao-acordo-horarios-pendente.md) — procedimento; ultima-verificacao-datada.
 
 ### planejamento
+
+- [Coordenação Codex/Claude de 15/10](planejamento/coordenacao-codex-claude-2026-10-15.md) — papéis exclusivos, migrations, runners e parada.
 
 - [handoff-claude-opus-5-5-2026-10-14](planejamento/handoff-claude-opus-5-5-2026-10-14.md) — handoff; checkpoint de continuidade, sem CI/merge final comprovado.
 

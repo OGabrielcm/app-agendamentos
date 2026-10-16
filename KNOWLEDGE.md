@@ -141,3 +141,15 @@ O primeiro smoke/API PostgreSQL de V1.3 retornou 500 porque a projeção por con
 Serializable e uma leitura em contexto fresco não bastam para ordenar uma escrita em tabela diferente com revogação depois da última leitura. A F1 mantém FOR SHARE nas linhas existentes que comprovam credencial/sessão, recurso e autorização/ciclo escolhido até commit; mudanças anteriores são observadas ou geram conflito, posteriores aguardam. Checagem final usa a mesma fonte positiva bloqueada e um instante confiável único para prazo/ConfirmedAtUtc. Testes distinguem revogação antes da trava e revogação bloqueada após a trava, sem await circular dentro da confirmação.
 
 A confirmação manual é uma declaração, não prova de liquidação externa. Uma resposta 2xx com JSON válido mas recibo incompleto também é incerta: validar o resultado antes de remover a chave recuperável. Digest opaco da tupla permite reconstrução idêntica após reload sem guardar preço/cliente; divergência permanece bloqueada e consultável. [Contrato e limites](docs/contrato-f1-recebimento-manual-2026-10-07.md).
+
+## Budget de PROGRESS na composição — 14/10/2026
+
+Composição documental pode exceder os 20.000 bytes mesmo com pontas válidas. Verificar bytes UTF-8 antes de gravar/commitar e reconciliar a síntese por fontes/links, preservando a história no Git. Usar set -e nas verificações/mutações para impedir commit após gate falho. Um commit local inicial após falha foi corrigido no seguinte, sem reset/force-push; verificações posteriores bloquearam excessos antes do commit. Budget/validador e fontes permaneceram preservados.
+
+## Coordenação e baseline observável — 15/10/2026
+
+A expansão anunciada para três runners não comprova três executores online: conferir runner_name dos jobs/API antes de registrar capacidade efetiva. SHA aprovado na PR e CI de merge ref são evidências distintas; nova base exige recomposição e novo CI, mesmo com árvore idêntica. GitHub pode marcar uma PR ancestral como merged ao integrar sua composição; registrar justificativa depois do pós-merge, sem atribuir fechamento manual inexistente. [Coordenação e fontes](docs/planejamento/coordenacao-codex-claude-2026-10-15.md).
+
+## Continuidade com integrador reserva — 15/10/2026
+
+Gabriel autorizou commit/push por etapa funcional, draft desde o primeiro commit e bilhete ao fim de cada turno na PR. Claude integra como reserva somente quando a janela do Codex se esgotar e houver CI verde na ponta atual + revisão explícita do orquestrador; conserva SHA esperado, providers, pós-merge e limites de produto/produção. Ao renovar, reconciliar também comentários “integrado como reserva”. [Regras integrais](docs/planejamento/coordenacao-codex-claude-2026-10-15.md).

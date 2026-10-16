@@ -393,6 +393,24 @@
       "status": "consulta-temporal-readonly-parcial"
     },
     {
+      "path": "docs/contratos/auditoria/contrato-fatos-m2-f2-2026-10-14-v0.1.md",
+      "role": "contrato",
+      "domain": "auditoria",
+      "status": "proposto-sem-implementacao"
+    },
+    {
+      "path": "docs/contratos/auditoria/contrato-fatos-m2-f2-2026-10-14-v0.2.md",
+      "role": "contrato",
+      "domain": "auditoria",
+      "status": "proposto-sem-implementacao"
+    },
+    {
+      "path": "docs/contratos/auditoria/matriz-prova-temporal-unificacao-financeiro-2026-10-09.md",
+      "role": "matriz",
+      "domain": "auditoria",
+      "status": "evidencia-datada-sem-ampliar-allowlist"
+    },
+    {
       "path": "docs/contratos/auditoria/plano-v1-auditoria-empresa-2026-10-01.md",
       "role": "contrato",
       "domain": "auditoria",
@@ -453,16 +471,40 @@
       "status": "vigente-com-checkpoints-historicos"
     },
     {
+      "path": "docs/contratos/financeiro/contrato-a2-ciclo-pago-empresa-2026-10-15.md",
+      "role": "contrato",
+      "domain": "financeiro",
+      "status": "proposta-tecnica-autoridade-aprovada"
+    },
+    {
       "path": "docs/contratos/financeiro/contrato-f1-recebimento-manual-2026-10-07.md",
       "role": "contrato",
       "domain": "financeiro",
       "status": "primeiro-recebimento-manual-positivo-demais-fatias-pendentes"
     },
     {
+      "path": "docs/contratos/financeiro/contrato-f1-referencias-unificacao-privacidade-2026-10-08.md",
+      "role": "contrato",
+      "domain": "financeiro",
+      "status": "inventario-factual-datado"
+    },
+    {
       "path": "docs/contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.1.md",
       "role": "contrato",
       "domain": "financeiro",
       "status": "primeira-despesa-em-revisao-nao-implementada"
+    },
+    {
+      "path": "docs/contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.2.md",
+      "role": "contrato",
+      "domain": "financeiro",
+      "status": "proposto-sem-implementacao"
+    },
+    {
+      "path": "docs/contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.3.md",
+      "role": "contrato",
+      "domain": "financeiro",
+      "status": "proposto-sem-implementacao"
     },
     {
       "path": "docs/contratos/financeiro/contrato-paralelo-financeiro-planos-2026-10-05.md",
@@ -481,6 +523,12 @@
       "role": "inventario-consumidor",
       "domain": "financeiro",
       "status": "vigente-parcial"
+    },
+    {
+      "path": "docs/contratos/privacidade/contrato-consumidor-f1-inventario-2026-10-08.md",
+      "role": "contrato",
+      "domain": "privacidade",
+      "status": "revisado-implementacao-em-composicao"
     },
     {
       "path": "docs/contratos/privacidade/contrato-exportacao-empresarial-operacional-2026-10-05.md",
@@ -590,6 +638,18 @@
       "domain": "transversal",
       "status": "atalho",
       "canonical": "docs/evidencias/entrega-v2-interna.md"
+    },
+    {
+      "path": "docs/evidencias/composicao-consumidor-f1-2026-10-15.md",
+      "role": "evidencia",
+      "domain": "privacidade",
+      "status": "validado-localmente-ci-pendente"
+    },
+    {
+      "path": "docs/evidencias/composicao-fila-f1-privacidade-2026-10-15.md",
+      "role": "evidencia",
+      "domain": "transversal",
+      "status": "revisao-local"
     },
     {
       "path": "docs/evidencias/composicao-financeiro-exportacao-operacional-2026-10-05.md",
@@ -817,6 +877,12 @@
       "path": "docs/evidencias/revisao-estado-inativo-empresa-2026-10-05.md",
       "role": "evidencia",
       "domain": "empresas",
+      "status": "registro-datado-preservar"
+    },
+    {
+      "path": "docs/evidencias/revisao-fila-documental-2026-10-15.md",
+      "role": "evidencia",
+      "domain": "planejamento",
       "status": "registro-datado-preservar"
     },
     {
@@ -1341,6 +1407,12 @@
       "status": "planejamento-com-checkpoints-datados"
     },
     {
+      "path": "docs/planejamento/coordenacao-codex-claude-2026-10-15.md",
+      "role": "planejamento",
+      "domain": "transversal",
+      "status": "decisao-datada"
+    },
+    {
       "path": "docs/planejamento/handoff-claude-opus-5-5-2026-10-14.md",
       "role": "handoff",
       "domain": "planejamento",
@@ -1420,6 +1492,18 @@
       "role": "produto",
       "domain": "produto",
       "status": "vigente"
+    },
+    {
+      "path": "docs/propostas/contrato-f1-correcao-devolucao-2026-10-08.md",
+      "role": "proposta",
+      "domain": "financeiro",
+      "status": "em-revisao"
+    },
+    {
+      "path": "docs/propostas/contrato-f2-despesa-unica-2026-10-08.md",
+      "role": "proposta",
+      "domain": "financeiro",
+      "status": "historico-nao-normativo"
     },
     {
       "path": "docs/propostas/contrato-m3-ausencias-2026-10-07.md",
