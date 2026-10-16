@@ -187,6 +187,42 @@ test("piloto: convite, aceite, permissões, reserva e desativação preservam hi
       .getByRole("combobox", { name: "Empresa", exact: true })
       .selectOption(company.id);
     await expect(guest.getByLabel("Novo espaço")).toHaveCount(0);
+    const financial = member
+      .getByRole("group", { name: "Financeiro", exact: true })
+      .getByLabel("Consultar financeiro da empresa", { exact: true });
+    const memberFunctions = async () => {
+      const response = await page.request.get(
+        `${env.apiUrl}/api/v2/empresas/${company.id}/vinculos`,
+      );
+      expect(response.status()).toBe(200);
+      const listed = (
+        (await response.json()) as { usuarioId: string; funcoes: string[] }[]
+      ).find((item) => item.usuarioId === person.id);
+      expect(listed).toBeDefined();
+      return listed!.funcoes;
+    };
+    for (const enabled of [true, false]) {
+      const changed = page.waitForResponse(
+        (r) =>
+          r.url().includes("/funcoes/FinanceiroDashboardLer") &&
+          r.request().method() === "PUT",
+      );
+      await financial.setChecked(enabled);
+      expect((await changed).status()).toBe(200);
+      await expect(financial).toBeChecked({ checked: enabled });
+      expect((await memberFunctions()).includes("FinanceiroDashboardLer")).toBe(
+        enabled,
+      );
+      const reloaded = page.waitForResponse(
+        (r) =>
+          new URL(r.url()).pathname ===
+            `/api/v2/empresas/${company.id}/vinculos` &&
+          r.request().method() === "GET",
+      );
+      await page.getByRole("button", { name: "Atualizar equipe" }).click();
+      expect((await reloaded).status()).toBe(200);
+      await expect(financial).toBeChecked({ checked: enabled });
+    }
     await page.getByRole("link", { name: "Atuação", exact: true }).click();
     await page
       .getByRole("combobox", { name: "Atuação", exact: true })
