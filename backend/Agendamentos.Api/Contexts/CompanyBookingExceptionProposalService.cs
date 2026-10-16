@@ -12,7 +12,7 @@ using Npgsql;
 
 namespace Agendamentos.Api.Contexts;
 
-public sealed class CompanyBookingExceptionProposalService(IDbContextFactory<AppDbContext> contexts,
+public sealed partial class CompanyBookingExceptionProposalService(IDbContextFactory<AppDbContext> contexts,
     TimeProvider clock, AgendaClock agendaClock)
 {
     public async Task<CompanyBookingExceptionProposalDto> CreateAsync(PersonalExportCredential credential,

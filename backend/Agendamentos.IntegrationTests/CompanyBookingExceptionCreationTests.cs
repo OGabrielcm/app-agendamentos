@@ -11,7 +11,7 @@ using Npgsql;
 
 namespace Agendamentos.IntegrationTests;
 
-public sealed class CompanyBookingExceptionCreationTests(PostgresFixture fixture) : DatabaseTest(fixture), IClassFixture<PostgresFixture>
+public sealed partial class CompanyBookingExceptionCreationTests(PostgresFixture fixture) : DatabaseTest(fixture), IClassFixture<PostgresFixture>
 {
     private static string Path(ManualReceiptTestData.Scope scope) => $"{scope.BookingsPath}/excecoes";
 
