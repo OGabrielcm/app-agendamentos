@@ -336,6 +336,76 @@ test("resultado incerto já confirmado conclui pela consulta sem reenviar", asyn
   expect(posts(log.requests)).toHaveLength(1);
 });
 
+test("pagamento restaurado com resposta contraditória mantém a chave até consulta coerente", async ({
+  page,
+}) => {
+  const planned = expense();
+  let coherent = false;
+  const log = await app(page, {
+    initial: [planned],
+    command: (route, id) =>
+      respond(route, {
+        commandId: id,
+        state: "MarkedPaid",
+        expense: coherent
+          ? {
+              ...planned,
+              status: "Paid",
+              paidAtUtc: "2026-10-15T15:04:05.654321Z",
+            }
+          : { ...planned, status: "Planned", paidAtUtc: null },
+      }),
+  });
+  const commandId = "00000000-0000-4000-8000-000000000899";
+  const key = `personal-expense-command:${actor.id}`;
+  const saved = JSON.stringify({
+    commandId,
+    kind: "MarkPaid",
+    expenseId: planned.id,
+    payloadHash: "a".repeat(64),
+  });
+  await page.evaluate(
+    ([name, value]) => sessionStorage.setItem(name, value),
+    [key, saved],
+  );
+  await page.reload();
+  await expect(panel(page).getByRole("alert")).toContainText(
+    "não corresponde ao registro",
+  );
+  await expect(panel(page)).toContainText("aguarda conferência");
+  await expect(panel(page)).not.toContainText("Despesa marcada como paga");
+  expect(await page.evaluate((name) => sessionStorage.getItem(name), key)).toBe(
+    saved,
+  );
+  await expect(
+    panel(page).getByRole("button", { name: "Registrar despesa", exact: true }),
+  ).toBeDisabled();
+  coherent = true;
+  log.setItems([
+    { ...planned, status: "Paid", paidAtUtc: "2026-10-15T15:04:05.654321Z" },
+  ]);
+  await panel(page)
+    .getByRole("button", {
+      name: "Conferir resultado antes de repetir",
+      exact: true,
+    })
+    .click();
+  await expect(panel(page)).toContainText(
+    "Despesa marcada como paga em 15/10/2026",
+  );
+  expect(
+    await page.evaluate((name) => sessionStorage.getItem(name), key),
+  ).toBeNull();
+  expect(log.requests.some((item) => item.path.endsWith("/marcar-paga"))).toBe(
+    false,
+  );
+  expect(
+    log.requests.filter((item) => item.path.endsWith(`/comandos/${commandId}`))
+      .length,
+  ).toBeGreaterThanOrEqual(2);
+  expect(log.errors).toEqual([]);
+});
+
 test("falha ao listar mostra erro com nova tentativa", async ({ page }) => {
   let failing = true;
   await app(page, {

@@ -101,7 +101,11 @@ export default function PersonalExpensesPanel({ api, actorId }: Props) {
   }
 
   function complete(expense: PersonalExpense, kind: "Create" | "MarkPaid") {
-    if (!validPersonalExpense(expense))
+    if (
+      !validPersonalExpense(expense) ||
+      (kind === "MarkPaid" &&
+        (expense.status !== "Paid" || expense.paidAtUtc === null))
+    )
       throw new Error("O resultado da despesa não pôde ser conferido.");
     save(null);
     payload.current = null;
@@ -144,7 +148,8 @@ export default function PersonalExpensesPanel({ api, actorId }: Props) {
         current.state !== expected ||
         !current.expense ||
         (command.kind === "MarkPaid" &&
-          current.expense.id !== command.expenseId) ||
+          (current.expense.id !== command.expenseId ||
+            current.expense.status !== "Paid")) ||
         (command.kind === "Create" &&
           payload.current !== null &&
           !sameCreatedExpense(current.expense, payload.current))
