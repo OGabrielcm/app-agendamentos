@@ -76,7 +76,7 @@ O titular é sempre `PersonalExportCredential.Actor`; o cliente não escolhe tit
 | Marcar paga | Credencial válida e despesa própria. É resolução de registro existente, preservada após fim do ciclo conforme o contrato de planos; não exige ciclo vigente. Decisão já consumida do contrato financeiro; não requer reconfirmação de produto. |
 | Listar, detalhe, consultar comando | Credencial válida e titularidade. `canReadFinancialHistory` pessoal já é sempre verdadeiro. |
 
-`FinanceiroDespesasGerir`, grants empresariais, propriedade de empresa e `CanManageUsers` não dão acesso a despesas de outra pessoa. Recurso de outro titular ou inexistente responde 404, sem revelar existência. Saída de vínculo não altera nada: a despesa não referencia empresa.
+`FinanceiroDespesasGerir`, grants empresariais, propriedade de empresa e `CanManageUsers` não dão acesso a despesas de outra pessoa. Detalhe/pagamento de despesa de outro titular ou inexistente responde 404, sem revelar existência. A consulta de comando é restrita ao ator e segue a tabela HTTP: chave ausente nesse escopo responde 200 com state=NotFound, igualmente para chave existente somente para outro titular. Saída de vínculo não altera nada: a despesa não referencia empresa.
 
 ## HTTP
 
@@ -161,7 +161,7 @@ Entrada em "Planos e financeiro" (particular): formulário com valor em BRL conv
 1. Validação 400 sem persistência: valor 0, negativo, acima do máximo, decimal ou string; data inválida ou fora do intervalo; categoria/descrição vazias, só espaços, longas ou com controle; campos extras; `commandId` vazio.
 2. NOT NULL, UUIDs não vazios, CHECKs, FKs e triggers por SQL direto: valor 0, moeda ≠ BRL, autor ≠ titular, pagador ≠ titular, pagamento com titular divergente (FK composta), segundo pagamento da mesma despesa; UPDATE/DELETE de despesa/pagamento são recusados no PostgreSQL e via EF; NULL e pagamento anterior à criação recusados sem escrita parcial.
 3. Direitos: sem ciclo → 403; ciclo pessoal e benefício de proprietário → 200; ciclo expirando exatamente no instante final → 403; sessão revogada → 401; replay de criação após expirar ciclo → 200 idêntico; nova criação após expirar → 403; marcar paga após expirar → 200.
-4. Titularidade: outro usuário em detalhe, pagamento e consulta de comando → 404; dono da empresa onde o titular trabalhou → 404; após a saída do vínculo o titular ainda lista, detalha e marca paga.
+4. Titularidade: outro usuário em detalhe/pagamento → 404; consulta de comando sem chave própria → 200 state=NotFound, sem revelar chave alheia; dono da empresa onde o titular trabalhou não obtém acesso; após a saída do vínculo o titular ainda lista, detalha e marca paga.
 5. Idempotência: mesmo comando e payload → mesma linha, mesma resposta e um evento; payload diferente → 409; chave de criação usada em pagamento e chave de pagamento usada em outra despesa → 409.
 6. Concorrência real: duas criações com a mesma chave → uma linha; dois pagamentos com chaves distintas → um pagamento, um evento e um 409 `EXPENSE_ALREADY_PAID`; mesma chave usada ao mesmo tempo em criação e pagamento → no máximo um fato. Reconciliação divergente retorna COMMAND_MISMATCH antes de ALREADY_PAID/CONCURRENCY_RETRY.
 7. Atomicidade: falha forçada na inserção da auditoria (interceptor de teste) → nenhuma despesa e nenhum pagamento.
