@@ -187,7 +187,8 @@ public sealed partial class CompanyBookingExceptionProposalService(IDbContextFac
         CompanyBookingExceptionProposal p, CancellationToken ct)
     {
         if (p.FactsDigest != CompanyBookingExceptionDigests.Facts(p)) throw Conflict("M2_FATOS_DIVERGENTES");
-        var reason = await EffectiveReasonAsync(db, p, ct);
+        var reason = p.Status == CompanyBookingExceptionStatus.Invalidated ? p.TerminalReason
+            : p.Status == CompanyBookingExceptionStatus.Expired ? "EXPIRADA" : await EffectiveReasonAsync(db, p, ct);
         var effective = reason == "EXPIRADA" ? CompanyBookingExceptionStatus.Expired
             : reason is not null ? CompanyBookingExceptionStatus.Invalidated : p.Status;
         var owner = await db.Empresas.Where(x => x.Id == p.CompanyId).Select(x => x.ProprietarioId).SingleAsync(ct);

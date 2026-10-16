@@ -1,5 +1,6 @@
 using Agendamentos.Api.Accounts;
 using Agendamentos.Api.Contexts;
+using Agendamentos.Api.DTOs;
 using Agendamentos.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -23,6 +24,24 @@ public sealed class CompanyBookingExceptionProposalsController(CompanyBookingExc
         if (Request.Query.ContainsKey("status") && status is null || Request.Query.ContainsKey("cursor") && cursor is null)
             throw BusinessException.Invalid();
         return proposals.ListAsync(PersonalExportCredential.FromPrincipal(User), companyId, status, limit, cursor, ct);
+    }
+
+    [HttpPost("propostas/{proposalId:guid}/recusar")]
+    public Task<ActionResult<CompanyBookingExceptionProposalDto>> Decline(Guid companyId, Guid proposalId,
+        CompanyBookingExceptionCommandInput input, CancellationToken ct) =>
+        Decide(companyId, proposalId, CompanyBookingExceptionDecisionKind.Decline, input, ct);
+
+    [HttpPost("propostas/{proposalId:guid}/desistir")]
+    public Task<ActionResult<CompanyBookingExceptionProposalDto>> Withdraw(Guid companyId, Guid proposalId,
+        CompanyBookingExceptionCommandInput input, CancellationToken ct) =>
+        Decide(companyId, proposalId, CompanyBookingExceptionDecisionKind.Withdraw, input, ct);
+
+    private async Task<ActionResult<CompanyBookingExceptionProposalDto>> Decide(Guid companyId, Guid proposalId,
+        CompanyBookingExceptionDecisionKind kind, CompanyBookingExceptionCommandInput input, CancellationToken ct)
+    {
+        var result = await proposals.CloseAsync(PersonalExportCredential.FromPrincipal(User), companyId, proposalId, kind, input, ct);
+        return result.ConflictCode is string code
+            ? Conflict(new ApiError(code, "A proposta foi encerrada. Consulte seu estado atual.")) : Ok(result.Proposal);
     }
 
     [HttpGet("propostas/{proposalId:guid}")]

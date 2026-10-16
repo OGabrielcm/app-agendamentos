@@ -8,7 +8,7 @@
 
 ## Ainda não lançado
 
-- M2 #82, em draft: prévia v0.2 com digest dos fatos de consentimento, criação Serializable com decisão/auditoria atômicas, replay e consultas de detalhe/comando/lista com visibilidade atual, filtros e paginação vinculada ao ator/contexto. Sem reserva/hold na criação; decisões, efetivação, worker, consumidor profissional e UI de escrita continuam pendentes. Sem integração/publicação. [Estado e evidências](PROGRESS.md).
+- M2 #82, em draft: prévia v0.2 com digest dos fatos de consentimento, criação Serializable com decisão/auditoria atômicas, replay e consultas de detalhe/comando/lista com visibilidade atual, filtros e paginação vinculada ao ator/contexto. Recusa/desistência e materialização de expiração/invalidação são atômicas; sem reserva/hold na criação. Aceites/efetivação, worker, consumidor profissional e UI de escrita continuam pendentes. Sem integração/publicação. [Estado e evidências](PROGRESS.md).
 
 - Composição da #59 com identidade: contagem agregada F1 nas prévias de privacidade, sem valores/IDs financeiros ou elegibilidade de exclusão; testes de identidade preservados e mensagem de financeiro parcial coberta em desktop/celular. [Contrato consumidor](docs/contratos/privacidade/contrato-consumidor-f1-inventario-2026-10-08.md); CI/integração pendentes.
 
