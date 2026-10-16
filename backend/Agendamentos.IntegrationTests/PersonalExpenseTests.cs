@@ -561,6 +561,55 @@ public sealed class PersonalExpenseTests(PostgresFixture fixture) : DatabaseTest
     }
 
     [Fact]
+    public async Task CompanyAuditExcludesContaminatedExpenseEventsBeforePaging()
+    {
+        var data = new ManualReceiptTestData(Fixture);
+        await using var api = data.Api();
+        using var scope = await data.Company(api);
+        await data.Paid(scope.Professional.Id, null);
+        var expense = await Create(scope.Professional, Payload());
+        var route = $"/api/v2/empresas/{scope.CompanyId}/auditoria";
+        async Task<Guid[]> Walk(int limit)
+        {
+            var ids = new List<Guid>();
+            string? cursor = null;
+            do
+            {
+                var response = await scope.Owner.Client.GetAsync($"{route}?limit={limit}{(cursor is null ? "" : $"&cursor={cursor}")}");
+                Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+                var page = (await response.Content.ReadFromJsonAsync<CompanyAuditPage>())!;
+                Assert.True(page.Items.Count <= limit);
+                Assert.All(page.Items, x => Assert.DoesNotContain("DespesaPessoal", x.Acao));
+                ids.AddRange(page.Items.Select(x => x.Id));
+                cursor = page.NextCursor;
+            } while (cursor is not null);
+            return ids.ToArray();
+        }
+        var before = await Walk(100);
+        Assert.True(before.Length >= 2);
+        await using (var db = Fixture.CreateContext())
+        {
+            var times = await db.AuditEvents.Where(x => x.EmpresaId == scope.CompanyId).Select(x => x.OccurredAt).ToArrayAsync();
+            var anchors = times.Concat([DateTime.UtcNow.AddYears(1)]).ToArray();
+            for (var index = 0; index < 40; index++)
+                db.AuditEvents.Add(new AuditEvent
+                {
+                    ActorId = index % 2 == 0 ? scope.Professional.Id : scope.Owner.Id,
+                    EmpresaId = scope.CompanyId,
+                    ResourceId = index % 3 == 0 ? expense.Id : Guid.NewGuid(),
+                    Action = index % 2 == 0 ? PersonalExpenseService.CreatedAction : PersonalExpenseService.MarkedPaidAction,
+                    OccurredAt = anchors[index % anchors.Length].AddTicks(index % 5 - 2)
+                });
+            await db.SaveChangesAsync();
+        }
+        Assert.Equal(before, await Walk(100));
+        Assert.Equal(before, await Walk(1));
+        Assert.Equal(before, await Walk(2));
+        var first = (await scope.Owner.Client.GetFromJsonAsync<CompanyAuditPage>($"{route}?limit=1"))!;
+        Assert.Equal(before[0], Assert.Single(first.Items).Id);
+    }
+
+    [Fact]
     public async Task DeletionPreviewStaysUnintegratedAndFreeExportIgnoresExpenses()
     {
         var data = new ManualReceiptTestData(Fixture);
