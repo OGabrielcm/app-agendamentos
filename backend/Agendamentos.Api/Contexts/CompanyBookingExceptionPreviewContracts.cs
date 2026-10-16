@@ -31,4 +31,4 @@ public sealed record CompanyBookingExceptionPreviewDto(string ContractVersion, G
     TimeOnly StartTime, TimeOnly EndTime, string TimeZoneId, DateTime PreviewedAtUtc,
     CompanyBookingExceptionAgreementDto Agreement, bool WithinAgreement, bool CanPrepareException,
     string FinancialTermsState, IReadOnlyList<CompanyBookingExceptionConflictDto> Conflicts,
-    CompanyBookingExceptionApprovalsDto Approvals, bool ReservationCreated);
+    CompanyBookingExceptionApprovalsDto Approvals, bool ReservationCreated, string PreviewDigest);

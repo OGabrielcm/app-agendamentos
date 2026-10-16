@@ -153,3 +153,7 @@ A expansão anunciada para três runners não comprova três executores online: 
 ## Continuidade com integrador reserva — 15/10/2026
 
 Gabriel autorizou commit/push por etapa funcional, draft desde o primeiro commit e bilhete ao fim de cada turno na PR. Claude integra como reserva somente quando a janela do Codex se esgotar e houver CI verde na ponta atual + revisão explícita do orquestrador; conserva SHA esperado, providers, pós-merge e limites de produto/produção. Ao renovar, reconciliar também comentários “integrado como reserva”. [Regras integrais](docs/planejamento/coordenacao-codex-claude-2026-10-15.md).
+
+## Trigger adiado e helpers de corrupção sintética — 16/10/2026
+
+Adicionar uma constraint trigger adiada à reserva também muda a preparação de testes que desativam guardas específicas, corrompem referências e as reativam dentro da mesma transação. A CT_M2_BookingOrigin da #82 deixou eventos pendentes; ALTER TABLE de reativação falhou com SQLSTATE 55006, e a prova de snapshot devolveu 500 pela mesma preparação. O CI 38900459011 preserva as 16 falhas (785/801 PostgreSQL aprovados), sem confundi-las com ausência de guardas em produção. O helper de teste deve suspender/restaurar explicitamente essa nova guarda quando existir, incluindo schemas antigos de rollback; não remover a proteção da aplicação, relaxar assertions ou tratar o run falho como aprovado. Evidência de correção e fonte corrente ficam em [PROGRESS](PROGRESS.md) e na #82.

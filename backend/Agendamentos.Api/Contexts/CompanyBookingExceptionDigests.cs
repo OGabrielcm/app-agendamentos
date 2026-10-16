@@ -10,6 +10,35 @@ public static class CompanyBookingExceptionDigests
     public const string ContractVersion = "m2-write-v0.4";
     private static readonly JsonWriterOptions WriterOptions = new() { Encoder = JavaScriptEncoder.Default };
 
+    public static string Preview(CompanyBookingExceptionPreviewDto preview, DateTime startsAtUtc, DateTime endsAtUtc)
+    {
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            schema = "m2-preview-digest-v1",
+            companyId = preview.CompanyId,
+            professionalId = preview.ProfessionalId,
+            membershipId = preview.Agreement.MembershipId,
+            currentInvitationId = preview.Agreement.CurrentInvitationId,
+            rootInvitationId = preview.Agreement.RootInvitationId,
+            spaceId = preview.SpaceId,
+            serviceId = preview.ServiceId,
+            serviceName = preview.ServiceName,
+            durationMinutes = preview.DurationMinutes,
+            price = preview.Price,
+            date = preview.Date,
+            startTime = preview.StartTime,
+            endTime = preview.EndTime,
+            timeZoneId = preview.TimeZoneId,
+            startsAtUtc = PersistedInstant(startsAtUtc),
+            endsAtUtc = PersistedInstant(endsAtUtc),
+            periods = preview.Agreement.Periods.Select(x => new { spaceId = x.SpaceId, dayOfWeek = x.DayOfWeek, startsAt = x.StartsAt, endsAt = x.EndsAt }).ToArray(),
+            withinAgreement = preview.WithinAgreement,
+            financialTermsState = preview.FinancialTermsState,
+            conflicts = preview.Conflicts.Select(x => x.Code).Order(StringComparer.Ordinal).ToArray()
+        });
+        return Convert.ToHexString(SHA256.HashData(bytes));
+    }
+
     public static string Facts(CompanyBookingExceptionProposal proposal)
     {
         using var buffer = new MemoryStream();

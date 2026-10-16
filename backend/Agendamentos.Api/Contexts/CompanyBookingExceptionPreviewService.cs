@@ -13,6 +13,7 @@ public sealed class CompanyBookingExceptionPreviewService(IDbContextFactory<AppD
     TimeProvider clock, AgendaClock agendaClock)
 {
     private const string ContractVersion = "m2-preview-v0.1";
+    private const string PreviewContractVersion = "m2-preview-v0.2";
 
     public Task<CompanyBookingExceptionOptionsDto> OptionsAsync(PersonalExportCredential credential,
         Guid companyId, DateOnly date, CancellationToken ct)
@@ -61,7 +62,7 @@ public sealed class CompanyBookingExceptionPreviewService(IDbContextFactory<AppD
     private static BusinessException Changed() => new(409, "PREVIA_EXCECAO_DESATUALIZADA",
         "Os dados ou permissões mudaram durante a consulta. Prepare uma nova prévia.");
 
-    private sealed class Reader(AppDbContext db, IDbContextFactory<AppDbContext> contexts,
+    internal sealed class Reader(AppDbContext db, IDbContextFactory<AppDbContext> contexts,
         TimeProvider clock, AgendaClock agendaClock)
     {
         private readonly CompanyService companies = new(db, clock);
@@ -168,12 +169,13 @@ public sealed class CompanyBookingExceptionPreviewService(IDbContextFactory<AppD
                 conflicts.Add(new("DENTRO_DO_ACORDO", "O intervalo já pertence ao acordo. Use a marcação comum."));
             await AddConflictsAsync(companyId, professionalId, spaceId, currentInvitationId,
                 date, start, slot.End, slot.StartsAtUtc, slot.EndsAtUtc, conflicts, ct);
-            return new(ContractVersion, companyId, professionalId, membership.Usuario.Nome, spaceId, space.Nome,
+            var preview = new CompanyBookingExceptionPreviewDto(PreviewContractVersion, companyId, professionalId, membership.Usuario.Nome, spaceId, space.Nome,
                 serviceId, service.Name, service.DurationMinutes, service.Price, date, start, slot.End,
                 agendaClock.ZoneId, clock.GetUtcNow().UtcDateTime,
                 new(membership.Id, currentInvitationId, root, periods), withinAgreement,
                 !withinAgreement && conflicts.Count == 0, resolved.Version?.Currency is not null ? "Known" : "Unknown",
-                conflicts, new(new(true, false), new(true, false)), false);
+                conflicts, new(new(true, false), new(true, false)), false, string.Empty);
+            return preview with { PreviewDigest = CompanyBookingExceptionDigests.Preview(preview, slot.StartsAtUtc, slot.EndsAtUtc) };
         }
 
         private async Task<Guid> CurrentAgreementAsync(VinculoEmpresa membership, CancellationToken ct)

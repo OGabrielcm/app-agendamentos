@@ -47,7 +47,8 @@ type Input = {
 };
 function preview(input: Input) {
   return {
-    contractVersion: "m2-preview-v0.1",
+    contractVersion: "m2-preview-v0.2",
+    previewDigest: "A".repeat(64),
     companyId: ids[0],
     ...input,
     professionalName: "Profissional sintético 1",
@@ -551,3 +552,21 @@ test("opções incompatíveis não concedem acesso nem derrubam o calendário", 
   ).toBeVisible();
   expect(audit.previews()).toEqual([]);
 });
+
+for (const digest of [undefined, "abc", "a".repeat(64)]) {
+  test(`prévia com digest incompatível é recusada (${digest ?? "ausente"})`, async ({
+    page,
+  }) => {
+    const audit = await app(page, {
+      preview: (route, input) =>
+        respond(route, { ...preview(input), previewDigest: digest }),
+    });
+    await choose(page);
+    await query(page).click();
+    await expect(panel(page).getByRole("alert")).toContainText(
+      "O resultado da prévia não corresponde aos dados consultados",
+    );
+    await expect(result(page)).toHaveCount(0);
+    expect(audit.writes()).toEqual([]);
+  });
+}

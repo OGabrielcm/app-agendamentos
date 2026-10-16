@@ -8,6 +8,8 @@
 
 ## Ainda não lançado
 
+- M2 #82, em desenvolvimento: prévia readonly v0.2 acrescenta digest opaco dos fatos de consentimento; opções continuam v0.1. A interface recusa digest incompatível. Schema e composição de identidade estão em draft, sem escrita completa, integração ou publicação. [Estado e evidências](PROGRESS.md).
+
 - Composição da #59 com identidade: contagem agregada F1 nas prévias de privacidade, sem valores/IDs financeiros ou elegibilidade de exclusão; testes de identidade preservados e mensagem de financeiro parcial coberta em desktop/celular. [Contrato consumidor](docs/contratos/privacidade/contrato-consumidor-f1-inventario-2026-10-08.md); CI/integração pendentes.
 
 - Candidata de unificação persistente da PR #62: preserva IDs históricos e F1, grava escolhas explícitas e resolve a identidade corrente; exportações pessoal/empresarial passam aos schemas 3/2. Integração e publicação permanecem estados separados em [PROGRESS](PROGRESS.md).

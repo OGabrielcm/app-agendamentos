@@ -28,6 +28,7 @@ type Options = {
 };
 type Preview = {
   contractVersion: string;
+  previewDigest: string;
   companyId: string;
   professionalId: string;
   professionalName: string;
@@ -245,7 +246,9 @@ function Panel({ api, companyId, companyName, initialDate, zoneId }: Props) {
         },
       );
       if (
-        result.contractVersion !== "m2-preview-v0.1" ||
+        result.contractVersion !== "m2-preview-v0.2" ||
+        typeof result.previewDigest !== "string" ||
+        !/^[0-9A-F]{64}$/.test(result.previewDigest) ||
         result.companyId !== companyId ||
         result.professionalId !== professionalId ||
         result.spaceId !== spaceId ||
