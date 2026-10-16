@@ -131,7 +131,7 @@ public sealed partial class CompanyBookingExceptionProposalService
         }
         catch (Exception error) when (Concurrent(error))
         {
-            await transaction.RollbackAsync(ct);
+            await transaction.DisposeAsync();
             await using var reconcile = await contexts.CreateDbContextAsync(ct);
             await credential.VerifyAsync(reconcile, clock, ct);
             var applied = await OwnCommandAsync(reconcile, credential.Actor, input.CommandId.Value, ct);
