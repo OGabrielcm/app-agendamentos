@@ -393,6 +393,18 @@
       "status": "consulta-temporal-readonly-parcial"
     },
     {
+      "path": "docs/contratos/auditoria/contrato-fatos-m2-f2-2026-10-14-v0.1.md",
+      "role": "contrato",
+      "domain": "auditoria",
+      "status": "proposto-sem-implementacao"
+    },
+    {
+      "path": "docs/contratos/auditoria/contrato-fatos-m2-f2-2026-10-14-v0.2.md",
+      "role": "contrato",
+      "domain": "auditoria",
+      "status": "proposto-sem-implementacao"
+    },
+    {
       "path": "docs/contratos/auditoria/plano-v1-auditoria-empresa-2026-10-01.md",
       "role": "contrato",
       "domain": "auditoria",
@@ -829,6 +841,12 @@
       "path": "docs/evidencias/revisao-estado-inativo-empresa-2026-10-05.md",
       "role": "evidencia",
       "domain": "empresas",
+      "status": "registro-datado-preservar"
+    },
+    {
+      "path": "docs/evidencias/revisao-fila-documental-2026-10-15.md",
+      "role": "evidencia",
+      "domain": "planejamento",
       "status": "registro-datado-preservar"
     },
     {
