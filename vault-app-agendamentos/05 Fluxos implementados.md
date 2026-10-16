@@ -64,3 +64,7 @@ Exemplo de demonstração: entrar, cadastrar um cliente e serviço particulares,
 **Cadastro publicado:** para pessoa sem conta, o dono informa nome/e-mail/papel/períodos e copia link manual. A página pública mostra acordo e validade; a pessoa define senha, entra e aceita ou recusa em Convites recebidos. O domínio público percorreu a jornada com dados sintéticos, inclusive reemissão e invalidação do link anterior. Não há envio nem verificação real de e-mail.
 
 Fontes: [guia de demonstração da v2](../docs/evidencias/entrega-v2-interna.md), [gestão empresarial](../docs/evidencias/entrega-gestao-empresarial.md), [cadastro por convite](../docs/evidencias/entrega-cadastro-pelo-convite.md).
+
+## Permissões financeiras A1 — composição em revisão
+
+Equipe e permissões apresenta as nove funções delegáveis existentes, com as quatro financeiras agrupadas e aviso de despesas/exportação empresariais ainda em preparação. Não cria esses fluxos nem concede autoridade A2. [Fonte #81](https://github.com/OGabrielcm/app-agendamentos/pull/81), [estado e gates atuais](../PROGRESS.md).
