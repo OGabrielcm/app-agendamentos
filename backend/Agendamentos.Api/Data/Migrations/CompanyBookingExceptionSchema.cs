@@ -242,6 +242,28 @@ internal static class CompanyBookingExceptionSchema
         END; $$;
         CREATE CONSTRAINT TRIGGER "CT_M2_IdentityProjection" AFTER INSERT OR UPDATE ON "CustomerIdentityMergeMember"
           DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "validate_m2_identity_member_trigger"();
+
+        CREATE FUNCTION "validate_m2_booking_trigger"() RETURNS trigger LANGUAGE plpgsql AS $$
+        DECLARE target_id uuid;
+        BEGIN
+          FOR target_id IN SELECT "Id" FROM "PropostasExcecaoAgenda" WHERE "BookingId" = NEW."Id" LOOP
+            PERFORM "validate_m2_proposal"(target_id, false);
+          END LOOP;
+          RETURN NEW;
+        END; $$;
+        CREATE CONSTRAINT TRIGGER "CT_M2_BookingOrigin" AFTER UPDATE ON "AgendamentosContextuais"
+          DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "validate_m2_booking_trigger"();
+
+        CREATE FUNCTION "guard_m2_financial_snapshot_write"() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN
+          IF EXISTS (SELECT 1 FROM "PropostasExcecaoAgenda" WHERE "BookingId" = OLD."BookingId") THEN
+            RAISE EXCEPTION 'M2 financial origin is immutable' USING ERRCODE = '23514', CONSTRAINT = 'CK_M2_BookingOrigin';
+          END IF;
+          IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+          RETURN NEW;
+        END; $$;
+        CREATE TRIGGER "TR_M2_FinancialOrigin" BEFORE UPDATE OR DELETE ON "BookingFinancialSnapshots"
+          FOR EACH ROW EXECUTE FUNCTION "guard_m2_financial_snapshot_write"();
         """;
 
     internal const string Down = """
@@ -250,12 +272,16 @@ internal static class CompanyBookingExceptionSchema
             RAISE EXCEPTION 'M2 history prevents destructive rollback';
           END IF;
         END; $$;
+        DROP TRIGGER "TR_M2_FinancialOrigin" ON "BookingFinancialSnapshots";
+        DROP TRIGGER "CT_M2_BookingOrigin" ON "AgendamentosContextuais";
         DROP TRIGGER "CT_M2_IdentityProjection" ON "CustomerIdentityMergeMember";
         DROP TRIGGER "CT_M2_DecisionProof" ON "DecisoesExcecaoAgenda";
         DROP TRIGGER "CT_M2_ProposalProof" ON "PropostasExcecaoAgenda";
         DROP TRIGGER "TR_M2_DecisionWrite" ON "DecisoesExcecaoAgenda";
         DROP TRIGGER "TR_M2_ProposalWrite" ON "PropostasExcecaoAgenda";
         DROP FUNCTION "validate_m2_identity_member_trigger"();
+        DROP FUNCTION "guard_m2_financial_snapshot_write"();
+        DROP FUNCTION "validate_m2_booking_trigger"();
         DROP FUNCTION "validate_m2_decision_trigger"();
         DROP FUNCTION "validate_m2_proposal_trigger"();
         DROP FUNCTION "validate_m2_proposal"(uuid, boolean);
