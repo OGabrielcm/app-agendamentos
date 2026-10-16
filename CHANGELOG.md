@@ -9,6 +9,7 @@
 ## Ainda não lançado
 
 - M2 #82, em draft: prévia v0.2 com digest dos fatos de consentimento, criação Serializable com decisão/auditoria atômicas, replay e consultas de detalhe/comando/lista com visibilidade atual, filtros e paginação vinculada ao ator/contexto. Recusa/desistência e materialização de expiração/invalidação são atômicas; sem reserva/hold na criação. Worker expira em lotes serializáveis, com causal no início e registro tardio. Aceites explícitos/efetivação atômica estão em validação, com snapshot consentido e aviso apenas local; consumidor profissional e UI de escrita continuam pendentes. Sem integração/publicação. [Estado e evidências](PROGRESS.md).
+- A1: quatro funções financeiras já aceitas pelo servidor aparecem em Equipe e permissões, com grupos de agenda/financeiro e aviso sobre despesas/exportação empresariais ainda em preparação. Composição da #81 em revisão; sem novo backend, migration ou publicação. [Estado e gates](PROGRESS.md).
 
 - Composição da #59 com identidade: contagem agregada F1 nas prévias de privacidade, sem valores/IDs financeiros ou elegibilidade de exclusão; testes de identidade preservados e mensagem de financeiro parcial coberta em desktop/celular. [Contrato consumidor](docs/contratos/privacidade/contrato-consumidor-f1-inventario-2026-10-08.md); CI/integração pendentes.
 

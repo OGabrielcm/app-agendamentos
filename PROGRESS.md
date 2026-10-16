@@ -12,7 +12,7 @@ Commit/push após etapa funcional, bilhete ao fim do turno e revisão explícita
 
 ## Main e integrações verificadas
 
-Main confirmada **adebbc755de5d36f10946089fe663c48cfdac019**, integração #80. Ordem concluída #76 → #64 → #72 → #73 → #74 → #75 → #78 → #79 → #80, uma por vez; pós-merges aprovados. Revisões completas, árvores e fontes permanecem nas PRs e no [registro anterior integral](https://github.com/OGabrielcm/app-agendamentos/blob/4324a0954570d7fce296f9a33465cfc4e0aad5a4/PROGRESS.md).
+Main confirmada **284fe8481aaf40114a083fe6dc95e7bd82cbd813**, integração A1 #84. Pós-merge Backend 38953067403 em execução e Docs 38953067367 na fila; nenhuma próxima integração antes de ambos passarem. Ordem concluída #76 → #64 → #72 → #73 → #74 → #75 → #78 → #79 → #80 → #84, uma por vez; pós-merges até #80 aprovados. Revisões completas, árvores e fontes permanecem nas PRs e no [registro anterior integral](https://github.com/OGabrielcm/app-agendamentos/blob/4324a0954570d7fce296f9a33465cfc4e0aad5a4/PROGRESS.md).
 
 | PR | Integração | Resultado e CI pós-merge |
 | --- | --- | --- |
@@ -32,8 +32,8 @@ Encerramentos preservaram branches, autoria e fontes. #67/#71 continuam checkpoi
 
 | Frente | Estado, contrato e próximo passo |
 | --- | --- |
-| Codex — M2 #82 | Draft publicada 7a2a457, sobre adebbc7: schema/identidade, criação/leitura/terminais/worker. Etapa 10 local: aceites/efetivação, 148 PostgreSQL/66 unitários; demais gates abaixo. Consumidor profissional, UI e revisão/CI completos pendentes; sem aprovação de integração. |
-| A1 #81 → composição Codex #84 | Original 85f4e29 preservado; composição 13b748a com aviso/rótulo/specs corrigidos. Push completo/PR verify e docs verdes; último frontend PR atribuído, em npm ci na consulta. Só integrar após gate, com SHA esperado e pós-merge; então encerrar #81 justificadamente. |
+| Codex — M2 #82 | Draft publicada 3f22a49, compondo main 284fe848: schema/identidade, criação/leitura/terminais/worker e aceites/efetivação; 148 PostgreSQL/66 unitários; demais gates abaixo. Consumidor profissional, UI e revisão/CI completos pendentes; sem aprovação de integração. |
+| A1 #81 → composição Codex #84 | A1 #84 integrada em 284fe848; #81 integrada por ancestralidade, original 85f4e29 preservado. Fonte aprovada 13b748a e checkout PR c5ceca7 com árvore 1e679c14 idêntica à main. Push 38946142765/PR 38946193830 e docs success; pós-merge pendente. Por execução: 756 PostgreSQL/30 unitários/54 Python, 26 Node/159 mocks/3 offline/59 reais; zero falhas/flaky/notRun, quatro skips existentes. |
 | Claude — F2 #83 | cf6b8c3 sobre adebbc7, correções da exclusão empresarial nominal e reconciliação Paid publicadas; PR Backend verde, novo Pronto ainda pendente. Depois da A1: compor main efetiva e novo CI. Migration só muda se outra integrar antes. |
 | Claude — A2 #85 | 8080cc1b v0.2 revisada com ajustes técnicos, sem aprovação. Gabriel aprovou anulação por novo fato/registro correto e limites de vigência; memória na #86 e335197, ainda não integrada. Autoridade CanManageUsers exclusiva mantida. Corrigir contrato/GiST/direitos antes da implementação. |
 | #77 hosting | Separada, a26c6be4. Build antigo 38741314330 comprovou imagem frontend/non-root, sem publicação. Compor main, renumerar só ADR nova conflitante e repetir gates quando retomar. CD continua após parada. |
@@ -68,11 +68,11 @@ Etapa 10 local: POST aceitar-profissional/aceitar-empresa, duas chamadas mesmo c
 
 A2: decisões de Gabriel D-A2-1/3 encaminhadas na #85; [memória #86](https://github.com/OGabrielcm/app-agendamentos/pull/86) conserva ADR-71/PRD/regras/vault, ainda sem integração. Corrigir contagens indevidamente excluídas do inventário, relógio fresco de credencial, transação já encerrada no COMMIT e adjacência/anulação/GiST/direitos. Só novo SHA tecnicamente aprovado libera escrita; não há publicação/CD.
 
-Próximos: conferir CI da nova ponta; concluir gates da efetivação e implementar consumidor profissional nominal e UI/jornadas, incluindo gates de concorrência/commit. Nenhuma revisão parcial libera merge, inclusive para o integrador reserva. Claude conserva sua fonte #81, #83/A2; não assumir sua branch/migration nem iniciar CD/produção. Main continua adebbc7, sem nova integração ou alteração de produção.
+Próximos: conferir CI da nova ponta; concluir gates da efetivação e implementar consumidor profissional nominal e UI/jornadas, incluindo gates de concorrência/commit. Nenhuma revisão parcial libera merge, inclusive para o integrador reserva. Claude conserva sua fonte #81, #83/A2; não assumir sua branch/migration nem iniciar CD/produção. Main 284fe848 contém A1; M2 permanece sem integração e sem alteração de produção.
 
 ## Ambiente, providers e CI
 
-Último readback antes da aplicação #79: root vercel.json preserva git.deploymentEnabled.main=false; Root Directory `/` comprovado em captura. Documentação oficial confirma a semântica da guarda; preview verde não mede acionamento de produção. Sem ferramenta autenticada Vercel, não declarar pausa medida por deploy de teste. Railway live sem source Git; patch staged repo/main/Wait for CI separado e não aplicado. **Não aceitar/deployar o patch.** Readback deve ser atualizado antes de qualquer integração que possa publicar; 403 de hooks/deployments não prova ausência de acionadores.
+Readback repetido imediatamente antes da integração A1 #84: root vercel.json preserva git.deploymentEnabled.main=false; Root Directory `/` comprovado em captura. Documentação oficial confirma a semântica da guarda; preview verde não mede acionamento de produção. Sem ferramenta autenticada Vercel, não declarar pausa medida por deploy de teste. Railway live sem source Git; patch staged repo/main/Wait for CI separado e não aplicado. **Não aceitar/deployar o patch.** Readback deve ser atualizado antes de qualquer integração que possa publicar; 403 de hooks/deployments não prova ausência de acionadores.
 
 Ambiente cloud spec/observed 146/146 na última consulta; rede restricted/package_managers enforced, preferência All ainda não aplicada, sem ferramenta de edição exposta. Preservar scripts/domínios/campos e não reaplicar rascunho com stale_base.
 
