@@ -465,6 +465,18 @@
       "status": "primeira-despesa-em-revisao-nao-implementada"
     },
     {
+      "path": "docs/contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.2.md",
+      "role": "contrato",
+      "domain": "financeiro",
+      "status": "proposto-sem-implementacao"
+    },
+    {
+      "path": "docs/contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.3.md",
+      "role": "contrato",
+      "domain": "financeiro",
+      "status": "proposto-sem-implementacao"
+    },
+    {
       "path": "docs/contratos/financeiro/contrato-paralelo-financeiro-planos-2026-10-05.md",
       "role": "contrato",
       "domain": "financeiro",
