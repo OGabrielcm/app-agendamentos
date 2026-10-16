@@ -590,6 +590,22 @@ A jornada real revelou que `DateTime` antes do save tem precisão maior que o va
 
 Provas adicionais exercitam backfill a partir de banco preenchido, proteção SQL da decisão terminal e recusa de Down após merge persistido, além da igualdade determinística com relógio de precisão submicrossegundo e jornadas reais desktop/celular preservando F1. Contagens e gates finais estão em [PROGRESS](PROGRESS.md). A branch e os commits originais do Dev permanecem preservados; composição e merge pertencem ao orquestrador. Down não remove decisão persistida, e rollback de produção continua operação separada conforme backup/contrato.
 
+## ADR-62 — Exceção M2 depende de dois aceites atuais e não retém o horário
+
+**Data:** 14/10/2026. **Estado:** regras de produto aprovadas; contrato de escrita v0.2 em revisão, não implementado. [Prévia readonly v0.1](docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-07.md) permanece inalterada; [contrato de escrita proposto](docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.2.md).
+
+A exceção pontual fora do acordo atual exige aceite explícito do profissional do acordo e do proprietário atual da empresa. Só o proprietário atual decide pela empresa; `AgendaGerir`, delegação, papel financeiro ou propriedade passada não substituem esse aceite. A proposta vence no início do atendimento, não reserva o horário enquanto aguarda os dois aceites, e qualquer parte pode desistir livremente antes da efetivação.
+
+O contrato v0.2 em revisão separa escolhas técnicas das regras aprovadas: endpoints explícitos para aceite profissional e empresarial com autoridade revalidada no servidor; nenhum `previewDigest` é presumido na prévia v0.1; GET calcula expiração sem persistir e worker/comando materializa o estado com causalidade correta; mudança de proprietário invalida proposta pendente e exige novos aceites; invalidação de domínio com evento consistente é distinta de rollback integral por falha de serialização/infraestrutura. Esses detalhes não ampliam a regra de produto nem afirmam implementação. Auditoria profissional depende de contrato consumidor temporal próprio.
+
+## ADR-63 — F2 começa pela despesa única pessoal do titular
+
+**Data:** 14/10/2026. **Estado:** regras de produto aprovadas; contrato F2 v0.1 em revisão, não implementado. [Contrato proposto](docs/contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.1.md). A proposta F2 de 07/10 permanece como registro histórico.
+
+A primeira fatia cobre despesa única no financeiro pessoal. O próprio titular registra e marca paga; o valor é positivo em BRL/centavos; a data é a ocorrência, não a data de pagamento. Categoria e descrição são obrigatórias, comprovante opcional, e somente o lançamento pago reduz o realizado, conforme a regra existente. O mesmo titular mantém o lançamento em seu histórico pessoal depois de sair da empresa; essa continuidade não dá acesso à empresa ou a terceiros.
+
+O contrato técnico mantém o recorte pessoal e usa direitos financeiros existentes. Campos, BRL/centavos, idempotência e auditoria seguem as decisões contratuais já aprovadas para esta fatia, sem convertê-las em concessão de acesso ou decisão de produto sobre nova finalidade. Inventário/exportação e retenção após exclusão de conta continuam contratos próprios; esta decisão não cria acesso empresarial nem define retenção destrutiva.
+
 ## ADR-64 — CI usa runner self-hosted enquanto a franquia Actions estiver bloqueada
 
 **Data:** 14/10/2026. **Estado:** aprovado por Gabriel nesta data; aplicado na PR do orquestrador. Números 61–63 ficam com as PRs #64/#65; este ADR não reescreve decisões anteriores. [Procedimento](docs/operacao/ci-runner-self-hosted.md).
@@ -609,6 +625,24 @@ As imagens atuais comprovam Vercel conectado à main com Production Deployment a
 **Data:** 15/10/2026. **Estado:** correção da proposta ADR-68 na PR #76; integração/CI pendentes. [Campos e procedimento](docs/operacao/vercel-main-git-deploy-guard-2026-10-14.md).
 
 A captura fornecida por Gabriel mostra Root Directory `/`, Project Settings Other e Production Overrides Vite. A regra apenas em frontend/vercel.json não protege esse root. Acrescentar vercel.json na raiz com somente git.deploymentEnabled.main=false; conservar a regra do frontend sem copiar build/headers/rewrites/overrides ao root nem modificar painel/domínios. Incluir o arquivo raiz nos filtros CI push/PR mantém os gates atuais para futuras alterações. CI verde da fonte anterior não aprova a nova árvore; não comprovar a guarda com deploy de teste.
+
+## ADR-65 — Prova de consentimento M2 conserva fatos e identidade histórica
+
+**Data:** 14/10/2026. **Estado:** proposta técnica corrigida e revisada pelo orquestrador; integração/implementação pendentes. [M2 v0.4](docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.4.md), [PR #73](https://github.com/OGabrielcm/app-agendamentos/pull/73). Consome ADR-62; não reescreve v0.3 nem aprova produção.
+
+FactsDigest canônico imutável é repetido em todas as decisões; PayloadHash não o substitui. Criar não aceita; papéis acumulados exigem dois atos; desistir dispensa aceite prévio. Só pendentes são invalidadas; terminal conserva fatos/estado/decisões, admitindo apenas projeção de identidade pela unificação. Replay verifica acesso atual. Efetivação serializável conserva intervalo/preço/duração consentidos e revalida condições atuais; simultaneidade usa confirmação explícita consentida e configuração vigente conforme §17.1, sem bypass profissional/espaço nem hold.
+
+## ADR-66 — F2 protege dois fatos financeiros e sua visibilidade pessoal
+
+**Data:** 14/10/2026. **Estado:** proposta técnica corrigida e revisada pelo orquestrador; integração/implementação pendentes. [F2 v0.3](docs/contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.3.md), [PR #74](https://github.com/OGabrielcm/app-agendamentos/pull/74). Consome ADR-63; ADR-64 pertence ao runner.
+
+Despesa e pagamento são fatos separados imutáveis; estado deriva do pagamento único. NOT NULL, CHECKs/FKs e guardas SQL UPDATE/DELETE são garantias independentes de EF/Down. Comando divergente tem precedência; replay usa estado corrente sem duplicidade. Cursor codificado não autentica posição. Excluir nominalmente eventos F2 da auditoria global antes dos produtores: Reason/EmpresaId nulos não ocultam metadados pessoais. Resolução/histórico próprios após ciclo/saída seguem contrato vigente, sem criação nova ou acesso de terceiro.
+
+## ADR-67 — Auditoria M2/F2 usa prova nominal do produtor e raiz corrente
+
+**Data:** 14/10/2026. **Estado:** proposta técnica corrigida e revisada pelo orquestrador; integração/implementação pendentes. [Auditoria v0.2](docs/contratos/auditoria/contrato-fatos-m2-f2-2026-10-14-v0.2.md), [PR #75](https://github.com/OGabrielcm/app-agendamentos/pull/75). Mantém ADR-58; sem backfill ou cobertura nova de inventário/exportação por inferência.
+
+Allowlist ExcecaoAgenda.* usa decisões/digest e RootInvitationId; fatos de criação/aceite não exigem estado corrente inicial. CausalAtUtc/RecordedAtUtc e TerminalCausalAtUtc/TerminalAtUtc concordam com produtor. Invalidação registra detecção pelo comando autorizado, não evento retroativo na saída/merge; expiração pode ser materializada depois com causalidade no início. Simultaneidade exige prova M2 específica, sem whitelist genérica ampliada. F2 usa PersonalExpenses/PersonalExpensePayments, não Status/colunas fictícias. Raiz/acesso atuais delimitam leitura; ActorId não prova associação. Paginação permite recarga/reinício para eventos tardios, sem checkpoint de ingestão fictício.
 
 ## ADR-70 — Registro de ciclo pago empresarial exige administrador global
 

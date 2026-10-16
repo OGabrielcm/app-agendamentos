@@ -9,15 +9,15 @@ Fonte: instrução direta de Gabriel nesta retomada. Este registro compõe os [l
 | Claude F2 | PersonalExpenses/PersonalExpensePayments, PersonalExpensesController e FinancePlansPage conforme F2 v0.3 | Excluir nominalmente DespesaPessoal.Criada/MarcadaPaga de OperationsService.AuditAsync antes de ordenar/Take/projetar e antes de publicar produtores |
 | Claude A2 | Escrita de ciclo pago/plano empresarial | [Contrato novo primeiro](../contratos/financeiro/contrato-a2-ciclo-pago-empresa-2026-10-15.md); somente CanManageUsers registra pagamento aprovado, decisão direta posterior de Gabriel |
 
-Claude usa clones próprios e abre somente PRs draft, com CI verde no runner e comentário **“Pronto para revisão do orquestrador”**. Não faz merge durante a janela ativa do Codex nem edita PROGRESS/ADR/KNOWLEDGE/vault; ADRs propostos vêm no corpo da PR. Codex revisa por comentário e Claude corrige na mesma branch. O painel global CanManageUsers já existe de ponta a ponta: conferir, sem reimplementação.
+Claude usa clones próprios e pode abrir PR draft desde o primeiro commit. Só declara **“Pronto para revisão do orquestrador”** após CI verde na ponta atual; publicações intermediárias identificam os gates ainda pendentes. Não faz merge durante a janela ativa do Codex nem edita PROGRESS/ADR/KNOWLEDGE/vault; ADRs propostos vêm no corpo da PR. Codex revisa por comentário e Claude corrige na mesma branch. O painel global CanManageUsers já existe de ponta a ponta: conferir, sem reimplementação.
 
-A F2 v0.3 recebeu aprovação técnica explícita na [PR #74](https://github.com/OGabrielcm/app-agendamentos/pull/74), fonte c3877217c50c630ff63c54f9facb0cb1dabc45de, blob 277264ec24f15efabe6baae6693ec55a539dd829. Não há mudança semântica planejada; Codex avisa na #74 antes de mudar o contrato. Aprovação não significa integração ou implementação. M2/auditoria seguem composição e seus próprios gates.
+A F2 v0.3 foi aprovada na [PR #74](https://github.com/OGabrielcm/app-agendamentos/pull/74) e integrada em 6a85ecb, pós-merge Documentation CI 38892920344 success. O esclarecimento da fonte 39e21bb mantém a tabela HTTP: consulta de comando sem chave própria = 200 NotFound; detalhe/pagamento alheios = 404. M2 v0.4 (#73) e auditoria v0.2 (#75) também integradas, incluindo prova estrutural de identidade e preservação da origem após alteração legítima. Contratos aprovados não comprovam escrita completa ou produção. Codex avisa na PR pertinente antes de qualquer nova mudança contratual.
 
 ## Banco e runners
 
 Integrar uma PR com migration por vez. Quem integrar por último remove/recria somente sua migration ainda não integrada/aplicada sobre a nova main, compondo ModelSnapshot. Migrations integradas/aplicadas e trabalho alheio são preservados.
 
-Gabriel informou o plano de três instâncias gabriel-pc-linux, gabriel-pc-linux-2 e gabriel-pc-linux-3, label agendamentos-ci, para permitir jobs da mesma PR em paralelo. A atribuição observada nesta retomada comprova somente gabriel-pc-linux; não registrar as demais como online antes de evidência da API/execução. PC/Docker precisam permanecer ligados. Preservar gates e configuração, sem voltar a executor hospedado bloqueado.
+As três instâncias gabriel-pc-linux, gabriel-pc-linux-2 e gabriel-pc-linux-3, label agendamentos-ci, foram comprovadas por atribuição de jobs: pós-merge #75 run 38893337730 no -2; CI #79 run 38895087617 com frontend no principal e verify no -3. Essa observação não comprova disponibilidade permanente. PC deve continuar acordado com Docker e runners em execução; desligar o Mac usado para conversar não afeta o desktop. Preservar gates/configuração, sem voltar ao executor hospedado bloqueado.
 
 ## Limites
 

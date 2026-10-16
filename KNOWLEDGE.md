@@ -142,6 +142,10 @@ Serializable e uma leitura em contexto fresco não bastam para ordenar uma escri
 
 A confirmação manual é uma declaração, não prova de liquidação externa. Uma resposta 2xx com JSON válido mas recibo incompleto também é incerta: validar o resultado antes de remover a chave recuperável. Digest opaco da tupla permite reconstrução idêntica após reload sem guardar preço/cliente; divergência permanece bloqueada e consultável. [Contrato e limites](docs/contrato-f1-recebimento-manual-2026-10-07.md).
 
+## Budget de PROGRESS na composição — 14/10/2026
+
+Composição documental pode exceder os 20.000 bytes mesmo com pontas válidas. Verificar bytes UTF-8 antes de gravar/commitar e reconciliar a síntese por fontes/links, preservando a história no Git. Usar set -e nas verificações/mutações para impedir commit após gate falho. Um commit local inicial após falha foi corrigido no seguinte, sem reset/force-push; verificações posteriores bloquearam excessos antes do commit. Budget/validador e fontes permaneceram preservados.
+
 ## Coordenação e baseline observável — 15/10/2026
 
 A expansão anunciada para três runners não comprova três executores online: conferir runner_name dos jobs/API antes de registrar capacidade efetiva. SHA aprovado na PR e CI de merge ref são evidências distintas; nova base exige recomposição e novo CI, mesmo com árvore idêntica. GitHub pode marcar uma PR ancestral como merged ao integrar sua composição; registrar justificativa depois do pós-merge, sem atribuir fechamento manual inexistente. [Coordenação e fontes](docs/planejamento/coordenacao-codex-claude-2026-10-15.md).
