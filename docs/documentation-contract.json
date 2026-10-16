@@ -405,6 +405,12 @@
       "status": "proposto-sem-implementacao"
     },
     {
+      "path": "docs/contratos/auditoria/matriz-prova-temporal-unificacao-financeiro-2026-10-09.md",
+      "role": "matriz",
+      "domain": "auditoria",
+      "status": "evidencia-datada-sem-ampliar-allowlist"
+    },
+    {
       "path": "docs/contratos/auditoria/plano-v1-auditoria-empresa-2026-10-01.md",
       "role": "contrato",
       "domain": "auditoria",
@@ -469,6 +475,12 @@
       "role": "contrato",
       "domain": "financeiro",
       "status": "primeiro-recebimento-manual-positivo-demais-fatias-pendentes"
+    },
+    {
+      "path": "docs/contratos/financeiro/contrato-f1-referencias-unificacao-privacidade-2026-10-08.md",
+      "role": "contrato",
+      "domain": "financeiro",
+      "status": "inventario-factual-datado"
     },
     {
       "path": "docs/contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.1.md",
@@ -614,6 +626,12 @@
       "domain": "transversal",
       "status": "atalho",
       "canonical": "docs/evidencias/entrega-v2-interna.md"
+    },
+    {
+      "path": "docs/evidencias/composicao-fila-f1-privacidade-2026-10-15.md",
+      "role": "evidencia",
+      "domain": "transversal",
+      "status": "revisao-local"
     },
     {
       "path": "docs/evidencias/composicao-financeiro-exportacao-operacional-2026-10-05.md",
@@ -1450,6 +1468,18 @@
       "role": "produto",
       "domain": "produto",
       "status": "vigente"
+    },
+    {
+      "path": "docs/propostas/contrato-f1-correcao-devolucao-2026-10-08.md",
+      "role": "proposta",
+      "domain": "financeiro",
+      "status": "em-revisao"
+    },
+    {
+      "path": "docs/propostas/contrato-f2-despesa-unica-2026-10-08.md",
+      "role": "proposta",
+      "domain": "financeiro",
+      "status": "historico-nao-normativo"
     },
     {
       "path": "docs/propostas/contrato-m3-ausencias-2026-10-07.md",
