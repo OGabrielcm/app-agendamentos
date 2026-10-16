@@ -38,6 +38,10 @@ Preços, provedor de cobrança, política de retenção e uso de e-mail real ain
 
 Fonte normativa append-only: [ADR.md](../ADR.md). Próximo destino das escolhas: [[08 Roadmap]].
 
+A autoridade de registro de ciclo pago empresarial foi decidida em 15/10: somente CanManageUsers atual; desenho A2 ainda proposto. Ver [ADR-70](../ADR.md#adr-70--registro-de-ciclo-pago-empresarial-exige-administrador-global) e [contrato A2](../docs/contratos/financeiro/contrato-a2-ciclo-pago-empresa-2026-10-15.md).
+
 ## Contratos corrigidos em revisão — 14/10/2026
 
 [ADR-65/66/67](../ADR.md#adr-65--prova-de-consentimento-m2-conserva-fatos-e-identidade-histórica) registram consentimento/projeção M2, fatos/privacidade F2 e prova nominal de auditoria. Produto permanece ADR-62/63; contrato não comprova implementação/publicação. Integração/gates somente em [PROGRESS](../PROGRESS.md).
+
+Em 16/10, contratos M2 v0.4, F2 v0.3 e auditoria v0.2 já foram aprovados e integrados. Implementações e publicação continuam estados separados; consultar [PROGRESS](../PROGRESS.md), sem promover propostas comerciais ou A2 a código aprovado.
