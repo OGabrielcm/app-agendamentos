@@ -59,6 +59,7 @@ const categories: Record<string, string> = {
   autoria_saidas_empresa: "Autoria de decisões de saída",
   referencias_identidade: "Referências de autenticação da conta",
   auditoria_conta: "Auditoria da conta",
+  recebimentos_manuais_f1: "Confirmações manuais de recebimento F1",
   empresa: "Cadastro da empresa",
   espacos: "Espaços",
   permissoes: "Permissões dos vínculos",

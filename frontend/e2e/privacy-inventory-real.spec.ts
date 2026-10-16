@@ -78,6 +78,10 @@ function checkPreview(
   ])
     expect(result.blockers.some((item) => item.code === code)).toBe(true);
   expect(result.dependencies.length).toBeGreaterThanOrEqual(4);
+  expect(
+    result.blockers.find((item) => item.code === "FINANCEIRO_NAO_INTEGRADO")
+      ?.message,
+  ).toContain("Ausência desses fatos não significa dívida zero.");
   for (const item of result.counts) {
     expect(Number.isInteger(item.count)).toBe(true);
     expect(item.count).toBeGreaterThanOrEqual(0);
@@ -85,10 +89,26 @@ function checkPreview(
       item.scheduledCount === null || Number.isInteger(item.scheduledCount),
     ).toBe(true);
   }
-  expect(JSON.stringify(result)).not.toContain(env.accounts.staff.email);
-  expect(JSON.stringify(result)).not.toContain(env.accounts.provider.email);
-  expect(JSON.stringify(result)).not.toContain("Cliente particular QA");
-  expect(JSON.stringify(result)).not.toContain("Cliente empresa QA");
+  const body = JSON.stringify(result);
+  const receipts = result.counts.find(
+    (item) => item.category === "recebimentos_manuais_f1",
+  );
+  expect(receipts).toBeDefined();
+  expect(receipts!.scheduledCount).toBeNull();
+  for (const field of [
+    "priceCents",
+    "currency",
+    "receiverKind",
+    "receiverName",
+    "customerName",
+    "serviceName",
+    "bookingId",
+  ])
+    expect(body.toLowerCase()).not.toContain(field.toLowerCase());
+  expect(body).not.toContain(env.accounts.staff.email);
+  expect(body).not.toContain(env.accounts.provider.email);
+  expect(body).not.toContain("Cliente particular QA");
+  expect(body).not.toContain("Cliente empresa QA");
 }
 
 function readonlyRequests(page: Page) {
@@ -146,6 +166,33 @@ for (const width of [1440, 390]) {
       expect(response.headers()["cache-control"]).toContain("no-store");
       const result = (await response.json()) as PrivacyPreview;
       checkPreview(result, "conta", session.usuario.id);
+      const receipts = result.counts.find(
+        (item) => item.category === "recebimentos_manuais_f1",
+      );
+      expect(receipts).toBeDefined();
+      await expect(
+        panel.getByRole("heading", {
+          name: "Confirmações manuais de recebimento F1",
+          exact: true,
+        }),
+      ).toBeVisible();
+      await expect(
+        panel
+          .getByRole("heading", {
+            name: "Confirmações manuais de recebimento F1",
+            exact: true,
+          })
+          .locator(".."),
+      ).toContainText(`Registros: ${receipts!.count}.`);
+      await expect(panel).toContainText(
+        "Ausência desses fatos não significa dívida zero.",
+      );
+      await expect(panel).toContainText(
+        "F1 inclui somente a contagem de recebimentos manuais;",
+      );
+      await expect(panel).toContainText(
+        "A coleção parcial F1 é contada sem avaliar saldo;",
+      );
       expect(
         result.counts.find((item) => item.category === "reservas_particulares")
           ?.count,
@@ -278,6 +325,33 @@ for (const width of [1440, 390]) {
       expect(response.headers()["cache-control"]).toContain("no-store");
       const result = (await response.json()) as PrivacyPreview;
       checkPreview(result, "empresa", env.companyId);
+      await expect(
+        panel.getByRole("heading", {
+          name: "Confirmações manuais de recebimento F1",
+          exact: true,
+        }),
+      ).toBeVisible();
+      const receipts = result.counts.find(
+        (item) => item.category === "recebimentos_manuais_f1",
+      );
+      expect(receipts).toBeDefined();
+      await expect(
+        panel
+          .getByRole("heading", {
+            name: "Confirmações manuais de recebimento F1",
+            exact: true,
+          })
+          .locator(".."),
+      ).toContainText(`Registros: ${receipts!.count}.`);
+      await expect(panel).toContainText(
+        "Ausência desses fatos não significa dívida zero.",
+      );
+      await expect(panel).toContainText(
+        "F1 inclui somente a contagem de recebimentos manuais;",
+      );
+      await expect(panel).toContainText(
+        "A coleção parcial F1 é contada sem avaliar saldo;",
+      );
       expect(
         result.counts.find((item) => item.category === "reservas")?.count,
       ).toBeGreaterThanOrEqual(1);
