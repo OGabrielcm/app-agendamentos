@@ -1,6 +1,6 @@
 # Estado de trabalho do app-agendamentos
 
-Atualização de revisão em **14/10/2026**. Não há promessa de acompanhamento fora da execução ativa.
+Atualização de revisão em **16/10/2026**. Não há promessa de acompanhamento fora da execução ativa.
 
 ## Continuação preservada da main #57
 
@@ -76,11 +76,11 @@ O [snapshot integral de PROGRESS](docs/historico/continuidade/2026-10-08/PROGRES
 
 Os checkpoints detalhados de 14–15/10, revisões, fontes e estados datados permanecem no [registro imutável](https://github.com/OGabrielcm/app-agendamentos/blob/954169804c4045c7b086eace542ba6fbfdfa4563/PROGRESS.md) e nos handoffs [#71](https://github.com/OGabrielcm/app-agendamentos/pull/71)/[#67](https://github.com/OGabrielcm/app-agendamentos/pull/67). Não tomar campos históricos de providers ou runner por estado presente.
 
-Main confirmada 6a85ecb8a28c7b24197010abe9154a4835364bf1, integração #74. Ordem concluída #76 → #64 → #72 → #73 → #74; CIs pós-merge success. Último Documentation CI 38892920344 success; árvore 98525084165f8665c93c6c1420d2128ee8c66065 idêntica à fonte 39e21bb. #64 pós-merge Backend 38805093864/Docs 38805093857 success: 751 PostgreSQL, 30 unitários, 54 Python, 26 Node, 156 mocks, 3 offline e 59 jornadas reais, zero falhas/flaky/notRun, quatro skips existentes. #62 integrada por ancestralidade, #65/#68 encerradas por composição preservada; #69 aguarda fechamento justificado após a composição #74.
+Main confirmada 6a85ecb8a28c7b24197010abe9154a4835364bf1, integração #74. Ordem concluída #76 → #64 → #72 → #73 → #74; CIs pós-merge success. Último Documentation CI 38892920344 success; árvore 98525084165f8665c93c6c1420d2128ee8c66065 idêntica à fonte 39e21bb. #64 pós-merge Backend 38805093864/Docs 38805093857 success: 751 PostgreSQL, 30 unitários, 54 Python, 26 Node, 156 mocks, 3 offline e 59 jornadas reais, zero falhas/flaky/notRun, quatro skips existentes. #62 integrada por ancestralidade, #65/#68 encerradas por composição preservada; #69 encerrada por composição após o pós-merge #74.
 
 M2 v0.4 aprovada: §9.3 distingue origem integral na efetivação de campos estáveis posteriores após remarcação/transferência legítima. Create.ObservedIdentityReviewId prova estruturalmente unificação Source/Survivor posterior, mesmo com timestamps iguais; não altera DTO/FactsDigest. Auditoria v0.2 na #75 acompanha ambos os ajustes e exige nova revisão/CI. F2 v0.3 aprovada na #74 mantém titularidade, dois fatos imutáveis, gate operacional e consulta de comando sem chave própria = 200 NotFound; detalhe/pagamento alheios = 404. Versões originais e ADRs preservados.
 
-#75 recomposta sobre a main #74, sem aplicação alterada. [Revisão documental](docs/evidencias/revisao-fila-documental-2026-10-15.md) conserva análise da fila #58/#60/#61/#63, dependências #59, blobs F1 e limites. Próximas #75 → #78 → #79; #77 hosting Railway permanece separada, sem deploy/CD. Novo CI da ponta e pós-merge são gates próprios; não reutilizar verde de outra base.
+#75 recomposta sobre a main #74, sem aplicação alterada; ADR-65/66/67 acrescentadas ao fim do arquivo para preservar integralmente o prefixo já integrado. [Revisão documental](docs/evidencias/revisao-fila-documental-2026-10-15.md) conserva análise da fila #58/#60/#61/#63, dependências #59, blobs F1 e limites. Próximas #75 → #78 → #79; #77 hosting Railway permanece separada, sem deploy/CD. Novo CI da ponta e pós-merge são gates próprios; não reutilizar verde de outra base.
 
 Claude: A1 #81 aguarda ajustes de rótulos/aviso e testes conforme revisão registrada. F2 #83 f397ff5 tem CI verde, mas revisão final pendente: comentário de 16/10 exige excluir eventos F2 também da auditoria empresarial antes de paginar, com regressão de contexto contaminado. Contagem genérica auditoria_conta pode crescer sem alegar cobertura financeira. Defeito F1 de rollback após falha de COMMIT relatado, a reproduzir/corrigir em PR própria. Quem integrar migration depois recompõe somente a sua, não integrada/aplicada, com CI novo. M2 #82 etapa inicial publicada; schema/guardas em desenvolvimento local, sem escrita completa integrada. #80 registra coordenação/A2: somente CanManageUsers atual registra pagamento aprovado de ciclo/plano; contrato técnico A2 ainda proposto.
 
