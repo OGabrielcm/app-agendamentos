@@ -15,13 +15,14 @@ public sealed record CompanyBookingExceptionDecisionResult(CompanyBookingExcepti
 
 public sealed partial class CompanyBookingExceptionProposalService
 {
-    public async Task<CompanyBookingExceptionDecisionResult> CloseAsync(PersonalExportCredential credential,
+    public async Task<CompanyBookingExceptionDecisionResult> DecideAsync(PersonalExportCredential credential,
         Guid companyId, Guid proposalId, CompanyBookingExceptionDecisionKind kind,
         CompanyBookingExceptionCommandInput input, CancellationToken ct)
     {
         if (companyId == Guid.Empty || proposalId == Guid.Empty || input.CommandId is null || input.CommandId == Guid.Empty ||
             input.FactsDigest is not { Length: 64 } || input.FactsDigest.Any(x => !char.IsAsciiHexDigit(x)) ||
-            kind is not (CompanyBookingExceptionDecisionKind.Decline or CompanyBookingExceptionDecisionKind.Withdraw))
+            kind is not (CompanyBookingExceptionDecisionKind.Decline or CompanyBookingExceptionDecisionKind.Withdraw or
+                CompanyBookingExceptionDecisionKind.AcceptProfessional or CompanyBookingExceptionDecisionKind.AcceptCompany))
             throw BusinessException.Invalid();
         var hash = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new
         {
@@ -55,11 +56,16 @@ public sealed partial class CompanyBookingExceptionProposalService
             var asProfessional = credential.Actor == p.ProfessionalId && member?.Estado == EstadoVinculo.Ativo &&
                 member.Papel == PapelVinculo.Profissional;
             var asOwner = credential.Actor == owner;
-            if (!asProfessional && !asOwner)
+            var acceptProfessional = kind == CompanyBookingExceptionDecisionKind.AcceptProfessional;
+            var acceptCompany = kind == CompanyBookingExceptionDecisionKind.AcceptCompany;
+            var accepting = acceptProfessional || acceptCompany;
+            if (!asProfessional && !asOwner || acceptProfessional && !asProfessional || acceptCompany && !asOwner)
                 throw new BusinessException(403, "M2_LADO_NAO_AUTORIZADO", "A decisão exige uma das partes atuais da proposta.");
             if (!string.Equals(input.FactsDigest, p.FactsDigest, StringComparison.Ordinal) ||
                 p.FactsDigest != CompanyBookingExceptionDigests.Facts(p)) throw Conflict("M2_FATOS_DIVERGENTES");
             if (!Pending(p.Status)) throw Conflict("M2_PROPOSTA_ENCERRADA");
+            if (acceptProfessional && p.ProfessionalAcceptedAtUtc is not null || acceptCompany && p.OwnerAcceptedAtUtc is not null)
+                throw Conflict("M2_LADO_JA_ACEITO");
             var reason = await EffectiveReasonAsync(db, p, ct);
             Guid? root = null;
             if (reason != "EXPIRADA" && member is not null)
@@ -71,22 +77,51 @@ public sealed partial class CompanyBookingExceptionProposalService
                 }
                 catch (BusinessException error) when (error.Status == 409) { }
             }
+            PreparedExceptionBooking? prepared = null;
+            BusinessException? unavailable = null;
+            var finalAcceptance = acceptProfessional && p.OwnerAcceptedAtUtc is not null ||
+                acceptCompany && p.ProfessionalAcceptedAtUtc is not null;
+            if (reason is null && finalAcceptance)
+            {
+                try { prepared = await PrepareBookingAsync(db, credential.Actor, p, member!, ct); }
+                catch (BusinessException error) when (error.Status == 409) { unavailable = error; }
+            }
+            await using (var fresh = await contexts.CreateDbContextAsync(ct))
+                await credential.VerifyAsync(fresh, clock, ct);
             var now = CompanyBookingExceptionDigests.PersistedInstant(clock.GetUtcNow().UtcDateTime);
+            if (now < p.CreatedAtUtc || p.ProfessionalAcceptedAtUtc is DateTime professionalAt && now < professionalAt ||
+                p.OwnerAcceptedAtUtc is DateTime ownerAt && now < ownerAt)
+                throw Conflict("M2_CONCORRENCIA_REVALIDAR");
             var expired = now >= p.StartsAtUtc;
             if (reason == "EXPIRADA" && !expired) throw Conflict("M2_CONCORRENCIA_REVALIDAR");
             var invalidated = reason is not null && !expired;
+            if (!expired && unavailable is not null) throw unavailable;
+            if (!expired && prepared is not null && !prepared.CanOperate(now)) throw Conflict("ASSINATURA_INATIVA");
+            if (expired && prepared is not null)
+            {
+                db.Entry(prepared.Snapshot).State = EntityState.Detached;
+                db.Entry(prepared.Booking).State = EntityState.Detached;
+                prepared = null;
+            }
             if (!expired && !invalidated && kind == CompanyBookingExceptionDecisionKind.Decline &&
                 !(asProfessional && p.ProfessionalAcceptedAtUtc is null || asOwner && p.OwnerAcceptedAtUtc is null))
                 throw Conflict("M2_ACAO_INCOMPATIVEL");
             var from = p.Status;
             p.Status = expired ? CompanyBookingExceptionStatus.Expired : invalidated ? CompanyBookingExceptionStatus.Invalidated
+                : accepting ? finalAcceptance ? CompanyBookingExceptionStatus.Effective
+                    : acceptProfessional ? CompanyBookingExceptionStatus.AwaitingOwner : CompanyBookingExceptionStatus.AwaitingProfessional
                 : kind == CompanyBookingExceptionDecisionKind.Decline ? CompanyBookingExceptionStatus.Declined : CompanyBookingExceptionStatus.Withdrawn;
-            p.TerminalAtUtc = now;
-            p.TerminalCausalAtUtc = expired ? p.StartsAtUtc : now;
+            if (accepting && !expired && !invalidated)
+            {
+                if (acceptProfessional) p.ProfessionalAcceptedAtUtc = now;
+                else p.OwnerAcceptedAtUtc = now;
+            }
+            p.TerminalAtUtc = Pending(p.Status) ? null : now;
+            p.TerminalCausalAtUtc = Pending(p.Status) ? null : expired ? p.StartsAtUtc : now;
             p.TerminalReason = invalidated ? reason : null;
             var decisionKind = expired ? CompanyBookingExceptionDecisionKind.Expire
                 : invalidated ? CompanyBookingExceptionDecisionKind.Invalidate : kind;
-            db.CompanyBookingExceptionDecisions.Add(new CompanyBookingExceptionDecision
+            var decision = new CompanyBookingExceptionDecision
             {
                 ProposalId = p.Id,
                 Kind = decisionKind,
@@ -103,14 +138,17 @@ public sealed partial class CompanyBookingExceptionProposalService
                 FromStatus = from,
                 ToStatus = p.Status,
                 ReasonCode = p.TerminalReason,
-                CausalAtUtc = p.TerminalCausalAtUtc.Value,
+                CausalAtUtc = p.TerminalCausalAtUtc ?? now,
                 RecordedAtUtc = now
-            });
+            };
+            db.CompanyBookingExceptionDecisions.Add(decision);
             var action = decisionKind switch
             {
                 CompanyBookingExceptionDecisionKind.Expire => "ExcecaoAgenda.Expirada",
                 CompanyBookingExceptionDecisionKind.Invalidate => "ExcecaoAgenda.Invalidada",
                 CompanyBookingExceptionDecisionKind.Decline => "ExcecaoAgenda.Recusada",
+                CompanyBookingExceptionDecisionKind.AcceptProfessional => "ExcecaoAgenda.AceitaProfissional",
+                CompanyBookingExceptionDecisionKind.AcceptCompany => "ExcecaoAgenda.AceitaEmpresa",
                 _ => "ExcecaoAgenda.Desistida"
             };
             db.AuditEvents.Add(new AuditEvent
@@ -119,8 +157,10 @@ public sealed partial class CompanyBookingExceptionProposalService
                 EmpresaId = companyId,
                 ResourceId = p.Id,
                 Action = action,
-                OccurredAt = p.TerminalCausalAtUtc.Value
+                OccurredAt = decision.CausalAtUtc
             });
+            if (prepared is not null && p.Status == CompanyBookingExceptionStatus.Effective)
+                Effectivate(db, credential.Actor, p, decision, prepared, now);
             await using (var fresh = await contexts.CreateDbContextAsync(ct))
                 await credential.VerifyAsync(fresh, clock, ct);
             await db.SaveChangesAsync(ct);

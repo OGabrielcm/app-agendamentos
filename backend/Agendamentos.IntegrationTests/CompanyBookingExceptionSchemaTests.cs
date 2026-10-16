@@ -219,14 +219,23 @@ public sealed class CompanyBookingExceptionSchemaTests(PostgresFixture fixture) 
     [InlineData(true, true, "state")]
     [InlineData(false, true, "actor")]
     [InlineData(true, true, "price")]
+    [InlineData(true, true, "foreignVersion")]
     public async Task EffectuationNeedsBothExplicitAcceptancesAndTheFinancialOrigin(bool ownerFirst, bool includeSnapshot, string? corruption)
     {
         var data = new ManualReceiptTestData(Fixture);
         await using var api = data.Api();
         using var scope = await data.Company(api);
+        using var unrelated = corruption == "foreignVersion" ? await data.Company(api, true) : null;
+        Guid? foreignVersion = null;
+        if (unrelated is not null)
+        {
+            await using var versionDb = Fixture.CreateContext();
+            foreignVersion = await versionDb.Set<FinancialTermsVersion>().Where(x => x.MembershipId == unrelated.MembershipId)
+                .Select(x => x.Id).SingleAsync();
+        }
         await Create(scope, data, corruption == "state" ? "Known" : "Unknown");
         await FirstAcceptance(scope, ownerFirst);
-        var error = await Record.ExceptionAsync(() => Effectuate(scope, ownerFirst, includeSnapshot, corruption));
+        var error = await Record.ExceptionAsync(() => Effectuate(scope, ownerFirst, includeSnapshot, corruption, foreignVersion));
         await using var read = Fixture.CreateContext();
         var stored = await read.CompanyBookingExceptionProposals.SingleAsync();
         if (includeSnapshot && corruption is null)
@@ -261,7 +270,8 @@ public sealed class CompanyBookingExceptionSchemaTests(PostgresFixture fixture) 
         }
     }
 
-    private async Task Effectuate(ManualReceiptTestData.Scope scope, bool ownerFirst, bool includeSnapshot, string? corruption)
+    private async Task Effectuate(ManualReceiptTestData.Scope scope, bool ownerFirst, bool includeSnapshot, string? corruption,
+        Guid? foreignVersion = null)
     {
         await using var db = Fixture.CreateContext();
         await using var transaction = await db.Database.BeginTransactionAsync();
@@ -299,10 +309,23 @@ public sealed class CompanyBookingExceptionSchemaTests(PostgresFixture fixture) 
         effectuation.TriggeredByDecisionId = acceptance.Id;
         db.AddRange(booking, acceptance, effectuation);
         if (includeSnapshot)
+        {
+            var version = foreignVersion is Guid versionId
+                ? await db.Set<FinancialTermsVersion>().AsNoTracking().SingleAsync(x => x.Id == versionId) : null;
             db.Add(new BookingFinancialSnapshot
             {
                 BookingId = booking.Id,
-                State = BookingFinancialState.Unknown,
+                State = version is null ? BookingFinancialState.Unknown : BookingFinancialState.Known,
+                FinancialTermsVersionId = version?.Id,
+                FinancialTermsVersionNumber = version?.VersionNumber,
+                FinancialTermsEffectiveFrom = version?.EffectiveFrom,
+                RequiresAbsenceApproval = version?.RequiresAbsenceApproval,
+                Currency = version?.Currency,
+                RentCents = version?.RentCents,
+                RentPeriod = version?.RentPeriod,
+                CommissionPercent = version?.CommissionPercent,
+                CommissionBasis = version?.CommissionBasis,
+                SettlementPeriod = version?.SettlementPeriod,
                 OriginalServiceDate = proposal.Date,
                 PriceCents = checked((long)(proposal.Price * 100m)) + (corruption == "price" ? 1 : 0),
                 CompanyId = proposal.CompanyId,
@@ -312,6 +335,7 @@ public sealed class CompanyBookingExceptionSchemaTests(PostgresFixture fixture) 
                 CapturedById = corruption == "actor" ? scope.Professional.Id : acceptance.ActorId!.Value,
                 CapturedAtUtc = now
             });
+        }
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
     }

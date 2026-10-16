@@ -31,6 +31,16 @@ public sealed class CompanyBookingExceptionProposalsController(CompanyBookingExc
         CompanyBookingExceptionCommandInput input, CancellationToken ct) =>
         Decide(companyId, proposalId, CompanyBookingExceptionDecisionKind.Decline, input, ct);
 
+    [HttpPost("propostas/{proposalId:guid}/aceitar-profissional")]
+    public Task<ActionResult<CompanyBookingExceptionProposalDto>> AcceptProfessional(Guid companyId, Guid proposalId,
+        CompanyBookingExceptionCommandInput input, CancellationToken ct) =>
+        Decide(companyId, proposalId, CompanyBookingExceptionDecisionKind.AcceptProfessional, input, ct);
+
+    [HttpPost("propostas/{proposalId:guid}/aceitar-empresa")]
+    public Task<ActionResult<CompanyBookingExceptionProposalDto>> AcceptCompany(Guid companyId, Guid proposalId,
+        CompanyBookingExceptionCommandInput input, CancellationToken ct) =>
+        Decide(companyId, proposalId, CompanyBookingExceptionDecisionKind.AcceptCompany, input, ct);
+
     [HttpPost("propostas/{proposalId:guid}/desistir")]
     public Task<ActionResult<CompanyBookingExceptionProposalDto>> Withdraw(Guid companyId, Guid proposalId,
         CompanyBookingExceptionCommandInput input, CancellationToken ct) =>
@@ -39,7 +49,7 @@ public sealed class CompanyBookingExceptionProposalsController(CompanyBookingExc
     private async Task<ActionResult<CompanyBookingExceptionProposalDto>> Decide(Guid companyId, Guid proposalId,
         CompanyBookingExceptionDecisionKind kind, CompanyBookingExceptionCommandInput input, CancellationToken ct)
     {
-        var result = await proposals.CloseAsync(PersonalExportCredential.FromPrincipal(User), companyId, proposalId, kind, input, ct);
+        var result = await proposals.DecideAsync(PersonalExportCredential.FromPrincipal(User), companyId, proposalId, kind, input, ct);
         return result.ConflictCode is string code
             ? Conflict(new ApiError(code, "A proposta foi encerrada. Consulte seu estado atual.")) : Ok(result.Proposal);
     }

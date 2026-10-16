@@ -178,6 +178,8 @@ Quando o aceite completa os dois lados, a mesma transação ainda:
 
 Preço e duração vêm do snapshot aceito pelas duas partes. Mudanças posteriores de preço/duração no catálogo não alteram nem invalidam a proposta; inativação do serviço ou espaço é disponibilidade reversível.
 
+FinancialTermsState da proposta conserva a observação da criação e integra o FactsDigest histórico. A captura financeira da reserva usa a versão aceita aplicável à data do atendimento, conforme CaptureAsync; seu estado pode diferir daquela observação quando há prova concreta dessa versão no mesmo vínculo/raiz. A guarda SQL confere versão aceita, número, vigência, condição e campos monetários do snapshot contra a versão referida, sem reescrever proposta, aceites ou digest. Sem versão que justifique a diferença, a origem é incoerente e permanece recusada.
+
 ## 7. Expiração e invalidação
 
 ### 7.1 Expiração

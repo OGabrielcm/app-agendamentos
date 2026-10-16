@@ -169,3 +169,9 @@ A leitura de EffectiveStatus antes das consultas não decide sozinha uma escrita
 ## Reconciliação M2 após COMMIT rejeitado — 16/10/2026
 
 Um erro PostgreSQL 40001 durante COMMIT pode encerrar a transação Npgsql antes do catch. RollbackAsync nessa transação concluída mascara a concorrência e transforma o 409 contratado em 500. Três regressões com constraint trigger sintético diferido reproduziram o problema em criar/recusar/desistir. Liberar a transação via DisposeAsync antes do contexto novo desfaz a ativa e admite a já encerrada; preservar a busca da chave, credencial/visibilidade e ausência de retry automático. A correção pertence à M2 #82; F1 continua com seu relato/PR de correção separado. [Contrato M2 §8](docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.4.md#8-idempotência-concorrência-e-reconciliação).
+
+## Efetivação M2 e prova financeira histórica — 16/10/2026
+
+Ao planejar o aviso de uma reserva nova, usar o cliente existente acompanhado pelo DbContext da transação: Add do job com navegação para cliente detached pode marcar esse cliente como novo e provocar 23505/PK_ClientesContextuais. Sete casos novos reproduziram o problema, mantendo as 85 regressões anteriores; corrigir tracking sem remover navegação, constraint ou assertion.
+
+FinancialTermsState consentido na proposta descreve a criação. A reserva captura a versão financeira aceita aplicável à data; aceitar termos depois da proposta não reescreve esse fato histórico. Igualdade incondicional entre estados rejeitava a efetivação legítima com 500 no COMMIT. Diferença exige testemunha concreta da versão aceita do mesmo vínculo/raiz e igualdade de número, vigência, condição e valores; sem essa prova, a origem incoerente continua recusada. [Produtor](docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.4.md), [consumidor](docs/contratos/auditoria/contrato-fatos-m2-f2-2026-10-14-v0.2.md).

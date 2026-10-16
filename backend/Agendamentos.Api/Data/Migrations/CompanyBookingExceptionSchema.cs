@@ -217,7 +217,19 @@ internal static class CompanyBookingExceptionSchema
               OR b."StartsAtUtc" <> p."StartsAtUtc" OR b."EndsAtUtc" <> p."EndsAtUtc"))
             OR NOT EXISTS (SELECT 1 FROM "BookingFinancialSnapshots" f WHERE f."BookingId" = b."Id"
               AND f."CompanyId" = p."CompanyId" AND f."PersonalOwnerId" IS NULL AND f."OriginalProfessionalId" = p."ProfessionalId"
-              AND f."State" = p."FinancialTermsState" AND f."CapturedById" = d."ActorId"
+              AND (f."State" = p."FinancialTermsState" OR f."FinancialTermsVersionId" IS NOT NULL)
+              AND (f."FinancialTermsVersionId" IS NULL OR EXISTS (SELECT 1 FROM "FinancialTermsVersions" v
+                WHERE v."Id" = f."FinancialTermsVersionId" AND v."Status" = 'Accepted'
+                  AND v."MembershipId" = p."MembershipId" AND v."AgreementInvitationId" = p."RootInvitationId"
+                  AND v."VersionNumber" = f."FinancialTermsVersionNumber" AND v."EffectiveFrom" = f."FinancialTermsEffectiveFrom"
+                  AND v."EffectiveFrom" <= p."Date" AND v."RequiresAbsenceApproval" = f."RequiresAbsenceApproval"
+                  AND v."Currency" IS NOT DISTINCT FROM f."Currency" AND v."RentCents" IS NOT DISTINCT FROM f."RentCents"
+                  AND v."RentPeriod" IS NOT DISTINCT FROM f."RentPeriod"
+                  AND v."CommissionPercent" IS NOT DISTINCT FROM f."CommissionPercent"
+                  AND v."CommissionBasis" IS NOT DISTINCT FROM f."CommissionBasis"
+                  AND v."SettlementPeriod" IS NOT DISTINCT FROM f."SettlementPeriod"
+                  AND f."State" = CASE WHEN v."Currency" IS NULL THEN 'Unknown' ELSE 'Known' END))
+              AND f."CapturedById" = d."ActorId"
               AND f."MembershipId" = p."MembershipId" AND f."AgreementInvitationId" = p."RootInvitationId"
               AND f."OriginalServiceDate" = p."Date" AND f."PriceCents" = p."Price" * 100 AND f."CapturedAtUtc" = p."TerminalCausalAtUtc") THEN
             RAISE EXCEPTION 'M2 booking origin differs from its immutable proof' USING ERRCODE = '23514', CONSTRAINT = 'CK_M2_BookingOrigin';

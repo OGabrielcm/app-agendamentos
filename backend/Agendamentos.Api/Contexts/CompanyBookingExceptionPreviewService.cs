@@ -110,7 +110,7 @@ public sealed class CompanyBookingExceptionPreviewService(IDbContextFactory<AppD
         }
 
         public async Task<CompanyBookingExceptionPreviewDto> PreviewAsync(Guid actor, Guid companyId,
-            CompanyBookingExceptionPreviewInput input, CancellationToken ct)
+            CompanyBookingExceptionPreviewInput input, CancellationToken ct, CompanyBookingExceptionProposal? consented = null)
         {
             var professionalId = input.ProfessionalId!.Value;
             var spaceId = input.SpaceId!.Value;
@@ -135,7 +135,8 @@ public sealed class CompanyBookingExceptionPreviewService(IDbContextFactory<AppD
             if (company.ModoCatalogo == ModoCatalogo.Centralizado && service.ProfessionalOwnerId != null ||
                 company.ModoCatalogo == ModoCatalogo.PorProfissional && service.ProfessionalOwnerId != professionalId)
                 throw BusinessException.NotFound();
-            var slot = BookingSlotValidator.Validate(date, start, service.DurationMinutes, agendaClock);
+            var slot = consented is null ? BookingSlotValidator.Validate(date, start, service.DurationMinutes, agendaClock)
+                : (End: consented.EndTime, StartsAtUtc: consented.StartsAtUtc, EndsAtUtc: consented.EndsAtUtc);
             await exits.EnsureCanBookAsync(companyId, professionalId, date, ct);
             var resolved = await terms.ResolveForBookingAsync(membership, date, ct);
             if (resolved.AgreementInvitationId is not Guid root) throw AgreementUnavailable();
