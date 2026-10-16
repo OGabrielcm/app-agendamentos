@@ -4,9 +4,7 @@ Atualização de revisão em **14/10/2026**. Esta é a síntese corrente; evidê
 
 ## Continuação preservada da main #57
 
-A documentação de retomada integrada na #57 permanece em [plano cloud](docs/planejamento/orquestracao-cloud-2026-10-05.md) e [primeira rodada](docs/planejamento/roadmap-execucao-v2.md#primeira-rodada-de-continuação): Luna/Max nos três chats externos/auxiliares, root XHigh solicitado, React vigente e refatoração por recorte. A observação de três chats ativos de 08/10 é datada. A fonte documental `7959ef7` passou nos runs `37846418597`/`37846483914`; main agora `574255d` (#66), sucessora de `1de69af` (#57).
-
-A branch própria do orquestrador compõe a main sem alterar branches externas. A #66 muda o executor de CI e acrescenta seu procedimento; backend, frontend e scripts conservam as árvores testadas da candidata. ADR e PROGRESS foram reconciliados preservando decisões e fontes.
+[Plano cloud](docs/planejamento/orquestracao-cloud-2026-10-05.md) e [roadmap](docs/planejamento/roadmap-execucao-v2.md#primeira-rodada-de-continuação) preservam responsabilidades, React vigente e preferências Luna/Max/XHigh, sem comprovar runtime. A #66 (`574255d`) mudou somente o executor; fontes e evidências completas permanecem no [checkpoint imutável](https://github.com/OGabrielcm/app-agendamentos/blob/424160864eaa41094da9d79be5b695576802f0ca/PROGRESS.md).
 
 ## Organização documental #53 — concluída e integrada
 
@@ -84,11 +82,9 @@ Novo ambiente running/conectado, revisions 2/2; rede restricted/package_managers
 
 [Handoff #71](https://github.com/OGabrielcm/app-agendamentos/pull/71)/[fila #67](https://github.com/OGabrielcm/app-agendamentos/pull/67) conservam revisões/propostas anteriores. Pacote externo indisponível: #72 compõe regras de #65; #73/#74/#75 reconstruíram contratos de refs/revisões públicas, preservando drafts/ADR-65/66/67/vault. Sem implementação/integração. Fila documental #58→#60→#61, composição #59, matriz #63, implementação/administração mantidas. Parada antes de IA real, e-mail externo e QA global não atingida. Nenhum merge de aplicação nesta retomada.
 
-## Retomada de 15/10 — root efetivo e nova ponta da guarda
+## Retomada de 15/10 — root efetivo e guarda
 
-Git/API: main `574255d`, #64 `6485495`, #76 `8bd9fad`; checks dessas fontes concluídos success, sem merge. Captura atual de Gabriel confirma Root Directory Vercel `/`, Project Settings Other e Production Overrides Vite. #76 corrigida: vercel.json raiz só com git.deploymentEnabled.main=false; frontend/configuração/painéis preservados. Filtros CI incluem o JSON raiz, sem alterar runner/steps/timeouts. ADR-69 complementa ADR-68; gates documentais/JSON e CI da nova ponta são exigidos antes do merge. Após guarda/pós-merge, compor #64 e validar sua ponta. #72–#75 CIs documentais verdes nas fontes publicadas; fila restante e parada obrigatória preservadas. Runtime agora spec/observed 22/22, observações atuais, rede restricted/package_managers enforced; sem alterar configuração. Sem deploy de teste ou produção manual.
-
-A #64 compõe agora a correção raiz da #76, fonte `e64aab1`. Backend/scripts/código frontend idênticos à fonte `6485495`; apenas JSON raiz/filtros CI e documentação mudaram. Validação documental local: 42 testes/273 Markdown/zero erros/18 snapshots. Review proporcional confirma regra main=false e preservação dos demais campos/gates. CI da nova ponta e merge/pós-merge ainda pendentes; não confundir fila do runner com falha nem reutilizar verde antigo.
+Captura de Gabriel confirmou Root Directory Vercel `/`, Project Settings Other e Production Overrides Vite. #76 corrigiu somente git.deploymentEnabled.main=false na raiz e filtros CI; ADR-69 complementa ADR-68. Demais campos preservados, sem deploy de teste/manual. Composição #64 preservou aplicação da fonte revisada. [Checkpoint integral](https://github.com/OGabrielcm/app-agendamentos/blob/424160864eaa41094da9d79be5b695576802f0ca/PROGRESS.md) conserva SHAs, validação documental e observações do ambiente datadas. Nova retomada confirmou spec/observed 83/83, rede restricted/package_managers enforced; preferência All ainda não aplicada, sem ferramenta de edição exposta.
 
 ## Composição das regras atualizada — 15/10
 
@@ -100,4 +96,10 @@ A #64 compõe agora a correção raiz da #76, fonte `e64aab1`. Backend/scripts/c
 
 [Revisão da fila documental](docs/evidencias/revisao-fila-documental-2026-10-15.md) registra leitura das fontes/reviews #58/#60/#61/#63 e dependências de #59. Blobs F1 entidade/snapshot/migration idênticos aos inventariados; motivo/auditoria F1 e regras pessoais F2 já aprovadas não são perguntas novas. Pendências de correção/devolução/recorrência/contexto empresarial/retencão mantidas por recorte.
 
-Gabriel informou desktop em casa desligado; CIs serão executáveis à tarde quando runner estiver ligado. Nenhuma dispensa de gates nem novo merge. Validação local desta composição: 42 testes, 282 Markdown/zero erros/18 snapshots; diff/JSON e preservação de fontes/ADRs. CI dos HEADs novos e pós-merge são etapas próprias. Vercel conectado/main automático, guarda raiz só preparada; Railway source conectado, autodeploy indisponível por acesso GitHub, Wait for CI ligado. Nenhum deploy de teste/produção, IA real, e-mail externo ou QA global executado.
+Checkpoint anterior: desktop estava desligado. Na retomada, #76/#64/#72/#73 integradas; pós-merge #73 Documentation CI 38816502712 success na main 2739338. Runner disponibilizado por Gabriel; novos CIs continuam obrigatórios. Validação local desta composição: 42 testes, 282 Markdown/zero erros/18 snapshots; diff/JSON e preservação de fontes/ADRs. CI dos HEADs novos e pós-merge são etapas próprias. Vercel conectado/main automático, guarda raiz só preparada; Railway source conectado, autodeploy indisponível por acesso GitHub, Wait for CI ligado. Nenhum deploy de teste/produção, IA real, e-mail externo ou QA global executado.
+
+Revisão M2 de 15/10: §9.3 esclarece que coincidência integral reserva/snapshot é validada na efetivação. Remarcação/transferência posterior legítima não reescreve a origem M2; consultas/projeções verificam fatos imutáveis e campos estáveis. Regressão futura cobre alteração aceita e identidade posterior; consumidor #75 deve acompanhar. Sem nova regra/DTO/digest ou código nesta PR.
+
+M2 também registra ObservedIdentityReviewId imutável somente em Create: compara a revisão observada na criação à corrente para detectar Source/Survivor posteriores, inclusive com timestamps iguais. Elimina dependência da ordenação do relógio sem alterar regra, DTO ou FactsDigest. SQL/testes futuros conferem a prova e o consumidor #75 acompanha; revisão/CI exigidos na nova ponta.
+
+Auditoria v0.2 acompanha as duas correções M2: prova estrutural ObservedIdentityReviewId em Create e distinção entre origem integral na efetivação e campos estáveis posteriores. F2 permanece sem alteração. Aprovação anterior da parte M2 foi suspensa; nova revisão/CI exigidos antes de integrar #75.
