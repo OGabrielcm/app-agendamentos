@@ -102,7 +102,7 @@ M2 também registra ObservedIdentityReviewId imutável somente em Create: compar
 
 ## F2 v0.3 composta — 15/10
 
-#74 preserva contrato corrigido e v0.2 original, compondo #73 `659539b`. Comparação com `6e84148` confirma F2 idêntico; sem aplicação alterada. 42 testes/279 Markdown/zero erros/18 snapshots. Excluir F2 da auditoria global precede produtor; resolução própria após fim do ciclo preservada. CI da nova fonte aguarda runner conforme informado, sem autorização de merge pendente por PR nem dispensa de gates.
+#74 preserva contrato corrigido e v0.2 original, compondo #73 `659539b`. Comparação com `6e84148` confirma F2 idêntico; sem aplicação alterada. 42 testes documentais passaram. Excluir F2 da auditoria global precede produtor; resolução própria após fim do ciclo preservada. CI novo obrigatório antes do merge.
 
 
-Retomada de 16/10: #76/#64/#72/#73 integradas; main 2739338, pós-merge #73 Documentation CI 38816502712 success. #74 recomposta sobre essa main, preservando F2 v0.3/v0.2 sem alteração semântica e incorporando as correções M2. Novo CI obrigatório antes da integração; #75 já corrigida na fonte 9541698, sem merge. F2 #83 e M2 #82 permanecem drafts; publicação Railway #77 separada, sem produção.
+Retomada de 16/10: #76/#64/#72/#73 integradas; main 2739338, pós-merge #73 Documentation CI 38816502712 success. #74 recomposta sobre essa main, preservando F2 v0.2 e regras v0.3 e incorporando as correções M2. Novo CI obrigatório antes da integração; #75 já corrigida na fonte 9541698, sem merge. F2 v0.3 esclarece que comando sem chave própria retorna 200 NotFound; detalhe/pagamento alheios continuam 404. F2 #83 e M2 #82 drafts; publicação Railway #77 separada, sem produção.
