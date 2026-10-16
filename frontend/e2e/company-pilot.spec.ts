@@ -189,7 +189,9 @@ test("piloto: convite, aceite, permissões, reserva e desativação preservam hi
     await expect(guest.getByLabel("Novo espaço")).toHaveCount(0);
     const financial = member
       .getByRole("group", { name: "Financeiro", exact: true })
-      .getByLabel("Consultar financeiro da empresa", { exact: true });
+      .getByLabel("Consultar resultados financeiros da empresa", {
+        exact: true,
+      });
     const memberFunctions = async () => {
       const response = await page.request.get(
         `${env.apiUrl}/api/v2/empresas/${company.id}/vinculos`,

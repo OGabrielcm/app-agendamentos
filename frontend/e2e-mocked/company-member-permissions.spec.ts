@@ -39,7 +39,7 @@ const groups = {
     "Gerenciar catálogo",
   ],
   Financeiro: [
-    "Consultar financeiro da empresa",
+    "Consultar resultados financeiros da empresa",
     "Confirmar pagamentos no caixa da empresa",
     "Gerenciar despesas da empresa",
     "Exportar relatórios financeiros da empresa",
@@ -130,6 +130,12 @@ for (const width of [1440, 390]) {
       await respond(route, { ...active, funcoes: current });
     });
     const group = member(page, active);
+    await expect(
+      group.getByText(
+        "A gestão de despesas e a exportação de relatórios empresariais ainda estão em preparação.",
+        { exact: true },
+      ),
+    ).toBeVisible();
     await expect(group.getByRole("checkbox")).toHaveCount(9);
     for (const [title, labels] of Object.entries(groups)) {
       const section = group.getByRole("group", { name: title, exact: true });
@@ -190,9 +196,12 @@ test("recusa do servidor desfaz a marcação financeira e mostra o erro", async 
     ),
   );
   const group = member(page, active);
-  const dashboard = group.getByLabel("Consultar financeiro da empresa", {
-    exact: true,
-  });
+  const dashboard = group.getByLabel(
+    "Consultar resultados financeiros da empresa",
+    {
+      exact: true,
+    },
+  );
   await dashboard.click();
   await expect(
     page

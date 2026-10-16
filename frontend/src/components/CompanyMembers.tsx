@@ -24,7 +24,7 @@ const functionGroups = [
   [
     "Financeiro",
     [
-      ["FinanceiroDashboardLer", "Consultar financeiro da empresa"],
+      ["FinanceiroDashboardLer", "Consultar resultados financeiros da empresa"],
       [
         "FinanceiroPagamentosConfirmar",
         "Confirmar pagamentos no caixa da empresa",
@@ -130,6 +130,12 @@ function MemberPermissions({
         {functionGroups.map(([title, functions]) => (
           <fieldset className="permission-group" key={title}>
             <legend>{title}</legend>
+            {title === "Financeiro" ? (
+              <p>
+                A gestão de despesas e a exportação de relatórios empresariais
+                ainda estão em preparação.
+              </p>
+            ) : null}
             {functions.map(([key, label]) => (
               <label className="checkbox-row" key={key}>
                 <input
