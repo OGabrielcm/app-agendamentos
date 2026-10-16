@@ -84,7 +84,7 @@ IA real, e-mail externo, QA global e CD continuam na parada obrigatória, ainda 
 
 ## Fila documental F1 composta — 16/10
 
-#78 recomposta sobre main d3353c2, preservando byte a byte quatro fontes #58/#61/#63 e as correções de #60 incorporadas pela #61. [Evidência datada](https://github.com/OGabrielcm/app-agendamentos/blob/3d2bf43320e1521f25f053905395c9b12bd02311/docs/evidencias/composicao-fila-f1-privacidade-2026-10-15.md) distingue proposta F1 de regras F2 aprovadas; matriz temporal não amplia allowlists. Inventário permanece schema 1; schema 3 é a exportação pessoal testemunha readonly. Aplicação/configuração/scripts idênticos à main. 42 testes documentais/validação zero erros, CI da nova ponta e pós-merge obrigatórios antes da #79. Fontes/branches/chats externos preservados. #77 separada, sem publicação.
+#78 recomposta sobre main d3353c2, preservando byte a byte quatro fontes #58/#61/#63 e as correções de #60 incorporadas pela #61. [Evidência datada](docs/evidencias/composicao-fila-f1-privacidade-2026-10-15.md) distingue proposta F1 de regras F2 aprovadas; matriz temporal não amplia allowlists. Inventário permanece schema 1; schema 3 é a exportação pessoal testemunha readonly. Aplicação/configuração/scripts idênticos à main. 42 testes documentais/validação zero erros, CI da nova ponta e pós-merge obrigatórios antes da #79. Fontes/branches/chats externos preservados. #77 separada, sem publicação.
 
 ## M2 #82 — schema e provas em desenvolvimento, 16/10
 
@@ -95,3 +95,9 @@ Etapa 2 local acrescenta duas tabelas, FK de ObservedIdentityReviewId somente em
 Recorte atualizado: 33 PostgreSQL aprovados (31 schema e dois rollbacks existentes), sem falhas/skips; 66 unitários aprovados na compilação atual; Release sem erros/avisos, format e EF sem drift. A primeira suíte completa revelou teste F1 dependente da última migration; F1/identidade agora migram até a própria versão alvo, mantendo todas as assertions. Novas provas SQL cobrem efetivação nas duas ordens e recusa/rollback integral sem snapshot ou com estado/autor/preço financeiro incoerentes. Suíte backend completa corrigida ainda em execução; não declarar verde final antes de terminar.
 
 Ainda faltam composição M2 na prévia/digest/escrita da unificação, endpoints Serializable/idempotência/credencial atual, worker, produtor/consumidor de auditoria, UI e jornadas reais. As provas SQL da reserva não substituem esses fluxos HTTP nem a regressão de remarcação aceita seguida de unificação. Migration somente em PostgreSQL efêmero sintético; nenhum deploy/produção. Base principal/CI novos serão compostos antes de integrar. Claude mantém A1/F2/A2; não tocar branches/migrations alheias.
+
+## Consumidor de privacidade F1 — composição de 16/10
+
+#79 recomposta sobre main 3d2bf43, com aplicação idêntica à fonte 0c52677 antes validada. Arquitetura reconciliada com identidade já integrada e ausência de hold M2. [Evidência](docs/evidencias/composicao-consumidor-f1-2026-10-15.md) preserva comparação baseline (28 testes de privacidade), 206 PostgreSQL (33 privacidade incluídos), 30 unitários e cinco jornadas reais selecionadas; não somar subconjuntos nem atribuir essas execuções ao novo CI. Nova fonte exige CI completo próprio e pós-merge. Mantidos READ ONLY/RepeatableRead, credencial/proprietário atuais, schema 1 e bloqueio financeiro indeterminado; sem valores monetários, migrations ou autorização nova. #59 só será encerrada após integração confirmada.
+
+M2 etapa 2 publicada em 9b5f520 e recomposta sobre main aaa20bb (#79); CI novo da composição obrigatório. Suíte cloud completa ainda corresponde à aplicação anterior à composição, não à nova base de privacidade; resultados serão qualificados pelo SHA/árvore. Sem escrita completa/auditoria M2 liberadas.
