@@ -1,12 +1,10 @@
 # Estado de trabalho do app-agendamentos
 
-Atualização de revisão em **14/10/2026**. Esta é a síntese corrente; evidências datadas, contratos e checkpoints conservam suas fontes. Não há promessa de acompanhamento fora da execução ativa.
+Atualização de revisão em **14/10/2026**. Não há promessa de acompanhamento fora da execução ativa.
 
 ## Continuação preservada da main #57
 
-A documentação de retomada integrada na #57 permanece em [plano cloud](docs/planejamento/orquestracao-cloud-2026-10-05.md) e [primeira rodada](docs/planejamento/roadmap-execucao-v2.md#primeira-rodada-de-continuação): Luna/Max nos três chats externos/auxiliares, root XHigh solicitado, React vigente e refatoração por recorte. A observação de três chats ativos de 08/10 é datada. A fonte documental `7959ef7` passou nos runs `37846418597`/`37846483914`; main agora `574255d` (#66), sucessora de `1de69af` (#57).
-
-A branch própria do orquestrador compõe a main sem alterar branches externas. A #66 muda o executor de CI e acrescenta seu procedimento; backend, frontend e scripts conservam as árvores testadas da candidata. ADR e PROGRESS foram reconciliados preservando decisões e fontes.
+[Plano cloud](docs/planejamento/orquestracao-cloud-2026-10-05.md) e [roadmap](docs/planejamento/roadmap-execucao-v2.md#primeira-rodada-de-continuação) preservam responsabilidades, React e preferências de modelos; runtime não exposto. A #66 mudou somente o executor. [Checkpoint integral](https://github.com/OGabrielcm/app-agendamentos/blob/c3877217c50c630ff63c54f9facb0cb1dabc45de/PROGRESS.md) conserva fontes/evidências datadas.
 
 ## Organização documental #53 — concluída e integrada
 
@@ -98,6 +96,13 @@ A #64 compõe agora a correção raiz da #76, fonte `e64aab1`. Backend/scripts/c
 
 #73 preserva contrato corrigido e v0.3 original, compondo #72 `bfe17ff`/guardas atuais. Nenhuma regra ou aplicação alterada. Comparação do contrato com `8cb84e0` idêntica; 42 testes/277 Markdown/zero erros/18 snapshots. Desktop do runner está desligado conforme Gabriel; CIs ficam para a tarde, sem dispensa de gates/merge. Documentos permanecem propostas técnicas revisadas, sem implementação.
 
+Revisão M2 de 15/10: §9.3 esclarece que coincidência integral reserva/snapshot é validada na efetivação. Remarcação/transferência posterior legítima não reescreve a origem M2; consultas/projeções verificam fatos imutáveis e campos estáveis. Regressão futura cobre alteração aceita e identidade posterior; consumidor #75 deve acompanhar. Sem nova regra/DTO/digest ou código nesta PR.
+
+M2 também registra ObservedIdentityReviewId imutável somente em Create: compara a revisão observada na criação à corrente para detectar Source/Survivor posteriores, inclusive com timestamps iguais. Elimina dependência da ordenação do relógio sem alterar regra, DTO ou FactsDigest. SQL/testes futuros conferem a prova e o consumidor #75 acompanha; revisão/CI exigidos na nova ponta.
+
 ## F2 v0.3 composta — 15/10
 
 #74 preserva contrato corrigido e v0.2 original, compondo #73 `659539b`. Comparação com `6e84148` confirma F2 idêntico; sem aplicação alterada. 42 testes/279 Markdown/zero erros/18 snapshots. Excluir F2 da auditoria global precede produtor; resolução própria após fim do ciclo preservada. CI da nova fonte aguarda runner conforme informado, sem autorização de merge pendente por PR nem dispensa de gates.
+
+
+Retomada de 16/10: #76/#64/#72/#73 integradas; main 2739338, pós-merge #73 Documentation CI 38816502712 success. #74 recomposta sobre essa main, preservando F2 v0.3/v0.2 sem alteração semântica e incorporando as correções M2. Novo CI obrigatório antes da integração; #75 já corrigida na fonte 9541698, sem merge. F2 #83 e M2 #82 permanecem drafts; publicação Railway #77 separada, sem produção.
