@@ -12,7 +12,7 @@ using NpgsqlTypes;
 namespace Agendamentos.Api.Data.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261017143121_AddCompanyBookingExceptionProposals")]
+    [Migration("20261017204052_AddCompanyBookingExceptionProposals")]
     partial class AddCompanyBookingExceptionProposals
     {
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -1457,6 +1457,101 @@ namespace Agendamentos.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Agendamentos.Api.Finance.CompanyPaidCycleAnnulment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("AnnulledAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CommandId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CycleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PayloadHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId");
+
+                    b.HasIndex("CycleId")
+                        .IsUnique();
+
+                    b.HasIndex("ActorId", "CommandId")
+                        .IsUnique();
+
+                    b.ToTable("CompanyPaidCycleAnnulments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PaidCycleAnnulment_Hash", "\"PayloadHash\" ~ '^[0-9a-f]{64}$'");
+
+                            t.HasCheckConstraint("CK_PaidCycleAnnulment_Identity", "\"Id\" <> '00000000-0000-0000-0000-000000000000' AND \"CycleId\" <> '00000000-0000-0000-0000-000000000000' AND \"CompanyId\" <> '00000000-0000-0000-0000-000000000000' AND \"ActorId\" <> '00000000-0000-0000-0000-000000000000' AND \"CommandId\" <> '00000000-0000-0000-0000-000000000000'");
+
+                            t.HasCheckConstraint("CK_PaidCycleAnnulment_Reason", "\"Reason\" = btrim(\"Reason\") AND length(\"Reason\") BETWEEN 10 AND 500 AND \"Reason\" !~ '[[:cntrl:]]'");
+                        });
+                });
+
+            modelBuilder.Entity("Agendamentos.Api.Finance.CompanyPaidCycleCommand", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CommandId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CycleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PayloadHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime>("RecordedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId");
+
+                    b.HasIndex("CycleId")
+                        .IsUnique();
+
+                    b.HasIndex("ActorId", "CommandId")
+                        .IsUnique();
+
+                    b.ToTable("CompanyPaidCycleCommands", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PaidCycleCommand_Hash", "\"PayloadHash\" ~ '^[0-9a-f]{64}$'");
+
+                            t.HasCheckConstraint("CK_PaidCycleCommand_Identity", "\"Id\" <> '00000000-0000-0000-0000-000000000000' AND \"ActorId\" <> '00000000-0000-0000-0000-000000000000' AND \"CommandId\" <> '00000000-0000-0000-0000-000000000000' AND \"CompanyId\" <> '00000000-0000-0000-0000-000000000000' AND \"CycleId\" <> '00000000-0000-0000-0000-000000000000'");
+                        });
+                });
+
             modelBuilder.Entity("Agendamentos.Api.Finance.FinancialTermsNotice", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1809,6 +1904,9 @@ namespace Agendamentos.Api.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("AnnulmentId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid?>("CompanyId")
                         .HasColumnType("uuid");
 
@@ -1842,7 +1940,8 @@ namespace Agendamentos.Api.Data.Migrations
                     b.HasIndex("CompanyId", "StartsAtUtc");
 
                     b.HasIndex("Origin", "EvidenceReference")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"AnnulmentId\" IS NULL");
 
                     b.HasIndex("PersonalOwnerId", "StartsAtUtc");
 
@@ -2725,6 +2824,48 @@ namespace Agendamentos.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Booking");
+                });
+
+            modelBuilder.Entity("Agendamentos.Api.Finance.CompanyPaidCycleAnnulment", b =>
+                {
+                    b.HasOne("Agendamentos.Api.Models.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("ActorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Agendamentos.Api.Companies.Empresa", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Agendamentos.Api.Finance.SubscriptionPaidCycle", null)
+                        .WithMany()
+                        .HasForeignKey("CycleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Agendamentos.Api.Finance.CompanyPaidCycleCommand", b =>
+                {
+                    b.HasOne("Agendamentos.Api.Models.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("ActorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Agendamentos.Api.Companies.Empresa", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Agendamentos.Api.Finance.SubscriptionPaidCycle", null)
+                        .WithMany()
+                        .HasForeignKey("CycleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Agendamentos.Api.Finance.FinancialTermsNotice", b =>

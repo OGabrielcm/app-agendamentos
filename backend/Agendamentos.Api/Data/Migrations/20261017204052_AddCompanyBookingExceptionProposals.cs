@@ -341,7 +341,6 @@ namespace Agendamentos.Api.Data.Migrations
                 filter: "\"Status\" IN ('AwaitingBoth','AwaitingProfessional','AwaitingOwner')");
             migrationBuilder.Sql(CompanyBookingExceptionSchema.Up);
         }
-
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.Sql(CompanyBookingExceptionSchema.Down);

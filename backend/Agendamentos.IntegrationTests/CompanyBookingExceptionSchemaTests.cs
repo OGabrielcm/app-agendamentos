@@ -402,7 +402,7 @@ public sealed class CompanyBookingExceptionSchemaTests(PostgresFixture fixture) 
         var proposal = await Create(scope, data);
         await using var db = Fixture.CreateContext();
         var error = await Record.ExceptionAsync(() => db.GetService<IMigrator>()
-            .MigrateAsync("20261015230548_AddPersonalExpenses"));
+            .MigrateAsync("20261017144749_AddCompanyPaidCycleAdministration"));
         Assert.Equal(PostgresErrorCodes.RaiseException, Provider(error).SqlState);
         Assert.Equal(proposal.FactsDigest, await db.CompanyBookingExceptionProposals.Select(x => x.FactsDigest).SingleAsync());
         Assert.Single(await db.CompanyBookingExceptionDecisions.ToArrayAsync());
@@ -434,7 +434,7 @@ public sealed class CompanyBookingExceptionSchemaTests(PostgresFixture fixture) 
             $"/api/v2/particular/despesas/{expense.Id}/marcar-paga", new { commandId = Guid.NewGuid() })).StatusCode);
         var connection = await Fixture.CreateEmptyDatabaseAsync();
         await using var migrated = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connection).Options);
-        const string previous = "20261015230548_AddPersonalExpenses";
+        const string previous = "20261017144749_AddCompanyPaidCycleAdministration";
         await migrated.GetService<IMigrator>().MigrateAsync(previous);
         await using var historical = HistoricalMigrationModel.CreateContext(connection,
             HistoricalMigrationModel.Target(migrated, previous));
