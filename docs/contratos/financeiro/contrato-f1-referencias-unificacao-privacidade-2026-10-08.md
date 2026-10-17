@@ -83,12 +83,12 @@ Main **b61e147241795fabebc3a62e5cfb6d7632cb4a73**; [PR #50 integrada](https://gi
 
 | Fonte | Caminho | Blob SHA consultado |
 | --- | --- | --- |
-| F1 entidade/configuração | backend/Agendamentos.Api/Finance/ManualBookingReceipt.cs | 29fc7e532f6808f4b32f8d456e9eeb038c5fff32 |
+| F1 entidade/configuração | backend/Agendamentos.Api/Features/Financeiro/ManualBookingReceipt.cs | 29fc7e532f6808f4b32f8d456e9eeb038c5fff32 |
 | F1 migration | backend/Agendamentos.Api/Data/Migrations/20261007133522_AddManualBookingReceipts.cs | b211242c42c486237f1da35a1d5c869dc0944c0a |
-| Snapshot financeiro | backend/Agendamentos.Api/Finance/BookingFinancialSnapshot.cs | e5e0441d49ab70c950815966c6893c05eecbab2f |
-| Atendimento | backend/Agendamentos.Api/Contexts/ContextBooking.cs | e07071ba9c20387843fb7781becf326fe64036f2 |
-| Prévia atual da unificação | backend/Agendamentos.Api/Contexts/CustomerMergePreview.cs | 78a996eb4557a869c095ec631578d63bf353a0bd |
-| Inventário atual de privacidade | backend/Agendamentos.Api/Privacy/PrivacyInventoryService.cs | fa746d4f2f4d8ac13eb0f5dc41c274ce64fed659 |
+| Snapshot financeiro | backend/Agendamentos.Api/Features/Financeiro/BookingFinancialSnapshot.cs | e5e0441d49ab70c950815966c6893c05eecbab2f |
+| Atendimento | backend/Agendamentos.Api/Features/Agenda/ContextBooking.cs | e07071ba9c20387843fb7781becf326fe64036f2 |
+| Prévia atual da unificação | backend/Agendamentos.Api/Features/Clientes/CustomerMergePreview.cs | 78a996eb4557a869c095ec631578d63bf353a0bd |
+| Inventário atual de privacidade | backend/Agendamentos.Api/Features/Privacidade/PrivacyInventoryService.cs | fa746d4f2f4d8ac13eb0f5dc41c274ce64fed659 |
 | Direitos/planos v0.2 | docs/contratos/financeiro/contrato-paralelo-financeiro-planos-2026-10-05.md | b7a9afbee92e9c3c35145299b1516c0cd51fac34 |
 | Termos/snapshot v1 | docs/contratos/financeiro/contrato-termos-monetarios-snapshot-2026-10-05.md | 4d206dc8a667c3f34c334085372a7fecadf76bce |
 | F1 v1.2 | docs/contratos/financeiro/contrato-f1-recebimento-manual-2026-10-07.md | cfd3a94ec0ef82a255e40549e75dead8ad72825d |

@@ -2,7 +2,7 @@
 
 **Versão:** v0.1, 15/10/2026. **Estado:** autoridade de produto aprovada por Gabriel; desenho técnico proposto para revisão antes da implementação. Nenhuma escrita, migration ou publicação implementada por este documento.
 
-Fontes: [contrato financeiro](contrato-paralelo-financeiro-planos-2026-10-05.md), [regras aprovadas](../../produto/regras-negocio-v2.md), [SubscriptionPaidCycle](../../../backend/Agendamentos.Api/Finance/SubscriptionPaidCycle.cs), [PlanEntitlementService](../../../backend/Agendamentos.Api/Finance/PlanEntitlementService.cs) e [coordenação de 15/10](../../planejamento/coordenacao-codex-claude-2026-10-15.md). Decisão nova: **somente administrador global com `CanManageUsers` pode registrar pagamento aprovado e liberar ciclo/plano empresarial**. Propriedade da empresa e funções financeiras delegadas não concedem esse poder.
+Fontes: [contrato financeiro](contrato-paralelo-financeiro-planos-2026-10-05.md), [regras aprovadas](../../produto/regras-negocio-v2.md), [SubscriptionPaidCycle](../../../backend/Agendamentos.Api/Features/Financeiro/SubscriptionPaidCycle.cs), [PlanEntitlementService](../../../backend/Agendamentos.Api/Features/Financeiro/PlanEntitlementService.cs) e [coordenação de 15/10](../../planejamento/coordenacao-codex-claude-2026-10-15.md). Decisão nova: **somente administrador global com `CanManageUsers` pode registrar pagamento aprovado e liberar ciclo/plano empresarial**. Propriedade da empresa e funções financeiras delegadas não concedem esse poder.
 
 ## 1. Escopo e limites
 

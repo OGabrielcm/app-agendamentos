@@ -24,7 +24,7 @@
 
 `PlanEntitlementPolicy`/ciclos/versões/snapshots implementados não são contas a receber, dívida liquidada ou provedor de pagamento. `DebtState.Unknown` permanece Unknown. F1 futuro de recebimento de atendimento também não resolve cobrança da assinatura empresarial. O consumidor deverá receber evidência versionada por empresa, instante e origem para dívida vencida/ausência comprovada, assinatura/ciclo/renovação e instrumento do novo dono; P3/provedor ainda sem contrato suficiente. Não substituir essa dependência por booleano de piloto, um GET financeiro ou ausência de registros.
 
-Inventário atual: [PlanEntitlementService](../../backend/Agendamentos.Api/Finance/PlanEntitlementService.cs) retorna DebtState Unknown; Expired deriva do fim do ciclo. [SubscriptionPaidCycle](../../backend/Agendamentos.Api/Finance/SubscriptionPaidCycle.cs) conserva CompanyId/datas/origem/evidência, sem fatura/dívida/instrumento. O benefício pessoal reconsulta o proprietário atual; o teste existente muda somente a fixture e não comprova fluxo de transferência implementado.
+Inventário atual: [PlanEntitlementService](../../backend/Agendamentos.Api/Features/Financeiro/PlanEntitlementService.cs) retorna DebtState Unknown; Expired deriva do fim do ciclo. [SubscriptionPaidCycle](../../backend/Agendamentos.Api/Features/Financeiro/SubscriptionPaidCycle.cs) conserva CompanyId/datas/origem/evidência, sem fatura/dívida/instrumento. O benefício pessoal reconsulta o proprietário atual; o teste existente muda somente a fixture e não comprova fluxo de transferência implementado.
 
 ## Recorte técnico proposto para revisão futura
 
