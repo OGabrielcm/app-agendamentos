@@ -23,7 +23,8 @@ public sealed class CompanyAuditService(AppDbContext db, AgendaClock agendaClock
             x.Id == companyId && x.ProprietarioId == actor, ct) ?? throw BusinessException.NotFound();
         if (limit is < 1 or > 100) throw BusinessException.Invalid();
         var events = db.AuditEvents.AsNoTracking().Where(x => x.EmpresaId == companyId &&
-            x.Action != PersonalExpenseService.CreatedAction && x.Action != PersonalExpenseService.MarkedPaidAction);
+            x.Action != PersonalExpenseService.CreatedAction && x.Action != PersonalExpenseService.MarkedPaidAction &&
+            !CompanyPaidCycleAuditActions.All.Contains(x.Action));
         if (cursor is not null)
         {
             var (occurredAt, id) = DecodeCursor(cursor, companyId);

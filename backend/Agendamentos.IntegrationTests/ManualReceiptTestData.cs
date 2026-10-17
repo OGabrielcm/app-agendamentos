@@ -151,16 +151,17 @@ internal sealed class ManualReceiptTestData(PostgresFixture fixture)
             $"/api/v2/empresas/{scope.CompanyId}/vinculos/{membership}/funcoes/{permission}", new { conceder = allow })).StatusCode);
     }
 
-    public async Task<SubscriptionPaidCycle> Paid(Guid? user, Guid? company, DateTime? end = null)
+    public async Task<SubscriptionPaidCycle> Paid(Guid? user, Guid? company, DateTime? end = null,
+        PaidCycleOrigin origin = PaidCycleOrigin.SyntheticTest, DateTime? start = null)
     {
         var cycle = new SubscriptionPaidCycle
         {
             PersonalOwnerId = user,
             CompanyId = company,
-            StartsAtUtc = Clock.Now.UtcDateTime.AddHours(-1),
+            StartsAtUtc = start ?? Clock.Now.UtcDateTime.AddHours(-1),
             EndsAtUtc = end ?? Clock.Now.UtcDateTime.AddDays(1),
             SpaceLimit = company is null ? null : 10,
-            Origin = PaidCycleOrigin.SyntheticTest,
+            Origin = origin,
             RecordedAtUtc = Clock.Now.UtcDateTime,
             EvidenceReference = Guid.NewGuid().ToString("N")
         };
