@@ -22,7 +22,8 @@ O produto atual organiza uma operação interna única. Ele precisa atender o pr
 - Cada atendimento conserva preço, duração, profissional, espaço e condições acordadas na marcação. Pagamento do cliente é integral após o serviço e registrado manualmente.
 - Cancelamento pelo cliente é permitido mesmo fora das 12 horas padrão configuráveis; nesse caso é tardio, libera a vaga e notifica responsáveis. Não há multa automática.
 - Repetição semanal, várias vezes por semana, quinzenal por semanas, a cada quinze dias corridos e mensal mostra prévia, conflitos e consumo de cota; nenhuma ocorrência é omitida sem escolha explícita.
-- A empresa pode delegar funções granulares por vínculo com auditoria. Transferência, encerramento definitivo e assinatura são exclusivas do proprietário.
+- A empresa pode delegar funções granulares por vínculo com auditoria. Transferência, encerramento definitivo e escolha da assinatura são exclusivos do proprietário.
+- O registro administrativo de pagamento empresarial aprovado e a correção de ciclo exigem administrador global atual. A2 preserva os fatos originais e corrige por anulação em novo fato e registro correto, com os limites iniciais de vigência de [assinaturas empresariais](docs/produto/regras-negocio-v2.md#121-registro-administrativo-a2).
 
 Detalhes normativos, exemplos e exceções aprovadas estão em [regras-negocio-v2.md](docs/produto/regras-negocio-v2.md) e [revisao-final-regras-v2.md](docs/evidencias/revisao-final-regras-v2.md). Os [cenários F01–F18](docs/produto/criterios-aceite-v2-fundacao.md) são o aceite da fundação. Cada entrega posterior deve adicionar critérios próprios antes de implementação.
 

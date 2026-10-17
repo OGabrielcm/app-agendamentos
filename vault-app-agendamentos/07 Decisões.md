@@ -45,3 +45,5 @@ A autoridade de registro de ciclo pago empresarial foi decidida em 15/10: soment
 [ADR-65/66/67](../ADR.md#adr-65--prova-de-consentimento-m2-conserva-fatos-e-identidade-histórica) registram consentimento/projeção M2, fatos/privacidade F2 e prova nominal de auditoria. Produto permanece ADR-62/63; contrato não comprova implementação/publicação. Integração/gates somente em [PROGRESS](../PROGRESS.md).
 
 Em 16/10, contratos M2 v0.4, F2 v0.3 e auditoria v0.2 já foram aprovados e integrados. Implementações e publicação continuam estados separados; consultar [PROGRESS](../PROGRESS.md), sem promover propostas comerciais ou A2 a código aprovado.
+
+Em 16/10, Gabriel aprovou anulação A2 por novo fato e registro correto, preservando histórico, e os limites iniciais de vigência. [ADR-71](../ADR.md#adr-71--correção-a2-conserva-histórico-e-limita-a-vigência-inicial) conserva a decisão; o contrato técnico ainda precisa fechar a composição de anulação/GiST/direitos e passar por aprovação explícita. [Estado e gates](../PROGRESS.md).

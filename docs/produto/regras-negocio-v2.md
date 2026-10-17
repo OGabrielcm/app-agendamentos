@@ -257,6 +257,17 @@ O horário passar não conclui automaticamente; profissional ou atendente autori
 - Se não escolher até a vigência, bloquear novos agendamentos e vínculos na empresa até resolver, mantendo acesso à consulta e às pendências.
 - Cancelamento empresarial bloqueia novas marcações e convites após o período pago, preservando consulta, exportação e resolução do que já existe.
 
+### 12.1 Registro administrativo A2
+
+Decisões de Gabriel em 15–16/10/2026, registradas em [ADR-70](../../ADR.md#adr-70--registro-de-ciclo-pago-empresarial-exige-administrador-global) e [ADR-71](../../ADR.md#adr-71--correção-a2-conserva-histórico-e-limita-a-vigência-inicial):
+
+- Somente administrador global com `CanManageUsers` atual registra pagamento empresarial já aprovado e administra sua correção. Propriedade e funções financeiras delegadas não concedem esse poder.
+- Ciclo errado é anulado por um novo fato e substituído pelo registro correto, preservando o histórico e os fatos originais.
+- Limites iniciais: duração de 1 a 366 dias, início até 15 minutos no passado ou até 90 dias no futuro. Início futuro somente como renovação adjacente ao ciclo vigente, com início igual ao fim dele.
+- O administrador informa o período aprovado; nenhum preço ou período comercial padrão é presumido. As regras de upgrade/downgrade acima continuam aprovadas em seu próprio recorte.
+
+O desenho técnico de anulação, não sobreposição e direitos ainda precisa ser aprovado antes da implementação. [Proposta A2](https://github.com/OGabrielcm/app-agendamentos/pull/85) e [estado de execução](../../PROGRESS.md) distinguem produto, contrato, implementação e publicação.
+
 ## 13. Transferência de propriedade
 
 - Preserva a mesma empresa, histórico, clientes, vínculos, agenda e configurações.
