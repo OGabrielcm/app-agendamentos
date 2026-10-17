@@ -669,3 +669,11 @@ A aprovação vale pela PR. Merge da main sem conflitos só exige novo CI verde,
 Codex revisa e integra risco nas categorias acima. Claude revisa e integra baixo risco (docs, UI sem permissão/dinheiro, testes e CI), com CI verde e proteção de ponta; contratos financeiros/de autorização não viram baixo risco por serem Markdown. Reserva de Claude em PRs de risco já aprovadas continua condicionada ao esgotamento da janela Codex. Comentários nas PRs são curtos; PROGRESS, vault, ADR e catálogo são consolidados nos marcos de encerramento de cada frente, não em toda PR.
 
 Objetivo: chegar à parada obrigatória. Depois, reorganizar pastas em janela sem PRs abertas; só então UI/UX por feature. Permanecem os limites de produção, providers, dados, credenciais e custos e a parada antes de IA real, e-mail externo e QA global; CD não é iniciado por esta decisão.
+
+## ADR-73 — Anulação A2 inclui ciclos encerrados
+
+**Data:** 17/10/2026. **Estado:** decisão aprovada diretamente por Gabriel neste chat e incorporada ao contrato A2 v0.2; registro documental no marco da [PR #89](https://github.com/OGabrielcm/app-agendamentos/pull/89). Complementa ADR-70/71; preserva os registros históricos anteriores. [Aprovação técnica no SHA b0201ddc](https://github.com/OGabrielcm/app-agendamentos/pull/85#issuecomment-6235071864).
+
+O administrador global com CanManageUsers atual pode anular um ciclo empresarial registrado errado mesmo depois de ele terminar. A correção usa novo fato compensatório append-only com motivo obrigatório e, quando cabível dentro dos limites aprovados, novo registro correto. Nada é apagado: ciclo original, histórico e recebimentos permanecem preservados. Direitos desconsideram o ciclo anulado, sem reescrever snapshots F1/F2 ou inferir reembolso, dívida ou cancelamento comercial.
+
+A restrição proposta a ciclos ainda não encerrados foi rejeitada por essa decisão. Não se alteram duração de 1–366 dias, janela de início −15 minutos/+90 dias nem adjacência exata da renovação futura. Aprovação do contrato libera implementação em PR própria; publicação, produção e CD conservam os limites e a parada obrigatória.

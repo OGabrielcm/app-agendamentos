@@ -1,7 +1,7 @@
 ---
 aliases: [Mapa do projeto]
 tags: [agenda, entrada]
-atualizado_em: 2026-10-08
+atualizado_em: 2026-10-17
 ---
 
 # Mapa do projeto

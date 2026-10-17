@@ -29,7 +29,7 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ### contratos/agenda
 
-- [M2 escrita v0.4 corrigida](contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.4.md) — contrato aprovado na #73; implementação em draft #82; preserva [v0.3](contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.3.md).
+- [M2 escrita v0.4 corrigida](contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.4.md) — contrato aprovado na #73; implementação e consumidor integrados na #82. Gates e evidências no [relatório do marco](evidencias/relatorio-parada-obrigatoria-2026-10-17.md); preserva [v0.3](contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.3.md).
 - [contrato-agenda-g3-catalogo-2026-10-05](contratos/agenda/contrato-agenda-g3-catalogo-2026-10-05.md) — contrato; vigente-com-checkpoints-historicos.
 - [contrato-agenda-g3-series-2026-10-05](contratos/agenda/contrato-agenda-g3-series-2026-10-05.md) — contrato; vigente-com-checkpoints-historicos.
 - [contrato-m2-excecao-pontual-2026-10-07](contratos/agenda/contrato-m2-excecao-pontual-2026-10-07.md) — contrato; implementado-parcial-readonly-escrita-pendente.
@@ -55,7 +55,7 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ### contratos/auditoria
 
-- [Fatos M2/F2 v0.2 alinhados](contratos/auditoria/contrato-fatos-m2-f2-2026-10-14-v0.2.md) — contrato aprovado na #75; produtores/consumidores novos pendentes; preserva [v0.1](contratos/auditoria/contrato-fatos-m2-f2-2026-10-14-v0.1.md).
+- [Fatos M2/F2 v0.2 alinhados](contratos/auditoria/contrato-fatos-m2-f2-2026-10-14-v0.2.md) — contrato aprovado na #75; exclusões F2 integradas e consumidor M2 integrado na #82. [Evidências do marco](evidencias/relatorio-parada-obrigatoria-2026-10-17.md); preserva [v0.1](contratos/auditoria/contrato-fatos-m2-f2-2026-10-14-v0.1.md).
 - [contrato-auditoria-particular-2026-10-05](contratos/auditoria/contrato-auditoria-particular-2026-10-05.md) — contrato; vigente-parcial.
 - [contrato-auditoria-profissional-2026-10-07](contratos/auditoria/contrato-auditoria-profissional-2026-10-07.md) — contrato; consulta-temporal-readonly-parcial.
 - [plano-v1-auditoria-empresa-2026-10-01](contratos/auditoria/plano-v1-auditoria-empresa-2026-10-01.md) — contrato; vigente-parcial.
@@ -80,9 +80,9 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ### contratos/financeiro
 
-- [A2 v0.2: ciclo pago empresarial](contratos/financeiro/contrato-a2-ciclo-pago-empresa-2026-10-16-v0.2.md) — contrato técnico final proposto, com anulação e limites decididos por Gabriel (ADR-71), aguardando aprovação do orquestrador; não implementado; preserva a [v0.1](contratos/financeiro/contrato-a2-ciclo-pago-empresa-2026-10-15.md).
+- [A2 v0.2: ciclo pago empresarial](contratos/financeiro/contrato-a2-ciclo-pago-empresa-2026-10-16-v0.2.md) — contrato #85 e implementação #91 integrados, pós-merge aprovado; anulação de ciclos encerrados conforme D-A2-7/[ADR-73](../ADR.md#adr-73--anulação-a2-inclui-ciclos-encerrados). Preserva a [v0.1](contratos/financeiro/contrato-a2-ciclo-pago-empresa-2026-10-15.md).
 
-- [F2 v0.3 corrigida](contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.3.md) — contrato aprovado e integrado; implementação em revisão; preserva [v0.2](contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.2.md).
+- [F2 v0.3 corrigida](contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.3.md) — contrato aprovado e integrado; implementação F2 integrada pela #88 e pós-merge aprovado; preserva [v0.2](contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.2.md).
 - [contrato-f1-recebimento-manual-2026-10-07](contratos/financeiro/contrato-f1-recebimento-manual-2026-10-07.md) — contrato; primeiro-recebimento-manual-positivo-demais-fatias-pendentes.
 - [contrato-f2-despesa-unica-2026-10-14-v0.1](contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.1.md) — contrato; primeira-despesa-em-revisão, não implementada.
 - [contrato-paralelo-financeiro-planos-2026-10-05](contratos/financeiro/contrato-paralelo-financeiro-planos-2026-10-05.md) — contrato; vigente-parcial.
@@ -101,6 +101,7 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ### evidencias
 
+- [Relatório da parada obrigatória — 17/10/2026](evidencias/relatorio-parada-obrigatoria-2026-10-17.md) — fontes, integração, testes e pendências de produto; consultar o estado declarado no relatório.
 - [Revisão da fila documental de 15/10](evidencias/revisao-fila-documental-2026-10-15.md) — fontes/dependências preservadas; sem integração.
 - [composicao-financeiro-exportacao-operacional-2026-10-05](evidencias/composicao-financeiro-exportacao-operacional-2026-10-05.md) — evidencia; registro-datado-preservar.
 - [composicao-termos-monetarios-fundacao-2026-10-05](evidencias/composicao-termos-monetarios-fundacao-2026-10-05.md) — evidencia; registro-datado-preservar.
@@ -195,7 +196,7 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ### operacao
 
-- [Guarda Git Vercel main](operacao/vercel-main-git-deploy-guard-2026-10-14.md) — root `/` conferido; guarda na raiz preparada, integração/CI pendentes.
+- [Guarda Git Vercel main](operacao/vercel-main-git-deploy-guard-2026-10-14.md) — guarda de `main` integrada pela #76; conferir readback atual e limites de publicação no relatório do marco.
 - [ci-runner-self-hosted](operacao/ci-runner-self-hosted.md) — procedimento; ultima-verificacao-datada.
 - [demo-multicontexto-local](operacao/demo-multicontexto-local.md) — procedimento; ultima-verificacao-datada.
 - [operacao-automatizada](operacao/operacao-automatizada.md) — procedimento; ultima-verificacao-datada.

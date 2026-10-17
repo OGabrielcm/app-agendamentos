@@ -179,3 +179,23 @@ Um erro PostgreSQL 40001 durante COMMIT pode encerrar a transação Npgsql antes
 Ao planejar o aviso de uma reserva nova, usar o cliente existente acompanhado pelo DbContext da transação: Add do job com navegação para cliente detached pode marcar esse cliente como novo e provocar 23505/PK_ClientesContextuais. Sete casos novos reproduziram o problema, mantendo as 85 regressões anteriores; corrigir tracking sem remover navegação, constraint ou assertion.
 
 FinancialTermsState consentido na proposta descreve a criação. A reserva captura a versão financeira aceita aplicável à data; aceitar termos depois da proposta não reescreve esse fato histórico. Igualdade incondicional entre estados rejeitava a efetivação legítima com 500 no COMMIT. Diferença exige testemunha concreta da versão aceita do mesmo vínculo/raiz e igualdade de número, vigência, condição e valores; sem essa prova, a origem incoerente continua recusada. [Produtor](docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.4.md), [consumidor](docs/contratos/auditoria/contrato-fatos-m2-f2-2026-10-14-v0.2.md).
+
+## Recuperação incerta é específica do contrato — 17/10/2026
+
+Não generalizar protocolo de uma frente para outra. F2 permite corrigir payload após GET NotFound, mantendo commandId e a precedência de divergência no servidor; um achado de revisão contrário foi retirado ao conferir a intenção e o contrato. M2 exige repetir o mesmo payload por ação do usuário após reconciliar resultado incerto. GET NotFound pode anteceder o commit original; trocar a chave silenciosamente pode criar duas propostas. Manter o comando recuperável e bloquear ações novas até resolver a tentativa. Fontes, correções e gates permanecem nas #82/#83/#88, sem atribuir teste local à composição posterior.
+
+## Verificação de casos Node por saída nominal e permissão — 17/10/2026
+
+No sandbox restrito, o runner `node --experimental-strip-types --test --test-reporter=spec tests/*.test.mjs` mostrou seis resumos por arquivo, sem listar os casos nominais; isso não comprovava seis testes nem a suíte completa. A execução aprovada do mesmo comando e a leitura da saída mostraram 33 casos Node nominais aprovados. Ao registrar evidência, contar casos identificados no output, não arquivos; associar o resultado ao SHA executado e distinguir sandbox restrito de execução aprovada. Não atribuir build, format ou mocks sem a saída correspondente.
+
+Nos logs de Actions, conferir o SHA emitido por `git log -1 --format=%H` após checkout. `HEAD is now` durante a limpeza pode ser o commit de um job anterior, como 424c710 antes de 15f2650 no pós-merge A2; não atribuir testes a essa linha isolada.
+
+## Fixture real precisa isolar seus titulares — 17/10/2026
+
+O runner de UI reinicia a API entre arquivos, mas conserva o banco sintético. Um novo papel profissional com períodos nos sete dias altera o calendário global daquele titular, inclusive a busca de data livre e a primeira marcação de specs posteriores. O M2 isolado passou seis casos, mas sua fixture compartilhada deixou três regressões seguintes sem as precondições esperadas. Usar titulares e contexto próprios; validar a sequência dos arquivos afetados, preservando assertions e sem ocultar as falhas do run anterior. Artefato 12114114912 e revisão na #82 conservam o diagnóstico.
+
+Uma proposta Effective sai de Aguardando após a atualização da lista. A jornada de resposta perdida deve consultar Encerradas antes de exigir o cartão terminal; não depender de um cartão transitório nem retirar as provas de comando aplicado e reserva única.
+
+## Preencher histórico de migration respeita o ciclo de vida — 17/10/2026
+
+A guarda A2 recusa INSERT de ciclo já anulado. Para provar preservação no upgrade M2, a fixture histórica registra o ciclo e o comando, insere anulação e marca na mesma transação e depois registra o substituto. Não desabilitar triggers nem relaxar assertions para copiar um estado final inválido como origem. Up/rollback vazio preservam ciclos, comandos e auditoria; migrations integradas não são reescritas.
