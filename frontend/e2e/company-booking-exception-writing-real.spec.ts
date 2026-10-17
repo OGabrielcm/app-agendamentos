@@ -166,10 +166,21 @@ const proposalPanel = (page: Page) =>
     name: "Propostas de exceção pontual",
     exact: true,
   });
-function proposalCard(page: Page, startTime: string) {
+function proposalCard(page: Page, startTime: string, date = env.seedDate) {
+  const dateText = new Intl.DateTimeFormat("pt-BR", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${date}T12:00:00Z`));
   return proposalPanel(page)
     .locator(".exception-proposal-card")
-    .filter({ hasText: startTime });
+    .filter({
+      has: page.getByRole("heading", {
+        level: 4,
+        name: `${dateText} · ${startTime}–`,
+      }),
+    });
 }
 async function prepareAndCreate(
   page: Page,
@@ -310,7 +321,7 @@ async function prepareAndCreate(
     previewDigest: previewDto.previewDigest,
     confirmSimultaneous: false,
   });
-  const card = proposalCard(page, startTime);
+  const card = proposalCard(page, startTime, date);
   await expect(card).toContainText(created.factsDigest);
   await expect(card).toContainText("não reserva nem segura o horário");
   const visibleText = await card.innerText();
@@ -924,7 +935,7 @@ test("M2 real no celular: proposta expirada aparece encerrada e sem decisões", 
   await proposalPanel(page)
     .getByRole("button", { name: "Encerradas", exact: true })
     .click();
-  const card = proposalCard(page, slot.startTime);
+  const card = proposalCard(page, slot.startTime, slot.date);
   await expect(card).toContainText("Expirada");
   await expect(
     card.getByRole("button", {
