@@ -5,10 +5,8 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace Agendamentos.Api.Data.Migrations
 {
-    /// <inheritdoc />
     public partial class AddCompanyPaidCycleAdministration : Migration
     {
-        /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropIndex(
@@ -298,7 +296,6 @@ namespace Agendamentos.Api.Data.Migrations
                 """);
         }
 
-        /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             throw new NotSupportedException("A reversão removeria a proteção dos ciclos pagos, comandos e anulações. Use uma correção progressiva ou restauração previamente aprovada.");
