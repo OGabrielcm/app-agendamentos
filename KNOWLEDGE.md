@@ -153,3 +153,7 @@ A expansão anunciada para três runners não comprova três executores online: 
 ## Continuidade com integrador reserva — 15/10/2026
 
 Gabriel autorizou commit/push por etapa funcional, draft desde o primeiro commit e bilhete ao fim de cada turno na PR. Claude integra como reserva somente quando a janela do Codex se esgotar e houver CI verde na ponta atual + revisão explícita do orquestrador; conserva SHA esperado, providers, pós-merge e limites de produto/produção. Ao renovar, reconciliar também comentários “integrado como reserva”. [Regras integrais](docs/planejamento/coordenacao-codex-claude-2026-10-15.md).
+
+## Auditoria visível e inventário agregado têm contratos distintos — 16/10/2026
+
+Excluir uma ação do leitor CompanyAuditService não exige excluí-la das contagens de PrivacyInventoryService. auditoria/autores_referenciados contam fatos e referências reais sem projetar nomes ou conteúdo. Ocultar essas dependências por analogia ao leitor deixaria o inventário incompleto. Na revisão A2 #85, preservar contagens genéricas e o bloqueio FINANCEIRO_NAO_INTEGRADO; eventual consumidor financeiro/retencão completo exige contrato próprio. [Inventário vigente](docs/contratos/privacidade/contrato-paralelo-privacidade-2026-10-05.md), [revisão](https://github.com/OGabrielcm/app-agendamentos/pull/85#issuecomment-6222175496).
