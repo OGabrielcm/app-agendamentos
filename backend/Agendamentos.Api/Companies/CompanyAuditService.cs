@@ -2,6 +2,7 @@ using System.Data;
 using System.Globalization;
 using System.Text;
 using Agendamentos.Api.Data;
+using Agendamentos.Api.Finance;
 using Agendamentos.Api.Services;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
@@ -21,7 +22,8 @@ public sealed class CompanyAuditService(AppDbContext db, AgendaClock agendaClock
         var company = await db.Empresas.AsNoTracking().SingleOrDefaultAsync(x =>
             x.Id == companyId && x.ProprietarioId == actor, ct) ?? throw BusinessException.NotFound();
         if (limit is < 1 or > 100) throw BusinessException.Invalid();
-        var events = db.AuditEvents.AsNoTracking().Where(x => x.EmpresaId == companyId);
+        var events = db.AuditEvents.AsNoTracking().Where(x => x.EmpresaId == companyId &&
+            x.Action != PersonalExpenseService.CreatedAction && x.Action != PersonalExpenseService.MarkedPaidAction);
         if (cursor is not null)
         {
             var (occurredAt, id) = DecodeCursor(cursor, companyId);

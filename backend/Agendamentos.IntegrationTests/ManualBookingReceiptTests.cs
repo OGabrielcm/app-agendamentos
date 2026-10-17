@@ -437,13 +437,13 @@ public sealed class ManualBookingReceiptTests(PostgresFixture fixture) : Databas
             HistoricalMigrationModel.AddRow(historical, typeof(BookingFinancialSnapshot).FullName!, snapshot);
             await historical.SaveChangesAsync();
         }
-        await baseline.GetService<IMigrator>().MigrateAsync("20261008221200_AddCustomerIdentityMerges");
+        await baseline.GetService<IMigrator>().MigrateAsync(PreExpenseMigration);
         Assert.False(baseline.Database.HasPendingModelChanges());
         Assert.Empty(await baseline.Set<ManualBookingReceipt>().ToArrayAsync());
         Assert.Equal(7001L, (await baseline.Set<BookingFinancialSnapshot>().SingleAsync(x => x.BookingId == booking)).PriceCents);
         Assert.Equal(ContextBookingStatus.Concluido, (await baseline.ContextBookings.SingleAsync(x => x.Id == booking)).Status);
         var applied = (await baseline.Database.GetAppliedMigrationsAsync()).ToArray();
-        await baseline.GetService<IMigrator>().MigrateAsync("20261008221200_AddCustomerIdentityMerges");
+        await baseline.GetService<IMigrator>().MigrateAsync(PreExpenseMigration);
         Assert.Equal(applied, await baseline.Database.GetAppliedMigrationsAsync());
         var error = await Assert.ThrowsAsync<NotSupportedException>(() => baseline.GetService<IMigrator>()
             .MigrateAsync("20261005220758_AddMonetaryTermsAndBookingFinancialSnapshots"));
@@ -451,10 +451,12 @@ public sealed class ManualBookingReceiptTests(PostgresFixture fixture) : Databas
         var afterRejectedRollback = (await baseline.Database.GetAppliedMigrationsAsync()).ToArray();
         Assert.Equal(applied.Where(x => x != "20261008221200_AddCustomerIdentityMerges"), afterRejectedRollback);
         Assert.Equal(7001L, (await baseline.Set<BookingFinancialSnapshot>().SingleAsync()).PriceCents);
-        await baseline.GetService<IMigrator>().MigrateAsync("20261008221200_AddCustomerIdentityMerges");
+        await baseline.GetService<IMigrator>().MigrateAsync(PreExpenseMigration);
         Assert.Equal(applied, await baseline.Database.GetAppliedMigrationsAsync());
         Assert.Equal(7001L, (await baseline.Set<BookingFinancialSnapshot>().SingleAsync()).PriceCents);
     }
+
+    private const string PreExpenseMigration = "20261008221200_AddCustomerIdentityMerges";
 
     private async Task AssertNoReceipt()
     {

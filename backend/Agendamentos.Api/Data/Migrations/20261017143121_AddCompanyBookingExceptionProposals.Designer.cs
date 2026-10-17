@@ -13,9 +13,10 @@ using NpgsqlTypes;
 namespace Agendamentos.Api.Data.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261015215208_AddCompanyBookingExceptionProposals")]
+    [Migration("20261017143121_AddCompanyBookingExceptionProposals")]
     partial class AddCompanyBookingExceptionProposals
     {
+        /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
@@ -1701,6 +1702,109 @@ namespace Agendamentos.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Agendamentos.Api.Finance.PersonalExpense", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("AmountCents")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<Guid>("CommandId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateOnly>("OccurrenceDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("PersonalOwnerId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("PersonalOwnerId", "CommandId")
+                        .IsUnique();
+
+                    b.HasIndex("PersonalOwnerId", "OccurrenceDate", "Id");
+
+                    b.ToTable("PersonalExpenses", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PersonalExpense_Amount", "\"AmountCents\" BETWEEN 1 AND 999999999999 AND \"Currency\" = 'BRL'");
+
+                            t.HasCheckConstraint("CK_PersonalExpense_Author", "\"CreatedById\" = \"PersonalOwnerId\"");
+
+                            t.HasCheckConstraint("CK_PersonalExpense_Identity", "\"Id\" <> '00000000-0000-0000-0000-000000000000'::uuid AND \"CommandId\" <> '00000000-0000-0000-0000-000000000000'::uuid AND \"PersonalOwnerId\" <> '00000000-0000-0000-0000-000000000000'::uuid");
+
+                            t.HasCheckConstraint("CK_PersonalExpense_OccurrenceDate", "\"OccurrenceDate\" BETWEEN DATE '2000-01-01' AND DATE '2099-12-31'");
+
+                            t.HasCheckConstraint("CK_PersonalExpense_Text", "length(btrim(\"Category\")) > 0 AND length(btrim(\"Description\")) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Agendamentos.Api.Finance.PersonalExpensePayment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CommandId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ExpenseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("PaidAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("PaidById")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PersonalOwnerId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpenseId")
+                        .IsUnique();
+
+                    b.HasIndex("PaidById");
+
+                    b.HasIndex("ExpenseId", "PersonalOwnerId");
+
+                    b.HasIndex("PersonalOwnerId", "CommandId")
+                        .IsUnique();
+
+                    b.ToTable("PersonalExpensePayments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PersonalExpensePayment_Author", "\"PaidById\" = \"PersonalOwnerId\"");
+
+                            t.HasCheckConstraint("CK_PersonalExpensePayment_Identity", "\"Id\" <> '00000000-0000-0000-0000-000000000000'::uuid AND \"CommandId\" <> '00000000-0000-0000-0000-000000000000'::uuid AND \"ExpenseId\" <> '00000000-0000-0000-0000-000000000000'::uuid AND \"PersonalOwnerId\" <> '00000000-0000-0000-0000-000000000000'::uuid");
+                        });
+                });
+
             modelBuilder.Entity("Agendamentos.Api.Finance.SubscriptionPaidCycle", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2731,6 +2835,37 @@ namespace Agendamentos.Api.Data.Migrations
                     b.HasOne("Agendamentos.Api.Contexts.ContextService", null)
                         .WithMany()
                         .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Agendamentos.Api.Finance.PersonalExpense", b =>
+                {
+                    b.HasOne("Agendamentos.Api.Models.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Agendamentos.Api.Models.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("PersonalOwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Agendamentos.Api.Finance.PersonalExpensePayment", b =>
+                {
+                    b.HasOne("Agendamentos.Api.Models.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("PaidById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Agendamentos.Api.Finance.PersonalExpense", null)
+                        .WithMany()
+                        .HasForeignKey("ExpenseId", "PersonalOwnerId")
+                        .HasPrincipalKey("Id", "PersonalOwnerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

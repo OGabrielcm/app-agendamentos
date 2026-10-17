@@ -80,7 +80,7 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ### contratos/financeiro
 
-- [A2: ciclo pago empresarial](contratos/financeiro/contrato-a2-ciclo-pago-empresa-2026-10-15.md) — proposta técnica; somente administrador global registra pagamento aprovado.
+- [A2 v0.2: ciclo pago empresarial](contratos/financeiro/contrato-a2-ciclo-pago-empresa-2026-10-16-v0.2.md) — contrato técnico final proposto, com anulação e limites decididos por Gabriel (ADR-71), aguardando aprovação do orquestrador; não implementado; preserva a [v0.1](contratos/financeiro/contrato-a2-ciclo-pago-empresa-2026-10-15.md).
 
 - [F2 v0.3 corrigida](contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.3.md) — contrato aprovado e integrado; implementação em revisão; preserva [v0.2](contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.2.md).
 - [contrato-f1-recebimento-manual-2026-10-07](contratos/financeiro/contrato-f1-recebimento-manual-2026-10-07.md) — contrato; primeiro-recebimento-manual-positivo-demais-fatias-pendentes.

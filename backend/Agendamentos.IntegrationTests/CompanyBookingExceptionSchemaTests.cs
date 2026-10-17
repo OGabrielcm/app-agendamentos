@@ -402,7 +402,7 @@ public sealed class CompanyBookingExceptionSchemaTests(PostgresFixture fixture) 
         var proposal = await Create(scope, data);
         await using var db = Fixture.CreateContext();
         var error = await Record.ExceptionAsync(() => db.GetService<IMigrator>()
-            .MigrateAsync("20261008221200_AddCustomerIdentityMerges"));
+            .MigrateAsync("20261015230548_AddPersonalExpenses"));
         Assert.Equal(PostgresErrorCodes.RaiseException, Provider(error).SqlState);
         Assert.Equal(proposal.FactsDigest, await db.CompanyBookingExceptionProposals.Select(x => x.FactsDigest).SingleAsync());
         Assert.Single(await db.CompanyBookingExceptionDecisions.ToArrayAsync());
@@ -420,15 +420,29 @@ public sealed class CompanyBookingExceptionSchemaTests(PostgresFixture fixture) 
         var preview = await ManualReceiptTestData.Preview(scope.Owner, bookingId);
         var receipt = await ManualReceiptTestData.Confirm(scope.Owner, bookingId,
             ManualReceiptTestData.Input(preview, scope.Owner, "Personal"));
+        var expenseResponse = await scope.Owner.Client.PostAsJsonAsync("/api/v2/particular/despesas", new
+        {
+            commandId = Guid.NewGuid(),
+            amountCents = 9901L,
+            occurrenceDate = DateOnly.FromDateTime(DateTime.UtcNow),
+            category = "Baseline financeiro",
+            description = "Despesa pessoal anterior à M2"
+        });
+        Assert.Equal(HttpStatusCode.OK, expenseResponse.StatusCode);
+        var expense = (await expenseResponse.Content.ReadFromJsonAsync<PersonalExpenseDto>())!;
+        Assert.Equal(HttpStatusCode.OK, (await scope.Owner.Client.PostAsJsonAsync(
+            $"/api/v2/particular/despesas/{expense.Id}/marcar-paga", new { commandId = Guid.NewGuid() })).StatusCode);
         var connection = await Fixture.CreateEmptyDatabaseAsync();
         await using var migrated = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connection).Options);
-        const string previous = "20261008221200_AddCustomerIdentityMerges";
+        const string previous = "20261015230548_AddPersonalExpenses";
         await migrated.GetService<IMigrator>().MigrateAsync(previous);
         await using var historical = HistoricalMigrationModel.CreateContext(connection,
             HistoricalMigrationModel.Target(migrated, previous));
         Dictionary<string, object?> bookingValues;
         Dictionary<string, object?> snapshotValues;
         Dictionary<string, object?> receiptValues;
+        Dictionary<string, object?> expenseValues;
+        Dictionary<string, object?> paymentValues;
         await using (var source = Fixture.CreateContext())
         {
             var user = await source.Users.SingleAsync(x => x.Id == scope.Owner.Id);
@@ -437,6 +451,10 @@ public sealed class CompanyBookingExceptionSchemaTests(PostgresFixture fixture) 
             var booking = await source.ContextBookings.SingleAsync(x => x.Id == bookingId);
             var snapshot = await source.Set<BookingFinancialSnapshot>().SingleAsync(x => x.BookingId == bookingId);
             var storedReceipt = await source.Set<ManualBookingReceipt>().SingleAsync(x => x.Id == receipt.Id);
+            var storedExpense = await source.Set<PersonalExpense>().SingleAsync(x => x.Id == expense.Id);
+            var storedPayment = await source.Set<PersonalExpensePayment>().SingleAsync(x => x.ExpenseId == expense.Id);
+            expenseValues = Values(source, storedExpense);
+            paymentValues = Values(source, storedPayment);
             bookingValues = Values(source, booking);
             snapshotValues = Values(source, snapshot);
             receiptValues = Values(source, storedReceipt);
@@ -446,6 +464,8 @@ public sealed class CompanyBookingExceptionSchemaTests(PostgresFixture fixture) 
             HistoricalMigrationModel.AddRow(historical, typeof(ContextBooking).FullName!, booking);
             HistoricalMigrationModel.AddRow(historical, typeof(BookingFinancialSnapshot).FullName!, snapshot);
             HistoricalMigrationModel.AddRow(historical, typeof(ManualBookingReceipt).FullName!, storedReceipt);
+            HistoricalMigrationModel.AddRow(historical, typeof(PersonalExpense).FullName!, storedExpense);
+            HistoricalMigrationModel.AddRow(historical, typeof(PersonalExpensePayment).FullName!, storedPayment);
             await historical.SaveChangesAsync();
         }
         await migrated.Database.MigrateAsync();
@@ -454,9 +474,13 @@ public sealed class CompanyBookingExceptionSchemaTests(PostgresFixture fixture) 
         EqualValues(bookingValues, Values(migrated, await migrated.ContextBookings.SingleAsync()));
         EqualValues(snapshotValues, Values(migrated, await migrated.Set<BookingFinancialSnapshot>().SingleAsync()));
         EqualValues(receiptValues, Values(migrated, await migrated.Set<ManualBookingReceipt>().SingleAsync()));
+        EqualValues(expenseValues, Values(migrated, await migrated.Set<PersonalExpense>().SingleAsync()));
+        EqualValues(paymentValues, Values(migrated, await migrated.Set<PersonalExpensePayment>().SingleAsync()));
         await migrated.GetService<IMigrator>().MigrateAsync(previous);
         Assert.Single(await migrated.ContextBookings.ToArrayAsync());
         Assert.Single(await migrated.Set<ManualBookingReceipt>().ToArrayAsync());
+        EqualValues(expenseValues, Values(migrated, await migrated.Set<PersonalExpense>().SingleAsync()));
+        EqualValues(paymentValues, Values(migrated, await migrated.Set<PersonalExpensePayment>().SingleAsync()));
         await migrated.Database.MigrateAsync();
         Assert.Empty(await migrated.Database.GetPendingMigrationsAsync());
         Assert.False(migrated.Database.HasPendingModelChanges());

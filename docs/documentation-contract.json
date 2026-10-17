@@ -477,6 +477,12 @@
       "status": "proposta-tecnica-autoridade-aprovada"
     },
     {
+      "path": "docs/contratos/financeiro/contrato-a2-ciclo-pago-empresa-2026-10-16-v0.2.md",
+      "role": "contrato",
+      "domain": "financeiro",
+      "status": "contrato-tecnico-final-proposto-sem-implementacao"
+    },
+    {
       "path": "docs/contratos/financeiro/contrato-f1-recebimento-manual-2026-10-07.md",
       "role": "contrato",
       "domain": "financeiro",
