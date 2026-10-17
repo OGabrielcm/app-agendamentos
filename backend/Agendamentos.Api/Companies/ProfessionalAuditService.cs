@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Agendamentos.Api.Companies;
 
-public sealed class ProfessionalAuditService(IDbContextFactory<AppDbContext> factory,
+public sealed partial class ProfessionalAuditService(IDbContextFactory<AppDbContext> factory,
     AgendaClock agendaClock, TimeProvider clock)
 {
     private const string Scope = "professional-operational-partial";
@@ -19,8 +19,9 @@ public sealed class ProfessionalAuditService(IDbContextFactory<AppDbContext> fac
         "AcordoEmpresa.AlteracaoProposta", "AcordoEmpresa.AlteracaoAceita", "AcordoEmpresa.AlteracaoRecusada",
         "AcordoEmpresa.AlteracaoRevogada", "AcordoEmpresa.AlteracaoInvalidadaPelaSaida"];
     private static readonly ProfessionalAuditCoverage Coverage = new(
-        ["convites_e_alteracoes_do_acordo_atual", "criacao_de_atendimentos_com_snapshot_da_raiz_atual"],
-        ["propostas_e_transferencias", "demais_transicoes_e_series", "financeiro",
+        ["convites_e_alteracoes_do_acordo_atual", "criacao_de_atendimentos_com_snapshot_da_raiz_atual",
+            "propostas_excecao_pontual_m2_contrato_v0_4"],
+        ["transferencias_e_propostas_fora_do_contrato_m2", "demais_transicoes_e_series", "financeiro",
             "clientes_servicos_comunicacoes_e_saidas", "legado_sem_snapshot_e_eventos_desconhecidos"]);
 
     public async Task<ProfessionalAuditPage> GetAsync(PersonalExportCredential credential, Guid companyId,
@@ -41,11 +42,20 @@ public sealed class ProfessionalAuditService(IDbContextFactory<AppDbContext> fac
                 DecodeCursor(cursor, credential.Actor, companyId, agreement.Root.Id);
             var events = Events(db, credential.Actor, companyId, agreement, queriedAt);
             if (await events.AnyAsync(x => x.Inconsistent, ct)) throw Inconsistent();
+            var m2Events = await M2EventsAsync(db, credential.Actor, companyId, agreement, queriedAt, ct);
             if (continuation is { } after)
+            {
                 events = events.Where(x => EF.Functions.LessThan(ValueTuple.Create(x.OccurredAt, x.Id),
                     ValueTuple.Create(after.OccurredAt, after.Id)));
+                m2Events = m2Events.Where(x => x.OccurredAt < after.OccurredAt ||
+                    x.OccurredAt == after.OccurredAt && x.Id.CompareTo(after.Id) < 0).ToList();
+            }
             var rows = await events.OrderByDescending(x => x.OccurredAt).ThenByDescending(x => x.Id)
                 .Take(limit + 1).ToListAsync(ct);
+            rows.AddRange(m2Events.OrderByDescending(x => x.OccurredAt).ThenByDescending(x => x.Id)
+                .Take(limit + 1));
+            rows = rows.OrderByDescending(x => x.OccurredAt).ThenByDescending(x => x.Id)
+                .Take(limit + 1).ToList();
             string? nextCursor = null;
             if (rows.Count > limit)
             {
