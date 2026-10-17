@@ -112,6 +112,24 @@ public sealed class ProfessionalAuditM2Tests(PostgresFixture fixture) : Database
     }
 
     [Fact]
+    public async Task CompanyFirstAcceptanceCanEffectuateAndRemainAuditable()
+    {
+        var data = new ManualReceiptTestData(Fixture);
+        await using var api = data.Api();
+        using var scope = await data.Company(api);
+        var proposal = await Create(scope);
+        await Decide(scope, proposal, company: true);
+        var effective = await Decide(scope, proposal, company: false);
+
+        Assert.NotNull(effective.BookingId);
+        var page = await Read(scope);
+        Assert.Contains(page.Items, x => x.Acao == "ExcecaoAgenda.AceitaEmpresa" && x.RecursoId == proposal.Id);
+        Assert.Contains(page.Items, x => x.Acao == "ExcecaoAgenda.AceitaProfissional" && x.RecursoId == proposal.Id);
+        Assert.Contains(page.Items, x => x.Acao == "ExcecaoAgenda.Efetivada" && x.RecursoId == proposal.Id);
+        Assert.Contains(page.Items, x => x.Acao == "AgendamentoEmpresa.Criado" && x.RecursoId == effective.BookingId);
+    }
+
+    [Fact]
     public async Task CreateAndAcceptanceRemainInHistoryAfterWithdrawal()
     {
         var data = new ManualReceiptTestData(Fixture);

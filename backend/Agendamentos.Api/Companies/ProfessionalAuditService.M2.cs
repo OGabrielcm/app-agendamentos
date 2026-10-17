@@ -412,6 +412,7 @@ public sealed partial class ProfessionalAuditService
             finalAcceptance = professionalFirst ? companyDecision : professionalDecision;
             var firstAt = professionalFirst ? professionalDecision.RecordedAtUtc : companyDecision.RecordedAtUtc;
             if (finalAcceptance.RecordedAtUtc < firstAt) throw Inconsistent();
+            expectedAwaiting = finalAcceptance.FromStatus;
         }
 
         var expectedActionKinds = new HashSet<CompanyBookingExceptionDecisionKind>
