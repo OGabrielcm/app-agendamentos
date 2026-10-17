@@ -264,7 +264,7 @@
       "path": "docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.4.md",
       "role": "contrato",
       "domain": "agenda",
-      "status": "aprovado-implementacao-em-composicao"
+      "status": "implementado-integrado-sem-publicacao"
     },
     {
       "path": "docs/contratos/agenda/contrato-paralelo-agenda-2026-10-05.md",
@@ -402,7 +402,7 @@
       "path": "docs/contratos/auditoria/contrato-fatos-m2-f2-2026-10-14-v0.2.md",
       "role": "contrato",
       "domain": "auditoria",
-      "status": "aprovado-f2-integrada-m2-em-composicao"
+      "status": "implementado-integrado-sem-publicacao"
     },
     {
       "path": "docs/contratos/auditoria/matriz-prova-temporal-unificacao-financeiro-2026-10-09.md",
@@ -871,7 +871,7 @@
       "path": "docs/evidencias/relatorio-parada-obrigatoria-2026-10-17.md",
       "role": "evidencia",
       "domain": "transversal",
-      "status": "em-preparacao"
+      "status": "marco-integrado-testado-parada-obrigatoria"
     },
     {
       "path": "docs/evidencias/retomada-rodada-noturna-2026-10-01.md",

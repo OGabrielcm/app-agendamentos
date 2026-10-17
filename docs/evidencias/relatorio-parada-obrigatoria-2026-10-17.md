@@ -1,6 +1,6 @@
 # Relatório da parada obrigatória — 17/10/2026
 
-**Estado: em preparação; a parada ainda não foi atingida.** M2 aguarda pós-merge; F2 e A2 têm pós-merges aprovados. Os resultados abaixo são de bancos e titulares sintéticos em desenvolvimento/CI, sem comprovar publicação ou schema de produção.
+**Estado: parada obrigatória atingida.** M2, F2 e A2 estão integradas, com CI e pós-merges aprovados. Os resultados abaixo são de bancos e titulares sintéticos em desenvolvimento/CI, sem comprovar publicação ou schema de produção.
 
 ## Estado de integração e testes
 
@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | F2 — despesa pessoal única | Fonte Claude 4d4fb9aa; composição #88 aprovada em 60d0c754, comentário 6235242393. Main cdd3eee9d4e21f4d279c5ffc918aaa1ff51991e8; #83 fechada por ancestralidade. | PR 39040858445; pós Backend 39041983734 e Docs 39041983968 success. Checkout pós cdd3eee9; árvore PR/merge 4bcd61f3b1d6a8ab06fe09fc71c09321bf8d2b81. |
 | A2 — registro e anulação de ciclo pago empresarial | Fonte Claude dab8891e; composição #91 aprovada em e12ffcfcdfe3d16f010b6c963954e53f6b78627d, comentário 6240638205. Main 15f2650b299a44f04764d6081e588e521030a314; #90 fechada por ancestralidade. | PR 39065121857/push 39065090908 e Docs success. Checkout PR 29466141, mesma árvore 5f23bdb40d37006e6ce5ca65b57f2780af7d938c. Pós Backend 39067521121 e Docs 39067521080 success; checkout 15f2650b conferido nos três jobs. |
-| M2 — exceção pontual e consumidor de auditoria | #82, composição 20e378be62ebe5f515f4faf917434d766e4f6001 sobre main A2. Revisão técnica 6241284570; integrada em beb8d53bffaf755f17a24bc20bba0ae94dcc99e7. | PR 39070422509/push 39070418548 e Docs 39070422536/39070418633 success. Checkout PR a8d140f0, árvore 188c55363a744e8515118c51596f07ae53e0a0a5. Pós Backend 39072502941/Docs 39072502945 em execução. |
+| M2 — exceção pontual e consumidor de auditoria | #82, composição 20e378be62ebe5f515f4faf917434d766e4f6001 sobre main A2. Revisão técnica 6241284570; integrada em beb8d53bffaf755f17a24bc20bba0ae94dcc99e7. | PR 39070422509/push 39070418548 e Docs 39070422536/39070418633 success. Checkout PR a8d140f0, árvore 188c55363a744e8515118c51596f07ae53e0a0a5. Pós Backend 39072502941/Docs 39072502945 success; checkout beb8d53b conferido nos três jobs e mesma árvore. |
 
 Contagens por run, sem somar entre PRs ou recortes:
 
@@ -16,14 +16,14 @@ Contagens por run, sem somar entre PRs ou recortes:
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | F2 CI e pós-merge | 802 | 30 | 54 | 29 | 166 | 3 | 61 |
 | A2 CI e pós-merge | 883 | 30 | 54 | 33 | 172 | 3 | 63 |
-| M2 CI push e PR | 1062 | 66 | 54 | 38 | 184 | 3 | 69 |
+| M2 CI e pós-merge | 1062 | 66 | 54 | 38 | 184 | 3 | 69 |
 
-Nas evidências finais F2, A2 e M2 da PR: zero falhas/flaky/notRun, quatro skips demo preexistentes, formatação/build e modelo EF sem drift. O pós A2 comprovou checkout **15f2650b** nos três jobs, com as mesmas contagens da candidata e EF sem drift. Os SHAs emitidos por `git log -1 --format=%H` foram conferidos; linhas de limpeza `HEAD is now` podem apontar para um job anterior e não substituem essa prova.
+Nas evidências finais F2, A2 e M2 da PR: zero falhas/flaky/notRun, quatro skips demo preexistentes, formatação/build e modelo EF sem drift. Os pós A2 e M2 comprovaram, respectivamente, checkouts **15f2650b** e **beb8d53b** nos três jobs, com as mesmas contagens das candidatas e EF sem drift. Os SHAs emitidos por `git log -1 --format=%H` foram conferidos; linhas de limpeza `HEAD is now` podem apontar para um job anterior e não substituem essa prova.
 
 ## Revisão e correções verificadas
 
 - **M2:** os runs 39042804243/39042806911 falharam por botão de escrita dentro da região readonly da prévia (artefato 12105568360). A correção separa regiões irmãs, preserva as assertions reais e reforça o mock. Seis jornadas locais passaram: duas ordens de aceite, papéis acumulados no celular, recusa/desistência, expiração, conflito final e resposta perdida reconciliada. Fixture de expiração independe da hora e o seletor identifica data/início.
-- **Isolamento da jornada M2:** CI 39068218050 revelou quatro falhas: um cartão efetivado consultado no filtro de pendentes e três efeitos da fixture M2 sobre o profissional compartilhado. Artefato 12114114912 preservado. A fixture corrigida provisiona titulares/empresa próprios por APIs sintéticas; a reconciliação consulta Encerradas antes da mesma assertion. Seis jornadas M2, duas avaliações de clientes e fluxo v2 passaram em sequência no mesmo banco (9/9, sem skips/retries/flaky). A CI completa da nova ponta passou; o pós-merge permanece obrigatório.
+- **Isolamento da jornada M2:** CI 39068218050 revelou quatro falhas: um cartão efetivado consultado no filtro de pendentes e três efeitos da fixture M2 sobre o profissional compartilhado. Artefato 12114114912 preservado. A fixture corrigida provisiona titulares/empresa próprios por APIs sintéticas; a reconciliação consulta Encerradas antes da mesma assertion. Seis jornadas M2, duas avaliações de clientes e fluxo v2 passaram em sequência no mesmo banco (9/9, sem skips/retries/flaky). A CI completa da nova ponta e o pós-merge passaram.
 - **Concorrência M2:** nove cenários com barreira PostgreSQL real cobrem efetivação × marcação/série/hold/outra proposta/unificação/saída/worker, disputa na mesma proposta e aceite × proprietário. Conferem conexões distintas, espera real de lock onde aplicável, 409 documentado e ausência de gravação parcial. Na composição, recorte 55 teve 54 aprovados e uma falha da nova fixture histórica; após reconstruir registro→anulação→substituição, a reexecução dirigida preservação A2/worker passou 2/2. Essas falhas são preservadas e os recortes não substituem a CI da ponta.
 - **Schema M2:** somente sua migration não integrada foi recriada depois da A2: 20261017204052_AddCompanyBookingExceptionProposals. Up/Down comparados à própria versão anterior; migrations A2/F2/F1 preservadas. A prova de upgrade e rollback vazio mantém ciclos A2 registrados/anulados/substituídos, comandos e auditoria, além do baseline pessoal F1/F2.
 - **A2:** limites de duração em microssegundos exatos e comando pendente durante navegação corrigidos na composição própria, preservando a fonte Claude. Fixtures F1/F2 passaram a simular fim de ciclo por tempo, respeitando a imutabilidade de EndsAtUtc sem reduzir assertions. Somente CanManageUsers atual pode registrar/anular, inclusive ciclos encerrados; história/recebimentos são preservados e direitos ignoram o ciclo anulado.
