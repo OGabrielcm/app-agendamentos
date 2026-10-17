@@ -9,7 +9,7 @@ import {
   utcToLocalInput,
   validCycleList,
   validEvidence,
-} from "../src/companyPaidCycles.ts";
+} from "../src/features/admin/companyPaidCycles.ts";
 
 const commandId = "00000000-0000-4000-8000-000000000901";
 const companyId = "00000000-0000-4000-8000-000000000902";

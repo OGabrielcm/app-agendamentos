@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { authenticateQaActor } from "./qa-session";
-import type { PersonalExpense } from "../src/personalExpenses";
+import type { PersonalExpense } from "../src/features/financeiro/personalExpenses";
 
 const manifestPath = process.env.QA_ENV_FILE;
 if (!manifestPath) throw new Error("A jornada exige manifesto sintético QA.");

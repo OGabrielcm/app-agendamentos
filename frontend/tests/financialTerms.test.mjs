@@ -7,7 +7,7 @@ import {
   parseBrlCents,
   parseCommissionPercent,
   readMonetaryTermsForm,
-} from "../src/financialTerms.ts";
+} from "../src/features/financeiro/financialTerms.ts";
 
 test("BRL captura centavos exatos sem arredondar a entrada", () => {
   for (const [value, cents] of [

@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseRecurrenceCount, recurrenceDates } from "../src/recurrence.ts";
+import {
+  parseRecurrenceCount,
+  recurrenceDates,
+} from "../src/features/agenda/recurrence.ts";
 
 test("texto fracionário não vira quantidade inteira por perda de precisão", () => {
   for (const value of [
