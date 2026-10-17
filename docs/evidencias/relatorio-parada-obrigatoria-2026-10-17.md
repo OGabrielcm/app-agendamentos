@@ -16,7 +16,7 @@ Contagens por run, sem somar entre PRs ou recortes:
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | F2 CI e pós-merge | 802 | 30 | 54 | 29 | 166 | 3 | 61 |
 | A2 CI e pós-merge | 883 | 30 | 54 | 33 | 172 | 3 | 63 |
-| M2 push 39070418548, verify 117506836542 | 1062 | 66 | 54 | A conferir | A conferir | A conferir | A conferir |
+| M2 push 39070418548 | 1062 | 66 | 54 | 38 | 184 | 3 | 69 |
 
 Nas evidências finais F2 e A2 da PR: zero falhas/flaky/notRun, quatro skips demo preexistentes, formatação/build e modelo EF sem drift. O pós A2 comprovou checkout **15f2650b** nos três jobs, com as mesmas contagens da candidata e EF sem drift. Os SHAs emitidos por `git log -1 --format=%H` foram conferidos; linhas de limpeza `HEAD is now` podem apontar para um job anterior e não substituem essa prova.
 
