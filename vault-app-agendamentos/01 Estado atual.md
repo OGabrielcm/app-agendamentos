@@ -1,11 +1,11 @@
 ---
 tags: [agenda, estado]
-atualizado_em: 2026-10-14
+atualizado_em: 2026-10-17
 ---
 
 # Estado atual
 
-A situação corrente, fila, decisões pendentes e última evidência estão em **[PROGRESS](../PROGRESS.md)**. Esta nota é um ponto de navegação e não mantém uma segunda síntese.
+A situação corrente, fila, decisões pendentes e última evidência estão em **[PROGRESS](../PROGRESS.md)**. A preparação do relatório de parada, com M2/A2 ainda aguardando CI, integração e pós-merge, está [aqui](../docs/evidencias/relatorio-parada-obrigatoria-2026-10-17.md). Esta nota é um ponto de navegação e não mantém uma segunda síntese.
 
 | Para consultar | Fonte |
 | --- | --- |

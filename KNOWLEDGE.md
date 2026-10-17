@@ -18,6 +18,7 @@
 10. QA reutilizado e agenda futura
 11. Seleção de empresa e limpeza após timeout de navegador
 13. Respostas privadas antes do MVC e projeções tipadas EF
+14. Verificação de casos Node por saída nominal e permissão
 
 ---
 
@@ -161,3 +162,7 @@ Excluir uma ação do leitor CompanyAuditService não exige excluí-la das conta
 ## Recuperação incerta é específica do contrato — 17/10/2026
 
 Não generalizar protocolo de uma frente para outra. F2 permite corrigir payload após GET NotFound, mantendo commandId e a precedência de divergência no servidor; um achado de revisão contrário foi retirado ao conferir a intenção e o contrato. M2 exige repetir o mesmo payload por ação do usuário após reconciliar resultado incerto. GET NotFound pode anteceder o commit original; trocar a chave silenciosamente pode criar duas propostas. Manter o comando recuperável e bloquear ações novas até resolver a tentativa. Fontes, correções e gates permanecem nas #82/#83/#88, sem atribuir teste local à composição posterior.
+
+## Verificação de casos Node por saída nominal e permissão — 17/10/2026
+
+No sandbox restrito, a execução de `npm test` mostrou seis resumos por arquivo, sem listar os casos nominais; isso não comprovava seis testes nem a suíte completa. A execução aprovada do mesmo comando e a leitura da saída mostraram 33 casos Node nominais aprovados. Ao registrar evidência, contar casos identificados no output, não arquivos; associar o resultado ao SHA executado e distinguir sandbox restrito de execução aprovada. Não atribuir build, format ou mocks sem a saída correspondente.

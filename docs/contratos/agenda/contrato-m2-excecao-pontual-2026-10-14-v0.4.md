@@ -1,6 +1,6 @@
 # M2 — contrato técnico da escrita da exceção pontual fora do acordo empresarial
 
-**Versão proposta:** v0.4, 14/10/2026, America/Fortaleza. **API:** `m2-write-v0.4` (escrita) e `m2-preview-v0.2` (prévia com digest). **Maturidade:** regras de produto aprovadas; contrato técnico proposto para revisão; **não implementado**. Somente documentação: nenhum código, schema, migration, dependência ou teste foi alterado por esta versão.
+**Versão:** v0.4, 14/10/2026, America/Fortaleza. **API:** `m2-write-v0.4` (escrita) e `m2-preview-v0.2` (prévia com digest). **Maturidade:** contrato técnico aprovado na PR [#73](https://github.com/OGabrielcm/app-agendamentos/pull/73). A implementação está composta na PR [#82](https://github.com/OGabrielcm/app-agendamentos/pull/82), SHA `837b124652312b27f4731b0a519d28e2fc17f897`; CI da ponta, integração e pós-merge pendentes. Esta versão continua sendo a especificação contratual; nenhum código, schema, migration, dependência ou teste foi alterado por este documento.
 
 Base: branch `docs/m2-f2-approved-rules-2026-10-14` ([PR #65](https://github.com/OGabrielcm/app-agendamentos/pull/65)), que compõe a identidade persistente da [PR #64](https://github.com/OGabrielcm/app-agendamentos/pull/64). O [contrato readonly v0.1](contrato-m2-excecao-pontual-2026-10-07.md) e o [contrato de escrita v0.2](contrato-m2-excecao-pontual-2026-10-14-v0.2.md) permanecem inalterados como fontes históricas; esta versão fecha os pontos técnicos que o v0.2 deixou em aberto, sem reabrir regra de produto.
 
@@ -212,7 +212,7 @@ O GET calcula essas condições somente nos estados aguardando, sem escrever (`E
 
 Disputas que o desenho resolve: dois aceites finais simultâneos (lock de linha e `40001` no segundo); efetivação contra marcação comum, série ou proposta de alteração no mesmo intervalo (SSI e GiST); efetivação contra unificação (`FOR SHARE`/`FOR UPDATE` no cliente e leitura da projeção); efetivação contra saída de vínculo ou troca de proprietário (`FOR SHARE` em `Empresas`, leitura serializável de `VinculosEmpresa`/saídas); efetivação contra expiração do worker (lock de linha da proposta); recebimento F1 não se aplica antes da reserva existir.
 
-## 9. Schema e migration propostos — não implementados
+## 9. Schema e migration especificados na v0.4
 
 Migration aditiva `AddCompanyBookingExceptionProposals`, aplicada só a banco sintético na implementação. Nenhuma migration existente é reescrita.
 
@@ -349,4 +349,4 @@ A revisão final deve conferir: desistência sem aceite; FactsDigest persistido 
 
 Hold ou reserva temporária, delegação do aceite empresarial, alteração do acordo recorrente, alteração de reserva confirmada (continua no fluxo de proposta de alteração), M3/M4, recebimentos/despesas/acertos, inclusão automática na auditoria profissional, comunicação externa, IA real, QA global, produção, credenciais e dados reais.
 
-Estado: **v0.4 proposta para revisão técnica; nada implementado**. A implementação começa só depois da revisão desta versão e da composição com a unificação (#64) e com o contrato consumidor de auditoria.
+**Estado histórico na publicação inicial:** v0.4 proposta para revisão técnica; a implementação ainda não havia começado. **Estado corrente em 17/10/2026:** contrato aprovado na #73; implementação composta na #82, SHA `837b124652312b27f4731b0a519d28e2fc17f897`; CI da ponta, integração e pós-merge pendentes. Esta composição não declara M2 integrada.

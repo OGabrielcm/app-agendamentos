@@ -868,6 +868,12 @@
       "status": "registro-datado-preservar"
     },
     {
+      "path": "docs/evidencias/relatorio-parada-obrigatoria-2026-10-17.md",
+      "role": "evidencia",
+      "domain": "transversal",
+      "status": "em-preparacao"
+    },
+    {
       "path": "docs/evidencias/retomada-rodada-noturna-2026-10-01.md",
       "role": "evidencia",
       "domain": "transversal",
