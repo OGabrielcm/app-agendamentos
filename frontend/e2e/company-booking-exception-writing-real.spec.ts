@@ -882,10 +882,19 @@ test("M2 real no celular: proposta expirada aparece encerrada e sem decisões", 
   test.setTimeout(300000);
   const owner = await authenticateQaActor(env, "staff");
   const ownerHeaders = headers(owner);
-  const spaceId =
+  const agreementSpaceId =
     ownerProfessionalSpaceId ??
     (await ensureOwnerProfessionalRole(request, owner));
   const slot = nextLocalMinute(2);
+  const options = await getJson<OptionsDto>(
+    request,
+    `${exceptionBase}/opcoes?date=${slot.date}`,
+    ownerHeaders,
+  );
+  const spaceId = options.spaces.find(
+    (space) => space.id !== agreementSpaceId,
+  )?.id;
+  expect(spaceId).toBeDefined();
   await page.setViewportSize({ width: 390, height: 844 });
   await openCompanyAgenda(page, "staff");
   const expired = await prepareAndCreate(
@@ -893,7 +902,7 @@ test("M2 real no celular: proposta expirada aparece encerrada e sem decisões", 
     request,
     ownerHeaders,
     slot.startTime,
-    { date: slot.date, professionalId: owner.usuario.id, spaceId },
+    { date: slot.date, professionalId: owner.usuario.id, spaceId: spaceId! },
   );
   expect(expired.created.expiresAtUtc).toBe(expired.created.startsAtUtc);
   await noBookingAt(request, ownerHeaders, slot.startTime, slot.date);
