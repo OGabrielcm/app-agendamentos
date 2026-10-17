@@ -17,7 +17,7 @@ Comece por [README](../README.md) para executar o projeto, [AGENTS](../AGENTS.md
 
 O [contrato documental](documentation-contract.json) classifica todos os Markdown, exige referências e preserva compatibilidade. Seus campos role/domain/status descrevem a função documental; implementação, integração e publicação são estados separados, com evidência em PROGRESS/PRs. [Política de manutenção](qualidade/manutencao-documental.md), [plano da organização](planejamento/organizacao-repositorio-2026-10-08.md) e [scripts](../scripts/README.md) explicam o gate e os consumidores.
 
-As versões anteriores das entradas estão em [continuidade/2026-10-08](historico/continuidade/2026-10-08). São cópias integrais verificadas contra o caminho/SHA original; links dessas cópias pertencem ao commit de origem. O histórico comum abaixo continua sujeito ao gate de links atual. Atalhos em caminhos antigos conservam referências conhecidas, enquanto a navegação corrente usa destinos canônicos.
+As versões anteriores das entradas estão em [continuidade/2026-10-08](historico/continuidade/2026-10-08). São cópias integrais verificadas contra o caminho/SHA original; links dessas cópias pertencem ao commit de origem. O histórico comum abaixo continua sujeito ao gate de links atual. Atalhos em caminhos antigos permanecem somente onde ADR/KNOWLEDGE linkam o caminho antigo; a navegação corrente usa destinos canônicos e os atalhos removidos estão em [caminhos antigos removidos](#caminhos-antigos-removidos).
 
 ## Catálogo por finalidade e domínio
 
@@ -243,4 +243,40 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ## Referências preservadas
 
-ADR/KNOWLEDGE permanecem íntegros. REQUISITOS.pdf, migrations, locks, scripts operacionais e o JSON de evidência existente mantêm seus caminhos. O catálogo não autoriza remover provas nem renovar aceites de produção/avaliação acadêmica.
+ADR/KNOWLEDGE permanecem íntegros. Migrations, locks, scripts operacionais e o JSON de evidência existente mantêm seus caminhos; o [REQUISITOS.pdf](historico/v1/REQUISITOS.pdf) histórico fica junto do [REQUISITOS.md](historico/v1/REQUISITOS.md) v1 desde a reorganização de 2026-10-17. O catálogo não autoriza remover provas nem renovar aceites de produção/avaliação acadêmica.
+
+## Caminhos antigos removidos
+
+Na reorganização de 2026-10-17, os atalhos abaixo saíram da raiz e de `docs/` porque nenhum link corrente, nem de ADR/KNOWLEDGE, workflow, script ou código, os consumia. Menções textuais antigas (ADR, KNOWLEDGE, evidências datadas) correspondem a estes destinos; o campo `moves` do [contrato documental](documentation-contract.json) registra cada par.
+
+| Caminho antigo | Destino canônico |
+| --- | --- |
+| `PROGRESS-historico-2026-09-08.md` | [docs/historico/v1/PROGRESS-historico-2026-09-08.md](historico/v1/PROGRESS-historico-2026-09-08.md) |
+| `REQUISITOS.md` | [docs/historico/v1/REQUISITOS.md](historico/v1/REQUISITOS.md) |
+| `RoadMap-historico-2026-09-01.md` | [docs/historico/v1/RoadMap-historico-2026-09-01.md](historico/v1/RoadMap-historico-2026-09-01.md) |
+| `RoadMap.md` | [docs/historico/v1/RoadMap.md](historico/v1/RoadMap.md) |
+| `SDD.md` | [docs/historico/v1/SDD.md](historico/v1/SDD.md) |
+| `docs/agendamentos.md` | [docs/historico/v1/agendamentos.md](historico/v1/agendamentos.md) |
+| `docs/api.md` | [docs/contratos/api.md](contratos/api.md) |
+| `docs/assistente-ia.md` | [docs/historico/v1/assistente-ia.md](historico/v1/assistente-ia.md) |
+| `docs/auth.md` | [docs/contratos/auth.md](contratos/auth.md) |
+| `docs/criterios-aceite.md` | [docs/historico/v1/criterios-aceite.md](historico/v1/criterios-aceite.md) |
+| `docs/entrega-cadastro-pelo-convite.md` | [docs/evidencias/entrega-cadastro-pelo-convite.md](evidencias/entrega-cadastro-pelo-convite.md) |
+| `docs/entrega-comunicacao-local.md` | [docs/evidencias/entrega-comunicacao-local.md](evidencias/entrega-comunicacao-local.md) |
+| `docs/entrega-final.md` | [docs/historico/v1/entrega-final.md](historico/v1/entrega-final.md) |
+| `docs/entrega-gestao-empresarial.md` | [docs/evidencias/entrega-gestao-empresarial.md](evidencias/entrega-gestao-empresarial.md) |
+| `docs/entrega-propostas-atendimento.md` | [docs/evidencias/entrega-propostas-atendimento.md](evidencias/entrega-propostas-atendimento.md) |
+| `docs/entrega-transferencia-atendimento.md` | [docs/evidencias/entrega-transferencia-atendimento.md](evidencias/entrega-transferencia-atendimento.md) |
+| `docs/entrega-v2-interna.md` | [docs/evidencias/entrega-v2-interna.md](evidencias/entrega-v2-interna.md) |
+| `docs/fase-2-validacao.md` | [docs/historico/v1/fase-2-validacao.md](historico/v1/fase-2-validacao.md) |
+| `docs/fase-4-validacao.md` | [docs/historico/v1/fase-4-validacao.md](historico/v1/fase-4-validacao.md) |
+| `docs/fluxo-telas.md` | [docs/historico/v1/fluxo-telas.md](historico/v1/fluxo-telas.md) |
+| `docs/operacao.md` | [docs/operacao/operacao.md](operacao/operacao.md) |
+| `docs/publicacao-acordo-horarios-pendente.md` | [docs/operacao/publicacao-acordo-horarios-pendente.md](operacao/publicacao-acordo-horarios-pendente.md) |
+| `docs/regras-negocio-v2.md` | [docs/produto/regras-negocio-v2.md](produto/regras-negocio-v2.md) |
+| `docs/retomada-rodada-noturna-2026-10-01.md` | [docs/evidencias/retomada-rodada-noturna-2026-10-01.md](evidencias/retomada-rodada-noturna-2026-10-01.md) |
+| `docs/roadmap-execucao-v2.md` | [docs/planejamento/roadmap-execucao-v2.md](planejamento/roadmap-execucao-v2.md) |
+| `docs/sdd-v2-exportacao-pessoal.md` | [docs/contratos/privacidade/sdd-v2-exportacao-pessoal.md](contratos/privacidade/sdd-v2-exportacao-pessoal.md) |
+| `docs/sdd-v2-piloto-empresarial.md` | [docs/contratos/empresas/sdd-v2-piloto-empresarial.md](contratos/empresas/sdd-v2-piloto-empresarial.md) |
+| `docs/smoke-test.md` | [docs/historico/v1/smoke-test.md](historico/v1/smoke-test.md) |
+| `REQUISITOS.pdf` | [docs/historico/v1/REQUISITOS.pdf](historico/v1/REQUISITOS.pdf) |

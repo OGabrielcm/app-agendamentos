@@ -12,4 +12,4 @@
 | Premissa errada escalada | Evidência contradiz o plano, mais agentes são adicionados | Parar, replanejar |
 | Doc que ninguém obedece | Regra escrita ontem, violada hoje | Regra crítica vira hook ou gate |
 
-**Economia de tokens:** fases discretas e nomeadas, roteamento de modelo por risco (ver RoadMap.md), reconhecimento sempre delegado com retorno limitado, docs magros lidos por inteiro, reutilizar agente vivo em vez de spawn frio.
+**Economia de tokens:** fases discretas e nomeadas, roteamento de modelo por risco (ver [padroes/agentes](agentes.md); o RoadMap v1 está em [historico/v1](../docs/historico/v1/RoadMap.md)), reconhecimento sempre delegado com retorno limitado, docs magros lidos por inteiro, reutilizar agente vivo em vez de spawn frio.
