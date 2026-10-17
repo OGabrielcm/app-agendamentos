@@ -329,306 +329,311 @@ function Panel({
   }
 
   return (
-    <section
-      className="panel access-panel"
-      aria-label="Prévia de exceção pontual ao acordo"
-    >
-      <h2>Prévia de exceção pontual · {companyName}</h2>
-      <p>
-        Consulte um novo atendimento fora do horário ou espaço habitual do
-        acordo. Esta consulta não cria reserva, guarda horário, registra
-        proposta, altera o acordo ou envia avisos.
-      </p>
-      <p>
-        Para mudar um atendimento já confirmado, use a proposta de alteração
-        desse atendimento e o aceite do cliente.
-      </p>
-      <form className="form-grid" onSubmit={(event) => void consult(event)}>
-        <label>
-          Data da exceção pontual
-          <input
-            type="date"
-            required
-            min={today(zoneId)}
-            value={date}
-            disabled={workflowLocked}
-            onChange={(event) => {
+    <>
+      <section
+        className="panel access-panel"
+        aria-label="Prévia de exceção pontual ao acordo"
+      >
+        <h2>Prévia de exceção pontual · {companyName}</h2>
+        <p>
+          Consulte um novo atendimento fora do horário ou espaço habitual do
+          acordo. Esta consulta não cria reserva, guarda horário, registra
+          proposta, altera o acordo ou envia avisos.
+        </p>
+        <p>
+          Para mudar um atendimento já confirmado, use a proposta de alteração
+          desse atendimento e o aceite do cliente.
+        </p>
+        <form className="form-grid" onSubmit={(event) => void consult(event)}>
+          <label>
+            Data da exceção pontual
+            <input
+              type="date"
+              required
+              min={today(zoneId)}
+              value={date}
+              disabled={workflowLocked}
+              onChange={(event) => {
+                invalidate();
+                setDate(event.target.value);
+                setProfessionalId("");
+                setSpaceId("");
+                setServiceId("");
+                setStartTime("");
+                setUnavailable(false);
+              }}
+            />
+          </label>
+          <button
+            className="button secondary"
+            type="button"
+            disabled={workflowLocked || options.loading || !date}
+            onClick={() => {
               invalidate();
-              setDate(event.target.value);
-              setProfessionalId("");
-              setSpaceId("");
-              setServiceId("");
-              setStartTime("");
               setUnavailable(false);
+              options.reload();
             }}
-          />
-        </label>
-        <button
-          className="button secondary"
-          type="button"
-          disabled={workflowLocked || options.loading || !date}
-          onClick={() => {
-            invalidate();
-            setUnavailable(false);
-            options.reload();
-          }}
-        >
-          Recarregar opções da exceção
-        </button>
-        {options.loading ? (
-          <Spinner label="Consultando opções da exceção…" />
-        ) : null}
-        {options.error ? <ErrorBox>{options.error}</ErrorBox> : null}
-        {currentOptions && !currentOptions.operationEnabled ? (
-          <p role="status">
-            Os direitos operacionais da empresa não habilitam esta prévia.
-            Confira os direitos vigentes antes de consultar novamente.
-          </p>
-        ) : currentOptions && !currentOptions.canPreview ? (
-          <p role="status">
-            A prévia de exceção não está disponível neste contexto.
-          </p>
-        ) : null}
-        {currentOptions?.canPreview ? (
-          <>
-            <label>
-              Cliente da exceção
-              <select
-                required
-                value={customerId}
-                disabled={
-                  workflowLocked || customers.loading || !activeCustomers.length
-                }
-                onChange={(event) => {
-                  invalidate();
-                  setCustomerId(event.target.value);
-                }}
-              >
-                <option value="">Escolha um cliente</option>
-                {activeCustomers.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {customers.loading ? (
-              <Spinner label="Consultando clientes da empresa…" />
-            ) : null}
-            {customers.error ? <ErrorBox>{customers.error}</ErrorBox> : null}
-            {!customers.loading &&
-            !customers.error &&
-            !activeCustomers.length ? (
-              <p role="status">
-                Cadastre um cliente ativo para preparar a proposta.
+          >
+            Recarregar opções da exceção
+          </button>
+          {options.loading ? (
+            <Spinner label="Consultando opções da exceção…" />
+          ) : null}
+          {options.error ? <ErrorBox>{options.error}</ErrorBox> : null}
+          {currentOptions && !currentOptions.operationEnabled ? (
+            <p role="status">
+              Os direitos operacionais da empresa não habilitam esta prévia.
+              Confira os direitos vigentes antes de consultar novamente.
+            </p>
+          ) : currentOptions && !currentOptions.canPreview ? (
+            <p role="status">
+              A prévia de exceção não está disponível neste contexto.
+            </p>
+          ) : null}
+          {currentOptions?.canPreview ? (
+            <>
+              <label>
+                Cliente da exceção
+                <select
+                  required
+                  value={customerId}
+                  disabled={
+                    workflowLocked ||
+                    customers.loading ||
+                    !activeCustomers.length
+                  }
+                  onChange={(event) => {
+                    invalidate();
+                    setCustomerId(event.target.value);
+                  }}
+                >
+                  <option value="">Escolha um cliente</option>
+                  {activeCustomers.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {customers.loading ? (
+                <Spinner label="Consultando clientes da empresa…" />
+              ) : null}
+              {customers.error ? <ErrorBox>{customers.error}</ErrorBox> : null}
+              {!customers.loading &&
+              !customers.error &&
+              !activeCustomers.length ? (
+                <p role="status">
+                  Cadastre um cliente ativo para preparar a proposta.
+                </p>
+              ) : null}
+              <p className="hint">
+                O cliente escolhido será validado na criação da proposta; a
+                consulta da prévia continua sem gravar dados.
               </p>
-            ) : null}
-            <p className="hint">
-              O cliente escolhido será validado na criação da proposta; a
-              consulta da prévia continua sem gravar dados.
-            </p>
-            <label>
-              Profissional da exceção
-              <select
-                required
-                value={professionalId}
-                disabled={workflowLocked}
-                onChange={(event) => {
-                  invalidate();
-                  setProfessionalId(event.target.value);
-                  setServiceId("");
-                }}
-              >
-                <option value="">Escolha um profissional</option>
-                {currentOptions.professionals.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Espaço da exceção
-              <select
-                required
-                value={spaceId}
-                disabled={workflowLocked}
-                onChange={(event) => {
-                  invalidate();
-                  setSpaceId(event.target.value);
-                }}
-              >
-                <option value="">Escolha um espaço</option>
-                {currentOptions.spaces.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Serviço da exceção
-              <select
-                required
-                disabled={workflowLocked || !professional}
-                value={serviceId}
-                onChange={(event) => {
-                  invalidate();
-                  setServiceId(event.target.value);
-                }}
-              >
-                <option value="">Escolha um serviço</option>
-                {services.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {service ? (
-              <p>
-                Serviço atual: {service.durationMinutes} minutos ·{" "}
-                {money.format(service.price)}. Preço e duração consultivos;
-                nenhuma captura foi gravada.
-              </p>
-            ) : null}
-            <label>
-              Hora de início da exceção
-              <input
-                type="time"
-                required
-                value={startTime}
-                disabled={workflowLocked}
-                onChange={(event) => {
-                  invalidate();
-                  setStartTime(event.target.value);
-                }}
-              />
-            </label>
-            <p>Fuso da empresa: {currentOptions.timeZoneId}.</p>
-            {startTime && !future ? (
-              <p role="status">Escolha uma data e hora futuras.</p>
-            ) : null}
-          </>
-        ) : null}
-        <button
-          className="button"
-          disabled={!complete || busy || workflowLocked}
-        >
-          {busy ? "Consultando prévia…" : "Consultar prévia da exceção"}
-        </button>
-      </form>
-      {busy ? <p role="status">Consultando sem alterar dados…</p> : null}
-      {error ? <ErrorBox>{error}</ErrorBox> : null}
-      {currentPreview ? (
-        <section role="region" aria-label="Resultado da prévia de exceção">
-          <h3>Atendimento consultado</h3>
-          <p>
-            {currentPreview.professionalName} · {currentPreview.spaceName} ·{" "}
-            {currentPreview.serviceName}
-          </p>
-          <p>
-            {dateLabel(currentPreview.date)} · {time(currentPreview.startTime)}–
-            {time(currentPreview.endTime)} · Fuso {currentPreview.timeZoneId}.
-          </p>
-          <p>
-            Preço atual do serviço: {money.format(currentPreview.price)} ·{" "}
-            {currentPreview.durationMinutes} minutos. Esta consulta não congela
-            preço ou condições financeiras.
-          </p>
-          <p>
-            Consulta em{" "}
-            {new Intl.DateTimeFormat("pt-BR", {
-              timeZone: currentPreview.timeZoneId,
-              dateStyle: "short",
-              timeStyle: "short",
-            }).format(new Date(currentPreview.previewedAtUtc))}
-            . Consulte novamente se os fatos mudarem.
-          </p>
-          <h3>Acordo vigente consultado</h3>
-          <ul>
-            {currentPreview.agreement.periods.map((period, index) => (
-              <li key={`${period.spaceId}:${period.dayOfWeek}:${index}`}>
-                {weekdays[period.dayOfWeek]} · {time(period.startsAt)}–
-                {time(period.endsAt)} · {period.spaceName}
-              </li>
-            ))}
-          </ul>
-          <details>
-            <summary>Identificação do acordo consultado</summary>
-            <dl className="detail-list">
-              <div>
-                <dt>Vínculo profissional</dt>
-                <dd>{currentPreview.agreement.membershipId}</dd>
-              </div>
-              <div>
-                <dt>Acordo de horários atual</dt>
-                <dd>{currentPreview.agreement.currentInvitationId}</dd>
-              </div>
-              <div>
-                <dt>Raiz do acordo</dt>
-                <dd>{currentPreview.agreement.rootInvitationId}</dd>
-              </div>
-            </dl>
-          </details>
-          {currentPreview.withinAgreement ? (
+              <label>
+                Profissional da exceção
+                <select
+                  required
+                  value={professionalId}
+                  disabled={workflowLocked}
+                  onChange={(event) => {
+                    invalidate();
+                    setProfessionalId(event.target.value);
+                    setServiceId("");
+                  }}
+                >
+                  <option value="">Escolha um profissional</option>
+                  {currentOptions.professionals.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Espaço da exceção
+                <select
+                  required
+                  value={spaceId}
+                  disabled={workflowLocked}
+                  onChange={(event) => {
+                    invalidate();
+                    setSpaceId(event.target.value);
+                  }}
+                >
+                  <option value="">Escolha um espaço</option>
+                  {currentOptions.spaces.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Serviço da exceção
+                <select
+                  required
+                  disabled={workflowLocked || !professional}
+                  value={serviceId}
+                  onChange={(event) => {
+                    invalidate();
+                    setServiceId(event.target.value);
+                  }}
+                >
+                  <option value="">Escolha um serviço</option>
+                  {services.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {service ? (
+                <p>
+                  Serviço atual: {service.durationMinutes} minutos ·{" "}
+                  {money.format(service.price)}. Preço e duração consultivos;
+                  nenhuma captura foi gravada.
+                </p>
+              ) : null}
+              <label>
+                Hora de início da exceção
+                <input
+                  type="time"
+                  required
+                  value={startTime}
+                  disabled={workflowLocked}
+                  onChange={(event) => {
+                    invalidate();
+                    setStartTime(event.target.value);
+                  }}
+                />
+              </label>
+              <p>Fuso da empresa: {currentOptions.timeZoneId}.</p>
+              {startTime && !future ? (
+                <p role="status">Escolha uma data e hora futuras.</p>
+              ) : null}
+            </>
+          ) : null}
+          <button
+            className="button"
+            disabled={!complete || busy || workflowLocked}
+          >
+            {busy ? "Consultando prévia…" : "Consultar prévia da exceção"}
+          </button>
+        </form>
+        {busy ? <p role="status">Consultando sem alterar dados…</p> : null}
+        {error ? <ErrorBox>{error}</ErrorBox> : null}
+        {currentPreview ? (
+          <section role="region" aria-label="Resultado da prévia de exceção">
+            <h3>Atendimento consultado</h3>
             <p>
-              O intervalo já está coberto pelo acordo vigente. Não é uma exceção
-              pontual.
+              {currentPreview.professionalName} · {currentPreview.spaceName} ·{" "}
+              {currentPreview.serviceName}
             </p>
-          ) : (
             <p>
-              O intervalo está fora do horário ou espaço do acordo habitual.
+              {dateLabel(currentPreview.date)} ·{" "}
+              {time(currentPreview.startTime)}–{time(currentPreview.endTime)} ·
+              Fuso {currentPreview.timeZoneId}.
             </p>
-          )}
-          <h3>Impedimentos da consulta</h3>
-          {currentPreview.conflicts.length ? (
+            <p>
+              Preço atual do serviço: {money.format(currentPreview.price)} ·{" "}
+              {currentPreview.durationMinutes} minutos. Esta consulta não
+              congela preço ou condições financeiras.
+            </p>
+            <p>
+              Consulta em{" "}
+              {new Intl.DateTimeFormat("pt-BR", {
+                timeZone: currentPreview.timeZoneId,
+                dateStyle: "short",
+                timeStyle: "short",
+              }).format(new Date(currentPreview.previewedAtUtc))}
+              . Consulte novamente se os fatos mudarem.
+            </p>
+            <h3>Acordo vigente consultado</h3>
             <ul>
-              {currentPreview.conflicts.map((conflict, index) => (
-                <li key={`${conflict.code}:${index}`}>{conflict.message}</li>
+              {currentPreview.agreement.periods.map((period, index) => (
+                <li key={`${period.spaceId}:${period.dayOfWeek}:${index}`}>
+                  {weekdays[period.dayOfWeek]} · {time(period.startsAt)}–
+                  {time(period.endsAt)} · {period.spaceName}
+                </li>
               ))}
             </ul>
-          ) : (
-            <p>Nenhum impedimento encontrado nos fatos consultados.</p>
-          )}
-          <p role="status">
-            {currentPreview.canPrepareException
-              ? "Os fatos consultados permitem preparar uma futura proposta de exceção. Os dois aceites continuam pendentes."
-              : "Esta consulta não permite preparar uma proposta de exceção."}
-          </p>
-          <h3>Condições financeiras na data consultada</h3>
-          <p>
-            {currentPreview.financialTermsState === "Known"
-              ? "Conhecidas para essa data. Valores e versão financeira não são apresentados nesta consulta."
-              : "Desconhecidas para essa data. A ausência de dados não significa valor zero nem aprovação de ausência."}
-          </p>
-          <h3>Dois aceites explícitos ainda necessários</h3>
-          <dl className="detail-list">
-            <div>
-              <dt>Profissional</dt>
-              <dd>
-                {currentPreview.approvals.professional.required &&
-                !currentPreview.approvals.professional.accepted
-                  ? "Obrigatório · ainda não recebido"
-                  : "Confira o estado do aceite"}
-              </dd>
-            </div>
-            <div>
-              <dt>Pessoa autorizada pela empresa</dt>
-              <dd>
-                {currentPreview.approvals.company.required &&
-                !currentPreview.approvals.company.accepted
-                  ? "Obrigatório · ainda não recebido"
-                  : "Confira o estado do aceite"}
-              </dd>
-            </div>
-          </dl>
-          <p>
-            Nenhuma reserva foi criada. A disponibilidade deverá ser revalidada
-            no aceite final de uma futura proposta.
-          </p>
-        </section>
-      ) : null}
+            <details>
+              <summary>Identificação do acordo consultado</summary>
+              <dl className="detail-list">
+                <div>
+                  <dt>Vínculo profissional</dt>
+                  <dd>{currentPreview.agreement.membershipId}</dd>
+                </div>
+                <div>
+                  <dt>Acordo de horários atual</dt>
+                  <dd>{currentPreview.agreement.currentInvitationId}</dd>
+                </div>
+                <div>
+                  <dt>Raiz do acordo</dt>
+                  <dd>{currentPreview.agreement.rootInvitationId}</dd>
+                </div>
+              </dl>
+            </details>
+            {currentPreview.withinAgreement ? (
+              <p>
+                O intervalo já está coberto pelo acordo vigente. Não é uma
+                exceção pontual.
+              </p>
+            ) : (
+              <p>
+                O intervalo está fora do horário ou espaço do acordo habitual.
+              </p>
+            )}
+            <h3>Impedimentos da consulta</h3>
+            {currentPreview.conflicts.length ? (
+              <ul>
+                {currentPreview.conflicts.map((conflict, index) => (
+                  <li key={`${conflict.code}:${index}`}>{conflict.message}</li>
+                ))}
+              </ul>
+            ) : (
+              <p>Nenhum impedimento encontrado nos fatos consultados.</p>
+            )}
+            <p role="status">
+              {currentPreview.canPrepareException
+                ? "Os fatos consultados permitem preparar uma futura proposta de exceção. Os dois aceites continuam pendentes."
+                : "Esta consulta não permite preparar uma proposta de exceção."}
+            </p>
+            <h3>Condições financeiras na data consultada</h3>
+            <p>
+              {currentPreview.financialTermsState === "Known"
+                ? "Conhecidas para essa data. Valores e versão financeira não são apresentados nesta consulta."
+                : "Desconhecidas para essa data. A ausência de dados não significa valor zero nem aprovação de ausência."}
+            </p>
+            <h3>Dois aceites explícitos ainda necessários</h3>
+            <dl className="detail-list">
+              <div>
+                <dt>Profissional</dt>
+                <dd>
+                  {currentPreview.approvals.professional.required &&
+                  !currentPreview.approvals.professional.accepted
+                    ? "Obrigatório · ainda não recebido"
+                    : "Confira o estado do aceite"}
+                </dd>
+              </div>
+              <div>
+                <dt>Pessoa autorizada pela empresa</dt>
+                <dd>
+                  {currentPreview.approvals.company.required &&
+                  !currentPreview.approvals.company.accepted
+                    ? "Obrigatório · ainda não recebido"
+                    : "Confira o estado do aceite"}
+                </dd>
+              </div>
+            </dl>
+            <p>
+              Nenhuma reserva foi criada. A disponibilidade deverá ser
+              revalidada no aceite final de uma futura proposta.
+            </p>
+          </section>
+        ) : null}
+      </section>
       <CompanyBookingExceptionProposals
         api={api}
         actorId={actorId}
@@ -640,7 +645,7 @@ function Panel({
         onPreviewMustRefresh={invalidate}
         onReservationCreated={onReservationCreated}
       />
-    </section>
+    </>
   );
 }
 

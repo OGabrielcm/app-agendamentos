@@ -701,7 +701,7 @@ function Workspace(props: Props) {
   const currentPending = pending;
   return (
     <section
-      className="exception-proposals"
+      className="panel exception-proposals"
       aria-label="Propostas de exceção pontual"
     >
       <div className="exception-proposals-header">

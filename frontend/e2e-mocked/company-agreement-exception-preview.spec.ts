@@ -276,11 +276,21 @@ for (const width of [1440, 390]) {
     ]);
     expect(audit.writes()).toEqual([]);
     await expect(
-      panel(page).getByRole("button", {
-        name: "Propor exceção",
-        exact: true,
-      }),
+      page
+        .getByRole("region", {
+          name: "Propostas de exceção pontual",
+          exact: true,
+        })
+        .getByRole("button", {
+          name: "Propor exceção",
+          exact: true,
+        }),
     ).toBeEnabled();
+    await expect(
+      panel(page).getByRole("button", {
+        name: /confirmar|aceitar|criar|propor/i,
+      }),
+    ).toHaveCount(0);
     expect(audit.writes()).toEqual([]);
     expect(
       await page.evaluate(
