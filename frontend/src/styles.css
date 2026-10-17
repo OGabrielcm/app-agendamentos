@@ -2444,3 +2444,66 @@ svg {
   flex-wrap: wrap;
   gap: 0.75rem;
 }
+.paid-cycles-search,
+.paid-cycles-company,
+.paid-cycles-form,
+.paid-cycles-list {
+  padding: 1.5rem;
+  margin-bottom: 1.25rem;
+}
+.paid-cycles-search {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-end;
+}
+.paid-cycles-search label {
+  display: grid;
+  gap: 0.4rem;
+  flex: 1;
+  min-width: 0;
+}
+.paid-cycles-company h2,
+.paid-cycles-form h2,
+.paid-cycles-list h2 {
+  font-size: 1.4rem;
+  margin: 0 0 0.75rem;
+}
+.paid-cycles-company .hint,
+.paid-cycles-summary dd {
+  overflow-wrap: anywhere;
+}
+.paid-cycles-uncertain {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+.paid-cycles-summary {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+}
+.paid-cycles-summary div {
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+}
+.paid-cycles-summary dt {
+  color: var(--muted);
+}
+.paid-cycles-summary dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
+@media (max-width: 650px) {
+  .paid-cycles-search,
+  .paid-cycles-uncertain,
+  .paid-cycles-summary div {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .paid-cycles-summary dd {
+    text-align: left;
+  }
+}

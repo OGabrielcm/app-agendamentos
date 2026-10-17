@@ -24,6 +24,7 @@ public sealed class PersonalExpenseTests(PostgresFixture fixture) : DatabaseTest
 {
     private const string Path = "/api/v2/particular/despesas";
     private const string PreExpenseMigration = "20261008221200_AddCustomerIdentityMerges";
+    private const string ExpenseMigration = "20261015230548_AddPersonalExpenses";
     private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
 
     [Theory]
@@ -188,12 +189,10 @@ public sealed class PersonalExpenseTests(PostgresFixture fixture) : DatabaseTest
         var empty = await List(free, "");
         Assert.Empty(empty.Items);
         Assert.Null(empty.NextCursor);
-        var cycle = await data.Paid(free.Id, null, data.Clock.Now.UtcDateTime);
+        var ended = await data.Paid(free.Id, null, data.Clock.Now.UtcDateTime);
         Assert.Equal(HttpStatusCode.Forbidden, (await Send(free, Path, Payload())).StatusCode);
         await AssertNoFacts();
-        await using (var db = Fixture.CreateContext())
-            await db.Set<SubscriptionPaidCycle>().Where(x => x.Id == cycle.Id)
-                .ExecuteUpdateAsync(s => s.SetProperty(x => x.EndsAtUtc, data.Clock.Now.UtcDateTime.AddMinutes(1)));
+        await data.Paid(free.Id, null, ended.EndsAtUtc.AddMinutes(1), start: ended.EndsAtUtc);
         await Create(free, Payload());
         using var owner = await User(api);
         var company = await owner.Client.PostAsJsonAsync("/api/v2/empresas", new { nome = "Benefício F2" });
@@ -209,14 +208,12 @@ public sealed class PersonalExpenseTests(PostgresFixture fixture) : DatabaseTest
         var data = new ManualReceiptTestData(Fixture);
         await using var api = data.Api();
         using var actor = await User(api);
-        var cycle = await data.Paid(actor.Id, null);
+        var cycle = await data.Paid(actor.Id, null, data.Clock.Now.UtcDateTime.AddHours(1));
         var payload = Payload();
         var first = await Send(actor, Path, payload);
         Assert.Equal(HttpStatusCode.OK, first.StatusCode);
         var original = await first.Content.ReadAsStringAsync();
-        await using (var db = Fixture.CreateContext())
-            await db.Set<SubscriptionPaidCycle>().Where(x => x.Id == cycle.Id)
-                .ExecuteUpdateAsync(s => s.SetProperty(x => x.EndsAtUtc, data.Clock.Now.UtcDateTime));
+        data.Clock.Now = new DateTimeOffset(cycle.EndsAtUtc);
         var replay = await Send(actor, Path, payload);
         Assert.Equal(HttpStatusCode.OK, replay.StatusCode);
         Assert.Equal(original, await replay.Content.ReadAsStringAsync());
@@ -723,7 +720,7 @@ public sealed class PersonalExpenseTests(PostgresFixture fixture) : DatabaseTest
                 await source.Users.AsNoTracking().SingleAsync(x => x.Id == actorId));
             await historical.SaveChangesAsync();
         }
-        await baseline.Database.MigrateAsync();
+        await baseline.GetService<IMigrator>().MigrateAsync(ExpenseMigration);
         Assert.False(baseline.Database.HasPendingModelChanges());
         var applied = (await baseline.Database.GetAppliedMigrationsAsync()).ToArray();
         Assert.EndsWith("_AddPersonalExpenses", applied[^1]);
@@ -734,7 +731,7 @@ public sealed class PersonalExpenseTests(PostgresFixture fixture) : DatabaseTest
         Assert.Contains("despesas", error.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(applied, await baseline.Database.GetAppliedMigrationsAsync());
         Assert.True(await baseline.Users.AnyAsync(x => x.Id == actor.Id));
-        await baseline.Database.MigrateAsync();
+        await baseline.GetService<IMigrator>().MigrateAsync(ExpenseMigration);
         Assert.Equal(applied, await baseline.Database.GetAppliedMigrationsAsync());
     }
 

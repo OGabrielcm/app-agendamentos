@@ -19,6 +19,7 @@ public sealed class SubscriptionPaidCycle
     public DateTime RecordedAtUtc { get; set; }
     public PaidCycleOrigin Origin { get; set; }
     public required string EvidenceReference { get; set; }
+    public Guid? AnnulmentId { get; set; }
 }
 
 public sealed class SubscriptionPaidCycleConfiguration : IEntityTypeConfiguration<SubscriptionPaidCycle>
@@ -43,7 +44,8 @@ public sealed class SubscriptionPaidCycleConfiguration : IEntityTypeConfiguratio
             property.SetAfterSaveBehavior(PropertySaveBehavior.Throw);
         entity.HasIndex(x => new { x.PersonalOwnerId, x.StartsAtUtc });
         entity.HasIndex(x => new { x.CompanyId, x.StartsAtUtc });
-        entity.HasIndex(x => new { x.Origin, x.EvidenceReference }).IsUnique();
+        entity.HasIndex(x => new { x.Origin, x.EvidenceReference }).IsUnique().HasFilter("\"AnnulmentId\" IS NULL");
+        entity.HasQueryFilter(x => x.AnnulmentId == null);
         entity.HasOne<Usuario>().WithMany().HasForeignKey(x => x.PersonalOwnerId).OnDelete(DeleteBehavior.Restrict);
         entity.HasOne<Empresa>().WithMany().HasForeignKey(x => x.CompanyId).OnDelete(DeleteBehavior.Restrict);
     }

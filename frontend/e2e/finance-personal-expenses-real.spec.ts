@@ -133,9 +133,9 @@ async function createActor(
   };
 }
 
-function syntheticCycle(userId: string, reference: string) {
+function syntheticCycle(userId: string, reference: string, ends = "2 days") {
   sql(`INSERT INTO "SubscriptionPaidCycles" ("Id", "PersonalOwnerId", "CompanyId", "SpaceLimit", "StartsAtUtc", "EndsAtUtc", "RecordedAtUtc", "Origin", "EvidenceReference")
-    VALUES (gen_random_uuid(), '${uuid(userId)}', NULL, NULL, NOW() - INTERVAL '1 day', NOW() + INTERVAL '2 days', NOW(), 'SyntheticTest', '${reference}');`);
+    VALUES (gen_random_uuid(), '${uuid(userId)}', NULL, NULL, NOW() - INTERVAL '1 day', NOW() + INTERVAL '${ends}', NOW(), 'SyntheticTest', '${reference}');`);
 }
 
 function panel(page: Page) {
@@ -162,7 +162,11 @@ for (const width of [1440, 390]) {
     const owner = await createActor(request, managerHeaders, suffix, "paid");
     const expired = await createActor(request, managerHeaders, suffix, "free");
     syntheticCycle(owner.session.usuario.id, `ui-f2-paid-${suffix}`);
-    syntheticCycle(expired.session.usuario.id, `ui-f2-expired-${suffix}`);
+    syntheticCycle(
+      expired.session.usuario.id,
+      `ui-f2-expired-${suffix}`,
+      "10 seconds",
+    );
     const seeded = await request.post(
       env.apiUrl + "/api/v2/particular/despesas",
       {
@@ -179,9 +183,15 @@ for (const width of [1440, 390]) {
     expect(seeded.status()).toBe(200);
     expect(seeded.headers()["cache-control"]).toContain("no-store");
     const seededExpense = (await seeded.json()) as PersonalExpense;
-    sql(
-      `UPDATE "SubscriptionPaidCycles" SET "EndsAtUtc" = NOW() WHERE "EvidenceReference" = 'ui-f2-expired-${suffix}';`,
-    );
+    await expect
+      .poll(
+        () =>
+          sql(
+            `SELECT (NOW() >= "EndsAtUtc")::text FROM "SubscriptionPaidCycles" WHERE "EvidenceReference" = 'ui-f2-expired-${suffix}';`,
+          ).trim(),
+        { timeout: 30000, intervals: [500] },
+      )
+      .toBe("true");
 
     await page.context().addCookies(owner.session.cookies);
     await page.goto(env.uiUrl + "/#/financeiro");
