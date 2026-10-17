@@ -42,6 +42,7 @@ public sealed class ManualBookingReceiptSecurityTests(PostgresFixture fixture) :
     [InlineData("membership")]
     [InlineData("grant")]
     [InlineData("cycle")]
+    [InlineData("annulment")]
     [InlineData("benefit")]
     public async Task RevocationCommittedBeforeSelectedProofLockRejectsAndRollsBack(string change)
     {
@@ -52,10 +53,15 @@ public sealed class ManualBookingReceiptSecurityTests(PostgresFixture fixture) :
         observer.Table = Table(change);
         observer.BeforeLock = async () =>
         {
+            if (change == "cycle")
+            {
+                data.Clock.Now = new DateTimeOffset(setup.Cycle.EndsAtUtc);
+                return;
+            }
             await using var connection = new NpgsqlConnection(Fixture.ConnectionString);
             await connection.OpenAsync();
             await using var mutation = Mutation(connection, change, setup, data);
-            Assert.Equal(1, await mutation.ExecuteNonQueryAsync());
+            Assert.Equal(Rows(change), await mutation.ExecuteNonQueryAsync());
         };
         observer.Enabled = true;
         var response = await setup.Actor.Client.PostAsJsonAsync(ManualReceiptTestData.ReceiptPath(setup.Booking), setup.Input);
@@ -63,7 +69,7 @@ public sealed class ManualBookingReceiptSecurityTests(PostgresFixture fixture) :
         Assert.True(observer.Invoked);
         Assert.Contains(response.StatusCode, change is "account" or "stamp" or "session"
             ? new[] { HttpStatusCode.Unauthorized, HttpStatusCode.Conflict }
-            : change is "cycle" or "benefit"
+            : change is "cycle" or "annulment" or "benefit"
                 ? new[] { HttpStatusCode.Forbidden, HttpStatusCode.Conflict }
                 : new[] { HttpStatusCode.NotFound, HttpStatusCode.Conflict });
         await AssertRolledBack(setup.Booking);
@@ -78,7 +84,7 @@ public sealed class ManualBookingReceiptSecurityTests(PostgresFixture fixture) :
     [InlineData("owner")]
     [InlineData("membership")]
     [InlineData("grant")]
-    [InlineData("cycle")]
+    [InlineData("annulment")]
     [InlineData("benefit")]
     public async Task RevocationAfterSelectedProofLockWaitsForConfirmationCommitAndBlocksNextWriting(string change)
     {
@@ -106,7 +112,7 @@ public sealed class ManualBookingReceiptSecurityTests(PostgresFixture fixture) :
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             Assert.True(response.Headers.CacheControl?.NoStore);
             var receipt = (await response.Content.ReadFromJsonAsync<ManualBookingReceiptDto>())!;
-            Assert.Equal(1, await revocation.WaitAsync(TimeSpan.FromSeconds(15)));
+            Assert.Equal(Rows(change), await revocation.WaitAsync(TimeSpan.FromSeconds(15)));
             observer.Enabled = false;
             await using var evidence = Fixture.CreateContext();
             Assert.Equal(receipt.Id, Assert.Single(await evidence.Set<ManualBookingReceipt>().ToArrayAsync()).Id);
@@ -259,7 +265,7 @@ public sealed class ManualBookingReceiptSecurityTests(PostgresFixture fixture) :
 
     private async Task<SecuritySetup> Setup(TestApi api, ManualReceiptTestData data, string change)
     {
-        var company = change is "owner" or "membership" or "grant";
+        var company = change is "owner" or "membership" or "grant" or "annulment";
         var scope = company ? await data.Company(api) : await data.Personal(api, browser: change == "session");
         var actor = scope.Owner;
         Guid? membership = null;
@@ -280,7 +286,8 @@ public sealed class ManualBookingReceiptSecurityTests(PostgresFixture fixture) :
             benefitCompany = (await response.Content.ReadFromJsonAsync<EmpresaDto>())!.Id;
         }
         var cycle = await data.Paid(company || benefitCompany is not null ? null : actor.Id, scope.CompanyId ?? benefitCompany,
-            data.Clock.Now.UtcDateTime.AddMinutes(10));
+            data.Clock.Now.UtcDateTime.AddMinutes(10),
+            change == "annulment" ? PaidCycleOrigin.ApprovedPayment : PaidCycleOrigin.SyntheticTest);
         var booking = await data.Book(scope);
         var input = ManualReceiptTestData.Input(await ManualReceiptTestData.Preview(actor, booking), actor, company ? "CompanyCash" : "Personal");
         return new(scope, actor, booking, input, cycle, successor.Id, benefitCompany, membership);
@@ -295,7 +302,7 @@ public sealed class ManualBookingReceiptSecurityTests(PostgresFixture fixture) :
         "owner" or "benefit" => "Empresas",
         "membership" => "VinculosEmpresa",
         "grant" => "PermissoesVinculo",
-        "cycle" => "SubscriptionPaidCycles",
+        "cycle" or "annulment" => "SubscriptionPaidCycles",
         _ => throw new ArgumentOutOfRangeException(nameof(change))
     };
 
@@ -311,7 +318,11 @@ public sealed class ManualBookingReceiptSecurityTests(PostgresFixture fixture) :
             "owner" or "benefit" => "UPDATE \"Empresas\" SET \"ProprietarioId\" = @value WHERE \"Id\" = @id",
             "membership" => "UPDATE \"VinculosEmpresa\" SET \"Estado\" = 'Encerrado' WHERE \"Id\" = @id",
             "grant" => "UPDATE \"PermissoesVinculo\" SET \"Permitida\" = false WHERE \"VinculoId\" = @id AND \"Funcao\" = 'FinanceiroPagamentosConfirmar'",
-            "cycle" => "UPDATE \"SubscriptionPaidCycles\" SET \"EndsAtUtc\" = @value WHERE \"Id\" = @id",
+            "annulment" => """
+                INSERT INTO "CompanyPaidCycleAnnulments" ("Id", "CycleId", "CompanyId", "ActorId", "CommandId", "Reason", "PayloadHash", "AnnulledAtUtc")
+                VALUES (@annulment, @id, @company, @actor, @command, 'Registro sintético anulado', repeat('a', 64), @value);
+                UPDATE "SubscriptionPaidCycles" SET "AnnulmentId" = @annulment WHERE "Id" = @id
+                """,
             _ => throw new ArgumentOutOfRangeException(nameof(change))
         };
         var id = change switch
@@ -322,16 +333,25 @@ public sealed class ManualBookingReceiptSecurityTests(PostgresFixture fixture) :
             "owner" => setup.Scope.CompanyId!.Value,
             "benefit" => setup.BenefitCompanyId!.Value,
             "membership" or "grant" => setup.ActorMembershipId!.Value,
-            "cycle" => setup.Cycle.Id,
+            "annulment" => setup.Cycle.Id,
             _ => setup.Actor.Id
         };
         var command = new NpgsqlCommand(sql, connection);
         command.Parameters.AddWithValue("id", id);
         if (change == "stamp") command.Parameters.AddWithValue("value", Guid.NewGuid().ToString("N"));
-        if (change is "session" or "cycle") command.Parameters.AddWithValue("value", data.Clock.Now.UtcDateTime);
+        if (change is "session" or "annulment") command.Parameters.AddWithValue("value", data.Clock.Now.UtcDateTime);
+        if (change == "annulment")
+        {
+            command.Parameters.AddWithValue("annulment", Guid.NewGuid());
+            command.Parameters.AddWithValue("company", setup.Scope.CompanyId!.Value);
+            command.Parameters.AddWithValue("actor", setup.Scope.Owner.Id);
+            command.Parameters.AddWithValue("command", Guid.NewGuid());
+        }
         if (change is "owner" or "benefit") command.Parameters.AddWithValue("value", setup.SuccessorId);
         return command;
     }
+
+    private static int Rows(string change) => change == "annulment" ? 2 : 1;
 
     private async Task AssertWaitingForLock(int backend, Task revocation)
     {
