@@ -6,7 +6,7 @@ import {
 } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { authenticateQaActor, openQaSession } from "./qa-session";
-import type { PrivacyPreview } from "../src/components/PrivacyInventoryPreview";
+import type { PrivacyPreview } from "../src/features/privacidade/PrivacyInventoryPreview";
 
 const manifestPath = process.env.QA_ENV_FILE;
 if (!manifestPath)

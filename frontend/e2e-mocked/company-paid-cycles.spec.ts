@@ -2,7 +2,7 @@ import { test, expect, type Page, type Route } from "@playwright/test";
 import type {
   CompanyPaidCycle,
   CompanyPaidCycleList,
-} from "../src/companyPaidCycles";
+} from "../src/features/admin/companyPaidCycles";
 
 const companyId = "00000000-0000-4000-8000-000000000a01";
 const base = `/api/v2/administracao/empresas/${companyId}/ciclos-pagos`;

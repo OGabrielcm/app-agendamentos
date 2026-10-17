@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { authenticateQaActor } from "./qa-session";
-import { moveDay, today } from "../src/time";
+import { moveDay, today } from "../src/shared/time";
 
 const manifestPath = process.env.QA_ENV_FILE;
 if (!manifestPath) throw new Error("A jornada exige manifesto sintético QA.");

@@ -20,7 +20,7 @@ test.beforeAll(async () => {
       `
 import React from "react";
 import { createRoot } from "react-dom/client";
-import CompanyFinancialTerms from "../../src/components/CompanyFinancialTerms.tsx";
+import CompanyFinancialTerms from "../../src/features/financeiro/CompanyFinancialTerms.tsx";
 const posts = [];
 const base = "/api/v2/empresas/company/vinculos/membership/termos-financeiros";
 const api = async (requestPath, options = {}) => {

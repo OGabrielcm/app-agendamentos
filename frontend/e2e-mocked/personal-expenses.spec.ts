@@ -1,5 +1,5 @@
 import { test, expect, type Page, type Route } from "@playwright/test";
-import type { PersonalExpense } from "../src/personalExpenses";
+import type { PersonalExpense } from "../src/features/financeiro/personalExpenses";
 
 const actor = {
   id: "00000000-0000-0000-0000-000000000801",

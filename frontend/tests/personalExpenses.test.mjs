@@ -6,7 +6,7 @@ import {
   readPendingExpenseCommand,
   sameCreatedExpense,
   validPersonalExpense,
-} from "../src/personalExpenses.ts";
+} from "../src/features/financeiro/personalExpenses.ts";
 
 const commandId = "00000000-0000-4000-8000-000000000801";
 const form = {

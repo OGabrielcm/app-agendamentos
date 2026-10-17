@@ -1,0 +1,448 @@
+import { useEffect, useRef, useState } from "react";
+import type { FormEvent } from "react";
+import {
+  ApiError,
+  json,
+  message,
+  uncertainMessage,
+  useQuery,
+} from "../../shared/api";
+import type { Api } from "../../shared/api";
+import { formatBrlCents } from "./financialTerms";
+import {
+  expenseCommandHash,
+  expenseCommandStorageKey,
+  expensePayload,
+  expenseStatusLabels,
+  readPendingExpenseCommand,
+  sameCreatedExpense,
+  validPersonalExpense,
+} from "./personalExpenses";
+import type {
+  CreatePersonalExpensePayload,
+  ExpenseForm,
+  PendingExpenseCommand,
+  PersonalExpense,
+  PersonalExpenseCommand,
+  PersonalExpensePage,
+} from "./personalExpenses";
+import { dateLabel } from "../../shared/time";
+import { Confirm, ErrorBox, Spinner } from "../../shared/components/UI";
+
+type Props = { api: Api; actorId: string };
+type Rights = { canCreateFinancialEntries: boolean };
+
+const emptyForm = (): ExpenseForm => ({
+  amount: "",
+  occurrenceDate: "",
+  category: "",
+  description: "",
+});
+
+function instantLabel(value: string) {
+  return `${new Date(value).toLocaleString("pt-BR", {
+    timeZone: "America/Fortaleza",
+  })} (horário de Fortaleza)`;
+}
+
+export default function PersonalExpensesPanel({ api, actorId }: Props) {
+  const storageKey = expenseCommandStorageKey(actorId);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const rights = useQuery<Rights>(`expense-rights:${actorId}`, (signal) =>
+    api("/api/v2/particular/direitos", { signal }),
+  );
+  const page = useQuery<PersonalExpensePage>(
+    `personal-expenses:${actorId}:${cursor || "first"}`,
+    async (signal) => {
+      const result = await api<PersonalExpensePage>(
+        `/api/v2/particular/despesas?limit=50${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
+        { signal },
+      );
+      if (
+        !result ||
+        !Array.isArray(result.items) ||
+        !result.items.every(validPersonalExpense) ||
+        (result.nextCursor !== null && typeof result.nextCursor !== "string")
+      )
+        throw new Error("As despesas consultadas não puderam ser conferidas.");
+      return result;
+    },
+  );
+  const request = useRef<AbortController | null>(null);
+  const running = useRef(false);
+  const payload = useRef<CreatePersonalExpensePayload | null>(null);
+  const [form, setForm] = useState<ExpenseForm>(emptyForm);
+  const [pending, setPending] = useState<PendingExpenseCommand | null>(null);
+  const [retryReady, setRetryReady] = useState(false);
+  const [storageBlocked, setStorageBlocked] = useState(false);
+  const [confirming, setConfirming] = useState<PersonalExpense | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const canCreate = rights.data?.canCreateFinancialEntries === true;
+
+  function begin() {
+    if (running.current) return null;
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    running.current = true;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    return controller;
+  }
+
+  function finish(controller: AbortController) {
+    if (controller.signal.aborted) return;
+    running.current = false;
+    setBusy(false);
+  }
+
+  function save(command: PendingExpenseCommand | null) {
+    if (command) sessionStorage.setItem(storageKey, JSON.stringify(command));
+    else sessionStorage.removeItem(storageKey);
+    setPending(command);
+    setRetryReady(false);
+  }
+
+  function complete(expense: PersonalExpense, kind: "Create" | "MarkPaid") {
+    if (
+      !validPersonalExpense(expense) ||
+      (kind === "MarkPaid" &&
+        (expense.status !== "Paid" || expense.paidAtUtc === null))
+    )
+      throw new Error("O resultado da despesa não pôde ser conferido.");
+    save(null);
+    payload.current = null;
+    setConfirming(null);
+    if (kind === "Create") {
+      setForm(emptyForm());
+      setNotice(
+        `Despesa registrada: ${formatBrlCents(expense.amountCents)}, ocorrida em ${dateLabel(expense.occurrenceDate)}.`,
+      );
+    } else {
+      setNotice(
+        `Despesa marcada como paga em ${instantLabel(expense.paidAtUtc!)}.`,
+      );
+    }
+    page.reload();
+  }
+
+  async function reconcile(command: PendingExpenseCommand) {
+    const controller = begin();
+    if (!controller) return;
+    try {
+      const current = await api<PersonalExpenseCommand>(
+        `/api/v2/particular/despesas/comandos/${command.commandId}`,
+        { signal: controller.signal },
+      );
+      if (controller.signal.aborted) return;
+      if (current.commandId !== command.commandId)
+        throw new Error("O resultado consultado não corresponde ao registro.");
+      if (current.state === "NotFound" && current.expense === null) {
+        setRetryReady(true);
+        setNotice(
+          command.kind === "Create"
+            ? "A despesa não foi registrada. Confira os mesmos dados antes de reenviar."
+            : "O pagamento não foi registrado. Você pode reenviar a mesma confirmação.",
+        );
+        return;
+      }
+      const expected = command.kind === "Create" ? "Created" : "MarkedPaid";
+      if (
+        current.state !== expected ||
+        !current.expense ||
+        (command.kind === "MarkPaid" &&
+          (current.expense.id !== command.expenseId ||
+            current.expense.status !== "Paid")) ||
+        (command.kind === "Create" &&
+          payload.current !== null &&
+          !sameCreatedExpense(current.expense, payload.current))
+      )
+        throw new Error("O resultado consultado não corresponde ao registro.");
+      complete(current.expense, command.kind);
+    } catch (cause) {
+      if (!controller.signal.aborted) setError(message(cause));
+    } finally {
+      finish(controller);
+    }
+  }
+
+  useEffect(() => {
+    payload.current = null;
+    setRetryReady(false);
+    setConfirming(null);
+    setError("");
+    setNotice("");
+    try {
+      const saved = readPendingExpenseCommand(
+        sessionStorage.getItem(storageKey),
+      );
+      setPending(saved);
+      setStorageBlocked(false);
+      if (saved) void reconcile(saved);
+    } catch (cause) {
+      setStorageBlocked(true);
+      setError(message(cause));
+    }
+    return () => {
+      request.current?.abort();
+      running.current = false;
+    };
+  }, [api, storageKey]);
+
+  async function send(
+    kind: "Create" | "MarkPaid",
+    expenseId: string | null,
+    body: CreatePersonalExpensePayload | { commandId: string },
+  ) {
+    const controller = begin();
+    if (!controller) return;
+    let submitted = false;
+    try {
+      const hash = await expenseCommandHash(kind, expenseId, body);
+      if (controller.signal.aborted) return;
+      if (
+        pending &&
+        (!retryReady ||
+          pending.kind !== kind ||
+          pending.expenseId !== expenseId ||
+          pending.commandId !== body.commandId)
+      )
+        throw new Error(
+          "Há um registro pendente. Confira o resultado antes de continuar.",
+        );
+      save({ commandId: body.commandId, kind, expenseId, payloadHash: hash });
+      submitted = true;
+      const expense = await api<PersonalExpense>(
+        kind === "Create"
+          ? "/api/v2/particular/despesas"
+          : `/api/v2/particular/despesas/${expenseId}/marcar-paga`,
+        { ...json("POST", body), signal: controller.signal },
+      );
+      if (controller.signal.aborted) return;
+      if (
+        kind === "Create"
+          ? !sameCreatedExpense(expense, body as CreatePersonalExpensePayload)
+          : expense.id !== expenseId || expense.status !== "Paid"
+      )
+        throw new Error("O resultado não corresponde ao registro enviado.");
+      complete(expense, kind);
+    } catch (cause) {
+      if (controller.signal.aborted) return;
+      const uncertain =
+        submitted && (!(cause instanceof ApiError) || cause.uncertain);
+      const keep =
+        uncertain ||
+        (cause instanceof ApiError &&
+          cause.code === "EXPENSE_CONCURRENCY_RETRY");
+      if (submitted && !keep) {
+        save(null);
+        payload.current = null;
+        page.reload();
+        rights.reload();
+      }
+      setError(uncertain ? uncertainMessage : message(cause));
+    } finally {
+      finish(controller);
+    }
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!canCreate || storageBlocked) return;
+    if (pending && (pending.kind !== "Create" || !retryReady)) return;
+    const current = expensePayload(
+      form,
+      pending ? pending.commandId : crypto.randomUUID(),
+    );
+    if (!current) {
+      setError(
+        "Confira o valor positivo em reais, a data de ocorrência e os textos sem quebras de linha.",
+      );
+      return;
+    }
+    payload.current = current;
+    void send("Create", null, current);
+  }
+
+  function markPaid(expense: PersonalExpense) {
+    if (pending && (pending.kind !== "MarkPaid" || !retryReady)) return;
+    const commandId =
+      pending?.kind === "MarkPaid" && pending.expenseId === expense.id
+        ? pending.commandId
+        : crypto.randomUUID();
+    void send("MarkPaid", expense.id, { commandId });
+  }
+
+  const field = (name: keyof ExpenseForm) => ({
+    value: form[name],
+    disabled: busy || !canCreate || storageBlocked,
+    onChange: (event: { target: { value: string } }) =>
+      setForm((current) => ({ ...current, [name]: event.target.value })),
+  });
+
+  return (
+    <section className="panel access-panel" aria-label="Despesas particulares">
+      <h2>Despesas particulares</h2>
+      <p>
+        Registre uma despesa única do seu financeiro particular. Somente
+        despesas marcadas como pagas reduzem o realizado.
+      </p>
+      {rights.loading ? (
+        <Spinner label="Consultando direito ao financeiro particular…" />
+      ) : rights.error ? (
+        <ErrorBox retry={rights.reload}>{rights.error}</ErrorBox>
+      ) : !canCreate ? (
+        <p className="notice" role="status">
+          Registrar novas despesas exige direito vigente ao financeiro
+          particular pago. As despesas já registradas continuam visíveis e podem
+          ser marcadas como pagas.
+        </p>
+      ) : null}
+      <form className="form-grid" onSubmit={submit} aria-label="Nova despesa">
+        <label>
+          Valor (R$)
+          <input inputMode="decimal" placeholder="0,00" {...field("amount")} />
+        </label>
+        <label>
+          Data de ocorrência (quando a despesa aconteceu)
+          <input
+            type="date"
+            min="2000-01-01"
+            max="2099-12-31"
+            {...field("occurrenceDate")}
+          />
+        </label>
+        <label>
+          Categoria
+          <input maxLength={60} {...field("category")} />
+        </label>
+        <label>
+          Descrição
+          <input maxLength={500} {...field("description")} />
+        </label>
+        <button
+          className="button primary"
+          type="submit"
+          disabled={
+            busy ||
+            !canCreate ||
+            storageBlocked ||
+            (Boolean(pending) && (pending?.kind !== "Create" || !retryReady))
+          }
+        >
+          {busy
+            ? "Registrando…"
+            : pending?.kind === "Create" && retryReady
+              ? "Reenviar a mesma despesa"
+              : "Registrar despesa"}
+        </button>
+      </form>
+      {pending ? (
+        <div className="notice" role="status">
+          <p>
+            Um registro de despesa aguarda conferência. Novos envios ficam
+            bloqueados até consultar o resultado.
+          </p>
+          <button
+            className="button"
+            type="button"
+            disabled={busy}
+            onClick={() => void reconcile(pending)}
+          >
+            {busy
+              ? "Conferindo resultado…"
+              : "Conferir resultado antes de repetir"}
+          </button>
+        </div>
+      ) : null}
+      {!confirming ? <ErrorBox>{error}</ErrorBox> : null}
+      {notice ? <p role="status">{notice}</p> : null}
+      {page.loading ? (
+        <Spinner label="Consultando despesas…" />
+      ) : page.error ? (
+        <ErrorBox retry={page.reload}>{page.error}</ErrorBox>
+      ) : page.data ? (
+        <>
+          {page.data.items.map((item) => (
+            <article
+              className="invitation-card"
+              key={item.id}
+              aria-label={`Despesa ${item.category}`}
+            >
+              <h3>{item.category}</h3>
+              <p>{item.description}</p>
+              <p>
+                {formatBrlCents(item.amountCents)} · ocorrida em{" "}
+                {dateLabel(item.occurrenceDate)}
+              </p>
+              <p>
+                Situação: {expenseStatusLabels[item.status]}
+                {item.paidAtUtc ? ` em ${instantLabel(item.paidAtUtc)}` : ""}.
+              </p>
+              {item.status === "Planned" ? (
+                <button
+                  className="button"
+                  type="button"
+                  disabled={
+                    busy ||
+                    storageBlocked ||
+                    (Boolean(pending) &&
+                      !(
+                        pending?.kind === "MarkPaid" &&
+                        pending.expenseId === item.id &&
+                        retryReady
+                      ))
+                  }
+                  onClick={() => setConfirming(item)}
+                >
+                  Marcar como paga
+                </button>
+              ) : null}
+            </article>
+          ))}
+          {!page.data.items.length ? (
+            <p>Nenhuma despesa particular registrada.</p>
+          ) : null}
+          {page.data.nextCursor ? (
+            <button
+              className="button"
+              type="button"
+              disabled={busy}
+              onClick={() => setCursor(page.data!.nextCursor)}
+            >
+              Próxima página de despesas
+            </button>
+          ) : null}
+          {cursor ? (
+            <button
+              className="button"
+              type="button"
+              disabled={busy}
+              onClick={() => setCursor(null)}
+            >
+              Primeira página de despesas
+            </button>
+          ) : null}
+        </>
+      ) : null}
+      {confirming ? (
+        <Confirm
+          title="Marcar despesa como paga"
+          text={`${confirming.category}: ${formatBrlCents(confirming.amountCents)}, ocorrida em ${dateLabel(confirming.occurrenceDate)}. O instante do pagamento será registrado pelo servidor e esta ação não pode ser desfeita.`}
+          action="Confirmar pagamento"
+          busy={busy}
+          error={error}
+          close={() => {
+            if (busy) return;
+            setConfirming(null);
+            setError("");
+          }}
+          confirm={() => markPaid(confirming)}
+        />
+      ) : null}
+    </section>
+  );
+}

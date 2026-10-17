@@ -12,7 +12,7 @@ import {
   readPendingExceptionCommand,
   writePendingExceptionCommand,
   clearPendingExceptionCommand,
-} from "../src/companyBookingExceptions.ts";
+} from "../src/features/agenda/companyBookingExceptions.ts";
 
 const companyId = "00000000-0000-0000-0000-000000000001";
 const proposalId = "00000000-0000-0000-0000-000000000002";

@@ -89,9 +89,9 @@ Os workers registrados em `Program.cs` executam no processo da API, criando seus
 
 ## Interface, estado e integração HTTP
 
-React 19/TypeScript/Vite 8, páginas/componentes e CSS local. [App.tsx](frontend/src/App.tsx) controla sessão e rotas por hash: Agenda, Atuação, Empresas, Comunicação, Financeiro, Minha conta e áreas globais Contas/Operação. `#/agenda-v2` é alias; ativação/convite/atendimento por segredo têm fluxos públicos.
+React 19/TypeScript/Vite 8, páginas/componentes e CSS local. [App.tsx](frontend/src/app/App.tsx) controla sessão e rotas por hash: Agenda, Atuação, Empresas, Comunicação, Financeiro, Minha conta e áreas globais Contas/Operação. `#/agenda-v2` é alias; ativação/convite/atendimento por segredo têm fluxos públicos.
 
-[api.ts](frontend/src/api.ts) centraliza fetch, cookie (`credentials: include`), Bearer, header de navegador, erros e expiração. Estado usa hooks/props; `useQuery` identifica/cancela consultas com AbortController. A seleção particular/empresa muda a rota contextual; capacidades da UI não autorizam acesso. Reload restaura `/api/auth/session`, sem JWT persistido em storage.
+[api.ts](frontend/src/shared/api.ts) centraliza fetch, cookie (`credentials: include`), Bearer, header de navegador, erros e expiração. Estado usa hooks/props; `useQuery` identifica/cancela consultas com AbortController. A seleção particular/empresa muda a rota contextual; capacidades da UI não autorizam acesso. Reload restaura `/api/auth/session`, sem JWT persistido em storage.
 
 Painéis sensíveis descartam respostas obsoletas. F1 guarda em sessionStorage metadados de comando/digest por ator, sem payload financeiro; resposta incerta exige consulta pela chave antes de outra declaração. Reenvio após reload é explícito e exige payload coincidente. `ManualReceiptsPanel` não exige grants de agenda/dashboard do confirmador autorizado.
 
