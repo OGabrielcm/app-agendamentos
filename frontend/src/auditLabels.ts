@@ -18,6 +18,16 @@ const actions: Record<string, string> = {
   "ClienteSemelhante.PessoasDiferentes":
     "Clientes confirmados como pessoas diferentes",
   "ClienteSemelhante.Unificado": "Cadastros de clientes unificados",
+  "ExcecaoAgenda.Proposta": "Proposta de exceção criada",
+  "ExcecaoAgenda.AceitaProfissional": "Exceção aceita pelo profissional",
+  "ExcecaoAgenda.AceitaEmpresa": "Exceção aceita pela empresa",
+  "ExcecaoAgenda.Recusada": "Proposta de exceção recusada",
+  "ExcecaoAgenda.Desistida": "Desistência da proposta de exceção",
+  "ExcecaoAgenda.Expirada": "Proposta de exceção expirada",
+  "ExcecaoAgenda.Invalidada": "Proposta de exceção invalidada",
+  "ExcecaoAgenda.Efetivada": "Atendimento de exceção efetivado",
+  "AgendamentoEmpresa.SimultaneidadeConfirmada":
+    "Simultaneidade do cliente confirmada",
   "Comunicacao.DestinatarioCorrigido": "Destinatário da comunicação corrigido",
   "Comunicacao.ReenvioSolicitado": "Reenvio de comunicação solicitado",
   "Comunicacao.FalhaPersistente": "Falha persistente na comunicação",
