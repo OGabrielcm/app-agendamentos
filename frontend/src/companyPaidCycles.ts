@@ -46,7 +46,7 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const instant = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$/;
 const evidence = /^[A-Za-z0-9][A-Za-z0-9._-]{0,149}$/;
 const control = /[\p{Cc}\u2028\u2029]/u;
-const dayMs = 86_400_000;
+const dayMicros = 86_400_000_000n;
 
 export const spaceLimits = [5, 10, 20] as const;
 
@@ -201,8 +201,17 @@ export function formatInZone(value: string, timeZone: string) {
   }).format(new Date(Date.parse(value)));
 }
 
+function instantMicros(value: string) {
+  const fraction = /\.(\d{1,6})Z$/.exec(value)?.[1] ?? "";
+  const submillisecondMicros = BigInt(fraction.padEnd(6, "0").slice(3) || "0");
+  return BigInt(Date.parse(value)) * 1000n + submillisecondMicros;
+}
+
 export function durationDays(startsAtUtc: string, endsAtUtc: string) {
-  return (Date.parse(endsAtUtc) - Date.parse(startsAtUtc)) / dayMs;
+  return (
+    Number(instantMicros(endsAtUtc) - instantMicros(startsAtUtc)) /
+    Number(dayMicros)
+  );
 }
 
 export function registrationPayload(
@@ -221,8 +230,8 @@ export function registrationPayload(
     !validEvidence(evidenceReference)
   )
     return null;
-  const days = durationDays(startsAtUtc, endsAtUtc);
-  if (days < 1 || days > 366) return null;
+  const duration = instantMicros(endsAtUtc) - instantMicros(startsAtUtc);
+  if (duration < dayMicros || duration > 366n * dayMicros) return null;
   return {
     commandId,
     startsAtUtc,

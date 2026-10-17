@@ -68,17 +68,27 @@ test("payload de registro exige duração de 1 a 366 dias e capacidade aprovada"
     registrationPayload(
       commandId,
       start,
-      "2026-10-18T12:00:00.123000Z",
+      "2026-10-18T12:00:00.123456Z",
       10,
       "SINT-1",
     ),
     {
       commandId,
       startsAtUtc: start,
-      endsAtUtc: "2026-10-18T12:00:00.123000Z",
+      endsAtUtc: "2026-10-18T12:00:00.123456Z",
       spaceLimit: 10,
       evidenceReference: "SINT-1",
     },
+  );
+  assert.equal(
+    registrationPayload(
+      commandId,
+      start,
+      "2026-10-18T12:00:00.123455Z",
+      10,
+      "SINT-1",
+    ),
+    null,
   );
   assert.equal(
     registrationPayload(
@@ -94,7 +104,17 @@ test("payload de registro exige duração de 1 a 366 dias e capacidade aprovada"
     registrationPayload(
       commandId,
       start,
-      "2027-10-19T12:00:00.123456Z",
+      "2027-10-18T12:00:00.123456Z",
+      10,
+      "SINT-1",
+    )?.endsAtUtc,
+    "2027-10-18T12:00:00.123456Z",
+  );
+  assert.equal(
+    registrationPayload(
+      commandId,
+      start,
+      "2027-10-18T12:00:00.123457Z",
       10,
       "SINT-1",
     ),

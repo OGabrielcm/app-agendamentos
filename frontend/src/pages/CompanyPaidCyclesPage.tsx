@@ -73,9 +73,7 @@ export default function CompanyPaidCyclesPage({ api }: { api: Api }) {
         if (!abort.signal.aborted && typeof value?.timeZoneId === "string")
           setTimeZone(value.timeZoneId);
       })
-      .catch(() => {
-        /* Sem fuso informado, a página mostra os horários em UTC. */
-      });
+      .catch(() => {});
     return () => abort.abort();
   }, [api]);
 

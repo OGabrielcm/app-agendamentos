@@ -61,6 +61,33 @@ async function app(page: Page, handlers: Handlers = {}) {
       });
     if (path === "/api/v2/fuso-horario")
       return respond(route, { timeZoneId: "America/Sao_Paulo" });
+    if (path === "/api/v2/particular/direitos")
+      return respond(route, {
+        context: "Personal",
+        state: "Free",
+        evaluatedAtUtc,
+        paidCycle: null,
+        monthlyBookingLimit: null,
+        spaceLimit: null,
+        canCreateBookings: true,
+        canCreateInvitations: false,
+        canCreateFinancialEntries: false,
+        canReadFinancialHistory: false,
+        canExportFinancialData: false,
+        canGeneratePaidFinancialReport: false,
+        debtState: "Unknown",
+        pendingReasons: [],
+        benefitFromCompanyId: null,
+      });
+    if (path === "/api/v2/financeiro/recebimentos/atendimentos")
+      return respond(route, {
+        context: "Personal",
+        companyId: null,
+        items: [],
+        nextCursor: null,
+      });
+    if (path === "/api/v2/particular/despesas")
+      return respond(route, { items: [], nextCursor: null });
     if (path === base && method === "GET") {
       const list: CompanyPaidCycleList = {
         companyId,
@@ -280,6 +307,90 @@ test("estado incerto bloqueia novo envio até a verificação do comando", async
     ),
   ).toBe(true);
 });
+
+for (const commandState of ["Applied", "NotFound"] as const) {
+  test(`estado incerto sobrevive à navegação e reconcilia ${commandState}`, async ({
+    page,
+  }) => {
+    const posts: Record<string, unknown>[] = [];
+    const created = cycle({
+      id: "00000000-0000-4000-8000-000000000a06",
+    });
+    const log = await app(page, {
+      register: (route, body) => {
+        posts.push(body);
+        if (posts.length === 1) return route.fulfill({ status: 502, body: "" });
+        return respond(
+          route,
+          cycle({
+            ...created,
+            startsAtUtc: body.startsAtUtc as string,
+            endsAtUtc: body.endsAtUtc as string,
+            spaceLimit: body.spaceLimit as 5 | 10 | 20,
+          }),
+        );
+      },
+      command: (route) =>
+        respond(route, {
+          commandId: new URL(route.request().url()).pathname.split("/").pop(),
+          state: commandState,
+          cycle: commandState === "Applied" ? created : null,
+        }),
+    });
+
+    await consult(page);
+    await page
+      .getByRole("button", { name: "Começar agora", exact: true })
+      .click();
+    await page
+      .getByLabel("Referência do pagamento aprovado")
+      .fill(`SINT-NAVEGACAO-${commandState}`);
+    await page
+      .getByRole("button", { name: "Revisar registro", exact: true })
+      .click();
+    const dialog = page.getByRole("dialog", { name: "Confirmar ciclo pago" });
+    await dialog.getByRole("checkbox").check();
+    await dialog.getByRole("button", { name: "Registrar ciclo" }).click();
+    await expect(
+      page.getByText(/O resultado do envio não foi confirmado/),
+    ).toBeVisible();
+
+    await page
+      .getByRole("link", { name: "Planos e financeiro", exact: true })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: "Planos e financeiro", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Ciclos pagos", exact: true }),
+    ).toHaveCount(0);
+    await page.getByRole("link", { name: "Ciclos pagos", exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: "Verificar registro", exact: true }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Verificar registro" }).click();
+
+    const firstCommandId = posts[0].commandId as string;
+    const lookup = log.requests.find((request) =>
+      request.path.includes("/comandos/"),
+    );
+    expect(lookup?.path).toBe(`${base}/comandos/${firstCommandId}`);
+    if (commandState === "Applied") {
+      await expect(page.getByText(/^Ciclo registrado:/)).toBeVisible();
+      expect(posts).toHaveLength(1);
+    } else {
+      await expect(
+        page.getByText(/reenviar os mesmos dados com segurança/),
+      ).toBeVisible();
+      await page
+        .getByRole("button", { name: "Reenviar os mesmos dados" })
+        .click();
+      await expect(page.getByText(/^Ciclo registrado:/)).toBeVisible();
+      expect(posts).toHaveLength(2);
+      expect(posts[1]).toEqual(posts[0]);
+    }
+  });
+}
 
 test("conflito, empresa inexistente e item oculto para quem não gere contas", async ({
   page,

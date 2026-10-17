@@ -377,14 +377,12 @@ function Workspace({
           <span className="topbar-account">Atuação particular e empresas</span>
         </header>
         <main id="main-content" tabIndex={-1}>
-          {active === "operacao" ? (
+          {active === "ciclos-pagos" ? null : active === "operacao" ? (
             <OperationsPage api={api} />
           ) : active === "comunicacao" ? (
             <CommunicationPage api={api} />
           ) : active === "financeiro" ? (
             <FinancePlansPage api={api} actorId={session.usuario.id} />
-          ) : active === "ciclos-pagos" ? (
-            <CompanyPaidCyclesPage api={api} />
           ) : active === "contas" ? (
             <AccountsPage api={api} />
           ) : active === "conta" ? (
@@ -396,6 +394,11 @@ function Workspace({
           ) : (
             <ContextCalendarPage api={api} />
           )}
+          {session.usuario.gerenciaContas === true ? (
+            <div hidden={active !== "ciclos-pagos"}>
+              <CompanyPaidCyclesPage api={api} />
+            </div>
+          ) : null}
         </main>
         <footer className="app-footer">
           <span>Agenda · cada atendimento no seu lugar.</span>
