@@ -24,6 +24,8 @@ public sealed record CustomerMergePreview(string ContractVersion, Guid ReviewId,
 internal sealed record CustomerMergeSnapshot(
     object[] Bookings,
     object[] Proposals,
+    object[] ExceptionProposals,
+    object[] ExceptionDecisions,
     object[] Notifications,
     object[] InboxEntries,
     object[] Reviews,
@@ -106,6 +108,20 @@ public sealed partial class CustomerDuplicateReviewService
             x.ExpiresAtUtc
         }).ToListAsync(ct);
         var proposalIds = proposalRows.Select(x => x.Id).ToArray();
+        CompanyBookingExceptionProposal[] exceptionRows = [];
+        CompanyBookingExceptionDecision[] exceptionDecisions = [];
+        if (companyId is Guid exceptionCompany)
+        {
+            var exceptionsQuery = db.CompanyBookingExceptionProposals.AsNoTracking()
+                .Where(x => ids.Contains(x.CustomerId));
+            if (await exceptionsQuery.AnyAsync(x => x.CompanyId != exceptionCompany, ct))
+                throw InconsistentAssociations();
+            exceptionRows = await exceptionsQuery.OrderBy(x => x.Id).ToArrayAsync(ct);
+            var exceptionIds = exceptionRows.Select(x => x.Id).ToArray();
+            exceptionDecisions = await db.CompanyBookingExceptionDecisions.AsNoTracking()
+                .Where(x => exceptionIds.Contains(x.ProposalId)).OrderBy(x => x.ProposalId).ThenBy(x => x.Id)
+                .ToArrayAsync(ct);
+        }
         var notificationsQuery = db.NotificationJobs.AsNoTracking().Where(x => ids.Contains(x.CustomerId) ||
                 x.BookingId != null && bookingIds.Contains(x.BookingId.Value) ||
                 x.ProposalId != null && proposalIds.Contains(x.ProposalId.Value) ||
@@ -162,7 +178,7 @@ public sealed partial class CustomerDuplicateReviewService
             var jobSet = jobs.Select(x => x.Id).ToHashSet();
             return new CustomerMergeAssociations(customerId,
                 bookingRows.Count(x => x.CustomerId == customerId),
-                proposalRows.Count(x => x.CustomerId == customerId),
+                proposalRows.Count(x => x.CustomerId == customerId) + exceptionRows.Count(x => x.CustomerId == customerId),
                 bookingRows.Count(x => x.CustomerId == customerId && x.CustomerLinkHash is not null),
                 jobs.Length, jobs.Count(x => x.Status == NotificationStatus.Failed),
                 inboxRows.Count(x => jobSet.Contains(x.JobId)),
@@ -228,6 +244,8 @@ public sealed partial class CustomerDuplicateReviewService
         var snapshot = new CustomerMergeSnapshot(
             bookingRows.Select(x => (object)x).ToArray(),
             proposalRows.Select(x => (object)x).ToArray(),
+            exceptionRows.Select(x => (object)x).ToArray(),
+            exceptionDecisions.Select(x => (object)x).ToArray(),
             notificationRows.Select(x => (object)x).ToArray(),
             inboxRows.Select(x => (object)x).ToArray(),
             relatedReviewRows.Select(x => (object)x).ToArray(),

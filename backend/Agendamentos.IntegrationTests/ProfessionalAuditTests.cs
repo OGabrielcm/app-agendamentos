@@ -227,8 +227,9 @@ public sealed class ProfessionalAuditTests(PostgresFixture fixture) : DatabaseTe
         Assert.Equal(2, page.Items.Count);
         Assert.All(page.Items, x => Assert.Equal(graph.Professional.Id, x.PessoaAfetadaId));
         Assert.Null(page.NextCursor);
-        Assert.Equal(new[] { "convites_e_alteracoes_do_acordo_atual", "criacao_de_atendimentos_com_snapshot_da_raiz_atual" }, page.Coverage.Included);
-        Assert.Equal(new[] { "propostas_e_transferencias", "demais_transicoes_e_series", "financeiro",
+        Assert.Equal(new[] { "convites_e_alteracoes_do_acordo_atual", "criacao_de_atendimentos_com_snapshot_da_raiz_atual",
+            "propostas_excecao_pontual_m2_contrato_v0_4" }, page.Coverage.Included);
+        Assert.Equal(new[] { "transferencias_e_propostas_fora_do_contrato_m2", "demais_transicoes_e_series", "financeiro",
             "clientes_servicos_comunicacoes_e_saidas", "legado_sem_snapshot_e_eventos_desconhecidos" }, page.Coverage.Excluded);
         Assert.False(response.Headers.Contains("Set-Cookie"));
     }

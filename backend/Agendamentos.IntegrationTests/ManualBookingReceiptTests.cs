@@ -257,7 +257,7 @@ public sealed class ManualBookingReceiptTests(PostgresFixture fixture) : Databas
         using var attendant = await data.Attendant(api, scope);
         using var outsider = await ManualReceiptTestData.User(api);
         await data.Grant(scope, attendant, FuncoesEmpresa.FinanceiroPagamentosConfirmar, true);
-        var cycle = await data.Paid(null, scope.CompanyId);
+        var cycle = await data.Paid(null, scope.CompanyId, data.Clock.Now.UtcDateTime.AddHours(1));
         var booking = await data.Book(scope);
         var input = ManualReceiptTestData.Input(await ManualReceiptTestData.Preview(attendant, booking), attendant, "CompanyCash");
         var receipt = await ManualReceiptTestData.Confirm(attendant, booking, input);
@@ -267,8 +267,8 @@ public sealed class ManualBookingReceiptTests(PostgresFixture fixture) : Databas
             await db.ContextCustomers.Where(x => x.Id == scope.CustomerId).ExecuteUpdateAsync(s => s.SetProperty(x => x.Name, "Nome posterior"));
             await db.Users.Where(x => x.Id == attendant.Id).ExecuteUpdateAsync(s => s.SetProperty(x => x.Nome, "Autor posterior"));
             await db.ContextServices.Where(x => x.Id == scope.ServiceId).ExecuteUpdateAsync(s => s.SetProperty(x => x.Name, "Catálogo posterior"));
-            await db.Set<SubscriptionPaidCycle>().Where(x => x.Id == cycle.Id).ExecuteUpdateAsync(s => s.SetProperty(x => x.EndsAtUtc, data.Clock.Now.UtcDateTime));
         }
+        data.Clock.Now = new DateTimeOffset(cycle.EndsAtUtc);
         Assert.Equal(receipt, await ManualReceiptTestData.Confirm(attendant, booking, input));
         var lookup = await attendant.Client.GetAsync(ManualReceiptTestData.CommandPath(input.CommandId!.Value));
         Assert.Equal(HttpStatusCode.OK, lookup.StatusCode);
