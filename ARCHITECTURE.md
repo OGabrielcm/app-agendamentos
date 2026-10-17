@@ -89,7 +89,7 @@ Os workers registrados em `Program.cs` executam no processo da API, criando seus
 
 ## Interface, estado e integração HTTP
 
-React 19/TypeScript/Vite 8, com `src/app` (entrada e rotas), `src/shared` (cliente HTTP, utilitários, UI genérica e CSS) e `src/features/<funcionalidade>` (páginas, componentes e regras de cada área). [App.tsx](frontend/src/app/App.tsx) controla sessão e rotas por hash: Agenda, Atuação, Empresas, Comunicação, Financeiro, Minha conta e áreas globais Contas/Operação. `#/agenda-v2` é alias; ativação/convite/atendimento por segredo têm fluxos públicos.
+React 19/TypeScript/Vite 8, páginas/componentes e CSS local. [App.tsx](frontend/src/app/App.tsx) controla sessão e rotas por hash: Agenda, Atuação, Empresas, Comunicação, Financeiro, Minha conta e áreas globais Contas/Operação. `#/agenda-v2` é alias; ativação/convite/atendimento por segredo têm fluxos públicos.
 
 [api.ts](frontend/src/shared/api.ts) centraliza fetch, cookie (`credentials: include`), Bearer, header de navegador, erros e expiração. Estado usa hooks/props; `useQuery` identifica/cancela consultas com AbortController. A seleção particular/empresa muda a rota contextual; capacidades da UI não autorizam acesso. Reload restaura `/api/auth/session`, sem JWT persistido em storage.
 
