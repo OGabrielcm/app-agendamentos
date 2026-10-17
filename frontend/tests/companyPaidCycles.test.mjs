@@ -59,6 +59,7 @@ test("ciclo aceita somente referências opacas e motivos aparados sem controle",
   assert.equal(reasonValue("123456789"), null);
   assert.equal(reasonValue("Motivo com\nquebra"), null);
   assert.equal(reasonValue("x".repeat(501)), null);
+  assert.equal(reasonValue("Motivo com\u2028separador"), null);
 });
 
 test("payload de registro exige duração de 1 a 366 dias e capacidade aprovada", () => {

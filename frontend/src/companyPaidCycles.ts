@@ -45,7 +45,7 @@ export type AnnulCyclePayload = {
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const instant = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$/;
 const evidence = /^[A-Za-z0-9][A-Za-z0-9._-]{0,149}$/;
-const control = /\p{Cc}/u;
+const control = /[\p{Cc}\u2028\u2029]/u;
 const dayMs = 86_400_000;
 
 export const spaceLimits = [5, 10, 20] as const;

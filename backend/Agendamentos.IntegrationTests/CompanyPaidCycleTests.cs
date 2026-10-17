@@ -443,7 +443,7 @@ public sealed partial class CompanyPaidCycleTests(PostgresFixture fixture) : Dat
         var ended = await Insert(company, now.AddDays(-40), now.AddDays(-10));
         var synthetic = await Insert(company, now.AddDays(-80), now.AddDays(-50), PaidCycleOrigin.SyntheticTest);
         var before = new[] { await Row(current.Id), await Row(future.Id), await Row(ended.Id) };
-        foreach (var reason in new[] { "123456789", new string('a', 501), "             ", "Motivo com\nquebra de linha", "Motivo com\ttabulação", "\nMotivo com quebra inicial" })
+        foreach (var reason in new[] { "123456789", new string('a', 501), "             ", "Motivo com\nquebra de linha", "Motivo com\ttabulação", "Motivo com\u2028separador de linha","\nMotivo com quebra inicial" })
             await Rejected(await Post(admin, AnnulPath(company, current.Id), Annulment(reason)), HttpStatusCode.BadRequest, "DADOS_INVALIDOS");
         await Rejected(await Post(admin, AnnulPath(company, current.Id), new JsonObject { ["reason"] = "Registro com período errado" }),
             HttpStatusCode.BadRequest, "DADOS_INVALIDOS");

@@ -28,8 +28,13 @@ import type {
 } from "../companyPaidCycles";
 
 type Pending =
-  | { kind: "register"; payload: RegisterCyclePayload }
-  | { kind: "annul"; cycle: CompanyPaidCycle; payload: AnnulCyclePayload };
+  | { kind: "register"; companyId: string; payload: RegisterCyclePayload }
+  | {
+      kind: "annul";
+      companyId: string;
+      cycle: CompanyPaidCycle;
+      payload: AnnulCyclePayload;
+    };
 
 type Draft = {
   startMode: "now" | "renewal";
@@ -88,6 +93,7 @@ export default function CompanyPaidCyclesPage({ api }: { api: Api }) {
 
   async function consult(event: FormEvent) {
     event.preventDefault();
+    if (pending) return;
     const id = companyInput.trim().toLowerCase();
     setError("");
     setNotice("");
@@ -155,7 +161,9 @@ export default function CompanyPaidCyclesPage({ api }: { api: Api }) {
       const fresh = await load(companyId);
       const active = activeCycle(fresh);
       const startsAtUtc =
-        draft.startMode === "renewal" ? active?.endsAtUtc : draft.startsAtUtc;
+        draft.startMode === "renewal"
+          ? active?.endsAtUtc
+          : fresh.evaluatedAtUtc;
       if (!startsAtUtc) {
         setError("O ciclo vigente mudou. Escolha o início novamente.");
         setDraft(null);
@@ -174,6 +182,7 @@ export default function CompanyPaidCyclesPage({ api }: { api: Api }) {
         );
         return;
       }
+      setDraft({ ...draft, startsAtUtc });
       setReview(payload);
     } catch (cause) {
       setError(message(cause));
@@ -183,7 +192,6 @@ export default function CompanyPaidCyclesPage({ api }: { api: Api }) {
   }
 
   async function send(next: Pending) {
-    if (!companyId) return;
     setBusy(true);
     setError("");
     setUncertain(false);
@@ -191,8 +199,8 @@ export default function CompanyPaidCyclesPage({ api }: { api: Api }) {
     try {
       const result = await api<CompanyPaidCycle>(
         next.kind === "register"
-          ? base(companyId)
-          : `${base(companyId)}/${next.cycle.id}/anulacao`,
+          ? base(next.companyId)
+          : `${base(next.companyId)}/${next.cycle.id}/anulacao`,
         json("POST", next.payload),
       );
       if (!validCycle(result))
@@ -234,18 +242,32 @@ export default function CompanyPaidCyclesPage({ api }: { api: Api }) {
         "Ciclo anulado. O histórico foi mantido; registre o ciclo correto, se houver.",
       );
     }
-    if (companyId) void load(companyId).catch((e) => setError(message(e)));
+    if (done.companyId === companyId)
+      void load(done.companyId).catch((e) => setError(message(e)));
   }
 
   async function verify() {
-    if (!companyId || !pending) return;
+    if (!pending) return;
     setBusy(true);
     try {
       const result = await api<CompanyPaidCycleCommand>(
-        `${base(companyId)}/comandos/${pending.payload.commandId}`,
+        `${base(pending.companyId)}/comandos/${pending.payload.commandId}`,
       );
-      if (result.state !== "NotFound" && validCycle(result.cycle))
+      const expected = pending.kind === "register" ? "Applied" : "Annulled";
+      if (
+        result.state === expected &&
+        result.commandId === pending.payload.commandId &&
+        validCycle(result.cycle) &&
+        result.cycle.companyId === pending.companyId &&
+        (pending.kind === "register" ||
+          (result.cycle.id === pending.cycle.id &&
+            result.cycle.annulment !== null))
+      )
         finish(pending, result.cycle);
+      else if (result.state !== "NotFound")
+        setError(
+          "O registro encontrado não corresponde a este envio. Consulte a lista antes de continuar.",
+        );
       else {
         setUncertain(false);
         setError(
@@ -289,7 +311,10 @@ export default function CompanyPaidCyclesPage({ api }: { api: Api }) {
             required
           />
         </label>
-        <button className="button primary" disabled={loading || busy}>
+        <button
+          className="button primary"
+          disabled={loading || busy || pending !== null}
+        >
           Consultar
         </button>
       </form>
@@ -527,7 +552,10 @@ export default function CompanyPaidCyclesPage({ api }: { api: Api }) {
           error={error}
           locked={pending !== null}
           close={() => setReview(null)}
-          confirm={() => void send({ kind: "register", payload: review })}
+          confirm={() =>
+            companyId &&
+            void send({ kind: "register", companyId, payload: review })
+          }
         />
       ) : null}
       {annulling && list ? (
@@ -540,8 +568,10 @@ export default function CompanyPaidCyclesPage({ api }: { api: Api }) {
           locked={pending !== null}
           close={() => setAnnulling(null)}
           confirm={(reason) =>
+            companyId &&
             void send({
               kind: "annul",
+              companyId,
               cycle: annulling,
               payload: { commandId: crypto.randomUUID(), reason },
             })

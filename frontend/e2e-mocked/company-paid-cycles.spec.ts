@@ -230,7 +230,7 @@ test("estado incerto bloqueia novo envio até a verificação do comando", async
     register: (route) => route.fulfill({ status: 502, body: "" }),
     command: (route) =>
       respond(route, {
-        commandId: "x",
+        commandId: new URL(route.request().url()).pathname.split("/").pop(),
         state: commandState,
         cycle: commandState === "Applied" ? created : null,
       }),
@@ -253,6 +253,9 @@ test("estado incerto bloqueia novo envio até a verificação do comando", async
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Começar agora" }),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "Consultar", exact: true }),
   ).toBeDisabled();
   await page.getByRole("button", { name: "Verificar registro" }).click();
   await expect(

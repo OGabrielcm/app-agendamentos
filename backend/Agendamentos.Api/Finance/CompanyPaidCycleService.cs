@@ -83,8 +83,10 @@ public sealed class CompanyPaidCycleService(IDbContextFactory<AppDbContext> cont
             var ids = cycles.Select(x => x.Id).ToArray();
             var annulments = await db.Set<CompanyPaidCycleAnnulment>().AsNoTracking()
                 .Where(x => x.CompanyId == companyId && ids.Contains(x.CycleId)).ToDictionaryAsync(x => x.CycleId, ct);
-            var active = PlanEntitlementService.Active(await PlanEntitlementPolicy.CompanyCyclesAsync(db, companyId, ct), now);
-            result = new(company.Id, company.Nome, CompanyPaidCyclePayload.Format(now), active?.Id,
+            var active = await db.Set<SubscriptionPaidCycle>().AsNoTracking()
+                .Where(x => x.CompanyId == companyId && x.StartsAtUtc <= now && x.EndsAtUtc > now)
+                .Select(x => (Guid?)x.Id).SingleOrDefaultAsync(ct);
+            result = new(company.Id, company.Nome, CompanyPaidCyclePayload.Format(now), active,
                 cycles.Select(x => Map(x, annulments.GetValueOrDefault(x.Id))).ToArray(), hasMore);
             await transaction.CommitAsync(ct);
         }
@@ -210,6 +212,7 @@ public sealed class CompanyPaidCycleService(IDbContextFactory<AppDbContext> cont
                 throw Conflict("PAID_CYCLE_NOT_ANNULLABLE", "Este ciclo não pode ser anulado por esta área.");
             if (cycle.AnnulmentId is not null) throw AlreadyAnnulled();
             var now = Truncate(clock.GetUtcNow());
+            if (cycle.RecordedAtUtc > now) throw Retry();
             var annulment = new CompanyPaidCycleAnnulment
             {
                 CycleId = cycleId,
@@ -386,7 +389,8 @@ public sealed class CompanyPaidCycleService(IDbContextFactory<AppDbContext> cont
         for (var index = 0; index < span.Length;)
         {
             if (Rune.DecodeFromUtf16(span[index..], out var rune, out var consumed) != OperationStatus.Done ||
-                Rune.IsControl(rune)) throw BusinessException.Invalid();
+                Rune.IsControl(rune) || Rune.GetUnicodeCategory(rune) is UnicodeCategory.LineSeparator or
+                    UnicodeCategory.ParagraphSeparator) throw BusinessException.Invalid();
             index += consumed;
         }
         var reason = input.Reason.Trim();

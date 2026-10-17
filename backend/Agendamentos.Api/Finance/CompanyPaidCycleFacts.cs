@@ -10,7 +10,7 @@ public static class CompanyPaidCycleAuditActions
 {
     public const string Registered = "AssinaturaEmpresa.CicloPagoRegistrado";
     public const string Annulled = "AssinaturaEmpresa.CicloPagoAnulado";
-    public static readonly string[] All = [Registered, Annulled];
+    public static readonly IReadOnlyList<string> All = Array.AsReadOnly(new[] { Registered, Annulled });
 }
 
 public sealed class CompanyPaidCycleCommand
