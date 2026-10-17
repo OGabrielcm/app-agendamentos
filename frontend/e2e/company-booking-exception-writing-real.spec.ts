@@ -3,6 +3,7 @@ import {
   test,
   type APIRequestContext,
   type Page,
+  type Response,
 } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { authenticateQaActor } from "./qa-session";
@@ -38,6 +39,8 @@ type ProposalDto = {
   date: string;
   startTime: string;
   endTime: string;
+  startsAtUtc: string;
+  expiresAtUtc: string;
   price: number;
   durationMinutes: number;
   financialTermsState: string;
@@ -61,6 +64,7 @@ type PreviewDto = {
   canPrepareException: boolean;
   reservationCreated: boolean;
   financialTermsState: "Known" | "Unknown";
+  conflicts: { code: string; message: string }[];
 };
 type OptionsDto = {
   professionals: { id: string }[];
@@ -77,8 +81,24 @@ type BookingDto = {
   professionalId: string;
   spaceId: string;
 };
+type DecisionRoute =
+  | "aceitar-profissional"
+  | "aceitar-empresa"
+  | "recusar"
+  | "desistir";
+type DecisionLabel =
+  | "Aceitar como profissional"
+  | "Aceitar pela empresa"
+  | "Recusar proposta"
+  | "Desistir da proposta";
+type PrepareOptions = {
+  date?: string;
+  professionalId?: string;
+  spaceId?: string;
+};
 const base = `/api/v2/empresas/${env.companyId}`;
 const exceptionBase = `${base}/agendamentos/excecoes`;
+let ownerProfessionalSpaceId: string | null = null;
 function headers(session: Session): Headers {
   return {
     Authorization: `Bearer ${session.accessToken}`,
@@ -102,21 +122,37 @@ async function getJson<T>(
   expect(response.status(), `${path} returned ${response.status()}`).toBe(200);
   return (await response.json()) as T;
 }
+async function postJson<T>(
+  request: APIRequestContext,
+  path: string,
+  auth: Headers,
+  body: unknown,
+  expectedStatus: number,
+) {
+  const response = await request.post(env.apiUrl + path, {
+    headers: auth,
+    data: body,
+  });
+  expect(response.status(), `${path} returned ${response.status()}`).toBe(
+    expectedStatus,
+  );
+  return (await response.json()) as T;
+}
 async function noBookingAt(
   request: APIRequestContext,
   auth: Headers,
   startTime: string,
+  date = env.seedDate,
 ) {
   const bookings = await getJson<BookingDto[]>(
     request,
-    `${base}/agendamentos?from=${env.seedDate}&to=${env.seedDate}`,
+    `${base}/agendamentos?from=${date}&to=${date}`,
     auth,
   );
   expect(
     bookings.some(
       (booking) =>
-        booking.date === env.seedDate &&
-        booking.startTime.slice(0, 5) === startTime,
+        booking.date === date && booking.startTime.slice(0, 5) === startTime,
     ),
   ).toBe(false);
 }
@@ -140,21 +176,27 @@ async function prepareAndCreate(
   request: APIRequestContext,
   auth: Headers,
   startTime: string,
+  prepare: PrepareOptions = {},
 ) {
+  const date = prepare.date ?? env.seedDate;
+  const professionalId = prepare.professionalId ?? env.professionalId;
   await expect(previewPanel(page)).toBeVisible();
   await previewPanel(page)
     .getByLabel("Data da exceção pontual", { exact: true })
-    .fill(env.seedDate);
+    .fill(date);
   const options = await getJson<OptionsDto>(
     request,
-    `${exceptionBase}/opcoes?date=${env.seedDate}`,
+    `${exceptionBase}/opcoes?date=${date}`,
     auth,
   );
-  expect(
-    options.professionals.some((item) => item.id === env.professionalId),
-  ).toBe(true);
+  expect(options.professionals.some((item) => item.id === professionalId)).toBe(
+    true,
+  );
   expect(options.spaces.length).toBeGreaterThan(0);
   expect(options.services.length).toBeGreaterThan(0);
+  const spaceId = prepare.spaceId ?? options.spaces[0].id;
+  const serviceId = options.services[0].id;
+  expect(options.spaces.some((item) => item.id === spaceId)).toBe(true);
   const customers = await getJson<CustomerDto[]>(
     request,
     `${base}/clientes`,
@@ -170,13 +212,13 @@ async function prepareAndCreate(
   await customerSelect.selectOption(customer!.id);
   await previewPanel(page)
     .getByRole("combobox", { name: "Profissional da exceção", exact: true })
-    .selectOption(env.professionalId);
+    .selectOption(professionalId);
   await previewPanel(page)
     .getByRole("combobox", { name: "Espaço da exceção", exact: true })
-    .selectOption(options.spaces[0].id);
+    .selectOption(spaceId);
   await previewPanel(page)
     .getByRole("combobox", { name: "Serviço da exceção", exact: true })
-    .selectOption(options.services[0].id);
+    .selectOption(serviceId);
   await previewPanel(page)
     .getByLabel("Hora de início da exceção", { exact: true })
     .fill(startTime);
@@ -199,10 +241,10 @@ async function prepareAndCreate(
   expect(previewDto).toMatchObject({
     contractVersion: "m2-preview-v0.2",
     companyId: env.companyId,
-    professionalId: env.professionalId,
-    spaceId: options.spaces[0].id,
-    serviceId: options.services[0].id,
-    date: env.seedDate,
+    professionalId,
+    spaceId,
+    serviceId,
+    date,
     startTime,
     canPrepareException: true,
     reservationCreated: false,
@@ -213,10 +255,10 @@ async function prepareAndCreate(
     unknown
   >;
   expect(previewBody).toEqual({
-    professionalId: env.professionalId,
-    spaceId: options.spaces[0].id,
-    serviceId: options.services[0].id,
-    date: env.seedDate,
+    professionalId,
+    spaceId,
+    serviceId,
+    date,
     startTime,
   });
   await proposalPanel(page)
@@ -243,11 +285,11 @@ async function prepareAndCreate(
   expect(created).toMatchObject({
     contractVersion: "m2-write-v0.4",
     companyId: env.companyId,
-    professionalId: env.professionalId,
-    spaceId: options.spaces[0].id,
-    serviceId: options.services[0].id,
+    professionalId,
+    spaceId,
+    serviceId,
     customerId: customer!.id,
-    date: env.seedDate,
+    date,
     startTime: startTime.slice(0, 5),
     status: "AwaitingBoth",
     effectiveStatus: "AwaitingBoth",
@@ -260,10 +302,10 @@ async function prepareAndCreate(
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
     ),
     customerId: customer!.id,
-    professionalId: env.professionalId,
-    spaceId: options.spaces[0].id,
-    serviceId: options.services[0].id,
-    date: env.seedDate,
+    professionalId,
+    spaceId,
+    serviceId,
+    date,
     startTime,
     previewDigest: previewDto.previewDigest,
     confirmSimultaneous: false,
@@ -279,14 +321,16 @@ async function prepareAndCreate(
     created,
     customerId: customer!.id,
     previewDigest: previewDto.previewDigest,
+    spaceId,
+    serviceId,
   };
 }
-async function decide(
+async function submitDecision(
   page: Page,
   startTime: string,
-  routeName: "aceitar-profissional" | "aceitar-empresa",
-  label: "Aceitar como profissional" | "Aceitar pela empresa",
-): Promise<ProposalDto> {
+  routeName: DecisionRoute,
+  label: DecisionLabel,
+): Promise<Response> {
   const card = proposalCard(page, startTime);
   await card.getByRole("button", { name: label, exact: true }).click();
   const dialog = page.getByRole("dialog");
@@ -300,7 +344,15 @@ async function decide(
     );
   });
   await dialog.getByRole("button", { name: label, exact: true }).click();
-  const response = await responsePromise;
+  return await responsePromise;
+}
+async function decide(
+  page: Page,
+  startTime: string,
+  routeName: DecisionRoute,
+  label: DecisionLabel,
+): Promise<ProposalDto> {
+  const response = await submitDecision(page, startTime, routeName, label);
   expect(response.status()).toBe(200);
   expect(response.headers()["cache-control"]).toContain("no-store");
   const result = (await response.json()) as ProposalDto;
@@ -323,12 +375,7 @@ async function acceptAndVerify(
   startTime: string,
   side: "professional" | "company",
 ) {
-  const session = await openAs(page, actor);
-  const companyOptions = page.getByRole("combobox", {
-    name: "Agenda",
-    exact: true,
-  });
-  await companyOptions.selectOption(env.companyId);
+  const session = await openCompanyAgenda(page, actor);
   await expect(proposalCard(page, startTime)).toBeVisible();
   const result = await decide(
     page,
@@ -339,6 +386,94 @@ async function acceptAndVerify(
       : "Aceitar pela empresa",
   );
   return { session, result };
+}
+async function openCompanyAgenda(page: Page, actor: "staff" | "provider") {
+  const session = await openAs(page, actor);
+  await page
+    .getByRole("combobox", { name: "Agenda", exact: true })
+    .selectOption(env.companyId);
+  return session;
+}
+async function ensureOwnerProfessionalRole(
+  request: APIRequestContext,
+  owner: Session,
+) {
+  const ownerHeaders = headers(owner);
+  const spaces = await getJson<{ id: string; nome: string }[]>(
+    request,
+    `${base}/espacos`,
+    ownerHeaders,
+  );
+  let space = spaces.find(
+    (item) => item.nome === "Sala QA de papel acumulado M2",
+  );
+  if (!space) {
+    space = await postJson<{ id: string; nome: string }>(
+      request,
+      `${base}/espacos`,
+      ownerHeaders,
+      { nome: "Sala QA de papel acumulado M2" },
+      201,
+    );
+  }
+  const members = await getJson<
+    { usuarioId: string; papel: string; estado: string }[]
+  >(request, `${base}/vinculos`, ownerHeaders);
+  const ownerIsProfessional = members.some(
+    (member) =>
+      member.usuarioId === owner.usuario.id &&
+      member.papel === "Profissional" &&
+      member.estado === "Ativo",
+  );
+  if (!ownerIsProfessional) {
+    const invitation = await postJson<{ id: string; status: string }>(
+      request,
+      `/api/v2/convites-empresa/empresa/${env.companyId}/proprio-profissional`,
+      ownerHeaders,
+      {
+        periods: Array.from({ length: 7 }, (_, dayOfWeek) => ({
+          spaceId: space.id,
+          dayOfWeek,
+          startsAt: "03:00",
+          endsAt: "04:00",
+        })),
+      },
+      201,
+    );
+    expect(invitation.status).toBe("Pending");
+    const accepted = await postJson<{ id: string; status: string }>(
+      request,
+      `/api/v2/convites-empresa/${invitation.id}/aceitar`,
+      ownerHeaders,
+      undefined,
+      200,
+    );
+    expect(accepted).toMatchObject({ id: invitation.id, status: "Accepted" });
+  }
+  ownerProfessionalSpaceId = space.id;
+  return space.id;
+}
+function nextLocalMinute(minutesAhead: number) {
+  const instant = new Date(Date.now() + minutesAhead * 60_000);
+  instant.setSeconds(0, 0);
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Fortaleza",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  })
+    .formatToParts(instant)
+    .reduce<Record<string, string>>((result, part) => {
+      if (part.type !== "literal") result[part.type] = part.value;
+      return result;
+    }, {});
+  return {
+    date: `${parts.year}-${parts.month}-${parts.day}`,
+    startTime: `${parts.hour}:${parts.minute}`,
+  };
 }
 
 test("M2 real: ambos os lados em ordens diferentes, sem hold no primeiro aceite", async ({
@@ -554,4 +689,511 @@ test("M2 real: ambos os lados em ordens diferentes, sem hold no primeiro aceite"
     ),
     contentType: "application/json",
   });
+});
+
+test("M2 real no celular: a mesma pessoa aceita separadamente como profissional e proprietário", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(240000);
+  expect(env.container).toMatch(/^agendamentos-ui-qa-[a-z0-9-]+$/);
+  expect(env.agendaAiEnabled).toBe(false);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const owner = await authenticateQaActor(env, "staff");
+  const ownerHeaders = headers(owner);
+  const spaceId = await ensureOwnerProfessionalRole(request, owner);
+  await openCompanyAgenda(page, "staff");
+  const accumulated = await prepareAndCreate(
+    page,
+    request,
+    ownerHeaders,
+    "22:00",
+    { professionalId: owner.usuario.id, spaceId },
+  );
+  expect(accumulated.created).toMatchObject({
+    professionalId: owner.usuario.id,
+    status: "AwaitingBoth",
+  });
+  expect(accumulated.created.allowedActions).toContain("AcceptCompany");
+  expect(accumulated.created.allowedActions).toContain("AcceptProfessional");
+  await noBookingAt(request, ownerHeaders, "22:00");
+
+  const companyDecision = await decide(
+    page,
+    "22:00",
+    "aceitar-empresa",
+    "Aceitar pela empresa",
+  );
+  expect(companyDecision).toMatchObject({
+    status: "AwaitingProfessional",
+    professional: { accepted: false },
+    company: { accepted: true },
+    bookingId: null,
+    reservationHeld: false,
+  });
+  expect(companyDecision.allowedActions).toContain("AcceptProfessional");
+  expect(companyDecision.allowedActions).not.toContain("AcceptCompany");
+
+  const professionalDecision = await decide(
+    page,
+    "22:00",
+    "aceitar-profissional",
+    "Aceitar como profissional",
+  );
+  expect(professionalDecision).toMatchObject({
+    status: "Effective",
+    effectiveStatus: "Effective",
+    professional: { accepted: true },
+    company: { accepted: true },
+    reservationHeld: false,
+  });
+  expect(professionalDecision.bookingId).toMatch(/^[0-9a-f-]{36}$/i);
+  const bookings = await getJson<BookingDto[]>(
+    request,
+    `${base}/agendamentos?from=${env.seedDate}&to=${env.seedDate}`,
+    ownerHeaders,
+  );
+  expect(bookings).toContainEqual(
+    expect.objectContaining({
+      id: professionalDecision.bookingId,
+      date: env.seedDate,
+      startTime: "22:00",
+      professionalId: owner.usuario.id,
+      customerId: accumulated.customerId,
+      serviceId: accumulated.serviceId,
+      spaceId,
+    }),
+  );
+});
+
+test("M2 real: recusa e desistência antes ou depois do primeiro aceite", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(300000);
+  const owner = await authenticateQaActor(env, "staff");
+  const ownerHeaders = headers(owner);
+  const providerHeaders = headers(await authenticateQaActor(env, "provider"));
+
+  await openCompanyAgenda(page, "staff");
+  const declined = await prepareAndCreate(page, request, ownerHeaders, "02:00");
+  await openCompanyAgenda(page, "provider");
+  const declineResult = await decide(
+    page,
+    "02:00",
+    "recusar",
+    "Recusar proposta",
+  );
+  expect(declineResult).toMatchObject({
+    status: "Declined",
+    effectiveStatus: "Declined",
+    bookingId: null,
+    allowedActions: [],
+  });
+  await expect(proposalCard(page, "02:00")).toContainText("Recusada");
+  await expect(
+    proposalCard(page, "02:00").getByRole("button", {
+      name: /Aceitar|Recusar|Desistir/,
+    }),
+  ).toHaveCount(0);
+  await noBookingAt(request, ownerHeaders, "02:00");
+
+  await openCompanyAgenda(page, "staff");
+  await prepareAndCreate(page, request, ownerHeaders, "02:30");
+  const ownerWithdrawal = await decide(
+    page,
+    "02:30",
+    "desistir",
+    "Desistir da proposta",
+  );
+  expect(ownerWithdrawal).toMatchObject({
+    status: "Withdrawn",
+    effectiveStatus: "Withdrawn",
+    professional: { accepted: false },
+    company: { accepted: false },
+    bookingId: null,
+    allowedActions: [],
+  });
+  await noBookingAt(request, ownerHeaders, "02:30");
+
+  await openCompanyAgenda(page, "staff");
+  await prepareAndCreate(page, request, ownerHeaders, "03:00");
+  const ownerAccepted = await decide(
+    page,
+    "03:00",
+    "aceitar-empresa",
+    "Aceitar pela empresa",
+  );
+  expect(ownerAccepted.status).toBe("AwaitingProfessional");
+  expect(ownerAccepted.allowedActions).toContain("Withdraw");
+  const ownerAcceptedWithdrawal = await decide(
+    page,
+    "03:00",
+    "desistir",
+    "Desistir da proposta",
+  );
+  expect(ownerAcceptedWithdrawal).toMatchObject({
+    status: "Withdrawn",
+    professional: { accepted: false },
+    company: { accepted: true },
+    bookingId: null,
+    allowedActions: [],
+  });
+  await noBookingAt(request, ownerHeaders, "03:00");
+
+  await openCompanyAgenda(page, "staff");
+  await prepareAndCreate(page, request, ownerHeaders, "03:30");
+  await openCompanyAgenda(page, "provider");
+  const providerAccepted = await decide(
+    page,
+    "03:30",
+    "aceitar-profissional",
+    "Aceitar como profissional",
+  );
+  expect(providerAccepted.status).toBe("AwaitingOwner");
+  expect(providerAccepted.allowedActions).toContain("Withdraw");
+  const providerAcceptedWithdrawal = await decide(
+    page,
+    "03:30",
+    "desistir",
+    "Desistir da proposta",
+  );
+  expect(providerAcceptedWithdrawal).toMatchObject({
+    status: "Withdrawn",
+    professional: { accepted: true },
+    company: { accepted: false },
+    bookingId: null,
+    allowedActions: [],
+  });
+  await noBookingAt(request, ownerHeaders, "03:30");
+
+  const stored = await getJson<ProposalDto>(
+    request,
+    `${exceptionBase}/propostas/${declined.created.id}`,
+    providerHeaders,
+  );
+  expect(stored).toMatchObject({ status: "Declined", bookingId: null });
+});
+
+test("M2 real no celular: proposta expirada aparece encerrada e sem decisões", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(300000);
+  const owner = await authenticateQaActor(env, "staff");
+  const ownerHeaders = headers(owner);
+  const spaceId =
+    ownerProfessionalSpaceId ??
+    (await ensureOwnerProfessionalRole(request, owner));
+  const slot = nextLocalMinute(2);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openCompanyAgenda(page, "staff");
+  const expired = await prepareAndCreate(
+    page,
+    request,
+    ownerHeaders,
+    slot.startTime,
+    { date: slot.date, professionalId: owner.usuario.id, spaceId },
+  );
+  expect(expired.created.expiresAtUtc).toBe(expired.created.startsAtUtc);
+  await noBookingAt(request, ownerHeaders, slot.startTime, slot.date);
+  await expect
+    .poll(
+      async () =>
+        (
+          await getJson<ProposalDto>(
+            request,
+            `${exceptionBase}/propostas/${expired.created.id}`,
+            ownerHeaders,
+          )
+        ).effectiveStatus,
+      { timeout: 210000, intervals: [1000, 3000, 5000] },
+    )
+    .toBe("Expired");
+
+  await openCompanyAgenda(page, "staff");
+  await proposalPanel(page)
+    .getByRole("button", { name: "Encerradas", exact: true })
+    .click();
+  const card = proposalCard(page, slot.startTime);
+  await expect(card).toContainText("Expirada");
+  await expect(
+    card.getByRole("button", {
+      name: /Aceitar|Recusar|Desistir/,
+    }),
+  ).toHaveCount(0);
+  const stored = await getJson<ProposalDto>(
+    request,
+    `${exceptionBase}/propostas/${expired.created.id}`,
+    ownerHeaders,
+  );
+  expect(stored).toMatchObject({
+    effectiveStatus: "Expired",
+    effectiveReason: "EXPIRADA",
+    bookingId: null,
+    allowedActions: [],
+  });
+});
+
+test("M2 real: conflito criado após o primeiro aceite bloqueia a efetivação final", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(240000);
+  const owner = await authenticateQaActor(env, "staff");
+  const ownerHeaders = headers(owner);
+  const ownerProfessionalSpace = await ensureOwnerProfessionalRole(
+    request,
+    owner,
+  );
+  const options = await getJson<OptionsDto>(
+    request,
+    `${exceptionBase}/opcoes?date=${env.seedDate}`,
+    ownerHeaders,
+  );
+  const exceptionSpaceId = options.spaces.find(
+    (space) => space.id !== ownerProfessionalSpace,
+  )?.id;
+  expect(exceptionSpaceId).toBeDefined();
+  await openCompanyAgenda(page, "staff");
+  const startTime = "03:00";
+  const pending = await prepareAndCreate(
+    page,
+    request,
+    ownerHeaders,
+    startTime,
+    { professionalId: owner.usuario.id, spaceId: exceptionSpaceId! },
+  );
+  expect(Date.parse(pending.created.startsAtUtc)).toBeGreaterThan(Date.now());
+  const firstAcceptance = await decide(
+    page,
+    startTime,
+    "aceitar-empresa",
+    "Aceitar pela empresa",
+  );
+  expect(firstAcceptance).toMatchObject({
+    status: "AwaitingProfessional",
+    bookingId: null,
+    reservationHeld: false,
+  });
+  await noBookingAt(request, ownerHeaders, startTime);
+
+  const competingBooking = await postJson<BookingDto>(
+    request,
+    `${base}/agendamentos`,
+    ownerHeaders,
+    {
+      customerId: pending.customerId,
+      serviceId: pending.serviceId,
+      professionalId: owner.usuario.id,
+      spaceId: ownerProfessionalSpace,
+      date: env.seedDate,
+      startTime,
+    },
+    201,
+  );
+  expect(competingBooking).toMatchObject({
+    customerId: pending.customerId,
+    serviceId: pending.serviceId,
+    professionalId: owner.usuario.id,
+    spaceId: ownerProfessionalSpace,
+    date: env.seedDate,
+    startTime,
+  });
+  const conflictedPreviewResponse = await request.post(
+    env.apiUrl + `${exceptionBase}/previa`,
+    {
+      headers: ownerHeaders,
+      data: {
+        professionalId: owner.usuario.id,
+        spaceId: exceptionSpaceId,
+        serviceId: pending.serviceId,
+        date: env.seedDate,
+        startTime,
+      },
+    },
+  );
+  expect(conflictedPreviewResponse.status()).toBe(200);
+  const conflictedPreview =
+    (await conflictedPreviewResponse.json()) as PreviewDto;
+  expect(conflictedPreview).toMatchObject({
+    canPrepareException: false,
+    reservationCreated: false,
+  });
+  expect(
+    conflictedPreview.conflicts.map((conflict) => conflict.code),
+  ).toContain("PROFISSIONAL_OCUPADO");
+
+  await openCompanyAgenda(page, "staff");
+  const response = await submitDecision(
+    page,
+    startTime,
+    "aceitar-profissional",
+    "Aceitar como profissional",
+  );
+  expect(response.status()).toBe(409);
+  expect(response.headers()["cache-control"]).toContain("no-store");
+  expect(await response.json()).toMatchObject({
+    codigo: "M2_HORARIO_INDISPONIVEL",
+    mensagem: "A proposta precisa ser consultada novamente antes de continuar.",
+  });
+  await expect(page.getByRole("alert")).toContainText(
+    "A proposta precisa ser consultada novamente antes de continuar.",
+  );
+  const stored = await getJson<ProposalDto>(
+    request,
+    `${exceptionBase}/propostas/${pending.created.id}`,
+    ownerHeaders,
+  );
+  expect(stored).toMatchObject({
+    status: "AwaitingProfessional",
+    effectiveStatus: "AwaitingProfessional",
+    professional: { accepted: false },
+    company: { accepted: true },
+    bookingId: null,
+    allowedActions: expect.arrayContaining(["AcceptProfessional"]),
+  });
+  const bookings = await getJson<BookingDto[]>(
+    request,
+    `${base}/agendamentos?from=${env.seedDate}&to=${env.seedDate}`,
+    ownerHeaders,
+  );
+  expect(
+    bookings.filter(
+      (booking) =>
+        booking.date === env.seedDate && booking.startTime === startTime,
+    ),
+  ).toEqual([expect.objectContaining({ id: competingBooking.id })]);
+});
+
+test("M2 real no celular: resposta perdida é reconciliada pelo comando aplicado", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(240000);
+  const owner = await authenticateQaActor(env, "staff");
+  const provider = await authenticateQaActor(env, "provider");
+  const ownerHeaders = headers(owner);
+  const providerHeaders = headers(provider);
+  const startTime = "04:00";
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openCompanyAgenda(page, "staff");
+  const pending = await prepareAndCreate(
+    page,
+    request,
+    ownerHeaders,
+    startTime,
+  );
+  expect(Date.parse(pending.created.startsAtUtc)).toBeGreaterThan(Date.now());
+  const first = await decide(
+    page,
+    startTime,
+    "aceitar-empresa",
+    "Aceitar pela empresa",
+  );
+  expect(first).toMatchObject({
+    status: "AwaitingProfessional",
+    bookingId: null,
+  });
+
+  await openCompanyAgenda(page, "provider");
+  const decisionPath = `${exceptionBase}/propostas/${pending.created.id}/aceitar-profissional`;
+  const decisionUrl = env.apiUrl + decisionPath;
+  let commandId: string | null = null;
+  let serverStatus: number | null = null;
+  let serverResult: ProposalDto | null = null;
+  const browserRequests: { method: string; path: string }[] = [];
+  page.on("request", (entry) => {
+    const path = new URL(entry.url()).pathname;
+    if (path.startsWith(exceptionBase))
+      browserRequests.push({ method: entry.method(), path });
+  });
+  const card = proposalCard(page, startTime);
+  await card
+    .getByRole("button", { name: "Aceitar como profissional", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText(/Digest consentido:/);
+  const requestPromise = page.waitForRequest(
+    (entry) =>
+      entry.method() === "POST" &&
+      new URL(entry.url()).pathname === decisionPath,
+  );
+  const failurePromise = page.waitForEvent(
+    "requestfailed",
+    (entry) => new URL(entry.url()).pathname === decisionPath,
+  );
+  await page.route(decisionUrl, async (route) => {
+    commandId = (route.request().postDataJSON() as { commandId: string })
+      .commandId;
+    const upstream = await route.fetch();
+    serverStatus = upstream.status();
+    serverResult = (await upstream.json()) as ProposalDto;
+    await route.abort("connectionreset");
+  });
+  await dialog
+    .getByRole("button", {
+      name: "Aceitar como profissional",
+      exact: true,
+    })
+    .click();
+  await requestPromise;
+  await failurePromise;
+  await page.unroute(decisionUrl);
+  expect(serverStatus).toBe(200);
+  expect(serverResult).toMatchObject({
+    status: "Effective",
+    effectiveStatus: "Effective",
+    professional: { accepted: true },
+    company: { accepted: true },
+  });
+  expect(commandId).toMatch(/^[0-9a-f-]{36}$/i);
+
+  await expect(
+    page.getByText(
+      "O comando foi confirmado e o estado atual da proposta foi atualizado.",
+      { exact: true },
+    ),
+  ).toBeVisible();
+  await expect(proposalCard(page, startTime)).toContainText(
+    "Atendimento efetivado",
+  );
+  expect(
+    browserRequests.filter(
+      (entry) => entry.method === "POST" && entry.path === decisionPath,
+    ),
+  ).toHaveLength(1);
+  expect(
+    browserRequests.some(
+      (entry) =>
+        entry.method === "GET" &&
+        entry.path === `${exceptionBase}/comandos/${commandId}`,
+    ),
+  ).toBe(true);
+  const command = await getJson<{
+    state: string;
+    kind: string;
+    proposalId: string;
+  }>(request, `${exceptionBase}/comandos/${commandId}`, providerHeaders);
+  expect(command).toMatchObject({
+    state: "Applied",
+    kind: "AcceptProfessional",
+    proposalId: pending.created.id,
+  });
+  const bookings = await getJson<BookingDto[]>(
+    request,
+    `${base}/agendamentos?from=${env.seedDate}&to=${env.seedDate}`,
+    ownerHeaders,
+  );
+  expect(bookings).toContainEqual(
+    expect.objectContaining({
+      id: serverResult!.bookingId,
+      date: env.seedDate,
+      startTime,
+      customerId: pending.customerId,
+      serviceId: pending.serviceId,
+      professionalId: env.professionalId,
+      spaceId: pending.spaceId,
+    }),
+  );
 });
