@@ -303,18 +303,18 @@ public sealed partial class ProfessionalAuditService
         var create = decisions.SingleOrDefault(x => x.Kind == CompanyBookingExceptionDecisionKind.Create);
         if (create?.ObservedIdentityReviewId is not Guid reviewId) return;
         var evidence = await (from member in db.CustomerIdentityMergeMembers.AsNoTracking()
-                             join review in db.CustomerDuplicateReviews.AsNoTracking() on member.ReviewId equals review.Id
-                             where member.CustomerId == proposal.CustomerId && member.ReviewId == reviewId
-                             select new
-                             {
-                                 member.Role,
-                                 review.CompanyId,
-                                 review.PersonalOwnerId,
-                                 review.FirstCustomerId,
-                                 review.SecondCustomerId,
-                                 review.CreatedAtUtc,
-                                 review.Status
-                             }).SingleOrDefaultAsync(ct);
+                              join review in db.CustomerDuplicateReviews.AsNoTracking() on member.ReviewId equals review.Id
+                              where member.CustomerId == proposal.CustomerId && member.ReviewId == reviewId
+                              select new
+                              {
+                                  member.Role,
+                                  review.CompanyId,
+                                  review.PersonalOwnerId,
+                                  review.FirstCustomerId,
+                                  review.SecondCustomerId,
+                                  review.CreatedAtUtc,
+                                  review.Status
+                              }).SingleOrDefaultAsync(ct);
         if (evidence is null || evidence.CompanyId != proposal.CompanyId || evidence.PersonalOwnerId is not null ||
             evidence.CreatedAtUtc > proposal.CreatedAtUtc ||
             evidence.FirstCustomerId != proposal.CustomerId && evidence.SecondCustomerId != proposal.CustomerId ||
