@@ -9,6 +9,7 @@ import ContextCalendarPage from "./pages/ContextCalendarPage";
 import CustomerBookingPage from "./pages/CustomerBookingPage";
 import CommunicationPage from "./pages/CommunicationPage";
 import FinancePlansPage from "./pages/FinancePlansPage";
+import CompanyPaidCyclesPage from "./pages/CompanyPaidCyclesPage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { makeApi, json, message } from "./api";
@@ -21,6 +22,7 @@ const navigation = [
   { id: "comunicacao", label: "Comunicação", icon: "clock" },
   { id: "financeiro", label: "Planos e financeiro", icon: "work" },
   { id: "contas", label: "Contas da equipe", icon: "users" },
+  { id: "ciclos-pagos", label: "Ciclos pagos", icon: "work" },
   { id: "conta", label: "Minha conta", icon: "users" },
   { id: "operacao", label: "Operação", icon: "clock" },
 ] as const;
@@ -298,7 +300,9 @@ function Workspace({
   }, [toast]);
   const visibleNavigation = navigation.filter(
     (item) =>
-      (item.id !== "contas" && item.id !== "operacao") ||
+      (item.id !== "contas" &&
+        item.id !== "operacao" &&
+        item.id !== "ciclos-pagos") ||
       session.usuario.gerenciaContas === true,
   );
   const active = visibleNavigation.some((item) => item.id === route)
@@ -379,6 +383,8 @@ function Workspace({
             <CommunicationPage api={api} />
           ) : active === "financeiro" ? (
             <FinancePlansPage api={api} actorId={session.usuario.id} />
+          ) : active === "ciclos-pagos" ? (
+            <CompanyPaidCyclesPage api={api} />
           ) : active === "contas" ? (
             <AccountsPage api={api} />
           ) : active === "conta" ? (

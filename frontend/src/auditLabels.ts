@@ -6,6 +6,8 @@ const actions: Record<string, string> = {
   AcessoDefinido: "Senha definida",
   SenhaAlterada: "Senha alterada",
   GestorProvisionadoCLI: "Gestão de contas concedida",
+  "AssinaturaEmpresa.CicloPagoRegistrado": "Ciclo pago da empresa registrado",
+  "AssinaturaEmpresa.CicloPagoAnulado": "Ciclo pago da empresa anulado",
   "PropostaAtendimento.Criada": "Proposta de atendimento criada",
   "PropostaAtendimento.Revogada": "Proposta de atendimento revogada",
   "PropostaAtendimento.AceitaPeloCliente": "Proposta aceita pelo cliente",
