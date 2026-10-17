@@ -1,16 +1,19 @@
 import {
   expect,
+  request as sessionRequests,
   test,
   type APIRequestContext,
   type Page,
   type Response,
 } from "@playwright/test";
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { authenticateQaActor } from "./qa-session";
 
 const manifestPath = process.env.QA_ENV_FILE;
 if (!manifestPath) throw new Error("A jornada exige manifesto sintético QA.");
-const env = JSON.parse(readFileSync(manifestPath, "utf8")) as {
+type QaAccount = { email: string; password: string };
+type QaEnvironment = {
   uiUrl: string;
   apiUrl: string;
   container: string;
@@ -19,10 +22,11 @@ const env = JSON.parse(readFileSync(manifestPath, "utf8")) as {
   companyId: string;
   professionalId: string;
   accounts: {
-    staff: { email: string; password: string };
-    provider: { email: string; password: string };
+    staff: QaAccount;
+    provider: QaAccount;
   };
 };
+let env = JSON.parse(readFileSync(manifestPath, "utf8")) as QaEnvironment;
 type Session = Awaited<ReturnType<typeof authenticateQaActor>>;
 type Headers = { Authorization: string; "X-Agenda-Request": string };
 type ProposalDto = {
@@ -96,8 +100,8 @@ type PrepareOptions = {
   professionalId?: string;
   spaceId?: string;
 };
-const base = `/api/v2/empresas/${env.companyId}`;
-const exceptionBase = `${base}/agendamentos/excecoes`;
+let base = "";
+let exceptionBase = "";
 let ownerProfessionalSpaceId: string | null = null;
 function headers(session: Session): Headers {
   return {
@@ -464,6 +468,151 @@ async function ensureOwnerProfessionalRole(
   ownerProfessionalSpaceId = space.id;
   return space.id;
 }
+function isoUtcMicroseconds(instant: Date) {
+  return instant
+    .toISOString()
+    .replace(
+      /\.(\d{3})Z$/,
+      (_match, milliseconds: string) => `.${milliseconds}000Z`,
+    );
+}
+test.beforeAll(async () => {
+  const setupRequest = await sessionRequests.newContext();
+  try {
+    expect(env.container).toMatch(/^agendamentos-ui-qa-[a-z0-9-]+$/);
+    expect(env.agendaAiEnabled).toBe(false);
+    expect(new URL(env.apiUrl).hostname).toBe("127.0.0.1");
+    expect(new URL(env.uiUrl).hostname).toBe("127.0.0.1");
+
+    const admin = await authenticateQaActor(env, "staff");
+    const adminHeaders = headers(admin);
+    const run = randomUUID();
+    const createAccount = async (name: string, role: string) => {
+      const account = {
+        email: `m2-${role}-${run}@example.test`,
+        password: `Qa!9${randomUUID()}`,
+      };
+      const invitation = await setupRequest.post(
+        env.apiUrl + "/api/contas/convites",
+        {
+          headers: adminHeaders,
+          data: { email: account.email, nome: name, gerenciaContas: false },
+        },
+      );
+      expect(invitation.status()).toBe(200);
+      const { token } = (await invitation.json()) as { token: string };
+      const defined = await setupRequest.post(
+        env.apiUrl + "/api/acesso/definir-senha",
+        {
+          headers: { "X-Agenda-Request": "1" },
+          data: { token, senha: account.password },
+        },
+      );
+      expect(defined.status()).toBe(204);
+      return account;
+    };
+
+    const ownerAccount = await createAccount(`Titular M2 QA ${run}`, "owner");
+    const providerAccount = await createAccount(
+      `Profissional M2 QA ${run}`,
+      "professional",
+    );
+    const owner = await authenticateQaActor(
+      { ...env, accounts: { ...env.accounts, staff: ownerAccount } },
+      "staff",
+    );
+    const provider = await authenticateQaActor(
+      { ...env, accounts: { ...env.accounts, provider: providerAccount } },
+      "provider",
+    );
+    const ownerHeaders = headers(owner);
+    const providerHeaders = headers(provider);
+
+    const company = await postJson<{ id: string }>(
+      setupRequest,
+      "/api/v2/empresas",
+      ownerHeaders,
+      { nome: `Empresa M2 QA ${run}` },
+      201,
+    );
+    const start = new Date(Date.now() - 60_000);
+    const end = new Date(start.getTime() + 7 * 24 * 60 * 60 * 1000);
+    await postJson(
+      setupRequest,
+      `/api/v2/administracao/empresas/${company.id}/ciclos-pagos`,
+      adminHeaders,
+      {
+        commandId: randomUUID(),
+        startsAtUtc: isoUtcMicroseconds(start),
+        endsAtUtc: isoUtcMicroseconds(end),
+        spaceLimit: 10,
+        evidenceReference: `SINT-M2-${run}`,
+      },
+      200,
+    );
+    const space = await postJson<{ id: string }>(
+      setupRequest,
+      `/api/v2/empresas/${company.id}/espacos`,
+      ownerHeaders,
+      { nome: `Sala M2 QA ${run}` },
+      201,
+    );
+    await postJson<{ id: string }>(
+      setupRequest,
+      `/api/v2/empresas/${company.id}/clientes`,
+      ownerHeaders,
+      {
+        name: "Cliente empresa QA",
+        email: `cliente-m2-${run}@example.test`,
+        mobile: "85900000001",
+      },
+      201,
+    );
+    await postJson<{ id: string }>(
+      setupRequest,
+      `/api/v2/empresas/${company.id}/servicos`,
+      ownerHeaders,
+      { name: "Consulta empresa QA", durationMinutes: 30, price: 60 },
+      201,
+    );
+    const providerInvitation = await postJson<{ id: string }>(
+      setupRequest,
+      `/api/v2/convites-empresa/empresa/${company.id}`,
+      ownerHeaders,
+      {
+        email: providerAccount.email,
+        role: "Profissional",
+        periods: Array.from({ length: 7 }, (_, dayOfWeek) => ({
+          spaceId: space.id,
+          dayOfWeek,
+          startsAt: "08:00",
+          endsAt: "18:00",
+        })),
+      },
+      201,
+    );
+    await postJson(
+      setupRequest,
+      `/api/v2/convites-empresa/${providerInvitation.id}/aceitar`,
+      providerHeaders,
+      undefined,
+      200,
+    );
+
+    env.accounts = {
+      ...env.accounts,
+      staff: ownerAccount,
+      provider: providerAccount,
+    };
+    env.companyId = company.id;
+    env.professionalId = provider.usuario.id;
+    base = `/api/v2/empresas/${env.companyId}`;
+    exceptionBase = `${base}/agendamentos/excecoes`;
+    await ensureOwnerProfessionalRole(setupRequest, owner);
+  } finally {
+    await setupRequest.dispose();
+  }
+});
 function nextLocalMinute(minutesAhead: number) {
   const instant = new Date(Date.now() + minutesAhead * 60_000);
   instant.setSeconds(0, 0);
@@ -1175,6 +1324,9 @@ test("M2 real no celular: resposta perdida é reconciliada pelo comando aplicado
       { exact: true },
     ),
   ).toBeVisible();
+  await proposalPanel(page)
+    .getByRole("button", { name: "Encerradas", exact: true })
+    .click();
   await expect(proposalCard(page, startTime)).toContainText(
     "Atendimento efetivado",
   );
