@@ -1,6 +1,6 @@
 # A2 — registro administrativo de ciclo pago empresarial
 
-**Versão proposta:** v0.2, 16/10/2026, revisada em 17/10/2026. **Maturidade:** autoridade e decisões de produto aprovadas por Gabriel ([ADR-70](../../../ADR.md#adr-70--registro-de-ciclo-pago-empresarial-exige-administrador-global), [ADR-71](../../../ADR.md#adr-71--correção-a2-conserva-histórico-e-limita-a-vigência-inicial), [regras §12.1](../../produto/regras-negocio-v2.md#121-registro-administrativo-a2)); contrato técnico final proposto para aprovação do orquestrador; não implementado. Esta versão fecha o desenho técnico da [v0.1](contrato-a2-ciclo-pago-empresa-2026-10-15.md), que permanece preservada e inalterada. Nenhuma migration, rota, UI ou teste foi criado por este documento.
+**Versão proposta:** v0.2, 16/10/2026, revisada em 17/10/2026. **Maturidade:** autoridade e decisões de produto aprovadas por Gabriel ([ADR-70](../../../ADR.md#adr-70--registro-de-ciclo-pago-empresarial-exige-administrador-global), [ADR-71](../../../ADR.md#adr-71--correção-a2-conserva-histórico-e-limita-a-vigência-inicial), [regras §12.1](../../produto/regras-negocio-v2.md#121-registro-administrativo-a2)); contrato técnico final proposto para aprovação do orquestrador; não implementado. Esta versão fecha o desenho técnico da [v0.1](contrato-a2-ciclo-pago-empresa-2026-10-15.md), que permanece preservada e inalterada. Nenhuma migration, rota, UI ou teste foi criado por este documento. Em 17/10/2026, incorporada a decisão de Gabriel de permitir anular também ciclos encerrados (D-A2-7), no mesmo arquivo, conforme ADR-72.
 
 ## Fontes e base
 
@@ -101,7 +101,7 @@ Todas as colunas são NOT NULL. CHECKs:
 | `TR_SubscriptionPaidCycle_InsertUnannulled` | `BEFORE INSERT` em ciclos | `NEW."AnnulmentId" IS NOT NULL`. Ciclo nunca nasce anulado: a anulação referencia por FK um ciclo já existente, então nenhum `INSERT` legítimo traz marcador. Também impede contornar GiST, índice parcial e filtro EF com um ciclo marcado sem prova. |
 | `TR_SubscriptionPaidCycle_Immutable` | `BEFORE UPDATE OR DELETE` em ciclos | `DELETE` sempre. `UPDATE` exceto quando todas as colunas originais são iguais (`IS NOT DISTINCT FROM`), `OLD."AnnulmentId" IS NULL`, `NEW."AnnulmentId" IS NOT NULL`, `OLD."CompanyId" IS NOT NULL`, `OLD."PersonalOwnerId" IS NULL`, `OLD."Origin" = 'ApprovedPayment'` e existe anulação com `Id = NEW."AnnulmentId"`, `CycleId = OLD."Id"` e `CompanyId = OLD."CompanyId"`. |
 | `TR_SubscriptionPaidCycle_AnnulmentProof` | `CONSTRAINT TRIGGER AFTER INSERT OR UPDATE DEFERRABLE INITIALLY DEFERRED` em ciclos | No commit: se `AnnulmentId` não for nulo, exige a mesma prova da linha acima, lida no estado final da transação. |
-| `TR_PaidCycleAnnulment_Coherent` | `BEFORE INSERT` em anulações | Ciclo sem `CompanyId = NEW."CompanyId"`, `PersonalOwnerId IS NULL`, `Origin = 'ApprovedPayment'`, `AnnulmentId IS NULL`, `RecordedAtUtc <= NEW."AnnulledAtUtc"` e `EndsAtUtc > NEW."AnnulledAtUtc"`. |
+| `TR_PaidCycleAnnulment_Coherent` | `BEFORE INSERT` em anulações | Ciclo sem `CompanyId = NEW."CompanyId"`, `PersonalOwnerId IS NULL`, `Origin = 'ApprovedPayment'`, `AnnulmentId IS NULL`, `RecordedAtUtc <= NEW."AnnulledAtUtc"`. Sem condição sobre `EndsAtUtc`: ciclo vigente, futuro ou encerrado é anulável (decisão de Gabriel de 17/10/2026). |
 | `TR_PaidCycleAnnulment_Applied` | `CONSTRAINT TRIGGER AFTER INSERT DEFERRABLE INITIALLY DEFERRED` em anulações | No commit: ciclo sem `AnnulmentId = NEW."Id"`. |
 
 Resultado: no commit, um ciclo marcado sempre tem exatamente uma anulação coerente, e uma anulação sempre tem o ciclo marcado com o próprio `Id`. Ciclo pessoal ou sintético marcado, referência a anulação de outro ciclo ou empresa, marcador sem anulação e anulação sem marcador nunca confirmam. Os demais campos do ciclo continuam imutáveis.
@@ -217,7 +217,6 @@ O GET de listagem lê com `IsolationLevel.RepeatableRead`, como `CompanyAuditSer
 | 409 `PAID_CYCLE_FUTURE_START_NOT_ADJACENT` | Início futuro sem ciclo vigente ou diferente do fim exato do ciclo vigente. |
 | 409 `PAID_CYCLE_ALREADY_ANNULLED` | Ciclo já anulado por outro comando. |
 | 409 `PAID_CYCLE_NOT_ANNULLABLE` | Ciclo `SyntheticTest`. |
-| 409 `PAID_CYCLE_ANNULMENT_ENDED` | Ciclo já encerrado (`EndsAtUtc <= instante do fato`). Proposta técnica P-A2-1, ver abaixo. |
 | 409 `PAID_CYCLE_CONCURRENCY_RETRY` | Conflito serializável sem comando próprio persistido; consultar o comando antes de repetir. |
 
 As mensagens são em português, sem eco de `evidenceReference`, do motivo nem de dados de outra empresa.
@@ -246,12 +245,10 @@ O início futuro só como renovação exata também é consistente com o código
 Regras técnicas desta versão:
 
 - Qualquer administrador com `CanManageUsers` atual pode anular, não só quem registrou. A autorização segue a mesma ordem da tabela acima.
-- Anulável: ciclo da empresa da rota, `Origin = ApprovedPayment` e não anulado.
+- Anulável: ciclo da empresa da rota, `Origin = ApprovedPayment` e não anulado, **vigente, futuro ou já encerrado**. **Decisão de Gabriel, 17/10/2026** ([registro](https://github.com/OGabrielcm/app-agendamentos/pull/85#issuecomment-6235015921)): permitir anular também ciclos encerrados. A proposta técnica P-A2-1, que restringia a anulação a ciclos não encerrados, não foi adotada.
 - Uma anulação por ciclo, irreversível nesta fatia. Não há "desfazer anulação"; um erro na anulação se corrige com um novo registro.
 - A correção é anular e depois registrar o ciclo certo: dois comandos com chaves próprias, sem transação conjunta. A mesma `EvidenceReference` pode ser reutilizada, porque a unicidade vale só entre ciclos não anulados. O novo registro segue os limites aprovados: começa em `[now − 15 min, now]` ou como renovação adjacente exata. Dias anteriores não são recuperados, porque a retroatividade é limitada pela decisão.
 - Fatos já gravados com base no ciclo enquanto ele valia não são desfeitos nem reescritos: snapshots e recebimentos F1, despesas F2, convites e atendimentos permanecem com a prova e a origem do instante em que foram feitos. Nada infere reembolso nem dívida. A anulação vale a partir do commit.
-
-**P-A2-1 — proposta técnica adicional, não decidida por Gabriel.** Só ciclo ainda não encerrado (`EndsAtUtc > now`) pode ser anulado; caso contrário, `PAID_CYCLE_ANNULMENT_ENDED`. Motivo: um ciclo encerrado não tem mais efeito sobre direitos além do estado `Expired`, e anulá-lo reescreveria o histórico derivado. Essa restrição não consta da aprovação de limites da ADR-71. É proposta deste contrato e depende da aprovação do orquestrador; se ele a considerar decisão de produto, vai a Gabriel. Sem ela, a única mudança é remover a condição `EndsAtUtc > …` do serviço e de `TR_PaidCycleAnnulment_Coherent`.
 
 Payload canônico de anulação, nas mesmas convenções do registro:
 
@@ -272,8 +269,9 @@ Transação `Serializable`, contexto novo por tentativa:
 4. Buscar `(ActorId, CommandId)` **nas duas tabelas de comando**. Anulação com mesmo hash, empresa e ciclo devolve o ciclo corrente, depois da checagem final fresca. Qualquer outro uso da chave é 409 `PAID_CYCLE_COMMAND_MISMATCH`.
 5. `SELECT … FROM "SubscriptionPaidCycles" WHERE "Id" = @cycle AND "CompanyId" = @company FOR NO KEY UPDATE`, ignorando o filtro global (404). Depois, com `now` = instante do fato:
    - `SyntheticTest` → 409 `PAID_CYCLE_NOT_ANNULLABLE`;
-   - `AnnulmentId` preenchido → 409 `PAID_CYCLE_ALREADY_ANNULLED`;
-   - `EndsAtUtc <= now` → 409 `PAID_CYCLE_ANNULMENT_ENDED` (P-A2-1).
+   - `AnnulmentId` preenchido → 409 `PAID_CYCLE_ALREADY_ANNULLED`.
+
+   Nenhuma recusa por `EndsAtUtc`: ciclo encerrado é anulável.
 
    A trava de linha espera confirmações F1 em andamento que seguram `FOR SHARE` no mesmo ciclo (`LockPaidProofAsync`). Assim, a confirmação termina antes da anulação ou relê a prova já sem o ciclo e recebe 403.
 6. Inserir a anulação e o `AuditEvent` e chamar `SaveChanges`. Em seguida, `UPDATE "SubscriptionPaidCycles" SET "AnnulmentId" = @annulment WHERE "Id" = @cycle AND "AnnulmentId" IS NULL`, exigindo exatamente 1 linha afetada.
@@ -388,6 +386,7 @@ Nenhuma mudança de lógica em `PlanEntitlementService` ou `PlanEntitlementPolic
 Efeitos da anulação a partir do commit, todos derivados do filtro global:
 
 - **Estado da empresa:** o ciclo some de `CompanyCyclesAsync`. Não é mais `Active` nem conta em `cycles.Length` ou em `Expired`. O estado volta ao que os ciclos restantes e o piloto produzem: outro ciclo vigente, `AdministrativePilot`, `Expired`, `Unverified` ou `Inactive`. Uma empresa cujo único ciclo foi anulado volta a `cycles.Length == 0`, sem o bloqueio de convites de `EnsureExistingCycleAllowsInvitationsAsync`.
+- **Ciclo já encerrado anulado:** como sai de `CompanyCyclesAsync`, deixa de produzir `Expired`/`PAID_CYCLE_EXPIRED` e de contar em `cycles.Length`. O estado volta ao que os demais ciclos e o piloto produzem, por exemplo de `Expired` para `Unverified` ou `Inactive`. Se era o único ciclo, a empresa volta a `cycles.Length == 0`, sem bloqueio de convites. Isso não atinge fatos passados: confirmações F1, snapshots, recebimentos, despesas F2, convites e atendimentos feitos enquanto o ciclo valia continuam com a prova e a origem daquele instante.
 - **Renovação órfã:** se restar uma renovação futura sem ciclo vigente, os convites ficam bloqueados até o início dela, pela política atual. O administrador anula também a renovação ou registra um ciclo "agora" que termine exatamente no início dela. É consequência documentada, não regra nova.
 - **Benefício do proprietário:** deixa de vir desse ciclo. O direito F1/F2 do proprietário passa a depender de outro ciclo vigente.
 - **F1:** novas confirmações que usariam o ciclo como prova recebem o 403 atual de direito pago ausente, porque `EnsurePaidProofAsync` relê a prova com o filtro. Confirmações, snapshots e despesas anteriores não mudam.
@@ -419,7 +418,7 @@ Página `CompanyPaidCyclesPage.tsx`:
    - não há outro início futuro.
 3. **Resumo de confirmação:** empresa (nome e ID), período local e UTC, duração em dias, capacidade e referência. Exige marcar "Confirmo que o pagamento foi aprovado fora do sistema. Estes dados não podem ser editados; um erro se corrige anulando o ciclo com motivo e registrando o correto". Não há campo de preço, valor ou provedor.
 4. **Resultado:** ciclo registrado; 409 com a mensagem do código; ou estado incerto, com botão "Verificar registro" que consulta o comando.
-5. **Anular:** ação disponível só em ciclo `ApprovedPayment` não anulado e, se P-A2-1 for aprovada, não encerrado. Abre um `Modal` com:
+5. **Anular:** ação disponível em todo ciclo `ApprovedPayment` não anulado, vigente, futuro ou encerrado; não há bloqueio por encerramento. Abre um `Modal` com:
    - o resumo do ciclo;
    - o efeito ("a empresa deixa de ter este ciclo a partir de agora; o histórico e os fatos já registrados são mantidos");
    - o campo de motivo (10–500 caracteres, com a orientação de privacidade);
@@ -471,7 +470,7 @@ Desktop e celular, com os componentes existentes (`ErrorBox`, `Modal`, `Spinner`
     - **`INSERT` de ciclo com `AnnulmentId` não nulo**: empresarial, pessoal ou sintético, apontando para anulação existente ou inexistente, inclusive tentando reaproveitar período ou evidência ocupados.
     - Marcação em ciclo pessoal ou sintético.
     - `INSERT` de comando incoerente (outra empresa, `SyntheticTest`, instante diferente).
-    - `INSERT` de anulação incoerente (outra empresa, ciclo pessoal ou sintético, já anulado, encerrado se P-A2-1).
+    - `INSERT` de anulação incoerente (outra empresa, ciclo pessoal ou sintético, já anulado). Anulação de ciclo encerrado é **aceita** pela trigger.
     - Anulação sem marcação → recusada no commit pela trigger adiada.
 
     `Down` → `NotSupportedException`. Modelo EF sem drift, incluindo o filtro do índice único.
@@ -494,7 +493,7 @@ Desktop e celular, com os componentes existentes (`ErrorBox`, `Modal`, `Spinner`
     - Motivo com 9 ou 501 caracteres, só espaços ou quebra de linha → 400.
     - Ciclo de outra empresa ou inexistente → 404.
     - `SyntheticTest` → 409 `NOT_ANNULLABLE`.
-    - Encerrado → 409 `ANNULMENT_ENDED` (P-A2-1).
+    - Ciclo vigente, futuro e encerrado → 200 nos três casos, com a linha original intacta salvo o marcador único.
     - Segunda anulação com outra chave → 409 `ALREADY_ANNULLED`.
     - Anulação por administrador diferente de quem registrou → 200.
 16. **Anulação, idempotência e concorrência.**
@@ -509,7 +508,8 @@ Desktop e celular, com os componentes existentes (`ErrorBox`, `Modal`, `Spinner`
     - Ciclo correto no mesmo período e com a mesma `EvidenceReference` → aceito (GiST e índice único parciais).
     - O anulado continua na listagem administrativa e em `GET comandos` do registro original, com `annulment`.
     - `PlanEntitlementDto` nunca mostra o anulado. Todos os leitores listados no filtro global ignoram o anulado.
-    - Snapshots e recebimentos F1 e despesas F2 anteriores ficam idênticos.
+    - Anulação de ciclo **encerrado**: `Expired` some quando era o único ciclo encerrado, `cycles.Length` diminui e os convites são desbloqueados quando não sobra ciclo; a listagem administrativa mostra o ciclo com `annulment`.
+    - Snapshots e recebimentos F1 e despesas F2 anteriores ficam idênticos, inclusive os feitos durante um ciclo encerrado e depois anulado.
 18. **Regressões:** F1 e planos completos, incluindo os dois testes reescritos pela trigger, sem afrouxar asserções. Disputa real das constraints recriadas (ADR-25/27) comparada com o baseline.
 
 **Jornada real** (runner isolado, desktop e celular, banco sintético, administrador e empresa sintéticos exclusivos por viewport, referências com prefixo `SINT-`):
@@ -530,11 +530,11 @@ Decididas por Gabriel em 16/10/2026 (ADR-70, ADR-71, regras §12.1):
 | D-A2-1 | Correção de ciclo errado | Anular por novo fato e registrar o correto, preservando o histórico. Especificada em [Anulação](#anulação-de-ciclo). |
 | D-A2-3 | Limites iniciais | 1–366 dias; início até −15 min ou +90 dias; futuro somente adjacente, com início igual ao fim do vigente. Especificados em [Vigência](#vigência-sobreposição-e-limites-de-intervalo). |
 
-Proposta técnica deste contrato, que **não** é decisão de Gabriel e depende da aprovação do orquestrador (se ele a considerar decisão de produto, vai a Gabriel):
+Decidida por Gabriel em 17/10/2026 ([registro](https://github.com/OGabrielcm/app-agendamentos/pull/85#issuecomment-6235015921)):
 
-| ID | Proposta |
-| --- | --- |
-| P-A2-1 | Anulação somente de ciclo ainda não encerrado (`PAID_CYCLE_ANNULMENT_ENDED`). |
+| ID | Tema | Decisão aplicada |
+| --- | --- | --- |
+| D-A2-7 | Anulação de ciclo encerrado | Permitida. A proposta técnica P-A2-1 (anular só ciclo não encerrado) não foi adotada: não existe `PAID_CYCLE_ANNULMENT_ENDED` nem condição sobre `EndsAtUtc` no serviço, na trigger ou na UI. |
 
 Fora desta fatia, não decididas aqui:
 
@@ -545,7 +545,7 @@ Fora desta fatia, não decididas aqui:
 | D-A2-5 | Como o administrador recebe o ID da empresa e a referência do pagamento aprovado | Fluxo operacional fora do sistema; a UI só recebe os valores. |
 | D-A2-6 | Consumidor de inventário/retenção da autoria A2 e eventual exibição ao proprietário | Pendente de contrato consumidor. |
 
-**Gate:** a implementação A2 começa somente depois da aprovação técnica explícita do orquestrador no SHA deste contrato, incluindo P-A2-1. As decisões de produto não constituem aprovação técnica.
+**Gate:** a implementação A2 começa somente depois da aprovação técnica explícita do orquestrador no SHA deste contrato. As decisões de produto não constituem aprovação técnica.
 
 ## Produção e parada
 
