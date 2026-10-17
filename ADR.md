@@ -672,7 +672,7 @@ Objetivo: chegar à parada obrigatória. Depois, reorganizar pastas em janela se
 
 ## ADR-73 — Anulação A2 inclui ciclos encerrados
 
-**Data:** 17/10/2026. **Estado:** decisão aprovada diretamente por Gabriel neste chat e incorporada ao contrato A2 v0.2. Complementa ADR-70/71; preserva os registros históricos anteriores. [Aprovação técnica no SHA b0201ddc](https://github.com/OGabrielcm/app-agendamentos/pull/85#issuecomment-6235071864).
+**Data:** 17/10/2026. **Estado:** decisão aprovada diretamente por Gabriel neste chat e incorporada ao contrato A2 v0.2, integrado na main; este registro ADR-73 está proposto na [PR #89](https://github.com/OGabrielcm/app-agendamentos/pull/89) e ainda não foi integrado à main. Complementa ADR-70/71; preserva os registros históricos anteriores. [Aprovação técnica no SHA b0201ddc](https://github.com/OGabrielcm/app-agendamentos/pull/85#issuecomment-6235071864).
 
 O administrador global com CanManageUsers atual pode anular um ciclo empresarial registrado errado mesmo depois de ele terminar. A correção usa novo fato compensatório append-only com motivo obrigatório e, quando cabível dentro dos limites aprovados, novo registro correto. Nada é apagado: ciclo original, histórico e recebimentos permanecem preservados. Direitos desconsideram o ciclo anulado, sem reescrever snapshots F1/F2 ou inferir reembolso, dívida ou cancelamento comercial.
 
