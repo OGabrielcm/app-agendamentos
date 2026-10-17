@@ -243,4 +243,4 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ## Referências preservadas
 
-ADR/KNOWLEDGE permanecem íntegros. REQUISITOS.pdf, migrations, locks, scripts operacionais e o JSON de evidência existente mantêm seus caminhos. O catálogo não autoriza remover provas nem renovar aceites de produção/avaliação acadêmica.
+ADR/KNOWLEDGE permanecem íntegros. Migrations, locks, scripts operacionais e o JSON de evidência existente mantêm seus caminhos; o [REQUISITOS.pdf](historico/v1/REQUISITOS.pdf) histórico fica junto do [REQUISITOS.md](historico/v1/REQUISITOS.md) v1 desde a reorganização de 2026-10-17. O catálogo não autoriza remover provas nem renovar aceites de produção/avaliação acadêmica.

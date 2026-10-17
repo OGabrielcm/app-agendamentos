@@ -80,13 +80,6 @@
       "status": "aprovado"
     },
     {
-      "path": "PROGRESS-historico-2026-09-08.md",
-      "role": "compatibilidade",
-      "domain": "prototipo-v1",
-      "status": "atalho",
-      "canonical": "docs/historico/v1/PROGRESS-historico-2026-09-08.md"
-    },
-    {
       "path": "PROGRESS.md",
       "role": "estado",
       "domain": "transversal",
@@ -97,34 +90,6 @@
       "role": "guia",
       "domain": "transversal",
       "status": "vigente"
-    },
-    {
-      "path": "REQUISITOS.md",
-      "role": "compatibilidade",
-      "domain": "prototipo-v1",
-      "status": "atalho",
-      "canonical": "docs/historico/v1/REQUISITOS.md"
-    },
-    {
-      "path": "RoadMap-historico-2026-09-01.md",
-      "role": "compatibilidade",
-      "domain": "prototipo-v1",
-      "status": "atalho",
-      "canonical": "docs/historico/v1/RoadMap-historico-2026-09-01.md"
-    },
-    {
-      "path": "RoadMap.md",
-      "role": "compatibilidade",
-      "domain": "prototipo-v1",
-      "status": "atalho",
-      "canonical": "docs/historico/v1/RoadMap.md"
-    },
-    {
-      "path": "SDD.md",
-      "role": "compatibilidade",
-      "domain": "prototipo-v1",
-      "status": "atalho",
-      "canonical": "docs/historico/v1/SDD.md"
     },
     {
       "path": "docs/README.md",
@@ -2587,27 +2552,32 @@
     {
       "source": "PROGRESS-historico-2026-09-08.md",
       "target": "docs/historico/v1/PROGRESS-historico-2026-09-08.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "REQUISITOS.md",
       "target": "docs/historico/v1/REQUISITOS.md",
-      "compatibility": true
+      "compatibility": false
+    },
+    {
+      "source": "REQUISITOS.pdf",
+      "target": "docs/historico/v1/REQUISITOS.pdf",
+      "compatibility": false
     },
     {
       "source": "RoadMap-historico-2026-09-01.md",
       "target": "docs/historico/v1/RoadMap-historico-2026-09-01.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "RoadMap.md",
       "target": "docs/historico/v1/RoadMap.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "SDD.md",
       "target": "docs/historico/v1/SDD.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/agendamentos.md",
