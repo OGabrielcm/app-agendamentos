@@ -382,6 +382,136 @@ for (const width of [1440, 390]) {
   });
 }
 
+test("criação incerta só repete manualmente o mesmo comando e payload", async ({
+  page,
+}) => {
+  const sequence: string[] = [];
+  const posted: Record<string, unknown>[] = [];
+  let current: Proposal | undefined;
+  await app(page, {
+    get proposal() {
+      return current;
+    },
+    onCreate: async (route, body) => {
+      sequence.push("create");
+      posted.push(body);
+      if (posted.length === 1)
+        return respond(
+          route,
+          { codigo: "FALHA", mensagem: "Falha sintética após envio." },
+          500,
+        );
+      current = proposal("AwaitingBoth");
+      return respond(route, current);
+    },
+    onCommand: async (route, commandId) => {
+      sequence.push("command");
+      return respond(route, {
+        commandId,
+        state: "NotFound",
+        kind: null,
+        proposalId: null,
+      });
+    },
+  });
+  await preparePreview(page);
+  await proposalsPanel(page)
+    .getByRole("button", { name: "Propor exceção", exact: true })
+    .click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Criar proposta", exact: true })
+    .click();
+  const retry = proposalsPanel(page).getByRole("button", {
+    name: "Repetir a mesma ação",
+    exact: true,
+  });
+  await expect(retry).toBeVisible();
+  expect(sequence).toEqual(["create", "command"]);
+  expect(posted).toHaveLength(1);
+  const stored = await page.evaluate(
+    ({ actor, company }) =>
+      sessionStorage.getItem(`m2-exception-command:${actor}:${company}`),
+    { actor: actorId, company: companyId },
+  );
+  expect(stored).not.toBeNull();
+  expect(JSON.parse(stored!)).toEqual({
+    commandId: posted[0].commandId,
+    companyId,
+    kind: "Create",
+    proposalId: null,
+    factsDigest: null,
+  });
+  await retry.click();
+  await expect(card(page)).toContainText("Aguardando os dois aceites");
+  expect(sequence).toEqual(["create", "command", "create"]);
+  expect(posted[1]).toEqual(posted[0]);
+});
+
+test("após recarregar, Create NotFound mantém o contexto bloqueado sem o payload", async ({
+  page,
+}) => {
+  let createCount = 0;
+  const commands: string[] = [];
+  const requests = await app(page, {
+    onCreate: async (route) => {
+      createCount += 1;
+      return respond(
+        route,
+        { codigo: "FALHA", mensagem: "Falha sintética após envio." },
+        500,
+      );
+    },
+    onCommand: async (route, commandId) => {
+      commands.push(commandId);
+      return respond(route, {
+        commandId,
+        state: "NotFound",
+        kind: null,
+        proposalId: null,
+      });
+    },
+  });
+  await preparePreview(page);
+  await proposalsPanel(page)
+    .getByRole("button", { name: "Propor exceção", exact: true })
+    .click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Criar proposta", exact: true })
+    .click();
+  await expect(
+    proposalsPanel(page).getByRole("button", {
+      name: "Repetir a mesma ação",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await page.reload();
+  await page
+    .getByRole("combobox", { name: "Agenda", exact: true })
+    .selectOption(companyId);
+  await expect(proposalsPanel(page)).toContainText(
+    "os fatos originais não estão disponíveis após recarregar",
+  );
+  await expect(
+    panel(page).getByLabel("Data da exceção pontual", { exact: true }),
+  ).toBeDisabled();
+  await expect(
+    panel(page).getByRole("button", {
+      name: "Consultar prévia da exceção",
+      exact: true,
+    }),
+  ).toBeDisabled();
+  expect(createCount).toBe(1);
+  expect(
+    requests.filter(
+      (item) => item.method === "POST" && item.path.endsWith("/propostas"),
+    ),
+  ).toHaveLength(1);
+  expect(commands.length).toBeGreaterThanOrEqual(2);
+  expect(new Set(commands).size).toBe(1);
+});
+
 test("papéis acumulados exigem duas decisões distintas e só o segundo efetiva", async ({
   page,
 }) => {
@@ -521,7 +651,8 @@ test("erro incerto consulta comando e detalhe antes do reenvio idêntico", async
     proposalId,
     factsDigest,
   });
-  expect(stored).not.toMatch(/Cliente sintético|75|Profissional sintético/);
+  expect(stored).not.toMatch(/Cliente sintético|Profissional sintético/);
+  expect(Object.values(JSON.parse(stored!))).not.toContain(75);
   firstWrite.release();
   const retry = proposalsPanel(page).getByRole("button", {
     name: "Repetir a mesma ação",

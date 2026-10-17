@@ -248,7 +248,11 @@ function Workspace(props: Props) {
     `m2-exception-proposals:${actorId}:${companyId}:${filter ?? "all"}:${cursor ?? "first"}`,
     (signal) => listExceptionProposals(api, companyId, filter, cursor, signal),
   );
-  const lock = hydrating || pending !== null || storageBlocked;
+  const lock =
+    hydrating ||
+    pending !== null ||
+    storageBlocked ||
+    (retryReady && attempt.current !== null);
 
   useEffect(() => {
     try {
@@ -261,7 +265,7 @@ function Workspace(props: Props) {
       onPendingChange(saved !== null);
       if (saved) {
         setUncertain(true);
-        void reconcile(saved, false);
+        void reconcile(saved);
       }
     } catch (cause) {
       setStorageBlocked(true);
@@ -320,12 +324,16 @@ function Workspace(props: Props) {
 
   function clearPending(preserveAttempt = false) {
     try {
-      clearPendingExceptionCommand(window.sessionStorage, storageKey);
-      setPending(null);
+      const retained = preserveAttempt
+        ? (attempt.current?.metadata ?? null)
+        : null;
+      if (!preserveAttempt)
+        clearPendingExceptionCommand(window.sessionStorage, storageKey);
+      setPending(retained);
       setUncertain(false);
       setRetryReady(false);
       if (!preserveAttempt) attempt.current = null;
-      onPendingChange(false);
+      onPendingChange(retained !== null);
       return true;
     } catch {
       setStorageBlocked(true);
@@ -344,10 +352,7 @@ function Workspace(props: Props) {
     return current;
   }
 
-  async function reconcile(
-    metadata: PendingExceptionCommand,
-    retryable: boolean,
-  ) {
+  async function reconcile(metadata: PendingExceptionCommand) {
     const controller = start();
     setUncertain(true);
     setRetryReady(false);
@@ -402,23 +407,52 @@ function Workspace(props: Props) {
             throw cause;
         }
       }
-      const currentAttempt = attempt.current;
-      const retryDecision = Boolean(
-        retryable &&
-          currentAttempt?.metadata.commandId === metadata.commandId &&
-          currentAttempt.action !== "Create" &&
-          currentProposal?.allowedActions.includes(currentAttempt.action),
+      let currentAttempt = attempt.current;
+      if (
+        currentAttempt &&
+        currentAttempt.metadata.commandId !== metadata.commandId
+      )
+        throw new Error(
+          "O comando pendente não corresponde à tentativa atual.",
+        );
+      if (
+        !currentAttempt &&
+        metadata.kind !== "Create" &&
+        metadata.proposalId &&
+        metadata.factsDigest
+      ) {
+        currentAttempt = {
+          metadata,
+          payload: {
+            commandId: metadata.commandId,
+            factsDigest: metadata.factsDigest,
+          },
+          action: metadata.kind,
+        };
+        attempt.current = currentAttempt;
+      }
+      if (!currentAttempt && metadata.kind === "Create") {
+        setError(
+          "O comando de criação não aparece na consulta, e os fatos originais não estão disponíveis após recarregar. Novas gravações seguem bloqueadas neste contexto; consulte o resultado novamente antes de iniciar outra proposta.",
+        );
+        return;
+      }
+      const retryAction = Boolean(
+        currentAttempt?.metadata.commandId === metadata.commandId &&
+          (currentAttempt.action === "Create"
+            ? metadata.kind === "Create" && !metadata.proposalId
+            : currentProposal?.allowedActions.includes(currentAttempt.action)),
       );
-      if (!clearPending(retryDecision)) return;
-      if (retryDecision) {
+      if (!clearPending(retryAction)) return;
+      if (retryAction) {
         setRetryReady(true);
+        onPendingChange(true);
         setNotice(
-          "O comando não aparece como aplicado. Você pode repetir a mesma ação depois de conferir os dados.",
+          "O comando não aparece como aplicado. Você pode reenviar manualmente a mesma ação, com o mesmo identificador e os mesmos fatos consentidos.",
         );
       } else {
         setConfirmCreate(false);
-        if (currentAttempt?.action === "Create" || !metadata.proposalId)
-          onPreviewMustRefresh();
+        if (!metadata.proposalId) onPreviewMustRefresh();
         setNotice(
           currentAttempt?.action === "Create"
             ? "A proposta não foi encontrada. Revise a prévia atualizada antes de criar outra proposta."
@@ -427,7 +461,7 @@ function Workspace(props: Props) {
               : "O comando não foi encontrado. Consulte novamente os dados antes de iniciar outra ação.",
         );
       }
-      page.reload();
+      if (!retryAction) page.reload();
     } catch (cause) {
       if (!controller.signal.aborted) {
         setUncertain(true);
@@ -504,7 +538,7 @@ function Workspace(props: Props) {
         setUncertain(true);
         setError(uncertainMessage);
         const current = pending ?? metadata;
-        void reconcile(current, true);
+        void reconcile(current);
       }
     } finally {
       finish(controller);
@@ -609,7 +643,7 @@ function Workspace(props: Props) {
         setUncertain(true);
         setError(uncertainMessage);
         const current = pending ?? metadata;
-        void reconcile(current, true);
+        void reconcile(current);
       }
     } finally {
       finish(controller);
@@ -647,7 +681,7 @@ function Workspace(props: Props) {
     );
     if (!proposal) {
       setError("A proposta precisa ser consultada antes de repetir a ação.");
-      void reconcile(current.metadata, true);
+      void reconcile(current.metadata);
       return;
     }
     await sendDecision(
@@ -737,7 +771,7 @@ function Workspace(props: Props) {
               className="button"
               type="button"
               disabled={busy || !pending}
-              onClick={() => pending && void reconcile(pending, true)}
+              onClick={() => pending && void reconcile(pending)}
             >
               {busy ? "Consultando resultado…" : "Consultar resultado"}
             </button>
@@ -763,7 +797,7 @@ function Workspace(props: Props) {
           <button
             className="button"
             type="button"
-            disabled={busy || lock}
+            disabled={busy}
             onClick={() => void retrySameAction()}
           >
             Repetir a mesma ação
