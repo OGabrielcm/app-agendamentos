@@ -510,7 +510,7 @@
       "path": "docs/contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.3.md",
       "role": "contrato",
       "domain": "financeiro",
-      "status": "aprovado-implementacao-integrada-pos-merge-pendente"
+      "status": "aprovado-implementacao-integrada-pos-merge-verde"
     },
     {
       "path": "docs/contratos/financeiro/contrato-paralelo-financeiro-planos-2026-10-05.md",

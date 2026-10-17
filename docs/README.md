@@ -82,7 +82,7 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 - [A2 v0.2: ciclo pago empresarial](contratos/financeiro/contrato-a2-ciclo-pago-empresa-2026-10-16-v0.2.md) — contrato aprovado e integrado, incluindo anulação de ciclos encerrados (ADR-73); implementação liberada em PR própria; preserva a [v0.1](contratos/financeiro/contrato-a2-ciclo-pago-empresa-2026-10-15.md).
 
-- [F2 v0.3 corrigida](contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.3.md) — contrato aprovado e integrado; implementação F2 integrada pela #88, pós-merge em acompanhamento; preserva [v0.2](contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.2.md).
+- [F2 v0.3 corrigida](contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.3.md) — contrato aprovado e integrado; implementação F2 integrada pela #88 e pós-merge aprovado; preserva [v0.2](contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.2.md).
 - [contrato-f1-recebimento-manual-2026-10-07](contratos/financeiro/contrato-f1-recebimento-manual-2026-10-07.md) — contrato; primeiro-recebimento-manual-positivo-demais-fatias-pendentes.
 - [contrato-f2-despesa-unica-2026-10-14-v0.1](contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.1.md) — contrato; primeira-despesa-em-revisão, não implementada.
 - [contrato-paralelo-financeiro-planos-2026-10-05](contratos/financeiro/contrato-paralelo-financeiro-planos-2026-10-05.md) — contrato; vigente-parcial.
