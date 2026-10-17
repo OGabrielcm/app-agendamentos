@@ -657,3 +657,15 @@ Somente administrador global com CanManageUsers atual pode registrar pagamento e
 Ciclo empresarial registrado errado deve poder ser anulado por um novo fato e substituído por registro correto, preservando o histórico; não atualizar/apagar o ciclo original nem usar SQL manual de produção como fluxo de correção. O contrato técnico precisa definir prova, autoria, instante, idempotência, efeitos nos direitos e composição com a GiST de não sobreposição antes de liberar a escrita A2. Não reescrever snapshots/recebimentos F1/F2, inferir reembolso ou dívida nem desproteger sobreposições para contornar o ciclo anterior.
 
 Limites iniciais aprovados: duração de 1 a 366 dias; início até 15 minutos no passado ou até 90 dias no futuro; início futuro somente como renovação adjacente ao ciclo vigente, com início igual ao fim dele. Não inventar período/preço comercial padrão. Registro e correção permanecem exclusivos do administrador global atual, com gates de autorização, transação, revisão e CI próprios. Esta decisão não aprova tecnicamente a fonte 8080cc1b da #85, não implementa upgrade/downgrade dentro do período nem autoriza publicação, produção ou CD antes da parada.
+
+## ADR-72 — Ritmo de entrega proporcional ao risco
+
+**Data:** 17/10/2026. **Estado:** aprovado diretamente por Gabriel neste chat. Prevalece sobre trechos conflitantes anteriores, inclusive a exclusividade geral do integrador descrita em ADR-70 e a atualização documental por tarefa. [Instruções vigentes](AGENTS.md#ritmo-de-entrega--decisão-de-17102026).
+
+Contrato é exigido para concorrência, financeiro, permissões, schema destrutivo ou privacidade. Telas, textos e ajustes pequenos vão direto ao código, com PR e testes proporcionais. Uma versão por contrato: correções de revisão entram na mesma PR e arquivo, sem nova versão; fontes históricas publicadas permanecem preservadas.
+
+A aprovação vale pela PR. Merge da main sem conflitos só exige novo CI verde, sem nova revisão. Alterações funcionais ou resolução de conflitos exigem revisão proporcional do delta. A integração continua protegida pela ponta efetiva (`--match-head-commit` ou equivalente da API), uma por vez e com CI pós-merge.
+
+Codex revisa e integra risco nas categorias acima. Claude revisa e integra baixo risco (docs, UI sem permissão/dinheiro, testes e CI), com CI verde e proteção de ponta; contratos financeiros/de autorização não viram baixo risco por serem Markdown. Reserva de Claude em PRs de risco já aprovadas continua condicionada ao esgotamento da janela Codex. Comentários nas PRs são curtos; PROGRESS, vault, ADR e catálogo são consolidados nos marcos de encerramento de cada frente, não em toda PR.
+
+Objetivo: chegar à parada obrigatória. Depois, reorganizar pastas em janela sem PRs abertas; só então UI/UX por feature. Permanecem os limites de produção, providers, dados, credenciais e custos e a parada antes de IA real, e-mail externo e QA global; CD não é iniciado por esta decisão.
