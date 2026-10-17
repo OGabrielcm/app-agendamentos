@@ -157,3 +157,7 @@ Gabriel autorizou commit/push por etapa funcional, draft desde o primeiro commit
 ## Auditoria visível e inventário agregado têm contratos distintos — 16/10/2026
 
 Excluir uma ação do leitor CompanyAuditService não exige excluí-la das contagens de PrivacyInventoryService. auditoria/autores_referenciados contam fatos e referências reais sem projetar nomes ou conteúdo. Ocultar essas dependências por analogia ao leitor deixaria o inventário incompleto. Na revisão A2 #85, preservar contagens genéricas e o bloqueio FINANCEIRO_NAO_INTEGRADO; eventual consumidor financeiro/retencão completo exige contrato próprio. [Inventário vigente](docs/contratos/privacidade/contrato-paralelo-privacidade-2026-10-05.md), [revisão](https://github.com/OGabrielcm/app-agendamentos/pull/85#issuecomment-6222175496).
+
+## Recuperação incerta é específica do contrato — 17/10/2026
+
+Não generalizar protocolo de uma frente para outra. F2 permite corrigir payload após GET NotFound, mantendo commandId e a precedência de divergência no servidor; um achado de revisão contrário foi retirado ao conferir a intenção e o contrato. M2 exige repetir o mesmo payload por ação do usuário após reconciliar resultado incerto. GET NotFound pode anteceder o commit original; trocar a chave silenciosamente pode criar duas propostas. Manter o comando recuperável e bloquear ações novas até resolver a tentativa. Fontes, correções e gates permanecem nas #82/#83/#88, sem atribuir teste local à composição posterior.

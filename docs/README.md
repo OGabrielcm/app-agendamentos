@@ -29,7 +29,7 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ### contratos/agenda
 
-- [M2 escrita v0.4 corrigida](contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.4.md) — contrato técnico em revisão; preserva [v0.3](contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.3.md).
+- [M2 escrita v0.4 corrigida](contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.4.md) — contrato aprovado; implementação M2 em composição; preserva [v0.3](contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.3.md).
 - [contrato-agenda-g3-catalogo-2026-10-05](contratos/agenda/contrato-agenda-g3-catalogo-2026-10-05.md) — contrato; vigente-com-checkpoints-historicos.
 - [contrato-agenda-g3-series-2026-10-05](contratos/agenda/contrato-agenda-g3-series-2026-10-05.md) — contrato; vigente-com-checkpoints-historicos.
 - [contrato-m2-excecao-pontual-2026-10-07](contratos/agenda/contrato-m2-excecao-pontual-2026-10-07.md) — contrato; implementado-parcial-readonly-escrita-pendente.
@@ -55,7 +55,7 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ### contratos/auditoria
 
-- [Fatos M2/F2 v0.2 alinhados](contratos/auditoria/contrato-fatos-m2-f2-2026-10-14-v0.2.md) — consumidor em revisão; preserva [v0.1](contratos/auditoria/contrato-fatos-m2-f2-2026-10-14-v0.1.md).
+- [Fatos M2/F2 v0.2 alinhados](contratos/auditoria/contrato-fatos-m2-f2-2026-10-14-v0.2.md) — contrato aprovado; exclusões F2 integradas e consumidor M2 em composição; preserva [v0.1](contratos/auditoria/contrato-fatos-m2-f2-2026-10-14-v0.1.md).
 - [contrato-auditoria-particular-2026-10-05](contratos/auditoria/contrato-auditoria-particular-2026-10-05.md) — contrato; vigente-parcial.
 - [contrato-auditoria-profissional-2026-10-07](contratos/auditoria/contrato-auditoria-profissional-2026-10-07.md) — contrato; consulta-temporal-readonly-parcial.
 - [plano-v1-auditoria-empresa-2026-10-01](contratos/auditoria/plano-v1-auditoria-empresa-2026-10-01.md) — contrato; vigente-parcial.
@@ -80,9 +80,9 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ### contratos/financeiro
 
-- [A2 v0.2: ciclo pago empresarial](contratos/financeiro/contrato-a2-ciclo-pago-empresa-2026-10-16-v0.2.md) — contrato técnico final proposto, com anulação e limites decididos por Gabriel (ADR-71), aguardando aprovação do orquestrador; não implementado; preserva a [v0.1](contratos/financeiro/contrato-a2-ciclo-pago-empresa-2026-10-15.md).
+- [A2 v0.2: ciclo pago empresarial](contratos/financeiro/contrato-a2-ciclo-pago-empresa-2026-10-16-v0.2.md) — contrato aprovado e integrado, incluindo anulação de ciclos encerrados (ADR-73); implementação liberada em PR própria; preserva a [v0.1](contratos/financeiro/contrato-a2-ciclo-pago-empresa-2026-10-15.md).
 
-- [F2 v0.3 corrigida](contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.3.md) — contrato aprovado e integrado; implementação em revisão; preserva [v0.2](contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.2.md).
+- [F2 v0.3 corrigida](contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.3.md) — contrato aprovado e integrado; implementação F2 integrada pela #88, pós-merge em acompanhamento; preserva [v0.2](contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.2.md).
 - [contrato-f1-recebimento-manual-2026-10-07](contratos/financeiro/contrato-f1-recebimento-manual-2026-10-07.md) — contrato; primeiro-recebimento-manual-positivo-demais-fatias-pendentes.
 - [contrato-f2-despesa-unica-2026-10-14-v0.1](contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.1.md) — contrato; primeira-despesa-em-revisão, não implementada.
 - [contrato-paralelo-financeiro-planos-2026-10-05](contratos/financeiro/contrato-paralelo-financeiro-planos-2026-10-05.md) — contrato; vigente-parcial.

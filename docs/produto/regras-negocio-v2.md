@@ -259,14 +259,14 @@ O horário passar não conclui automaticamente; profissional ou atendente autori
 
 ### 12.1 Registro administrativo A2
 
-Decisões de Gabriel em 15–16/10/2026, registradas em [ADR-70](../../ADR.md#adr-70--registro-de-ciclo-pago-empresarial-exige-administrador-global) e [ADR-71](../../ADR.md#adr-71--correção-a2-conserva-histórico-e-limita-a-vigência-inicial):
+Decisões de Gabriel em 15–17/10/2026, registradas em [ADR-70](../../ADR.md#adr-70--registro-de-ciclo-pago-empresarial-exige-administrador-global) e [ADR-71](../../ADR.md#adr-71--correção-a2-conserva-histórico-e-limita-a-vigência-inicial):
 
 - Somente administrador global com `CanManageUsers` atual registra pagamento empresarial já aprovado e administra sua correção. Propriedade e funções financeiras delegadas não concedem esse poder.
-- Ciclo errado é anulado por um novo fato e substituído pelo registro correto, preservando o histórico e os fatos originais.
+- Ciclo errado, inclusive já encerrado, pode ser anulado por um novo fato com motivo obrigatório e substituído pelo registro correto dentro dos limites aprovados, preservando histórico, fatos originais e recebimentos. [ADR-73](../../ADR.md#adr-73--anulação-a2-inclui-ciclos-encerrados).
 - Limites iniciais: duração de 1 a 366 dias, início até 15 minutos no passado ou até 90 dias no futuro. Início futuro somente como renovação adjacente ao ciclo vigente, com início igual ao fim dele.
 - O administrador informa o período aprovado; nenhum preço ou período comercial padrão é presumido. As regras de upgrade/downgrade acima continuam aprovadas em seu próprio recorte.
 
-O desenho técnico de anulação, não sobreposição e direitos ainda precisa ser aprovado antes da implementação. [Proposta A2](https://github.com/OGabrielcm/app-agendamentos/pull/85) e [estado de execução](../../PROGRESS.md) distinguem produto, contrato, implementação e publicação.
+O contrato técnico de anulação, não sobreposição e direitos foi aprovado na [PR A2](https://github.com/OGabrielcm/app-agendamentos/pull/85#issuecomment-6235071864); implementação e seus gates continuam próprios. O contrato e [estado de execução](../../PROGRESS.md) distinguem produto, contrato, implementação e publicação.
 
 ## 13. Transferência de propriedade
 

@@ -264,7 +264,7 @@
       "path": "docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.4.md",
       "role": "contrato",
       "domain": "agenda",
-      "status": "proposto-sem-implementacao"
+      "status": "aprovado-implementacao-em-composicao"
     },
     {
       "path": "docs/contratos/agenda/contrato-paralelo-agenda-2026-10-05.md",
@@ -402,7 +402,7 @@
       "path": "docs/contratos/auditoria/contrato-fatos-m2-f2-2026-10-14-v0.2.md",
       "role": "contrato",
       "domain": "auditoria",
-      "status": "proposto-sem-implementacao"
+      "status": "aprovado-f2-integrada-m2-em-composicao"
     },
     {
       "path": "docs/contratos/auditoria/matriz-prova-temporal-unificacao-financeiro-2026-10-09.md",
@@ -480,7 +480,7 @@
       "path": "docs/contratos/financeiro/contrato-a2-ciclo-pago-empresa-2026-10-16-v0.2.md",
       "role": "contrato",
       "domain": "financeiro",
-      "status": "contrato-tecnico-final-proposto-sem-implementacao"
+      "status": "aprovado-implementacao-pendente"
     },
     {
       "path": "docs/contratos/financeiro/contrato-f1-recebimento-manual-2026-10-07.md",
@@ -510,7 +510,7 @@
       "path": "docs/contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.3.md",
       "role": "contrato",
       "domain": "financeiro",
-      "status": "proposto-sem-implementacao"
+      "status": "aprovado-implementacao-integrada-pos-merge-pendente"
     },
     {
       "path": "docs/contratos/financeiro/contrato-paralelo-financeiro-planos-2026-10-05.md",

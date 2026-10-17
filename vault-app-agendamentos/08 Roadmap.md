@@ -1,6 +1,6 @@
 ---
 tags: [agenda, roadmap]
-atualizado_em: 2026-10-14
+atualizado_em: 2026-10-17
 ---
 
 # Roadmap de entrega
@@ -16,4 +16,4 @@ A [primeira rodada de continuação](../docs/planejamento/roadmap-execucao-v2.md
 
 O [snapshot integral anterior](../docs/historico/continuidade/2026-10-08/vault-app-agendamentos/08%20Roadmap.md) conserva estados e limites datados. HOLDs de integração antigos não são instruções atuais; integração, publicação e aceite humano exigem fontes próprias. [Índice documental](../docs/README.md).
 
-Em revisão: [M2 v0.4](../docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.4.md), [F2 v0.3](../docs/contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.3.md), [auditoria v0.2](../docs/contratos/auditoria/contrato-fatos-m2-f2-2026-10-14-v0.2.md). Produtores/consumidores dependem da fonte integrada; matriz temporal não amplia whitelist.
+Contratos M2 v0.4, F2 v0.3 e auditoria v0.2 aprovados. F2 integrada por #88; M2 em composição. A2 v0.2 aprovada, implementação liberada em PR própria. Evidências e pós-merges somente em [PROGRESS](../PROGRESS.md). Depois da parada obrigatória: reorganização de pastas em janela sem PRs abertas, depois UI/UX por feature ([ADR-72](../ADR.md#adr-72--ritmo-de-entrega-proporcional-ao-risco)).

@@ -47,3 +47,5 @@ A autoridade de registro de ciclo pago empresarial foi decidida em 15/10: soment
 Em 16/10, contratos M2 v0.4, F2 v0.3 e auditoria v0.2 já foram aprovados e integrados. Implementações e publicação continuam estados separados; consultar [PROGRESS](../PROGRESS.md), sem promover propostas comerciais ou A2 a código aprovado.
 
 Em 16/10, Gabriel aprovou anulação A2 por novo fato e registro correto, preservando histórico, e os limites iniciais de vigência. [ADR-71](../ADR.md#adr-71--correção-a2-conserva-histórico-e-limita-a-vigência-inicial) conserva a decisão; o contrato técnico ainda precisa fechar a composição de anulação/GiST/direitos e passar por aprovação explícita. [Estado e gates](../PROGRESS.md).
+
+Em 17/10, o [ritmo de entrega ADR-72](../ADR.md#adr-72--ritmo-de-entrega-proporcional-ao-risco) distribuiu revisão por risco e consolidou documentação por marco. [ADR-73](../ADR.md#adr-73--anulação-a2-inclui-ciclos-encerrados) permite anular também ciclos encerrados. A2 v0.2 recebeu aprovação técnica explícita na #85; implementação e publicação continuam gates distintos em [PROGRESS](../PROGRESS.md).
