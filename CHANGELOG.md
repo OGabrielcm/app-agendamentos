@@ -8,6 +8,8 @@
 
 ## Ainda não lançado
 
+- F2 candidata: despesa particular única e pagamento como fatos imutáveis, comandos recuperáveis e UI em Planos e financeiro; exclusões nominais de auditoria preservam privacidade e paginação. Composição da #83 em revisão, sem publicação. [Estado e gates](PROGRESS.md).
+
 - A1: quatro funções financeiras já aceitas pelo servidor aparecem em Equipe e permissões, com grupos de agenda/financeiro e aviso sobre despesas/exportação empresariais ainda em preparação. Composição da #81 em revisão; sem novo backend, migration ou publicação. [Estado e gates](PROGRESS.md).
 
 - Composição da #59 com identidade: contagem agregada F1 nas prévias de privacidade, sem valores/IDs financeiros ou elegibilidade de exclusão; testes de identidade preservados e mensagem de financeiro parcial coberta em desktop/celular. [Contrato consumidor](docs/contratos/privacidade/contrato-consumidor-f1-inventario-2026-10-08.md); CI/integração pendentes.

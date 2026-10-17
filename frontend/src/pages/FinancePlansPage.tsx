@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "../api";
 import type { Api } from "../api";
 import ManualReceiptsPanel from "../components/ManualReceiptsPanel";
+import PersonalExpensesPanel from "../components/PersonalExpensesPanel";
 import PlanRightsPanel from "../components/PlanRightsPanel";
 import FinancialNoticesPanel from "../components/FinancialNoticesPanel";
 import MyFinancialAgreements from "../components/MyFinancialAgreements";
@@ -75,6 +76,9 @@ export default function FinancePlansPage({
           companyId={contextId === "personal" ? undefined : contextId}
         />
       ) : null}
+      {contextId === "personal" ? (
+        <PersonalExpensesPanel key={actorId} api={api} actorId={actorId} />
+      ) : null}
       <FinancialNoticesPanel api={api} companies={companies.data || []} />
       <MyFinancialAgreements api={api} />
       <div className="panel access-panel">
@@ -87,9 +91,9 @@ export default function FinancePlansPage({
           Consultar condições nas empresas
         </a>
         <p className="hint">
-          Despesas, cálculos, relatórios e exportação financeira serão
-          disponibilizados nos próximos recortes. Preços e cobrança do plano
-          ainda aguardam definição.
+          Despesas recorrentes, cálculos, relatórios e exportação financeira
+          serão disponibilizados nos próximos recortes. Preços e cobrança do
+          plano ainda aguardam definição.
         </p>
       </div>
     </section>

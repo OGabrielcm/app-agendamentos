@@ -569,9 +569,6 @@ namespace Agendamentos.Api.Data.Migrations
                     b.Property<Guid>("CustomerId")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("IdentityCustomerId")
-                        .HasColumnType("uuid");
-
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
 
@@ -586,6 +583,9 @@ namespace Agendamentos.Api.Data.Migrations
 
                     b.Property<DateTime>("ExpiresAtUtc")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("IdentityCustomerId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateOnly>("OriginalDate")
                         .HasColumnType("date");
@@ -706,9 +706,6 @@ namespace Agendamentos.Api.Data.Migrations
                     b.Property<Guid>("CustomerId")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("IdentityCustomerId")
-                        .HasColumnType("uuid");
-
                     b.Property<string>("CustomerLinkHash")
                         .IsConcurrencyToken()
                         .HasMaxLength(64)
@@ -726,6 +723,9 @@ namespace Agendamentos.Api.Data.Migrations
                     b.Property<DateTime>("EndsAtUtc")
                         .IsConcurrencyToken()
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("IdentityCustomerId")
+                        .HasColumnType("uuid");
 
                     b.Property<bool?>("LateCancellation")
                         .HasColumnType("boolean");
@@ -779,11 +779,11 @@ namespace Agendamentos.Api.Data.Migrations
 
                     b.HasIndex("CustomerId");
 
-                    b.HasIndex("IdentityCustomerId");
-
                     b.HasIndex("CustomerLinkHash")
                         .IsUnique()
                         .HasFilter("\"CustomerLinkHash\" IS NOT NULL");
+
+                    b.HasIndex("IdentityCustomerId");
 
                     b.HasIndex("ProfessionalId");
 
@@ -952,10 +952,10 @@ namespace Agendamentos.Api.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<Guid?>("CompanyId")
+                    b.Property<Guid?>("ActiveSourceCustomerId")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid?>("ActiveSourceCustomerId")
+                    b.Property<Guid?>("CompanyId")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedAtUtc")
@@ -967,11 +967,11 @@ namespace Agendamentos.Api.Data.Migrations
                     b.Property<Guid?>("DecidedById")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid?>("EmailSourceCustomerId")
-                        .HasColumnType("uuid");
-
                     b.Property<bool>("EmailMatches")
                         .HasColumnType("boolean");
+
+                    b.Property<Guid?>("EmailSourceCustomerId")
+                        .HasColumnType("uuid");
 
                     b.Property<Guid>("FirstCustomerId")
                         .HasColumnType("uuid");
@@ -982,19 +982,16 @@ namespace Agendamentos.Api.Data.Migrations
                     b.Property<bool>("MobileMatches")
                         .HasColumnType("boolean");
 
-                    b.Property<Guid?>("PersonalOwnerId")
-                        .HasColumnType("uuid");
-
                     b.Property<Guid?>("MobileSourceCustomerId")
                         .HasColumnType("uuid");
 
                     b.Property<Guid?>("NameSourceCustomerId")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("SecondCustomerId")
+                    b.Property<Guid?>("PersonalOwnerId")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid?>("SurvivorCustomerId")
+                    b.Property<Guid>("SecondCustomerId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("Status")
@@ -1002,6 +999,9 @@ namespace Agendamentos.Api.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
+
+                    b.Property<Guid?>("SurvivorCustomerId")
+                        .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
@@ -1031,11 +1031,11 @@ namespace Agendamentos.Api.Data.Migrations
 
                             t.HasCheckConstraint("CK_RevisaoClientes_Decisao", "(\"Status\" = 'Pending' AND \"DecidedAtUtc\" IS NULL AND \"DecidedById\" IS NULL AND \"SurvivorCustomerId\" IS NULL AND \"NameSourceCustomerId\" IS NULL AND \"EmailSourceCustomerId\" IS NULL AND \"MobileSourceCustomerId\" IS NULL AND \"ActiveSourceCustomerId\" IS NULL) OR (\"Status\" = 'Different' AND \"DecidedAtUtc\" IS NOT NULL AND \"DecidedById\" IS NOT NULL AND \"DecidedAtUtc\" >= \"CreatedAtUtc\" AND \"SurvivorCustomerId\" IS NULL AND \"NameSourceCustomerId\" IS NULL AND \"EmailSourceCustomerId\" IS NULL AND \"MobileSourceCustomerId\" IS NULL AND \"ActiveSourceCustomerId\" IS NULL) OR (\"Status\" = 'Merged' AND \"DecidedAtUtc\" IS NOT NULL AND \"DecidedById\" IS NOT NULL AND \"DecidedAtUtc\" >= \"CreatedAtUtc\" AND \"SurvivorCustomerId\" IS NOT NULL AND \"NameSourceCustomerId\" IS NOT NULL AND \"EmailSourceCustomerId\" IS NOT NULL AND \"MobileSourceCustomerId\" IS NOT NULL AND \"ActiveSourceCustomerId\" IS NOT NULL)");
 
-                            t.HasCheckConstraint("CK_RevisaoClientes_UnificacaoEscolhas", "(\"Status\" <> 'Merged' AND \"SurvivorCustomerId\" IS NULL AND \"NameSourceCustomerId\" IS NULL AND \"EmailSourceCustomerId\" IS NULL AND \"MobileSourceCustomerId\" IS NULL AND \"ActiveSourceCustomerId\" IS NULL) OR (\"Status\" = 'Merged' AND \"SurvivorCustomerId\" IN (\"FirstCustomerId\", \"SecondCustomerId\") AND \"NameSourceCustomerId\" IN (\"FirstCustomerId\", \"SecondCustomerId\") AND \"EmailSourceCustomerId\" IN (\"FirstCustomerId\", \"SecondCustomerId\") AND \"MobileSourceCustomerId\" IN (\"FirstCustomerId\", \"SecondCustomerId\") AND \"ActiveSourceCustomerId\" IN (\"FirstCustomerId\", \"SecondCustomerId\"))");
-
                             t.HasCheckConstraint("CK_RevisaoClientes_Dono", "num_nonnulls(\"PersonalOwnerId\", \"CompanyId\") = 1");
 
                             t.HasCheckConstraint("CK_RevisaoClientes_Par", "\"FirstCustomerId\" < \"SecondCustomerId\"");
+
+                            t.HasCheckConstraint("CK_RevisaoClientes_UnificacaoEscolhas", "(\"Status\" <> 'Merged' AND \"SurvivorCustomerId\" IS NULL AND \"NameSourceCustomerId\" IS NULL AND \"EmailSourceCustomerId\" IS NULL AND \"MobileSourceCustomerId\" IS NULL AND \"ActiveSourceCustomerId\" IS NULL) OR (\"Status\" = 'Merged' AND \"SurvivorCustomerId\" IN (\"FirstCustomerId\", \"SecondCustomerId\") AND \"NameSourceCustomerId\" IN (\"FirstCustomerId\", \"SecondCustomerId\") AND \"EmailSourceCustomerId\" IN (\"FirstCustomerId\", \"SecondCustomerId\") AND \"MobileSourceCustomerId\" IN (\"FirstCustomerId\", \"SecondCustomerId\") AND \"ActiveSourceCustomerId\" IN (\"FirstCustomerId\", \"SecondCustomerId\"))");
                         });
                 });
 
@@ -1404,6 +1404,109 @@ namespace Agendamentos.Api.Data.Migrations
                             t.HasCheckConstraint("CK_ManualReceipt_Price", "\"PriceCents\" BETWEEN 1 AND 999999999999 AND \"Currency\" = 'BRL'");
 
                             t.HasCheckConstraint("CK_ManualReceipt_Receiver", "\"ReceiverUserId\" = \"ActorId\"");
+                        });
+                });
+
+            modelBuilder.Entity("Agendamentos.Api.Finance.PersonalExpense", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("AmountCents")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<Guid>("CommandId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateOnly>("OccurrenceDate")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("PersonalOwnerId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("PersonalOwnerId", "CommandId")
+                        .IsUnique();
+
+                    b.HasIndex("PersonalOwnerId", "OccurrenceDate", "Id");
+
+                    b.ToTable("PersonalExpenses", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PersonalExpense_Amount", "\"AmountCents\" BETWEEN 1 AND 999999999999 AND \"Currency\" = 'BRL'");
+
+                            t.HasCheckConstraint("CK_PersonalExpense_Author", "\"CreatedById\" = \"PersonalOwnerId\"");
+
+                            t.HasCheckConstraint("CK_PersonalExpense_Identity", "\"Id\" <> '00000000-0000-0000-0000-000000000000'::uuid AND \"CommandId\" <> '00000000-0000-0000-0000-000000000000'::uuid AND \"PersonalOwnerId\" <> '00000000-0000-0000-0000-000000000000'::uuid");
+
+                            t.HasCheckConstraint("CK_PersonalExpense_OccurrenceDate", "\"OccurrenceDate\" BETWEEN DATE '2000-01-01' AND DATE '2099-12-31'");
+
+                            t.HasCheckConstraint("CK_PersonalExpense_Text", "length(btrim(\"Category\")) > 0 AND length(btrim(\"Description\")) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Agendamentos.Api.Finance.PersonalExpensePayment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CommandId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ExpenseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("PaidAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("PaidById")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PersonalOwnerId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpenseId")
+                        .IsUnique();
+
+                    b.HasIndex("PaidById");
+
+                    b.HasIndex("ExpenseId", "PersonalOwnerId");
+
+                    b.HasIndex("PersonalOwnerId", "CommandId")
+                        .IsUnique();
+
+                    b.ToTable("PersonalExpensePayments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PersonalExpensePayment_Author", "\"PaidById\" = \"PersonalOwnerId\"");
+
+                            t.HasCheckConstraint("CK_PersonalExpensePayment_Identity", "\"Id\" <> '00000000-0000-0000-0000-000000000000'::uuid AND \"CommandId\" <> '00000000-0000-0000-0000-000000000000'::uuid AND \"ExpenseId\" <> '00000000-0000-0000-0000-000000000000'::uuid AND \"PersonalOwnerId\" <> '00000000-0000-0000-0000-000000000000'::uuid");
                         });
                 });
 
@@ -2319,6 +2422,37 @@ namespace Agendamentos.Api.Data.Migrations
                     b.HasOne("Agendamentos.Api.Contexts.ContextService", null)
                         .WithMany()
                         .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Agendamentos.Api.Finance.PersonalExpense", b =>
+                {
+                    b.HasOne("Agendamentos.Api.Models.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Agendamentos.Api.Models.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("PersonalOwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Agendamentos.Api.Finance.PersonalExpensePayment", b =>
+                {
+                    b.HasOne("Agendamentos.Api.Models.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("PaidById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Agendamentos.Api.Finance.PersonalExpense", null)
+                        .WithMany()
+                        .HasForeignKey("ExpenseId", "PersonalOwnerId")
+                        .HasPrincipalKey("Id", "PersonalOwnerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

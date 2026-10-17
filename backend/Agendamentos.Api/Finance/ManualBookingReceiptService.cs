@@ -15,7 +15,7 @@ namespace Agendamentos.Api.Finance;
 public sealed class ManualBookingReceiptService(IDbContextFactory<AppDbContext> contexts, TimeProvider clock)
 {
     private sealed record BookingData(ContextBooking Booking, BookingFinancialEvidence Evidence);
-    private sealed record PaidProof(Guid CycleId, Guid? BenefitCompanyId);
+    internal sealed record PaidProof(Guid CycleId, Guid? BenefitCompanyId);
     private sealed record Cursor(DateOnly Date, Guid BookingId);
 
     public async Task<ManualBookingReceiptPreviewDto> PreviewAsync(PersonalExportCredential credential,
@@ -147,8 +147,8 @@ public sealed class ManualBookingReceiptService(IDbContextFactory<AppDbContext> 
             var actorName = await db.Users.AsNoTracking().Where(x => x.Id == credential.Actor).Select(x => x.Nome).SingleAsync(ct);
             var instant = clock.GetUtcNow();
             await credential.VerifyAsync(check, new FixedClock(instant), ct);
-            await EnsurePaidProofAsync(check, credential.Actor, current.Booking.CompanyId, kind, proof,
-                instant.UtcDateTime, ct);
+            if (!await HoldsPaidProofAsync(check, credential.Actor, current.Booking.CompanyId, kind, proof,
+                instant.UtcDateTime, ct)) throw PaidRequired(kind);
             var snapshot = data.Evidence.Snapshot!;
             var confirmedAt = new DateTime(instant.UtcTicks - instant.UtcTicks % 10, DateTimeKind.Utc);
             var receipt = new ManualBookingReceipt
@@ -300,7 +300,7 @@ public sealed class ManualBookingReceiptService(IDbContextFactory<AppDbContext> 
         CancellationToken ct) => db.PermissoesVinculo.AsNoTracking().AnyAsync(x => x.Funcao == permission && x.Permitida &&
             x.Vinculo.EmpresaId == company && x.Vinculo.UsuarioId == actor && x.Vinculo.Estado == EstadoVinculo.Ativo, ct);
 
-    private static async Task<PaidProof?> SelectPaidProofAsync(AppDbContext db, Guid actor, Guid? company,
+    internal static async Task<PaidProof?> SelectPaidProofAsync(AppDbContext db, Guid actor, Guid? company,
         ManualReceiptReceiverKind kind, DateTime now, CancellationToken ct)
     {
         var cycles = db.Set<SubscriptionPaidCycle>().AsNoTracking().Where(x => x.StartsAtUtc <= now && x.EndsAtUtc > now);
@@ -317,20 +317,19 @@ public sealed class ManualBookingReceiptService(IDbContextFactory<AppDbContext> 
         return benefit is null ? null : new(benefit.Id, benefit.CompanyId);
     }
 
-    private static async Task EnsurePaidProofAsync(AppDbContext db, Guid actor, Guid? company,
+    internal static async Task<bool> HoldsPaidProofAsync(AppDbContext db, Guid actor, Guid? company,
         ManualReceiptReceiverKind kind, PaidProof proof, DateTime now, CancellationToken ct)
     {
         var cycle = await db.Set<SubscriptionPaidCycle>().AsNoTracking().SingleOrDefaultAsync(x =>
             x.Id == proof.CycleId && x.StartsAtUtc <= now && x.EndsAtUtc > now, ct);
-        var valid = cycle is not null && (kind == ManualReceiptReceiverKind.CompanyCash
+        return cycle is not null && (kind == ManualReceiptReceiverKind.CompanyCash
             ? cycle.CompanyId == company && cycle.PersonalOwnerId is null
             : proof.BenefitCompanyId is Guid benefit
                 ? cycle.CompanyId == benefit && cycle.PersonalOwnerId is null && await IsOwnerAsync(db, actor, benefit, ct)
                 : cycle.PersonalOwnerId == actor && cycle.CompanyId is null);
-        if (!valid) throw PaidRequired(kind);
     }
 
-    private static async Task LockCredentialAsync(AppDbContext db, PersonalExportCredential credential, CancellationToken ct)
+    internal static async Task LockCredentialAsync(AppDbContext db, PersonalExportCredential credential, CancellationToken ct)
     {
         await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"AspNetUsers\" WHERE \"Id\" = {credential.Actor} FOR SHARE", ct);
         if (credential.SessionId is Guid session)
@@ -348,7 +347,7 @@ public sealed class ManualBookingReceiptService(IDbContextFactory<AppDbContext> 
         await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"PermissoesVinculo\" WHERE \"VinculoId\" = {member.Id} AND \"Funcao\" = {function} FOR SHARE", ct);
     }
 
-    private static async Task LockPaidProofAsync(AppDbContext db, PaidProof proof, CancellationToken ct)
+    internal static async Task LockPaidProofAsync(AppDbContext db, PaidProof proof, CancellationToken ct)
     {
         if (proof.BenefitCompanyId is Guid company)
             await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"Empresas\" WHERE \"Id\" = {company} FOR SHARE", ct);
@@ -436,7 +435,7 @@ public sealed class ManualBookingReceiptService(IDbContextFactory<AppDbContext> 
 
     private static BusinessException Conflict(string code, string message) => new(409, code, message);
 
-    private static bool Concurrent(Exception error)
+    internal static bool Concurrent(Exception error)
     {
         for (Exception? current = error; current is not null; current = current.InnerException)
             if (current is DbUpdateConcurrencyException || current is PostgresException postgres && postgres.SqlState is
@@ -445,7 +444,7 @@ public sealed class ManualBookingReceiptService(IDbContextFactory<AppDbContext> 
         return false;
     }
 
-    private sealed class FixedClock(DateTimeOffset instant) : TimeProvider
+    internal sealed class FixedClock(DateTimeOffset instant) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => instant;
     }

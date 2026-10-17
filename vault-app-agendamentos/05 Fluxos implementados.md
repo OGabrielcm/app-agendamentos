@@ -68,3 +68,5 @@ Fontes: [guia de demonstração da v2](../docs/evidencias/entrega-v2-interna.md)
 ## Permissões financeiras A1 — composição em revisão
 
 Equipe e permissões apresenta as nove funções delegáveis existentes, com as quatro financeiras agrupadas e aviso de despesas/exportação empresariais ainda em preparação. Não cria esses fluxos nem concede autoridade A2. [Fonte #81](https://github.com/OGabrielcm/app-agendamentos/pull/81), [estado e gates atuais](../PROGRESS.md).
+
+A F2 candidata permite ao titular registrar despesa particular com direito pago vigente e marcar o pagamento mesmo após o fim do ciclo. Histórico não é compartilhado com a empresa; inventário financeiro completo e totais ficam fora. [Contrato F2](../docs/contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.3.md), [fonte #83](https://github.com/OGabrielcm/app-agendamentos/pull/83) e [gates](../PROGRESS.md).
