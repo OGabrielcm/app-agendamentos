@@ -30,7 +30,7 @@ O fluxo é **Controller → serviço contextual → EF Core/Npgsql**. Controller
 | [AI](backend/Agendamentos.Api/AI) | Resumo da própria agenda e explicação de períodos livres, com modelo local opcional. |
 | `Operations/`, `Health/`, `Configuration/` | Estado operacional, auditoria global, contadores, saúde, autenticação, validação e comandos administrativos. |
 
-[Program.cs](backend/Agendamentos.Api/Program.cs) registra esses serviços e os três workers. Agenda e empresas reutilizam políticas financeiras; exportações e auditorias compartilham verificações de credencial. Essas dependências são chamadas internas, com possibilidade de uma transação comum.
+[Program.cs](backend/Agendamentos.Api/Program.cs) registra serviços e workers. Agenda e empresas reutilizam políticas financeiras; exportações e auditorias compartilham verificações de credencial. Essas dependências são chamadas internas, com possibilidade de uma transação comum.
 
 ## Banco compartilhado e isolamento por contexto
 
@@ -72,7 +72,7 @@ Exclusões PostgreSQL GiST `excl_v2_profissional`, `excl_v2_espaco` e `excl_v2_c
 
 Exportações pessoal/empresarial e auditorias usam DTOs explícitos, validação de associações, limites e snapshots de leitura; os fluxos sensíveis revalidam credencial e autoridade em contexto/conexão novos antes de entregar. Há serviços com RepeatableRead e PostgreSQL READ ONLY explícito; esse padrão não deve ser atribuído indistintamente a todo GET. Auditoria profissional é parcial, exige prova da raiz atual e não deduz história por ActorId ou profissional atual; saída retira acesso empresarial, reentrada inicia outra raiz. [Auditoria profissional](docs/contratos/auditoria/contrato-auditoria-profissional-2026-10-07.md) e ADR-58.
 
-**M2 implementado somente como prévia:** opções e POST de consulta em serviço/controller/DTO dedicados, snapshot RepeatableRead/READ ONLY e revalidação da autoridade/fatos. O resultado explica impedimentos fora do acordo sem expor valores/versão financeira, criar proposta, hold, reserva, aviso ou auditoria. Escrita, expiração e desistência seguem em implementação separada; M2 não mantém hold. [Contrato M2](docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-07.md) e ADR-60.
+**M2 integrado readonly:** opções/prévia em RepeatableRead/READ ONLY revalidam autoridade e fatos, sem proposta, hold, reserva, aviso ou auditoria. #82 prepara escrita, aceites/efetivação e expiração; faltam consumidor profissional e UI. [Contrato atual](docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.4.md), ADR-60 e [gates](PROGRESS.md).
 
 A unificação persistente de clientes, composta da PR #62 e integrada pela #64, grava uma decisão `Merged` com sobrevivente e origens explícitas, conserva os IDs históricos e resolve novas operações pela identidade corrente. `CustomerIdentityMergeMember` e projeções `IdentityCustomerId` preservam referências F1, propostas, links e comunicação; triggers protegem contexto/decisão terminal e o Down recusa eliminar decisões persistidas. A confirmação recarrega valores persistidos na transação; data/fingerprint coincidem com GET/replay. Exportações pessoal/empresarial usam schemas 3/2 na fonte integrada. [Contrato v0.4](docs/contratos/agenda/contrato-unificacao-identidade-cliente-2026-10-08.md), ADR-61 e [evidências/gates](PROGRESS.md). O [consumidor F1](docs/contratos/privacidade/contrato-consumidor-f1-inventario-2026-10-08.md) conta recebimentos por FKs próprias/CompanyId exato, sem detalhes financeiros; mantém schema 1, READ ONLY, no-store e revalidação. Inventário de privacidade não executa exclusão/encerramento nem declara elegibilidade. Dívida desconhecida não é dívida zero. Prévia de fechamento de uma data não implementa ausência integral. M3 e transferência de propriedade permanecem propostas documentais. [Prévia de unificação](docs/contratos/agenda/contrato-paralelo-agenda-2026-10-05.md), [privacidade](docs/contratos/privacidade/contrato-paralelo-privacidade-2026-10-05.md) e ADR-52/53.
 
@@ -80,6 +80,7 @@ A unificação persistente de clientes, composta da PR #62 e integrada pela #64,
 
 Os workers registrados em `Program.cs` executam no processo da API, criando seus próprios contextos. São eles:
 
+- `CompanyBookingExceptionExpiryWorker` (candidata #82): lotes de 100, Serializable/SKIP LOCKED; causa no início e registro no processamento, sem avisos.
 - `BookingProposalExpiryWorker`: expira propostas vencidas, invalida aviso e audita em transação; seleciona linhas com FOR UPDATE SKIP LOCKED.
 - `MembershipExitWorker`: conclui saída aprovada na data ou depois somente sem atendimentos pendentes; filtra elegíveis antes do limite e revalida sob Serializable/FOR UPDATE SKIP LOCKED. Pedido sem resposta não encerra vínculo.
 - `LocalNotificationWorker`: despacha jobs vencidos após revalidar sua relevância; `DatabaseLocalNotificationSink` captura em `LocalInboxEntries`, com estado concorrente, bloqueio de linha e chave única.

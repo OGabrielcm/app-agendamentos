@@ -29,7 +29,7 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ### contratos/agenda
 
-- [M2 escrita v0.4 corrigida](contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.4.md) — contrato técnico em revisão; preserva [v0.3](contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.3.md).
+- [M2 escrita v0.4 corrigida](contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.4.md) — contrato aprovado na #73; implementação em draft #82; preserva [v0.3](contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.3.md).
 - [contrato-agenda-g3-catalogo-2026-10-05](contratos/agenda/contrato-agenda-g3-catalogo-2026-10-05.md) — contrato; vigente-com-checkpoints-historicos.
 - [contrato-agenda-g3-series-2026-10-05](contratos/agenda/contrato-agenda-g3-series-2026-10-05.md) — contrato; vigente-com-checkpoints-historicos.
 - [contrato-m2-excecao-pontual-2026-10-07](contratos/agenda/contrato-m2-excecao-pontual-2026-10-07.md) — contrato; implementado-parcial-readonly-escrita-pendente.
@@ -55,7 +55,7 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ### contratos/auditoria
 
-- [Fatos M2/F2 v0.2 alinhados](contratos/auditoria/contrato-fatos-m2-f2-2026-10-14-v0.2.md) — consumidor em revisão; preserva [v0.1](contratos/auditoria/contrato-fatos-m2-f2-2026-10-14-v0.1.md).
+- [Fatos M2/F2 v0.2 alinhados](contratos/auditoria/contrato-fatos-m2-f2-2026-10-14-v0.2.md) — contrato aprovado na #75; produtores/consumidores novos pendentes; preserva [v0.1](contratos/auditoria/contrato-fatos-m2-f2-2026-10-14-v0.1.md).
 - [contrato-auditoria-particular-2026-10-05](contratos/auditoria/contrato-auditoria-particular-2026-10-05.md) — contrato; vigente-parcial.
 - [contrato-auditoria-profissional-2026-10-07](contratos/auditoria/contrato-auditoria-profissional-2026-10-07.md) — contrato; consulta-temporal-readonly-parcial.
 - [plano-v1-auditoria-empresa-2026-10-01](contratos/auditoria/plano-v1-auditoria-empresa-2026-10-01.md) — contrato; vigente-parcial.

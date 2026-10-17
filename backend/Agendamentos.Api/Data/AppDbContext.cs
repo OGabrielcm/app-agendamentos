@@ -30,6 +30,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<ContextService> ContextServices => Set<ContextService>();
     public DbSet<ContextBooking> ContextBookings => Set<ContextBooking>();
     public DbSet<BookingChangeProposal> BookingChangeProposals => Set<BookingChangeProposal>();
+    public DbSet<CompanyBookingExceptionProposal> CompanyBookingExceptionProposals => Set<CompanyBookingExceptionProposal>();
+    public DbSet<CompanyBookingExceptionDecision> CompanyBookingExceptionDecisions => Set<CompanyBookingExceptionDecision>();
     public DbSet<ContextBookingSettings> ContextBookingSettings => Set<ContextBookingSettings>();
     public DbSet<NotificationJob> NotificationJobs => Set<NotificationJob>();
     public DbSet<LocalInboxEntry> LocalInboxEntries => Set<LocalInboxEntry>();

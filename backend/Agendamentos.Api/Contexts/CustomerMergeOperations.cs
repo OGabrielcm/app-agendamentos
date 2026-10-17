@@ -91,6 +91,9 @@ public sealed partial class CustomerDuplicateReviewService
                 update => update.SetProperty(x => x.IdentityCustomerId, input.SurvivorCustomerId), ct);
             await db.BookingChangeProposals.Where(x => x.CustomerId == sourceCustomerId).ExecuteUpdateAsync(
                 update => update.SetProperty(x => x.IdentityCustomerId, input.SurvivorCustomerId), ct);
+            if (companyId is not null)
+                await db.CompanyBookingExceptionProposals.Where(x => x.CustomerId == sourceCustomerId).ExecuteUpdateAsync(
+                    update => update.SetProperty(x => x.IdentityCustomerId, input.SurvivorCustomerId), ct);
             db.AuditEvents.Add(new AuditEvent
             {
                 ActorId = actor,

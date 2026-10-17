@@ -85,6 +85,8 @@ builder.Services.AddScoped<NotificationManagementService>();
 builder.Services.AddHostedService<LocalNotificationWorker>();
 builder.Services.AddScoped<CompanyBookingService>();
 builder.Services.AddScoped<CompanyBookingExceptionPreviewService>();
+builder.Services.AddScoped<CompanyBookingExceptionProposalService>();
+builder.Services.AddHostedService<CompanyBookingExceptionExpiryWorker>();
 builder.Services.AddScoped<SeriesCancellationService>();
 builder.Services.AddScoped<SeriesProposalService>();
 builder.Services.AddScoped<CompanyClosurePreviewService>();
@@ -157,6 +159,7 @@ app.Use(async (context, next) =>
 });
 app.UseRouting();
 app.UseMiddleware<Agendamentos.Api.Privacy.PrivacyInventoryResponseCache>();
+app.UseMiddleware<CompanyBookingExceptionResponseCache>();
 app.UseMiddleware<PersonalAuditResponseCache>();
 app.UseMiddleware<ProfessionalAuditResponseCache>();
 app.UseMiddleware<CompanyOperationalDataExportResponseCache>();

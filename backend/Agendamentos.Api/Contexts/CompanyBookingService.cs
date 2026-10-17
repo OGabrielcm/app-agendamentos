@@ -494,7 +494,7 @@ public sealed class CompanyBookingService(AppDbContext db, CompanyService compan
             throw new BusinessException(409, "FORA_DO_ACORDO", "O atendimento precisa estar dentro do horário e espaço contratados.");
     }
 
-    private async Task<bool> CustomerOverlap(Empresa company, Guid customerId,
+    internal async Task<bool> CustomerOverlap(Empresa company, Guid customerId,
         DateTime start, DateTime end, bool confirmed, CancellationToken ct)
     {
         var overlap = await db.ContextBookings.AnyAsync(x => x.CompanyId == company.Id &&

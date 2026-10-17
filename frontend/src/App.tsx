@@ -392,7 +392,7 @@ function Workspace({
           ) : active === "atuacao" ? (
             <ContextWorkspacePage api={api} />
           ) : (
-            <ContextCalendarPage api={api} />
+            <ContextCalendarPage api={api} actorId={session.usuario.id} />
           )}
           {session.usuario.gerenciaContas === true ? (
             <div hidden={active !== "ciclos-pagos"}>
