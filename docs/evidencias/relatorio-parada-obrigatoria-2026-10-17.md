@@ -2,7 +2,7 @@
 
 **Estado: em preparação; a parada ainda não foi atingida.** M2 aguarda CI/integração/pós-merge; F2 e A2 têm pós-merges aprovados. Os resultados abaixo são de bancos e titulares sintéticos em desenvolvimento/CI, sem comprovar publicação ou schema de produção.
 
-## Integrado e testado
+## Estado de integração e testes
 
 | Frente | Fonte, revisão e integração | CI e pós-merge |
 | --- | --- | --- |
@@ -16,7 +16,7 @@ Contagens por run, sem somar entre PRs ou recortes:
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | F2 CI e pós-merge | 802 | 30 | 54 | 29 | 166 | 3 | 61 |
 | A2 CI e pós-merge | 883 | 30 | 54 | 33 | 172 | 3 | 63 |
-| M2 composição atual | A conferir | A conferir | A conferir | A conferir | A conferir | A conferir | A conferir |
+| M2 push 39070418548, verify 117506836542 | 1062 | 66 | 54 | A conferir | A conferir | A conferir | A conferir |
 
 Nas evidências finais F2 e A2 da PR: zero falhas/flaky/notRun, quatro skips demo preexistentes, formatação/build e modelo EF sem drift. O pós A2 comprovou checkout **15f2650b** nos três jobs, com as mesmas contagens da candidata e EF sem drift. Os SHAs emitidos por `git log -1 --format=%H` foram conferidos; linhas de limpeza `HEAD is now` podem apontar para um job anterior e não substituem essa prova.
 
@@ -30,6 +30,8 @@ Nas evidências finais F2 e A2 da PR: zero falhas/flaky/notRun, quatro skips dem
 - **F2:** reconciliação MarkPaid exige resposta coerente antes de confirmar sucesso/remover a chave recuperável. Exclusão empresarial é nominal. Credencial/direito atual, isolamento de titularidade, fatos imutáveis e precedência de comando divergente revisados. F2 não libera edição, exclusão, recorrência ou totais.
 
 Não atribuir evidência por arquivos: o run Node aprovado listou 33 casos nominais, enquanto o sandbox restrito só listava seis arquivos. A compilação local M2/A2 usou restore travado em cache com NuGetAudit=false no comando porque a consulta de vulnerabilidades NuGet estava indisponível; CI padrão/configuração de gates permanecem inalterados. [Aprendizado](../../KNOWLEDGE.md#verificação-de-casos-node-por-saída-nominal-e-permissão--17102026).
+
+A revisão direta de código e segurança está registrada nas PRs. Os atalhos `/code-review` e `/security-review` não foram expostos neste runtime; não são relatados como executados.
 
 ## Pendências de produto e dependências
 
