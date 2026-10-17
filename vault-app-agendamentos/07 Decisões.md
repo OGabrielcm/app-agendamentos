@@ -1,9 +1,11 @@
 ---
 tags: [agenda, decisoes]
-atualizado_em: 2026-10-02
+atualizado_em: 2026-10-17
 ---
 
 # Decisões vigentes
+
+[AGENTS](../AGENTS.md) e [ADR-72](../ADR.md#adr-72--ritmo-de-entrega-proporcional-ao-risco) regem a contribuição atual; trechos datados abaixo preservam o contexto de suas rodadas. [ADR-73](../ADR.md#adr-73--anulação-a2-inclui-ciclos-encerrados) registra a decisão de permitir anular ciclos A2 encerrados com motivo/história preservados e CanManageUsers atual. Evidências e pendências ficam em [PROGRESS](../PROGRESS.md) e no [relatório](../docs/evidencias/relatorio-parada-obrigatoria-2026-10-17.md).
 
 ## Continuidade cloud — 02/10/2026
 

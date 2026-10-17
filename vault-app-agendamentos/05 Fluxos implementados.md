@@ -1,10 +1,14 @@
 ---
 tags: [agenda, fluxos]
-atualizado_em: 2026-10-05
+atualizado_em: 2026-10-17
 ---
 
 Esta nota reúne fontes e observações datadas. Estado corrente e integrações: [PROGRESS](../PROGRESS.md); publicação atual exige inspeção própria.
 
+
+## Fontes do marco M2/F2/A2 — 17/10/2026
+
+[M2](../docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.4.md) define proposta sem hold e dois aceites explícitos; [F2](../docs/contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.3.md) define despesa pessoal única/pagamento; [A2](../docs/contratos/financeiro/contrato-a2-ciclo-pago-empresa-2026-10-16-v0.2.md) define registro/anulação administrativa do ciclo empresarial. [PROGRESS](../PROGRESS.md) e o [relatório do marco](../docs/evidencias/relatorio-parada-obrigatoria-2026-10-17.md) registram integração e testes efetivos, sem inferir publicação. As observações datadas abaixo permanecem históricas.
 
 ## Exportação empresarial operacional básica — 05/10/2026
 
