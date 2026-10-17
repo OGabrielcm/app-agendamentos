@@ -1,7 +1,14 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import type { Api } from "../api";
 import { ApiError, json, message, useQuery } from "../api";
 import { dateLabel, officeStamp, today } from "../time";
+import CompanyBookingExceptionProposals from "./CompanyBookingExceptionProposals";
 import { ErrorBox, Spinner } from "./UI";
 
 type Options = {
@@ -26,7 +33,7 @@ type Options = {
     price: number;
   }[];
 };
-type Preview = {
+export type ExceptionPreview = {
   contractVersion: string;
   previewDigest: string;
   companyId: string;
@@ -67,11 +74,14 @@ type Preview = {
 };
 type Props = {
   api: Api;
+  actorId: string;
   companyId: string;
   companyName: string;
   initialDate: string;
   zoneId: string;
+  onReservationCreated: () => void;
 };
+type Customer = { id: string; name: string; active: boolean };
 const money = new Intl.NumberFormat("pt-BR", {
   style: "currency",
   currency: "BRL",
@@ -88,6 +98,18 @@ const weekdays = [
 ];
 function record(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
+}
+function validCustomers(value: unknown): value is Customer[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (item) =>
+        record(item) &&
+        typeof item.id === "string" &&
+        typeof item.name === "string" &&
+        typeof item.active === "boolean",
+    )
+  );
 }
 function validOptions(value: unknown, companyId: string): value is Options {
   return (
@@ -132,18 +154,28 @@ function validOptions(value: unknown, companyId: string): value is Options {
   );
 }
 
-function Panel({ api, companyId, companyName, initialDate, zoneId }: Props) {
+function Panel({
+  api,
+  actorId,
+  companyId,
+  companyName,
+  initialDate,
+  zoneId,
+  onReservationCreated,
+}: Props) {
   const [date, setDate] = useState(initialDate);
   const [professionalId, setProfessionalId] = useState("");
   const [spaceId, setSpaceId] = useState("");
   const [serviceId, setServiceId] = useState("");
+  const [customerId, setCustomerId] = useState("");
   const [startTime, setStartTime] = useState("");
   const [preview, setPreview] = useState<{
     api: Api;
     signature: string;
-    result: Preview;
+    result: ExceptionPreview;
   } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [workflowLocked, setWorkflowLocked] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [error, setError] = useState("");
   const request = useRef<AbortController | null>(null);
@@ -162,8 +194,27 @@ function Panel({ api, companyId, companyName, initialDate, zoneId }: Props) {
       return { api, options: result };
     },
   );
+  const customers = useQuery<{ api: Api; customers: Customer[] | null }>(
+    `company-agreement-exception-customers:${companyId}`,
+    async (signal) => {
+      const result = await api<unknown>(
+        `/api/v2/empresas/${companyId}/clientes`,
+        { signal },
+      );
+      if (!validCustomers(result))
+        throw new Error("Os clientes da empresa não puderam ser confirmados.");
+      return { api, customers: result };
+    },
+  );
   const currentOptions =
     options.data?.api === api ? options.data.options : null;
+  const activeCustomers =
+    customers.data?.api === api
+      ? (customers.data.customers ?? []).filter((item) => item.active)
+      : [];
+  const selectedCustomer = activeCustomers.find(
+    (item) => item.id === customerId,
+  );
   const professional = currentOptions?.professionals.find(
     (item) => item.id === professionalId,
   );
@@ -182,6 +233,7 @@ function Panel({ api, companyId, companyName, initialDate, zoneId }: Props) {
     professionalId,
     spaceId,
     serviceId,
+    customerId,
     date,
     startTime,
   });
@@ -202,19 +254,20 @@ function Panel({ api, companyId, companyName, initialDate, zoneId }: Props) {
     future &&
     !unavailable;
 
-  function invalidate() {
+  const invalidate = useCallback(() => {
     request.current?.abort();
     request.current = null;
     setPreview(null);
     setBusy(false);
     setError("");
-  }
+  }, []);
   useEffect(() => {
     invalidate();
     setDate(initialDate);
     setProfessionalId("");
     setSpaceId("");
     setServiceId("");
+    setCustomerId("");
     setStartTime("");
     setUnavailable(false);
     options.reload();
@@ -232,7 +285,7 @@ function Panel({ api, companyId, companyName, initialDate, zoneId }: Props) {
     request.current = controller;
     setBusy(true);
     try {
-      const result = await api<Preview>(
+      const result = await api<ExceptionPreview>(
         `/api/v2/empresas/${companyId}/agendamentos/excecoes/previa`,
         {
           ...json("POST", {
@@ -298,6 +351,7 @@ function Panel({ api, companyId, companyName, initialDate, zoneId }: Props) {
             required
             min={today(zoneId)}
             value={date}
+            disabled={workflowLocked}
             onChange={(event) => {
               invalidate();
               setDate(event.target.value);
@@ -312,7 +366,7 @@ function Panel({ api, companyId, companyName, initialDate, zoneId }: Props) {
         <button
           className="button secondary"
           type="button"
-          disabled={options.loading || !date}
+          disabled={workflowLocked || options.loading || !date}
           onClick={() => {
             invalidate();
             setUnavailable(false);
@@ -338,10 +392,47 @@ function Panel({ api, companyId, companyName, initialDate, zoneId }: Props) {
         {currentOptions?.canPreview ? (
           <>
             <label>
+              Cliente da exceção
+              <select
+                required
+                value={customerId}
+                disabled={
+                  workflowLocked || customers.loading || !activeCustomers.length
+                }
+                onChange={(event) => {
+                  invalidate();
+                  setCustomerId(event.target.value);
+                }}
+              >
+                <option value="">Escolha um cliente</option>
+                {activeCustomers.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {customers.loading ? (
+              <Spinner label="Consultando clientes da empresa…" />
+            ) : null}
+            {customers.error ? <ErrorBox>{customers.error}</ErrorBox> : null}
+            {!customers.loading &&
+            !customers.error &&
+            !activeCustomers.length ? (
+              <p role="status">
+                Cadastre um cliente ativo para preparar a proposta.
+              </p>
+            ) : null}
+            <p className="hint">
+              O cliente escolhido será validado na criação da proposta; a
+              consulta da prévia continua sem gravar dados.
+            </p>
+            <label>
               Profissional da exceção
               <select
                 required
                 value={professionalId}
+                disabled={workflowLocked}
                 onChange={(event) => {
                   invalidate();
                   setProfessionalId(event.target.value);
@@ -361,6 +452,7 @@ function Panel({ api, companyId, companyName, initialDate, zoneId }: Props) {
               <select
                 required
                 value={spaceId}
+                disabled={workflowLocked}
                 onChange={(event) => {
                   invalidate();
                   setSpaceId(event.target.value);
@@ -378,7 +470,7 @@ function Panel({ api, companyId, companyName, initialDate, zoneId }: Props) {
               Serviço da exceção
               <select
                 required
-                disabled={!professional}
+                disabled={workflowLocked || !professional}
                 value={serviceId}
                 onChange={(event) => {
                   invalidate();
@@ -406,6 +498,7 @@ function Panel({ api, companyId, companyName, initialDate, zoneId }: Props) {
                 type="time"
                 required
                 value={startTime}
+                disabled={workflowLocked}
                 onChange={(event) => {
                   invalidate();
                   setStartTime(event.target.value);
@@ -418,7 +511,10 @@ function Panel({ api, companyId, companyName, initialDate, zoneId }: Props) {
             ) : null}
           </>
         ) : null}
-        <button className="button" disabled={!complete || busy}>
+        <button
+          className="button"
+          disabled={!complete || busy || workflowLocked}
+        >
           {busy ? "Consultando prévia…" : "Consultar prévia da exceção"}
         </button>
       </form>
@@ -533,14 +629,21 @@ function Panel({ api, companyId, companyName, initialDate, zoneId }: Props) {
           </p>
         </section>
       ) : null}
-      <p>
-        Prazo, desistência após um aceite e eventual reserva temporária de uma
-        proposta pendente aguardam definição para a etapa de proposta.
-      </p>
+      <CompanyBookingExceptionProposals
+        api={api}
+        actorId={actorId}
+        companyId={companyId}
+        preview={currentPreview}
+        customerId={customerId}
+        customerName={selectedCustomer?.name ?? ""}
+        onPendingChange={setWorkflowLocked}
+        onPreviewMustRefresh={invalidate}
+        onReservationCreated={onReservationCreated}
+      />
     </section>
   );
 }
 
 export default function CompanyAgreementExceptionPreview(props: Props) {
-  return <Panel key={props.companyId} {...props} />;
+  return <Panel key={`${props.actorId}:${props.companyId}`} {...props} />;
 }

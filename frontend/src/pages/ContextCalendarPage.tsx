@@ -93,7 +93,13 @@ const bookingBasePath = (
     : "/api/v2/particular/agendamentos";
 };
 
-export default function ContextCalendarPage({ api }: { api: Api }) {
+export default function ContextCalendarPage({
+  api,
+  actorId,
+}: {
+  api: Api;
+  actorId: string;
+}) {
   const [contextId, setContextId] = useState("mine");
   const [view, setView] = useState<"dia" | "semana">("semana");
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -481,10 +487,12 @@ export default function ContextCalendarPage({ api }: { api: Api }) {
         <CompanyAgreementExceptionPreview
           key={`exception:${contextId}`}
           api={api}
+          actorId={actorId}
           companyId={contextId}
           companyName={selectedCompany?.nome ?? "Empresa"}
           initialDate={date < today(zoneId) ? today(zoneId) : date}
           zoneId={zoneId}
+          onReservationCreated={companyBookings.reload}
         />
       ) : null}
       {contextId !== "mine" && zoneId ? (

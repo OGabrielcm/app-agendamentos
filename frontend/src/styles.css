@@ -2067,6 +2067,153 @@ svg {
   color: white;
   border-color: #285e4c;
 }
+.exception-proposals {
+  border-top: 1px solid #edf0e8;
+  padding: 24px;
+}
+.exception-proposals h3,
+.exception-proposal-card h4 {
+  font-family: "DM Serif Display", serif;
+  font-weight: 400;
+}
+.exception-proposals h3 {
+  font-size: 25px;
+}
+.exception-proposals-header,
+.exception-proposal-heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.exception-proposals-header > div {
+  max-width: 42rem;
+}
+.exception-proposals-header p,
+.exception-proposal-card > p {
+  margin-top: 8px;
+  color: #53654e;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.exception-create {
+  display: grid;
+  gap: 12px;
+  margin: 18px 0 24px;
+  padding: 18px;
+  border: 1px solid #dce6cc;
+  border-radius: 9px;
+  background: #f8faf4;
+}
+.exception-create > p {
+  font-size: 12px;
+  color: #53654e;
+}
+.exception-create .checkbox-row {
+  align-items: start;
+  line-height: 1.7;
+}
+.exception-create .checkbox-row input {
+  margin-top: 3px;
+}
+.exception-proposal-list {
+  display: grid;
+  gap: 14px;
+}
+.exception-proposal-card {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+}
+.exception-proposal-heading h4 {
+  font-size: 19px;
+}
+.exception-proposal-heading p {
+  margin-top: 5px;
+  color: #53654e;
+  font-size: 12px;
+}
+.exception-status {
+  flex: 0 0 auto;
+  max-width: 15rem;
+  border: 1px solid #dce6cc;
+  border-radius: 999px;
+  padding: 6px 10px;
+  background: #f1f6e8;
+  color: #285e4c;
+  font-size: 11px;
+  text-align: center;
+}
+.exception-status-expired,
+.exception-status-invalidated,
+.exception-status-declined,
+.exception-status-withdrawn {
+  border-color: #e9d7d1;
+  background: #fff3ee;
+  color: #9b4630;
+}
+.exception-proposal-card .exception-detail-list {
+  margin: 14px 0;
+}
+.exception-proposal-card .exception-detail-list > div {
+  align-items: start;
+  font-size: 12px;
+}
+.exception-proposal-card .exception-detail-list dd {
+  max-width: 68%;
+}
+.exception-proposal-note {
+  padding: 10px 12px;
+  border-radius: 7px;
+  background: #f8faf4;
+}
+.exception-proposal-actions {
+  flex-wrap: wrap;
+  margin: 14px 0;
+}
+.exception-digest {
+  margin: 14px 0;
+  color: #53654e;
+  font-size: 11px;
+}
+.exception-digest summary,
+.exception-refresh-detail {
+  cursor: pointer;
+}
+.exception-digest code {
+  display: block;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+  color: #173d35;
+  font-size: 10px;
+}
+.exception-refresh-detail {
+  padding: 6px 0;
+}
+.exception-uncertain {
+  margin: 16px 0;
+  padding: 15px;
+  border: 1px solid #ecd6c8;
+  border-radius: 8px;
+  background: #fff8f2;
+  color: #7a432f;
+}
+.exception-uncertain p {
+  margin-bottom: 12px;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.exception-uncertain .row-actions {
+  flex-wrap: wrap;
+}
+.exception-filter {
+  margin: 16px 0;
+}
+.exception-proposals > .notice {
+  margin: 14px 0;
+}
 .agenda-grid.week-view {
   display: block;
 }
@@ -2443,4 +2590,35 @@ svg {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
+}
+@media (max-width: 600px) {
+  .exception-proposals {
+    padding: 18px 14px;
+  }
+  .exception-proposals-header,
+  .exception-proposal-heading {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .exception-proposals-header > .button {
+    width: 100%;
+  }
+  .exception-status {
+    align-self: flex-start;
+  }
+  .exception-proposal-card {
+    padding: 14px;
+  }
+  .exception-proposal-card .exception-detail-list > div {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .exception-proposal-card .exception-detail-list dd {
+    max-width: 100%;
+    text-align: left;
+  }
+  .exception-proposal-actions > .button,
+  .exception-uncertain .button {
+    flex: 1 1 100%;
+  }
 }

@@ -388,7 +388,7 @@ function Workspace({
           ) : active === "atuacao" ? (
             <ContextWorkspacePage api={api} />
           ) : (
-            <ContextCalendarPage api={api} />
+            <ContextCalendarPage api={api} actorId={session.usuario.id} />
           )}
         </main>
         <footer className="app-footer">

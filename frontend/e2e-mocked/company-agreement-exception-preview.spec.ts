@@ -1,7 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
 const ids = Array.from(
-  { length: 12 },
+  { length: 13 },
   (_, index) =>
     `00000000-0000-0000-0000-${String(index + 710).padStart(12, "0")}`,
 );
@@ -135,6 +135,13 @@ async function app(page: Page, handlers: Handlers = {}) {
       });
     if (path === "/api/auth/logout") return route.fulfill({ status: 204 });
     if (path === "/api/v2/empresas") return respond(route, companies);
+    if (
+      path === `/api/v2/empresas/${ids[0]}/clientes` ||
+      path === `/api/v2/empresas/${ids[1]}/clientes`
+    )
+      return respond(route, [
+        { id: ids[12], name: "Cliente sintético M2", active: true },
+      ]);
     if (path === "/api/v2/fuso-horario")
       return respond(route, {
         timeZoneId: "America/Fortaleza",
@@ -161,6 +168,12 @@ async function app(page: Page, handlers: Handlers = {}) {
         : respond(route, preview(input));
     }
     expect(request.method()).toBe("GET");
+    if (path.endsWith("/agendamentos/excecoes/propostas"))
+      return respond(route, {
+        companyId: path.split("/")[4],
+        items: [],
+        nextCursor: null,
+      });
     if (path.endsWith("/agendamentos/opcoes"))
       return respond(route, {
         canCreate: false,
@@ -194,6 +207,9 @@ async function app(page: Page, handlers: Handlers = {}) {
   };
 }
 async function choose(page: Page) {
+  await panel(page)
+    .getByRole("combobox", { name: "Cliente da exceção", exact: true })
+    .selectOption(ids[12]);
   await panel(page)
     .getByRole("combobox", { name: "Profissional da exceção", exact: true })
     .selectOption(ids[2]);
@@ -261,9 +277,11 @@ for (const width of [1440, 390]) {
     expect(audit.writes()).toEqual([]);
     await expect(
       panel(page).getByRole("button", {
-        name: /confirmar|aceitar|criar|propor/i,
+        name: "Propor exceção",
+        exact: true,
       }),
-    ).toHaveCount(0);
+    ).toBeEnabled();
+    expect(audit.writes()).toEqual([]);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -322,6 +340,7 @@ test("conflitos impedem preparar a exceção sem exibir origem privada", async (
 
 for (const field of [
   "Profissional da exceção",
+  "Cliente da exceção",
   "Espaço da exceção",
   "Serviço da exceção",
   "Data da exceção pontual",
@@ -349,13 +368,16 @@ for (const field of [
     await query(page).click();
     await ready.promise;
     const control = [
+      "Cliente da exceção",
       "Profissional da exceção",
       "Espaço da exceção",
       "Serviço da exceção",
     ].includes(field)
       ? panel(page).getByRole("combobox", { name: field, exact: true })
       : panel(page).getByLabel(field, { exact: true });
-    if (field === "Profissional da exceção") await control.selectOption(ids[3]);
+    if (field === "Cliente da exceção") await control.selectOption("");
+    else if (field === "Profissional da exceção")
+      await control.selectOption(ids[3]);
     else if (field === "Espaço da exceção") await control.selectOption(ids[9]);
     else if (field === "Serviço da exceção") await control.selectOption("");
     else
