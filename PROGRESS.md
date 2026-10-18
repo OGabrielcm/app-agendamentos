@@ -8,9 +8,18 @@ Codex revisa e integra risco; Claude revisa e integra baixo risco. Uma integraç
 
 **Parada obrigatória atingida: M2, F2 e A2 integradas, com CI e pós-merges aprovados.** Não iniciar IA real, e-mail externo, QA global ou CD. CI padrão e testes proporcionais sintéticos continuam obrigatórios. Sem produção, patch de provider, migration/startup manual de produção, credenciais/custos ou dados reais. Sem worktrees/reset/force-push/descarte, novos comentários de código ou dependências de produção.
 
-## Estado reconciliado
+## Retomada: reorganização e teste manual local
 
-Aplicação integrada na main verificada pela API: **beb8d53bffaf755f17a24bc20bba0ae94dcc99e7**, M2 integrada pela #82; A2 #91 permanece integrada em 15f2650b. Fontes Claude #83/#90 preservadas por ancestralidade nas composições #88/#91 e fechadas automaticamente. O [relatório do marco](docs/evidencias/relatorio-parada-obrigatoria-2026-10-17.md) separa integração, testes, publicação e pendências de produto.
+Gabriel retomou a execução para revisar/integrar a reorganização backend e corrigir a fixture temporal M2 em PR própria. A ordem vigente é **teste manual local do Gabriel → correções → publicação com o orquestrador**; IA real, e-mail externo, QA global e CD continuam sem início autorizado.
+
+- Docs/raiz #92 integrada em f78cd50f e frontend #93 em 0d7d0865, pelo Claude; merges reconferidos pela API.
+- Backend #94 revisada no SHA 06c2bc8239fcd0c32cf5c109ccf67532c002a3dd (comentário 6243987287) e integrada em **f84ea99b1c5c0266cce86c6c18b8b4a6af4efdc0**. Conferidos 137 R100 por igualdade de blobs; namespaces mantidos; Data/migrations/snapshot/testes/Program/configuração/workflows/providers intactos. Pós Backend 39084842805 em execução; Docs 39084842865 aprovado.
+- Tentativa inicial do verify #94 (job 117532115140) teve 15 falhas temporais M2 em /previa, Expected OK/Actual BadRequest; preservada. Attempt 2 (verify 117539039506), fora da janela, passou 1062 PostgreSQL/66 unitários/54 Python e EF sem drift. Frontend aprovado: 38 Node/184 mocks/3 offline/69 jornadas, zero falhas/flaky/notRun e quatro skips demo existentes. A correção da fixture é uma frente separada; não atribuir essas falhas aos renames.
+- A #77 permanece separada. Sua preparação de hosting precisa ser recomposta e revalidada sobre a estrutura nova antes de publicar; comentário 6243994872 registra a dependência. Nenhum patch de provider ou deploy foi aplicado.
+
+## Marco financeiro e agenda — histórico verificado
+
+Marco M2/F2/A2 integrado na main: **beb8d53bffaf755f17a24bc20bba0ae94dcc99e7**, M2 integrada pela #82; A2 #91 permanece integrada em 15f2650b. Fontes Claude #83/#90 preservadas por ancestralidade nas composições #88/#91 e fechadas automaticamente. O [relatório do marco](docs/evidencias/relatorio-parada-obrigatoria-2026-10-17.md) separa integração, testes, publicação e pendências de produto.
 
 | Frente | Fonte aprovada e integração | CI e pós-merge |
 | --- | --- | --- |
@@ -38,7 +47,7 @@ Somente a migration M2, então não integrada, foi recriada após A2: **20261017
 
 Readback Railway de 17/10: API live sem source Git; patch **62fc9e15-d4d7-4912-a94b-337ca74807ad STAGED**, três alterações repo/main/checkSuites, não aplicado. Não aceitar/deployar. Vercel root vercel.json mantém git.deploymentEnabled.main=false; metadados de preview não são prova de produção. Revalidar providers antes de nova integração que possa publicar. #77 permanece separada, sem publicação/CD.
 
-Runtime atual **216/216**, observations_current=true; rede restricted/package_managers enforced. Preferência All não aplicada, sem editar configuração nem reaplicar stale_base. Não ler/dumpar credenciais. Auxiliares internos Luna/XHigh reutilizados; novo auxiliar estrutural Luna/Max configurado por argumentos verificáveis, em clones próprios. Preferência XHigh do orquestrador não comprova runtime não exposto. Chats externos permanecem separados.
+Readback do ambiente nesta retomada: **226/226**, observations_current=true; rede restricted/package_managers enforced. Preferência All não aplicada, sem editar configuração nem reaplicar stale_base. Não ler/dumpar credenciais. Auxiliares internos Luna/XHigh reutilizados; novo auxiliar estrutural Luna/Max configurado por argumentos verificáveis, em clones próprios. Preferência XHigh do orquestrador não comprova runtime não exposto. Chats externos permanecem separados.
 
 Três runners self-hosted receberam jobs atuais: gabriel-pc-linux, -2 e -3, label agendamentos-ci. Desktop/Docker devem permanecer ligados durante fila e pós-merges; Mac não executa esses jobs. [Procedimento](docs/operacao/ci-runner-self-hosted.md). Não reexecutar branches antigas no hosted bloqueado nem prometer monitoramento fora da execução ativa.
 
@@ -46,4 +55,4 @@ Três runners self-hosted receberam jobs atuais: gabriel-pc-linux, -2 e -3, labe
 
 Preço comercial, corte/cobrança/provedor, upgrade/downgrade/proporcionalidade/dívida/reembolso; F1 correção/devolução/reconfirmação/preço zero; M3 e M4.2–4; consumidor de retenção/autoria A2 e exportação financeira conservam seus contratos/decisões próprios. F1 também tem correção técnica de rollback após COMMIT rejeitado ainda separada, a reproduzir/fechar. Ausência de registro/dívida desconhecida não é saldo zero. Detalhes e dependências no [roadmap](docs/planejamento/roadmap-execucao-v2.md) e [relatório](docs/evidencias/relatorio-parada-obrigatoria-2026-10-17.md).
 
-M2/F2/A2 e seus pós-merges concluídos; relatório entregue neste marco #89. Parar: não iniciar os gates externos. Após retomada autorizada, pastas em janela sem PRs abertas, depois UI/UX por feature. [Vault](vault-app-agendamentos/00%20Inicio.md), [handoff #71](https://github.com/OGabrielcm/app-agendamentos/pull/71) e [#67](https://github.com/OGabrielcm/app-agendamentos/pull/67) preservam navegação e continuidade. ADR/KNOWLEDGE são append-only; nenhuma síntese reescreve seus prefixos integrados.
+M2/F2/A2 e seus pós-merges concluídos; relatório entregue neste marco #89. Parar: não iniciar os gates externos. A retomada autorizada da reorganização e o teste manual seguem a sequência acima; UI/UX por feature conserva seu planejamento próprio. [Vault](vault-app-agendamentos/00%20Inicio.md), [handoff #71](https://github.com/OGabrielcm/app-agendamentos/pull/71) e [#67](https://github.com/OGabrielcm/app-agendamentos/pull/67) preservam navegação e continuidade. ADR/KNOWLEDGE são append-only; nenhuma síntese reescreve seus prefixos integrados.

@@ -1,5 +1,13 @@
 # Arquitetura
 
+## Mapa corrente após a reorganização
+
+A API agrupa controllers, serviços e contratos em `backend/Agendamentos.Api/Features/<Área>/`; utilitários comuns ficam em `Shared/`. Os namespaces antigos foram preservados de propósito. `Data/Migrations`, o ModelSnapshot, `Configuration` e `Health` mantêm os caminhos e conteúdos anteriores. A composição é física, sem camada nova ou alteração de autorização, transações e regras financeiras. [ARCHITECTURE](../ARCHITECTURE.md) contém o mapa de áreas.
+
+M2, F2 e A2 estão integradas; a leitura de estado e CI vem de [PROGRESS](../PROGRESS.md). A sequência vigente é teste manual local do Gabriel → correções → publicação com o orquestrador. A preparação Railway #77 precisa ser recomposta sobre a estrutura nova antes de publicar; este mapa não comprova publicação ou schema de produção.
+
+## Mapa datado de 14/10/2026 — preservado
+
 Mapa de leitura reconciliado em 14/10/2026 para main `1de69af` e a candidata de identidade #62 de `OGabrielcm/app-agendamentos`. O [snapshot vivo em ARCHITECTURE.md](../ARCHITECTURE.md) é a fonte desta nota; [índice documental](../docs/README.md) e [ADR](../ADR.md) levam aos contratos e decisões.
 
 - **Estrutura:** SPA React/Vite/TypeScript; uma API ASP.NET Core organizada por módulos; Controllers → serviços contextuais → EF Core/Npgsql. Um host e um PostgreSQL compartilhado.
