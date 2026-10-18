@@ -15,12 +15,12 @@ C# / .NET 10, ASP.NET Core Web API, ASP.NET Core Identity, JWT and browser sessi
 
 `Controller -> contextual/domain Service -> EF Core (AppDbContext/factory) -> PostgreSQL`.
 
-Controllers bind authenticated identity and HTTP inputs, delegate rules and return explicit DTOs. Services in `Accounts/`, `Companies/`, `Contexts/`, `Communications/`, `Finance/`, `Privacy/` and `AI/` use the existing `AppDbContext` or `IDbContextFactory<AppDbContext>`. There is no required Repository layer. Keep the existing module boundaries and DI; do not add a parallel persistence abstraction as a routine feature change.
+Controllers bind authenticated identity and HTTP inputs, delegate rules and return explicit DTOs. Controllers and services live together per area under `Features/` (`Contas/`, `Empresas/`, `Agenda/`, `Clientes/`, `Financeiro/`, `Auditoria/`, `Comunicacao/`, `Privacidade/`, `Operacoes/`), keeping their previous namespaces; services use the existing `AppDbContext` or `IDbContextFactory<AppDbContext>`. There is no required Repository layer. Keep the existing module boundaries and DI; do not add a parallel persistence abstraction as a routine feature change.
 
 Follow existing implementations instead of copying a teaching template:
 
-- [ContextBookingsController](../../../backend/Agendamentos.Api/Controllers/ContextBookingsController.cs) and [ContextBookingService](../../../backend/Agendamentos.Api/Contexts/ContextBookingService.cs).
-- [CompanyBookingExceptionPreviewsController](../../../backend/Agendamentos.Api/Controllers/CompanyBookingExceptionPreviewsController.cs) and [CompanyBookingExceptionPreviewService](../../../backend/Agendamentos.Api/Contexts/CompanyBookingExceptionPreviewService.cs) for the M2 readonly contract.
+- [ContextBookingsController](../../../backend/Agendamentos.Api/Features/Agenda/ContextBookingsController.cs) and [ContextBookingService](../../../backend/Agendamentos.Api/Features/Agenda/ContextBookingService.cs).
+- [CompanyBookingExceptionPreviewsController](../../../backend/Agendamentos.Api/Features/Agenda/ExcecoesEmpresa/CompanyBookingExceptionPreviewsController.cs) and [CompanyBookingExceptionPreviewService](../../../backend/Agendamentos.Api/Features/Agenda/ExcecoesEmpresa/CompanyBookingExceptionPreviewService.cs) for the M2 readonly contract.
 - [AppDbContext](../../../backend/Agendamentos.Api/Data/AppDbContext.cs), entity configurations and the migrations under `backend/Agendamentos.Api/Data/Migrations/` for the actual schema.
 
 ## Transactions, projection and errors

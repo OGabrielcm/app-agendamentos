@@ -19,16 +19,19 @@ flowchart LR
 
 O fluxo é **Controller → serviço contextual → EF Core/Npgsql**. Controllers adaptam HTTP/DTOs e identidade; serviços usam `AppDbContext` diretamente e conduzem regras, autorização e transações. Contratos, entidades e configurações ficam na API, sem camada Repository ativa ou projetos Domain/Application/Infrastructure. Há interfaces específicas para autenticação e IA.
 
-| Módulo/pasta da API | Responsabilidade implementada |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `Accounts/`, `Services/` | Identidade, sessões, provisionamento/recuperação, administração global, exportação e auditoria particular. |
-| [Companies](backend/Agendamentos.Api/Companies) | Empresas/espaços, vínculos/permissões, acordos versionados/saída, prévias, exportação operacional e auditorias. |
-| [Contexts](backend/Agendamentos.Api/Contexts) | Clientes/catálogos por contexto, agenda, séries, propostas/transferências, links do cliente, revisão de duplicidades e prévias. |
-| [Finance](backend/Agendamentos.Api/Finance) | Direitos por ciclo pago, termos aceitos/versionados, capturas financeiras e primeiro recebimento manual F1. |
-| [Communications](backend/Agendamentos.Api/Communications) | Planejamento de fila durável, revalidação, captura em caixa local e gestão dos avisos. |
-| [Privacy](backend/Agendamentos.Api/Privacy) | Inventário e prévia de encerramento/exclusão, somente leitura e com elegibilidade indeterminada. |
-| [AI](backend/Agendamentos.Api/AI) | Resumo da própria agenda e explicação de períodos livres, com modelo local opcional. |
-| `Operations/`, `Health/`, `Configuration/` | Estado operacional, auditoria global, contadores, saúde, autenticação, validação e comandos administrativos. |
+Cada área de `Features/` junta controllers, serviços, entidades e contratos; os namespaces antigos foram mantidos e divergem das pastas.
+
+| Pasta | Responsabilidade |
+| --- | --- |
+| [Contas](backend/Agendamentos.Api/Features/Contas) | Identidade, sessões, provisionamento/recuperação e administração global. |
+| [Empresas](backend/Agendamentos.Api/Features/Empresas) | Espaços, vínculos/permissões, acordos/saída, prévias e exportação operacional. |
+| [Agenda](backend/Agendamentos.Api/Features/Agenda) | Catálogos, agenda, séries, propostas/transferências, exceções M2 e assistente local. |
+| [Clientes](backend/Agendamentos.Api/Features/Clientes) | Clientes por contexto, links, duplicidades e unificação. |
+| [Financeiro](backend/Agendamentos.Api/Features/Financeiro) | Ciclos pagos/direitos, termos versionados, capturas e recebimento manual F1. |
+| [Auditoria](backend/Agendamentos.Api/Features/Auditoria) | Auditorias particular, profissional e empresarial. |
+| [Comunicacao](backend/Agendamentos.Api/Features/Comunicacao) | Fila durável, revalidação, caixa local e gestão dos avisos. |
+| [Privacidade](backend/Agendamentos.Api/Features/Privacidade) | Exportação pessoal; inventário e prévia de exclusão, somente leitura. |
+| `Features/Operacoes/`, `Shared/`, `Health/`, `Configuration/` | Operação, auditoria global, relógio/erros comuns, saúde, autenticação e comandos administrativos. |
 
 [Program.cs](backend/Agendamentos.Api/Program.cs) registra serviços e workers. Agenda e empresas reutilizam políticas financeiras; exportações e auditorias compartilham verificações de credencial. Essas dependências são chamadas internas, com possibilidade de uma transação comum.
 
@@ -46,15 +49,15 @@ Na main há 28 migrations; a candidata de identidade acrescenta a 29ª às [migr
 
 [AuthenticationSetup](backend/Agendamentos.Api/Configuration/AuthenticationSetup.cs) usa ASP.NET Core Identity e escolhe Bearer quando o header está presente; caso contrário, usa a sessão de navegador. A política padrão exige autenticação, com exceções explícitas para login, acesso por links e saúde. Login aplica lockout e limitação por IP; JWT valida assinatura HS256, emissor, destinatário e expiração.
 
-[BrowserSessions](backend/Agendamentos.Api/Accounts/BrowserSessions.cs) usa cookie opaco HttpOnly, SameSite Strict, Secure por padrão, path `/api` e SHA-256 no banco. JWT usa `sub` e provas de credencial/sessão. Conta, SecurityStamp e sessão são reconsultados; `manageUsers`/AccountManager limita-se à administração global.
+[BrowserSessions](backend/Agendamentos.Api/Features/Contas/BrowserSessions.cs) usa cookie opaco HttpOnly, SameSite Strict, Secure por padrão, path `/api` e SHA-256 no banco. JWT usa `sub` e provas de credencial/sessão. Conta, SecurityStamp e sessão são reconsultados; `manageUsers`/AccountManager limita-se à administração global.
 
-A autorização empresarial reconsulta `Empresa.ProprietarioId`, `VinculoEmpresa` ativo e funções efetivas em `PermissaoVinculo`. Financeiro possui funções e direitos próprios: permissão de agenda não abre valores financeiros. [BrowserRequestGuard](backend/Agendamentos.Api/Accounts/BrowserRequestGuard.cs) exige `X-Agenda-Request: 1` nas mutações de navegador e verifica Origin quando presente; CORS aceita origens exatas configuradas. Respostas autenticadas e rotas sensíveis aplicam no-store, inclusive antes da autenticação nos middlewares específicos.
+A autorização empresarial reconsulta `Empresa.ProprietarioId`, `VinculoEmpresa` ativo e funções efetivas em `PermissaoVinculo`. Financeiro possui funções e direitos próprios: permissão de agenda não abre valores financeiros. [BrowserRequestGuard](backend/Agendamentos.Api/Features/Contas/BrowserRequestGuard.cs) exige `X-Agenda-Request: 1` nas mutações de navegador e verifica Origin quando presente; CORS aceita origens exatas configuradas. Respostas autenticadas e rotas sensíveis aplicam no-store, inclusive antes da autenticação nos middlewares específicos.
 
 No cadastro por convite, conta pendente, acordo e link de acesso são criados atomicamente. Definir a senha ativa a conta, mas não aceita o vínculo empresarial; o aceite autenticado revalida os períodos. Links públicos individuais do atendimento armazenam somente o hash do segredo e têm limitação por IP. [Contrato de autenticação](docs/contratos/auth.md) e [cadastro pelo convite](docs/contratos/empresas/sdd-v2-cadastro-pelo-convite.md).
 
 ## Agenda, transações e concorrência
 
-[ContextBooking](backend/Agendamentos.Api/Contexts/ContextBooking.cs) guarda data/horários, intervalo UTC, estado e snapshots de serviço, duração e preço. `AgendaClock` converte no fuso configurado e valida horários. Criação, séries e alterações sensíveis revalidam contexto, cota/direito, cliente, catálogo, vínculo, acordo, espaço e conflitos em transações Serializable.
+[ContextBooking](backend/Agendamentos.Api/Features/Agenda/ContextBooking.cs) guarda data/horários, intervalo UTC, estado e snapshots de serviço, duração e preço. `AgendaClock` converte no fuso configurado e valida horários. Criação, séries e alterações sensíveis revalidam contexto, cota/direito, cliente, catálogo, vínculo, acordo, espaço e conflitos em transações Serializable.
 
 Exclusões PostgreSQL GiST `excl_v2_profissional`, `excl_v2_espaco` e `excl_v2_cliente_empresa` protegem sobreposições nas condições de cada constraint. Propostas têm exclusões próprias; operações Serializable conferem ambas as tabelas. Tokens EF em estado, intervalo e link protegem transições obsoletas. Exclusão/serialização/deadlock conhecidos recebem erro de negócio, geralmente 409; pré-validação não substitui o banco.
 
