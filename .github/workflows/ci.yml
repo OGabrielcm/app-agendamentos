@@ -92,7 +92,7 @@ jobs:
           if-no-files-found: error
   frontend:
     runs-on: [self-hosted, linux, x64, agendamentos-ci]
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
