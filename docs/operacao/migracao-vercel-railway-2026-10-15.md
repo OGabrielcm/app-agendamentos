@@ -63,3 +63,25 @@ Na branch `feat/railway-unified-hosting-2026-10-15`, baseada em #76/`e64aab1e4d2
 A [PR #77](https://github.com/OGabrielcm/app-agendamentos/pull/77) publica a preparação sobre #76. O bot Vercel informou preview Git automático Ready; isso não comprova o domínio de produção nem a imagem Railway. Nenhum deploy manual ou corte de produção foi executado.
 
 A tentativa de obter a imagem oficial do SDK no Docker local retornou `Forbidden` no download. O SDK oficial foi obtido pelo endpoint de pacotes permitido para a validação host; a imagem final ainda precisa passar no CI. Não contornar política de rede. O PostgreSQL Docker local funcionou. Runner externo aguardava o desktop do usuário, sem execução hospedada alternativa. Testes completos de CI, composição com a main final, pós-merge, versão/schema reais, plano dos links antigos e publicação permanecem pendentes.
+
+## Staging sintético — autorização de 19/10
+
+Esta autorização posterior é exclusiva do projeto `app-agendamentos-staging` (`aaa85d4b-ac94-409f-a4e9-d33d550f1fe9`). Seu ambiente padrão chama-se `production` (`aaaf302f-0be4-40c0-a56c-47df4449b394`), mas não é a produção do aplicativo. API `24084704-4808-4ffb-9acc-3b7774a3da5e`, PostgreSQL próprio `f396c9fb-3271-4cc9-9ba2-b0bb82d492eb` e origem `https://api-production-fdeca.up.railway.app`. Não usar o preview Vercel, que encaminha `/api` à produção.
+
+A configuração proposta está em `.railway/staging.ts`, com guarda de projeto/ambiente e parcial somente da API; não gerencia o banco ou o volume. Preservar `.railway/railway.ts`, scripts e domínio de produção. `source.checkSuites=true` é o Wait for CI; é preciso conferir o valor aplicado no provedor, não apenas o arquivo. A fonte deve acompanhar `main`, sem pin de commit após configurar o gate, e a publicação inicial exige CI verde da main efetiva, incluindo #98 e a correção da fixture M2.
+
+Configuração exclusiva do staging:
+
+- `ASPNETCORE_ENVIRONMENT=Staging`, `SyntheticStaging__Enabled=true`, `AgendaAssistant__Enabled=false`; transporte de comunicação continua exclusivamente local, sem provedor externo.
+- `VITE_SYNTHETIC_STAGING=true` é argumento de build do Dockerfile e inclui o aviso visível **AMBIENTE DE TESTE — dados fictícios**. Não é segredo; o padrão é `false`.
+- Conexão e `SyntheticStaging__DatabaseHost` referenciam o mesmo `Postgres.PGHOST` deste projeto. Usar também PGPORT, PGDATABASE, PGUSER e PGPASSWORD desse PostgreSQL, com TLS. Nunca copiar a conexão de produção.
+- JWT tem chave, emissor e audiência próprios; CORS e AllowedHosts incluem somente esta origem/healthcheck/loopback. Cookie Secure permanece ligado. As quatro senhas estão em variáveis privadas `SyntheticStaging__ManagerPassword`, `ProfessionalPassword`, `TesterOnePassword` e `TesterTwoPassword` (cada uma com o prefixo `SyntheticStaging__`). Não colocá-las em Git, relatórios, comandos literais ou logs.
+- Pre-deploy somente do staging: `sh -c 'dotnet Agendamentos.Api.dll migrate && dotnet Agendamentos.Api.dll seed-staging --confirm-staging-synthetic'`. Falha interrompe a publicação. Start normal permanece `dotnet Agendamentos.Api.dll`; não inserir migrations no CMD de produção.
+
+O seed exige confirmação, ambiente Staging, IDs Railway exatos, habilitação explícita, IA desligada e host de banco correspondente ao pin; recusa outros destinos antes de escrever. Provisiona quatro contas `.synthetic.invalid` sem CanManageUsers, empresa piloto sintética, profissional vinculado, clientes/serviços e exemplos de atendimentos. Senhas são entregues ao Gabriel por arquivo privado, nunca no corpo da PR. A execução usa lock no PostgreSQL e não apaga dados. O seed concluído não deve reescrever o trabalho posterior dos testadores.
+
+Para recriar integralmente os exemplos, usar um banco **novo e descartável no projeto sintético**, atualizar exclusivamente suas referências privadas e executar migrations/seed com as mesmas guardas. Conferir o novo banco/host antes; não restaurar dados de produção nem usar TRUNCATE sobre uma conexão presumida. Repetir o seed num banco já inicializado preserva os dados e não equivale a limpar o ambiente. Mudança de IDs de projeto/ambiente/serviço exige revisar as guardas em PR própria.
+
+App Sleeping habilitado só passa a valer após um novo deploy. Workers consultam o banco periodicamente e podem impedir a suspensão; não desabilitá-los silenciosamente para economizar, pois isso mudaria o comportamento dos testes. O primeiro acesso após suspensão pode demorar ou retornar 502. Estimativa deve indicar a janela de métricas observada e separar a franquia Hobby de US$ 5 do consumo de todo o workspace; o volume persistente continua tendo custo.
+
+Publicação confirmada exige deployment SUCCESS, SHA da main nos metadados, readiness, aviso no navegador, login das contas sintéticas e isolamento da produção. Depois, Emmanuel/Marcela realizam a validação humana. Isso não abre IA real, e-mail externo, QA global, deploy/migration de produção nem autoriza aplicar seu patch staged.
