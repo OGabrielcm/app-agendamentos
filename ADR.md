@@ -677,3 +677,19 @@ Objetivo: chegar à parada obrigatória. Depois, reorganizar pastas em janela se
 O administrador global com CanManageUsers atual pode anular um ciclo empresarial registrado errado mesmo depois de ele terminar. A correção usa novo fato compensatório append-only com motivo obrigatório e, quando cabível dentro dos limites aprovados, novo registro correto. Nada é apagado: ciclo original, histórico e recebimentos permanecem preservados. Direitos desconsideram o ciclo anulado, sem reescrever snapshots F1/F2 ou inferir reembolso, dívida ou cancelamento comercial.
 
 A restrição proposta a ciclos ainda não encerrados foi rejeitada por essa decisão. Não se alteram duração de 1–366 dias, janela de início −15 minutos/+90 dias nem adjacência exata da renovação futura. Aprovação do contrato libera implementação em PR própria; publicação, produção e CD conservam os limites e a parada obrigatória.
+
+## ADR-75 — Planos mensais e contratação manual
+
+**Data:** 19/10/2026. **Estado:** decisões de produto aprovadas diretamente por Gabriel; contrato técnico #97 em revisão, sem implementação por este registro. A ADR-74 de hospedagem está reservada na [PR #77](https://github.com/OGabrielcm/app-agendamentos/pull/77); as decisões integradas anteriores permanecem intactas. [Regras §2.2](docs/produto/regras-negocio-v2.md#22-empresa), [proposta de planos](https://github.com/OGabrielcm/app-agendamentos/pull/97).
+
+Preços iniciais em BRL, com periodicidade exclusivamente mensal: plano pessoal pago **R$ 50,00**; empresa com **5 espaços R$ 150,00**, **10 espaços R$ 300,00** e **20 espaços R$ 500,00**. A contratação começa manual: pagamento fora do aplicativo e registro do ciclo pelo administrador global com CanManageUsers atual. A liberação ocorre em **até 1 dia útil após o pagamento**. Isso não implementa gateway, cobrança automática ou verificação automática de pagamento.
+
+Gabriel confirmou nesta retomada: a vigência é de **um mês de calendário desde a liberação pelo administrador, ajustando ao último dia quando necessário**. Não substituir essa decisão por 30 dias fixos nem por qualquer duração de 1 a 366 dias para atender um pedido mensal. O contrato técnico deve explicitar os instantes e a renovação, preservando a adjacência e as garantias A2; os fatos e migrations já integrados não são reescritos.
+
+O texto da forma de pagamento (PIX e beneficiário) permanece em aberto. Upgrade/downgrade **dentro do ciclo** também está em aberto: a descrição histórica de proporcionalidade não libera essa implementação. Preço e periodicidade aprovados não aprovam tecnicamente a fonte 646ab621 da #97. A3, idempotência, privacidade e concorrência exigem o contrato corrigido. Nenhuma autorização nova de produção, e-mail externo, custos ou dados reais decorre deste ADR.
+
+## ADR-76 — Registro aberto exige contrato próprio
+
+**Data:** 19/10/2026. **Estado:** intenção de produto aprovada diretamente por Gabriel; contrato próprio ainda não escrito. Registro aberto deve estar disponível para qualquer pessoa. Essa decisão não cria rota, tabela ou permissão no aplicativo e não substitui o fluxo por convite já existente.
+
+O contrato próprio definirá elegibilidade, estados, prova de titularidade e integração com verificação de e-mail. Não atribuir a esta decisão uma regra ainda não aprovada de verificação antes do uso, nem presumir que o contrato #96 já encerra esse desenho. Domínio/remetente, provedor, retenção e categorias de envio preservam seus gates; e-mail externo continua fechado. [Revisão de e-mail](https://github.com/OGabrielcm/app-agendamentos/pull/96), [estado corrente](PROGRESS.md).
