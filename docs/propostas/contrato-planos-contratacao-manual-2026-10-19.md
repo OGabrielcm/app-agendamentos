@@ -6,9 +6,10 @@
 
 1. A tela de planos mostra **preços definidos por Gabriel**, mensais: plano pessoal pago R$ 50,00; empresa com 5 espaços R$ 150,00; com 10 espaços R$ 300,00; com 20 espaços R$ 500,00.
 2. Nesta versão, só existe a periodicidade **mensal**.
-3. A contratação começa **manual**: a pessoa pede pelo app, paga fora dele e o administrador global registra o ciclo pago.
-4. O registro aberto foi aprovado para qualquer pessoa, em contrato próprio. Esta proposta não depende dele.
-5. E-mail real, verificação e recuperação estão na [proposta da PR #96](https://github.com/OGabrielcm/app-agendamentos/pull/96). Esta proposta não depende de e-mail.
+3. Prazo de liberação: o plano é liberado em **até 1 dia útil após o pagamento**. É o prazo que o administrador tem para registrar o ciclo, e o trecho de pagamento mostra esse prazo.
+4. A contratação começa **manual**: a pessoa pede pelo app, paga fora dele e o administrador global registra o ciclo pago.
+5. O registro aberto foi aprovado para qualquer pessoa, em contrato próprio. Esta proposta não depende dele.
+6. E-mail real, verificação e recuperação estão na [proposta da PR #96](https://github.com/OGabrielcm/app-agendamentos/pull/96). Esta proposta não depende de e-mail.
 
 ## Ponto de partida
 
@@ -68,7 +69,7 @@ Regras:
 3. Sem ciclo vigente: `Kind=New`. Com ciclo vigente: só `Renewal` do mesmo item, para começar no fim do ciclo atual. Outro item com ciclo vigente responde 409 `MUDANCA_DE_PLANO_FORA_DO_ESCOPO`.
 4. Empresa: capacidade pedida menor que os espaços ativos responde 409 `ESPACOS_ACIMA_DO_PLANO`.
 5. O preço fica copiado no pedido. Mudança de preço depois não altera pedido existente.
-6. Depois de criar, a tela mostra obrigatoriamente um trecho explicativo de pagamento, configurado em `Plans__PaymentInstructions` (texto sem segredo). O trecho explica: valor e item do pedido; como pagar; que o plano só é liberado depois que o administrador confirma o pagamento; o prazo de liberação; e que o pedido pode ser retirado enquanto estiver pendente. Sem texto configurado, o pedido não é aceito. O app não recebe comprovante, dado bancário nem confirmação de pagamento do usuário.
+6. Depois de criar, a tela mostra obrigatoriamente um trecho explicativo de pagamento, configurado em `Plans__PaymentInstructions` (texto sem segredo). O trecho explica: valor e item do pedido; como pagar; que o plano só é liberado depois que o administrador confirma o pagamento; o prazo de liberação de até 1 dia útil; e que o pedido pode ser retirado enquanto estiver pendente. Sem texto configurado, o pedido não é aceito. O app não recebe comprovante, dado bancário nem confirmação de pagamento do usuário.
 7. O solicitante pode retirar enquanto estiver `Pending`.
 
 Rotas: `POST /api/v2/particular/planos/pedidos`, `POST /api/v2/empresas/{companyId}/planos/pedidos`, `GET .../planos/pedidos` (histórico do contexto), `POST .../planos/pedidos/{id}/retirar`. Todas com `Cache-Control: no-store`.
@@ -121,5 +122,4 @@ Critérios:
 ## Decisões abertas para Gabriel
 
 1. Conteúdo do trecho de pagamento: forma de pagamento (por exemplo, chave PIX) e nome de quem recebe.
-2. Prazo de liberação: quanto tempo, depois do pagamento, o administrador leva para registrar o ciclo. Esse prazo aparece no trecho de pagamento.
-3. Upgrade e downgrade dentro do ciclo: em aberto por decisão de Gabriel em 19/10/2026. Até lá, a regra 3 da §3 vale.
+2. Upgrade e downgrade dentro do ciclo: em aberto por decisão de Gabriel em 19/10/2026. Até lá, a regra 3 da §3 vale.
