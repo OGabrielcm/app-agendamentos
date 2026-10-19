@@ -1,6 +1,6 @@
 # Estado de trabalho do app-agendamentos
 
-Atualizado em **17/10/2026**. [AGENTS](AGENTS.md) e [ADR-72](ADR.md#adr-72--ritmo-de-entrega-proporcional-ao-risco) regem a continuidade. Esta é a síntese corrente; fontes anteriores conservam a história e não comprovam o estado de produção.
+Atualizado em **19/10/2026**. [AGENTS](AGENTS.md) e [ADR-72](ADR.md#adr-72--ritmo-de-entrega-proporcional-ao-risco) regem a continuidade. Esta é a síntese corrente; fontes anteriores conservam a história e não comprovam o estado de produção.
 
 ## Continuidade e limites
 
@@ -8,12 +8,32 @@ Codex revisa e integra risco; Claude revisa e integra baixo risco. Uma integraç
 
 **Parada obrigatória atingida: M2, F2 e A2 integradas, com CI e pós-merges aprovados.** Não iniciar IA real, e-mail externo, QA global ou CD. CI padrão e testes proporcionais sintéticos continuam obrigatórios. Sem produção, patch de provider, migration/startup manual de produção, credenciais/custos ou dados reais. Sem worktrees/reset/force-push/descarte, novos comentários de código ou dependências de produção.
 
-## Retomada: reorganização e teste manual local
+## Retomada corrente — 19/10/2026
+
+Main reconferida pela API: **f84ea99b1c5c0266cce86c6c18b8b4a6af4efdc0**. A #94 está integrada; pós Backend 39084842805 e Docs 39084842865 success. A memória desta retomada está em draft #95; integração de documentos não é publicação de aplicação.
+
+| Frente | Ponta / estado | Próximo passo e bloqueio |
+| --- | --- | --- |
+| #77 hosting | 8466c9db393dc7f2991287c7637990e157539de7; verify/Docs verdes, frontend falhou nas runs 39271708813/39271716111. | Claude prepara PR separada de fixture. Depois de integrar esse teste na main, recompor #77 e exigir CI verde na ponta nova. Revisão do delta 6272132773 confirma ADR-74 sem reescrever ADR-65–73, PROGRESS da main e entradas de CHANGELOG/índice; sem aprovação de integração enquanto CI falhar. |
+| #96 e-mail | fd49909d29e9d0085815909aa90d878afa49d48f; contrato documental, mudanças solicitadas em 6272205951. | Corrigir finalidade da verificação, fencing/aceitação ambígua do despacho, captura local compatível e alcance do limite por IP na mesma PR/arquivo. Domínio, provedor, retenção e categorias preservam seus gates; e-mail externo fechado. |
+| #97 planos | 646ab6216b85ab71cdb7fa234841fe11ee2feb43; contrato documental, mudanças solicitadas em 6272208345. | Corrigir schema A3, comandos/estado idempotentes, vigência mensal, preço sem empate e tratamento de pedidos concorrentes/obsoletos. Preços, mensalidade e prazo não são novas perguntas. |
+
+Decisões de Gabriel: pessoal pago R$ 50/mês; empresa 5/10/20 espaços por R$ 150/300/500 por mês; contratação manual com pagamento fora do app e registro pelo administrador global; liberação em até 1 dia útil após pagamento. Vigência confirmada nesta retomada: **um mês de calendário desde a liberação pelo administrador, ajustando ao último dia quando necessário**. [ADR-75](ADR.md#adr-75--planos-mensais-e-contratação-manual) e [regras §2.2](docs/produto/regras-negocio-v2.md#22-empresa) registram a decisão. PIX/beneficiário e upgrade/downgrade dentro do ciclo continuam em aberto. Registro aberto para qualquer pessoa está aprovado como produto, mas seu contrato próprio ainda não foi escrito ([ADR-76](ADR.md#adr-76--registro-aberto-exige-contrato-próprio)); não inferir regras adicionais de uso/verificação.
+
+Staging autorizado: projeto **aaa85d4b-ac94-409f-a4e9-d33d550f1fe9**, `app-agendamentos-staging`, domínio **api-production-fdeca.up.railway.app** na porta 8080. Projeto/serviço/domínio separados foram reconferidos pelo MCP, sem alteração de configuração. Segundo Gabriel, a imagem é #77/8466c9d e somente seu upload inclui migrate antes do start; esse CMD não foi aplicado à produção. A validação humana por **Emmanuel e Marcela** no staging está pendente e precede qualquer publicação. **Não usar o preview Vercel da #77**, que encaminha /api à produção.
+
+Readback de produção nesta retomada: API sem source Git; patch **62fc9e15-d4d7-4912-a94b-337ca74807ad** continua STAGED, não aplicado. Guarda Vercel main=false preservada. Nenhum deploy, migration de produção, patch, e-mail externo ou custo novo foi executado pelo orquestrador. Ambiente cloud **281/281**, observations_current=true, rede restricted/package_managers enforced; preferência All não aplicada, sem reaplicar stale_base.
+
+A falha de 19/10 na jornada de expiração UI é contaminação do espaço por períodos reservados em outra fixture, distinta da falha temporal backend da tentativa 1 da #94. A preparação local antiga dessa correção backend está preservada, sem commit/publicação, em app-agendamentos-m2-temporal-fixture-2026-10-18; não confundir os dois diagnósticos nem duplicar a frente de fixture UI do Claude. Comentários registram solicitações, não retomam sessões inativas.
+
+## Retomada de 17/10 — histórico da reorganização
+
+
 
 Gabriel retomou a execução para revisar/integrar a reorganização backend e corrigir a fixture temporal M2 em PR própria. A ordem vigente é **teste manual local do Gabriel → correções → publicação com o orquestrador**; IA real, e-mail externo, QA global e CD continuam sem início autorizado.
 
 - Docs/raiz #92 integrada em f78cd50f e frontend #93 em 0d7d0865, pelo Claude; merges reconferidos pela API.
-- Backend #94 revisada no SHA 06c2bc8239fcd0c32cf5c109ccf67532c002a3dd (comentário 6243987287) e integrada em **f84ea99b1c5c0266cce86c6c18b8b4a6af4efdc0**. Conferidos 137 R100 por igualdade de blobs; namespaces mantidos; Data/migrations/snapshot/testes/Program/configuração/workflows/providers intactos. Pós Backend 39084842805 em execução; Docs 39084842865 aprovado.
+- Backend #94 revisada no SHA 06c2bc8239fcd0c32cf5c109ccf67532c002a3dd (comentário 6243987287) e integrada em **f84ea99b1c5c0266cce86c6c18b8b4a6af4efdc0**. Conferidos 137 R100 por igualdade de blobs; namespaces mantidos; Data/migrations/snapshot/testes/Program/configuração/workflows/providers intactos. Pós Backend 39084842805 e Docs 39084842865 aprovados.
 - Tentativa inicial do verify #94 (job 117532115140) teve 15 falhas temporais M2 em /previa, Expected OK/Actual BadRequest; preservada. Attempt 2 (verify 117539039506), fora da janela, passou 1062 PostgreSQL/66 unitários/54 Python e EF sem drift. Frontend aprovado: 38 Node/184 mocks/3 offline/69 jornadas, zero falhas/flaky/notRun e quatro skips demo existentes. A correção da fixture é uma frente separada; não atribuir essas falhas aos renames.
 - A #77 permanece separada. Sua preparação de hosting precisa ser recomposta e revalidada sobre a estrutura nova antes de publicar; comentário 6243994872 registra a dependência. Nenhum patch de provider ou deploy foi aplicado.
 
@@ -47,12 +67,12 @@ Somente a migration M2, então não integrada, foi recriada após A2: **20261017
 
 Readback Railway de 17/10: API live sem source Git; patch **62fc9e15-d4d7-4912-a94b-337ca74807ad STAGED**, três alterações repo/main/checkSuites, não aplicado. Não aceitar/deployar. Vercel root vercel.json mantém git.deploymentEnabled.main=false; metadados de preview não são prova de produção. Revalidar providers antes de nova integração que possa publicar. #77 permanece separada, sem publicação/CD.
 
-Readback do ambiente nesta retomada: **226/226**, observations_current=true; rede restricted/package_managers enforced. Preferência All não aplicada, sem editar configuração nem reaplicar stale_base. Não ler/dumpar credenciais. Auxiliares internos Luna/XHigh reutilizados; novo auxiliar estrutural Luna/Max configurado por argumentos verificáveis, em clones próprios. Preferência XHigh do orquestrador não comprova runtime não exposto. Chats externos permanecem separados.
+Readback anterior, de 17/10: **226/226**, observations_current=true; rede restricted/package_managers enforced. Preferência All não aplicada, sem editar configuração nem reaplicar stale_base. Não ler/dumpar credenciais. Auxiliares internos Luna/XHigh reutilizados; novo auxiliar estrutural Luna/Max configurado por argumentos verificáveis, em clones próprios. Preferência XHigh do orquestrador não comprova runtime não exposto. Chats externos permanecem separados.
 
 Três runners self-hosted receberam jobs atuais: gabriel-pc-linux, -2 e -3, label agendamentos-ci. Desktop/Docker devem permanecer ligados durante fila e pós-merges; Mac não executa esses jobs. [Procedimento](docs/operacao/ci-runner-self-hosted.md). Não reexecutar branches antigas no hosted bloqueado nem prometer monitoramento fora da execução ativa.
 
 ## Pendências e próxima sequência
 
-Preço comercial, corte/cobrança/provedor, upgrade/downgrade/proporcionalidade/dívida/reembolso; F1 correção/devolução/reconfirmação/preço zero; M3 e M4.2–4; consumidor de retenção/autoria A2 e exportação financeira conservam seus contratos/decisões próprios. F1 também tem correção técnica de rollback após COMMIT rejeitado ainda separada, a reproduzir/fechar. Ausência de registro/dívida desconhecida não é saldo zero. Detalhes e dependências no [roadmap](docs/planejamento/roadmap-execucao-v2.md) e [relatório](docs/evidencias/relatorio-parada-obrigatoria-2026-10-17.md).
+Preços mensais iniciais e contratação manual foram aprovados em 19/10 (ADR-75). Permanecem texto de pagamento, corte/cobrança/provedor, upgrade/downgrade dentro do ciclo, proporcionalidade/dívida/reembolso; F1 correção/devolução/reconfirmação/preço zero; M3 e M4.2–4; consumidor de retenção/autoria A2 e exportação financeira conservam seus contratos/decisões próprios. F1 também tem correção técnica de rollback após COMMIT rejeitado ainda separada, a reproduzir/fechar. Ausência de registro/dívida desconhecida não é saldo zero. Detalhes e dependências no [roadmap](docs/planejamento/roadmap-execucao-v2.md) e [relatório](docs/evidencias/relatorio-parada-obrigatoria-2026-10-17.md).
 
 M2/F2/A2 e seus pós-merges concluídos; relatório entregue neste marco #89. Parar: não iniciar os gates externos. A retomada autorizada da reorganização e o teste manual seguem a sequência acima; UI/UX por feature conserva seu planejamento próprio. [Vault](vault-app-agendamentos/00%20Inicio.md), [handoff #71](https://github.com/OGabrielcm/app-agendamentos/pull/71) e [#67](https://github.com/OGabrielcm/app-agendamentos/pull/67) preservam navegação e continuidade. ADR/KNOWLEDGE são append-only; nenhuma síntese reescreve seus prefixos integrados.
