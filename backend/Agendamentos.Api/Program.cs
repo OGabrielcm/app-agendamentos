@@ -19,7 +19,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 var migrate = args.FirstOrDefault() == "migrate";
-var admin = args.FirstOrDefault() is "provision-user" or "reset-password" or "grant-account-admin" or "record-operation" or "set-company-pilot" or "seed-staging";
+var admin = args.FirstOrDefault() is "provision-user" or "reset-password" or "grant-account-admin" or "record-operation" or "set-company-pilot" or "seed-staging" or "validate-staging";
 var builder = WebApplication.CreateBuilder(admin || migrate ? [] : args);
 var connectionString = builder.Configuration.GetConnectionString("Default");
 if (string.IsNullOrWhiteSpace(connectionString))
@@ -122,7 +122,7 @@ if (migrate)
 if (admin)
 {
     await using var scope = app.Services.CreateAsyncScope();
-    Environment.ExitCode = args[0] == "seed-staging"
+    Environment.ExitCode = args[0] is "seed-staging" or "validate-staging"
         ? await StagingSyntheticSeedCommand.RunAsync(args, scope.ServiceProvider.GetRequiredService<StagingSyntheticSeed>(),
             app.Configuration, app.Environment)
         : args[0] == "set-company-pilot"

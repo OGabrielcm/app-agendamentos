@@ -2,7 +2,9 @@ using System.Security.Cryptography;
 using Agendamentos.Api.Companies;
 using Agendamentos.Api.Contexts;
 using Agendamentos.Api.Data;
+using Agendamentos.Api.Models;
 using Agendamentos.Api.Seed;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,6 +20,36 @@ public sealed class StagingSyntheticSeedTests(PostgresFixture fixture) : Databas
     private static readonly Guid CompanyCustomerId = Guid.Parse("50000000-0000-4000-8000-000000000001");
     private static readonly Guid CompanyServiceId = Guid.Parse("60000000-0000-4000-8000-000000000001");
     private static readonly Guid CompletionMarkerId = Guid.Parse("80000000-0000-4000-8000-000000000001");
+
+    [Fact]
+    public async Task Seed_refuses_an_existing_global_administrator_without_changing_it()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString);
+        await using (var scope = api.Services.CreateAsyncScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<Usuario>>();
+            var account = new Usuario
+            {
+                Id = ManagerId,
+                UserName = "staging.manager@synthetic.invalid",
+                Email = "staging.manager@synthetic.invalid",
+                Nome = "Gestor sintético preexistente",
+                AccessEnabled = true,
+                CanManageUsers = true
+            };
+            var created = await users.CreateAsync(account,
+                "T!a9" + Convert.ToHexString(RandomNumberGenerator.GetBytes(24)));
+            Assert.True(created.Succeeded);
+        }
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => RunSeedAsync(api, SeedConfiguration()));
+
+        await using var db = Fixture.CreateContext();
+        Assert.Equal(1, await db.Users.CountAsync());
+        Assert.True((await db.Users.SingleAsync(x => x.Id == ManagerId)).CanManageUsers);
+        Assert.Empty(await db.Empresas.ToListAsync());
+        Assert.False(await db.AuditEvents.AnyAsync(x => x.Id == CompletionMarkerId));
+    }
 
     [Fact]
     public async Task Completed_seed_is_repeatable_and_preserves_later_test_activity()

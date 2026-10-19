@@ -18,7 +18,7 @@ export default defineRailway((ctx) => {
           checkSuites: true,
         }),
         build: { builder: "DOCKERFILE", dockerfilePath: "Dockerfile" },
-        preDeploy: "sh -c 'dotnet Agendamentos.Api.dll migrate && dotnet Agendamentos.Api.dll seed-staging --confirm-staging-synthetic'",
+        preDeploy: "sh -c 'dotnet Agendamentos.Api.dll validate-staging --confirm-staging-synthetic && dotnet Agendamentos.Api.dll migrate && dotnet Agendamentos.Api.dll seed-staging --confirm-staging-synthetic'",
         healthcheck: "/health/ready",
         healthcheckTimeout: 180,
         deploy: {

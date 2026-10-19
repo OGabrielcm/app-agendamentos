@@ -12,10 +12,13 @@ public sealed class StagingSyntheticSeedGuardTests
         StagingSyntheticSeedCommand.ExpectedEnvironmentId,
         StagingSyntheticSeedCommand.ExpectedServiceId);
 
-    [Fact]
-    public void Allows_only_the_explicit_command_in_the_exact_staging_target()
+    [Theory]
+    [InlineData("seed-staging")]
+    [InlineData("validate-staging")]
+    public void Allows_only_the_explicit_command_in_the_exact_staging_target(string command)
     {
-        Assert.True(StagingSyntheticSeedCommand.IsAllowed(ExplicitCommand, AllowedContext()));
+        Assert.True(StagingSyntheticSeedCommand.IsAllowed(
+            [command, StagingSyntheticSeedCommand.ConfirmationArgument], AllowedContext()));
     }
 
     [Theory]
@@ -48,15 +51,18 @@ public sealed class StagingSyntheticSeedGuardTests
     [Fact]
     public void Requires_ai_disabled_and_the_exact_pinned_railway_postgres_host()
     {
-        const string connection = "Host=staging-postgres.railway.internal;Database=synthetic";
+        const string connection = "Host=postgres.railway.internal;Database=synthetic";
 
         Assert.True(StagingSyntheticSeedCommand.IsDatabaseConfigurationSafe(connection,
-            "staging-postgres.railway.internal", "false"));
+            "postgres.railway.internal", "false"));
         Assert.False(StagingSyntheticSeedCommand.IsDatabaseConfigurationSafe(connection,
             "production-postgres.railway.internal", "false"));
         Assert.False(StagingSyntheticSeedCommand.IsDatabaseConfigurationSafe(connection,
-            "staging-postgres.railway.internal", "true"));
+            "postgres.railway.internal", "true"));
         Assert.False(StagingSyntheticSeedCommand.IsDatabaseConfigurationSafe(connection,
-            "staging-postgres.railway.internal", null));
+            "postgres.railway.internal", null));
+        Assert.False(StagingSyntheticSeedCommand.IsDatabaseConfigurationSafe(
+            "Host=production-postgres.railway.internal;Database=synthetic",
+            "production-postgres.railway.internal", "false"));
     }
 }

@@ -19,13 +19,15 @@ public sealed record StagingSeedGuardContext(string EnvironmentName, string? Ena
 public static class StagingSyntheticSeedCommand
 {
     public const string CommandName = "seed-staging";
+    public const string ValidationCommandName = "validate-staging";
     public const string ConfirmationArgument = "--confirm-staging-synthetic";
     public const string ExpectedProjectId = "aaa85d4b-ac94-409f-a4e9-d33d550f1fe9";
     public const string ExpectedEnvironmentId = "aaaf302f-0be4-40c0-a56c-47df4449b394";
     public const string ExpectedServiceId = "24084704-4808-4ffb-9acc-3b7774a3da5e";
+    public const string ExpectedDatabaseHost = "postgres.railway.internal";
 
     public static bool IsAllowed(string[] args, StagingSeedGuardContext context) =>
-        args.Length == 2 && args[0] == CommandName && args[1] == ConfirmationArgument &&
+        args.Length == 2 && args[0] is CommandName or ValidationCommandName && args[1] == ConfirmationArgument &&
         string.Equals(context.EnvironmentName, Environments.Staging, StringComparison.Ordinal) &&
         string.Equals(context.Enabled, "true", StringComparison.OrdinalIgnoreCase) &&
         string.Equals(context.RailwayProjectId, ExpectedProjectId, StringComparison.Ordinal) &&
@@ -37,7 +39,7 @@ public static class StagingSyntheticSeedCommand
     {
         if (!bool.TryParse(assistantEnabled, out var enabled) || enabled ||
             string.IsNullOrWhiteSpace(connectionString) || string.IsNullOrWhiteSpace(expectedHost) ||
-            !expectedHost.EndsWith(".railway.internal", StringComparison.OrdinalIgnoreCase)) return false;
+            !string.Equals(expectedHost, ExpectedDatabaseHost, StringComparison.OrdinalIgnoreCase)) return false;
         try
         {
             var actualHost = new NpgsqlConnectionStringBuilder(connectionString).Host;
@@ -64,6 +66,12 @@ public static class StagingSyntheticSeedCommand
         {
             Console.Error.WriteLine("Seed recusado: IA precisa estar desligada e o PostgreSQL deve corresponder ao host de staging autorizado.");
             return 2;
+        }
+
+        if (args[0] == ValidationCommandName)
+        {
+            Console.WriteLine("Destino sintético de staging validado sem conexão ao banco.");
+            return 0;
         }
 
         try
@@ -227,7 +235,8 @@ public sealed class StagingSyntheticSeed(AppDbContext db, UserManager<Usuario> u
         }
 
         if (existingById is null || existingByEmail is null || existingById.Id != existingByEmail.Id ||
-            existingById.Email != definition.Email || existingById.UserName != definition.Email)
+            existingById.Email != definition.Email || existingById.UserName != definition.Email ||
+            existingById.CanManageUsers)
             throw new InvalidOperationException("Uma identidade sintética existente diverge; nenhuma conta foi alterada.");
     }
 
