@@ -1,6 +1,6 @@
 # E-mail real, verificação de titularidade e recuperação de senha — proposta de contrato v0.1
 
-19/10/2026. Maturidade: **proposta para revisão, sem implementação**. Base consultada: main `06c2bc8`. Assunto de autenticação e privacidade: exige contrato antes do código ([ADR-72](../../ADR.md#adr-72--ritmo-de-entrega-proporcional-ao-risco)) e revisão Codex. O gate "e-mail externo" de [AGENTS](../../AGENTS.md#ritmo-de-entrega--decisão-de-17102026) continua fechado. Esta proposta não contrata provedor, não altera produção e não cria migration.
+19/10/2026. Maturidade: **proposta para revisão, sem implementação**. Base consultada: main `06c2bc8`. Assunto de autenticação e privacidade: exige contrato antes do código ([ADR-72](../../ADR.md#adr-72--ritmo-de-entrega-proporcional-ao-risco)) e revisão Codex. O gate "e-mail externo" de [AGENTS](../../AGENTS.md#ritmo-de-entrega--decisão-de-17102026) continua fechado. Esta proposta não contrata provedor, não altera produção e não cria migration. Correções da revisão do orquestrador no SHA `fd49909` aplicadas nesta mesma versão.
 
 ## Ponto de partida
 
@@ -19,15 +19,20 @@ Fatos do código e dos contratos vigentes que este desenho reutiliza:
 
 Entra: transporte de e-mail atrás de interface; fila de mensagens de conta; verificação de titularidade; recuperação self-service; aviso de senha alterada.
 
-Fica fora: registro aberto (self-signup), aprovado por Gabriel em 19/10/2026 com contrato próprio; planos e contratação manual, também em contrato próprio; troca do próprio e-mail; envio do convite por e-mail; webhooks de bounce/reclamação; SMS e WhatsApp; MFA. Qualquer troca futura de e-mail volta `EmailConfirmed` para falso e exige nova verificação.
+Fica fora: registro aberto (self-signup), aprovado como produto por Gabriel em 19/10/2026 ([ADR-76](../../ADR.md#adr-76--registro-aberto-exige-contrato-próprio)) e ainda sem contrato aprovado; planos e contratação manual, também em contrato próprio; troca do próprio e-mail; envio do convite por e-mail; webhooks de bounce/reclamação; SMS e WhatsApp; MFA. O contrato que implementar troca de e-mail deve invalidar as provas e os links `verificacao` do endereço anterior; este recorte não implementa troca de e-mail.
 
 ## 1. Verificação de titularidade do e-mail
 
-- **Mecanismo reutilizável:** a verificação é uma operação interna, `SolicitarVerificacaoEmail(userId)`, que só enfileira um job `VerificacaoEmail`. O consumo não depende de quem pediu. O registro aberto, aprovado por Gabriel com contrato próprio, deve chamar a mesma operação e consumir o mesmo link, sem mudar esta seção.
-- **Gatilho neste recorte:** a pessoa autenticada pede em Minha conta. Não há verificação automática no login nem na migration. Outros gatilhos (como a criação de conta pelo registro) pertencem aos contratos que os criam.
-- **Link:** finalidade nova `verificacao`, validade de 24 horas, uso único, mesmo hash e mesmo controle de `SecurityStamp`. Pedido novo expira o link de verificação anterior e não toca links de outras finalidades. O limite por conta da seção 2 vale para pedidos de verificação: 3 por hora, com 60 segundos de intervalo, qualquer que seja o gatilho.
-- **Consumo:** `POST /api/acesso/verificar-email` com `{token}` no corpo, público e limitado pela política `login`. Em Serializable, revalida hash, validade, uso, `AccessEnabled` e `SecurityStamp`. Define `EmailConfirmed=true` e audita `EmailVerificado`. Não muda senha, não muda `SecurityStamp`, não autentica e não revoga sessões. O consumo não exige sessão nem login anterior, então serve para conta que ainda não pode entrar.
-- **Login:** este recorte não exige `EmailConfirmed=true` para entrar. Um contrato que exija verificação antes do uso (como o registro aberto) define essa regra para as contas que ele cria, sem mudar o link nem o consumo.
+- **Operação interna:** a verificação é uma operação interna, `SolicitarVerificacaoEmail(userId)`, que só enfileira um job `VerificacaoEmail`. O consumo não depende de quem pediu nem exige sessão. Este recorte não fixa como outros fluxos (como o registro aberto) usam essa operação; isso cabe ao contrato de cada fluxo, revisado à parte.
+- **Gatilho neste recorte:** a pessoa autenticada pede em Minha conta. Não há verificação automática no login nem na migration.
+- **Link:** finalidade nova `verificacao`, validade de 24 horas, uso único, mesmo hash e mesmo controle de `SecurityStamp`. O segredo nasce no despacho (seção 3), não no pedido. Por isso o link anterior de verificação deixa de valer quando o despacho do pedido novo emite o link novo, e não no instante do pedido; links de outras finalidades não são tocados. O limite por conta da seção 2 vale para pedidos de verificação: 3 por hora, com 60 segundos de intervalo, qualquer que seja o gatilho.
+- **Consumo:** `POST /api/acesso/verificar-email` com `{token}` no corpo, público e limitado pela política `login`. Tudo acontece em uma única transação Serializable, na ordem:
+  1. Busca o link pelo hash **e** por `Purpose = 'verificacao'` (igualdade exata) e `CompanyInvitationId IS NULL`. Um segredo válido de `convite`, `empresa`, `recuperacao` ou de qualquer finalidade desconhecida não é encontrado por essa busca: a resposta é a genérica e o link alheio continua intacto, sem `UsedAt`.
+  2. Revalida, sem atalho: `UsedAt` nulo, `ExpiresAt` futuro, `AccessEnabled=true`, `PendingInvitation=false` e `link.SecurityStamp` igual ao da conta.
+  3. Grava `UsedAt`, `EmailConfirmed=true` e a auditoria `EmailVerificado` na mesma transação. Qualquer falha ou conflito (`40001`/`40P01`, erro de Identity) desfaz as três gravações juntas: o link não fica consumido sem a confirmação, nem o contrário.
+  4. Não muda senha, não muda `SecurityStamp`, não autentica e não revoga sessões. Conta já confirmada consome o link e continua confirmada.
+- **Sentido inverso:** `POST /api/acesso/definir-senha` continua aceitando somente `convite`, `recuperacao` e `empresa` (o `switch` atual de `ValidPurpose` já recusa finalidade desconhecida). Um link `verificacao` levado a `definir-senha` recebe `LINK_INVALIDO` e não muda senha.
+- **Login:** este recorte não exige `EmailConfirmed=true` para entrar.
 - **Contas existentes:** continuam com `EmailConfirmed=false` e continuam entrando normalmente. A interface mostra o estado "e-mail não verificado" e oferece a verificação. A recuperação administrativa (tela e CLI) não muda.
 - **Contas pendentes de convite:** não pedem verificação, porque não entram. Depois de ativadas, seguem a regra das contas existentes. Link de convite compartilhado manualmente continua sem provar titularidade.
 - **Erro:** link inválido, usado, vencido ou de conta bloqueada recebe a mesma resposta genérica de [contas e sessões](../contratos/contas-e-sessoes.md).
@@ -36,10 +41,11 @@ Fica fora: registro aberto (self-signup), aprovado por Gabriel em 19/10/2026 com
 
 - **Pedido:** `POST /api/acesso/recuperar-senha` com `{email}`, público. A resposta é sempre `202` com o mesmo corpo e os mesmos cabeçalhos, exista ou não a conta. O pedido só grava job; nenhuma chamada ao provedor acontece no caminho da requisição.
 - **Elegibilidade:** conta existente, `AccessEnabled=true`, `PendingInvitation=false` e `EmailConfirmed=true`. Fora disso, nada é enfileirado e a resposta é a mesma. Conta não verificada recupera acesso somente pelo administrador, porque um endereço digitado errado entregaria a conta a outra pessoa.
-- **Limite por IP:** política nova `password-recovery`, 5 pedidos por 15 minutos por IP, sem fila. Excesso retorna `429 TENTATIVAS_EXCEDIDAS` com `Retry-After`. O consumo do link continua na política `login`.
-- **Limite por conta:** no máximo 3 jobs `RecuperacaoSenha` por conta em 60 minutos e intervalo mínimo de 60 segundos. A contagem usa `AccountMessageJobs` dentro da transação Serializable, então vale com várias instâncias. Excesso responde o mesmo `202`, sem job novo.
-- **Pré-requisito do limite por IP:** configurar proxies confiáveis (`ForwardedHeaders`) antes de publicar. Sem isso, todos os pedidos parecem vir do mesmo IP e o limite vira um bloqueio global.
-- **Link:** finalidade `recuperacao`, validade de 30 minutos, igual à recuperação administrativa. O segredo nasce no despacho, não no pedido (ver seção 3). Link novo expira os links `recuperacao` anteriores ainda não usados da conta.
+- **Limite por IP (por instância):** política nova `password-recovery`, 5 pedidos por 15 minutos por IP, sem fila, no mesmo limiter em memória das políticas atuais. A promessa é **por instância da API**, não global: com N instâncias, um IP pode fazer até 5×N pedidos na janela. Hoje a API roda em uma instância. Excesso retorna `429 TENTATIVAS_EXCEDIDAS` com `Retry-After`. O consumo do link continua na política `login`. Tornar esse limite global (estado compartilhado e teste entre instâncias) exige revisão própria antes de escalar a API para mais de uma instância; até lá, a proteção que vale entre instâncias é o limite por conta.
+- **Limite por conta (global):** no máximo 3 jobs `RecuperacaoSenha` por conta em 60 minutos e intervalo mínimo de 60 segundos. A contagem usa `AccountMessageJobs` dentro da transação Serializable, então vale com várias instâncias. Excesso responde o mesmo `202`, sem job novo.
+- **Pré-requisito do limite por IP:** configurar proxies confiáveis (`ForwardedHeaders`) antes de publicar. Sem isso, todos os pedidos parecem vir do mesmo IP e o limite vira um bloqueio de todos.
+- **Pedido repetido:** existe no máximo um job `Queued` por conta e `Kind` (índice único parcial). Pedido com job `Queued` da mesma conta e do mesmo `Kind` não cria outro, responde o mesmo `202` e não conta no limite.
+- **Link:** finalidade `recuperacao`, validade de 30 minutos, igual à recuperação administrativa. O segredo nasce no despacho, não no pedido (ver seção 3). O link `recuperacao` anterior ainda não usado deixa de valer quando o despacho do pedido novo emite o link novo; entre o pedido e esse despacho, o link anterior continua válido até vencer. Isso evita que pedidos de terceiros derrubem um link que a pessoa está usando.
 - **Consumo:** contrato existente de `POST /api/acesso/definir-senha`, sem mudança de rota. A troca muda o `SecurityStamp`: todas as sessões de navegador e todos os JWT anteriores passam a receber `401 NAO_AUTENTICADO`. O bloqueio por falhas é zerado, como hoje. Depois do consumo, a API enfileira `SenhaAlterada`, sem link.
 - **Efeito do pedido sem consumo:** nenhum. Não bloqueia a conta, não revoga sessão e não muda senha. Um terceiro que repete pedidos só gera mensagens até o limite por conta.
 - **Regra empresarial preservada:** o proprietário nunca emite nem vê link de senha de conta ativa. O self-service envia o link somente ao endereço verificado da própria conta. Conta pendente de convite administrativo ou empresarial não recebe link de recuperação; segue o convite.
@@ -56,30 +62,70 @@ Fica fora: registro aberto (self-signup), aprovado por Gabriel em 19/10/2026 com
 | `Id`, `UserId` | FK restritiva para a conta. |
 | `Kind` | `VerificacaoEmail`, `RecuperacaoSenha`, `SenhaAlterada`, com check constraint. |
 | `Status` | `Queued`, `Sending`, `Sent`, `Captured`, `Failed`, `Cancelled`, com check constraint e token de concorrência. |
-| `AttemptCount`, `NextAttemptAtUtc`, `LeaseUntilUtc` | Tentativas e reserva do despacho. |
-| `FailureCode`, `ProviderMessageId` | Código técnico seguro e ID devolvido pelo provedor; nunca corpo, e-mail ou mensagem de exceção. |
+| `AttemptCount`, `NextAttemptAtUtc` | Contagem de tentativas e próxima execução. |
+| `CurrentAttemptId`, `LeaseUntilUtc` | Tentativa vigente (FK para `AccountMessageAttempts`, nula fora de `Sending`) e fim da reserva. Check: `Status = 'Sending'` se e somente se os dois estão preenchidos. |
+| `FailureCode` | Código técnico seguro da última falha; nunca corpo, e-mail ou mensagem de exceção. |
 | `CreatedAtUtc`, `SentAtUtc` | `timestamp with time zone`. |
 
-O job não guarda destinatário, assunto, corpo, IP nem segredo. O destinatário é lido da conta no despacho. O texto vem de um modelo fixo por `Kind`.
+`AccountMessageAttempts`, na mesma migration aditiva:
+
+| Campo | Regra |
+| --- | --- |
+| `Id` | GUID novo a cada reserva. É a identidade da tentativa e a chave de idempotência enviada ao provedor. |
+| `JobId`, `Generation` | FK para o job e número sequencial da tentativa; único por (`JobId`, `Generation`). |
+| `AccountLinkId` | FK única para o `AccountLink` criado nesta tentativa; nula para `SenhaAlterada`, que não tem link. |
+| `Outcome` | `Reservada`, `Aceita`, `Capturada`, `Falhou`, `Ambigua`, `Substituida`, com check constraint. |
+| `ProviderMessageId`, `FailureCode` | ID devolvido pelo provedor ou código seguro. |
+| `ReservedAtUtc`, `FinishedAtUtc` | `timestamp with time zone`. |
+
+Nenhuma das duas tabelas guarda destinatário, assunto, corpo, IP nem segredo. O destinatário é lido da conta no despacho. O texto vem de um modelo fixo por `Kind`. `AccountLinks` não muda de esquema: a ligação com a tentativa fica em `AccountMessageAttempts.AccountLinkId`.
 
 ### Despacho
 
-1. **Reserva:** transação Serializable com `FOR UPDATE SKIP LOCKED` pega um job `Queued` vencido. Revalida a elegibilidade da seção 2 ou 1. Se ela caiu, marca `Cancelled`. Senão cria o `AccountLink` (somente hash), expira os anteriores da mesma finalidade, marca `Sending` com `LeaseUntilUtc` e faz commit.
-2. **Envio:** fora da transação, o segredo existe somente em memória. O worker monta a mensagem e chama o transporte.
-3. **Resultado:** nova transação marca `Sent` ou `Captured`. Em falha, marca o link criado como expirado e agenda nova tentativa após 1 e 5 minutos; na terceira falha, `Failed`.
-4. **Queda do processo:** job em `Sending` com `LeaseUntilUtc` vencido volta para `Queued`. Cada tentativa gera segredo novo e invalida o anterior, porque o segredo não é guardado.
+1. **Reserva:** transação Serializable com `FOR UPDATE SKIP LOCKED` pega um job `Queued` vencido **ou** um job `Sending` com `LeaseUntilUtc` vencido. Revalida a elegibilidade da seção 2 ou 1; se ela caiu, marca o job `Cancelled`, a tentativa anterior (se houver) `Substituida` e expira o link dela. Senão:
+   - se havia tentativa vigente com lease vencido, marca essa tentativa `Substituida` e expira o link dela (`ExpiresAt = now`);
+   - expira os demais links ainda válidos da mesma conta e finalidade;
+   - cria a tentativa nova (`Generation + 1`) e o `AccountLink` novo (somente hash), ligados por `AccountLinkId`;
+   - grava `CurrentAttemptId`, `Status = Sending` e `LeaseUntilUtc`, e faz commit.
+2. **Envio:** fora de qualquer transação, o segredo existe somente em memória. O worker chama o transporte com `Id` da tentativa como chave de idempotência e com timeout menor que o lease (proposta: timeout de 30 s, lease de 2 min). O cancelamento por timeout reduz, mas não elimina, o retorno de uma tentativa depois do lease; o cercamento do passo 3 cobre o resto.
+3. **Resultado com cercamento (fencing):** nova transação Serializable atualiza o job somente com a condição `Id = @job AND CurrentAttemptId = @attempt AND Status = 'Sending'`.
+   - Uma linha afetada: grava o `Outcome` da tentativa e o estado do job (`Sent`, `Captured` ou nova tentativa agendada após 1 e 5 minutos; na terceira falha, `Failed`). Em falha, expira o link da própria tentativa.
+   - Zero linhas: a tentativa é antiga. O worker só grava o `Outcome` na própria linha de `AccountMessageAttempts`; não altera job, outra tentativa nem nenhum link. O link dela já foi expirado pela reserva que a substituiu, então um resultado atrasado nunca cancela nem substitui o link vigente.
+4. **Queda do processo:** coberta pelo passo 1: o lease vence e outra reserva assume com geração nova.
 
 Transação nunca fica aberta durante a chamada externa. Os conflitos `40001`/`40P01` seguem a regra do SDD de comunicação: desfazem e voltam no próximo ciclo, sem consumir tentativa.
 
+### Aceitação externa ambígua
+
+`SKIP LOCKED` e o lease impedem duas tentativas **vigentes** do mesmo job ao mesmo tempo. Eles não garantem envio único: o provedor pode aceitar a mensagem e a resposta ou o commit do passo 3 se perderem (timeout depois do envio, queda do processo, falha do banco). A garantia realista deste contrato é:
+
+- **Pelo menos uma vez por job, no máximo 3 tentativas.** Pessoa pode receber até 3 mensagens do mesmo pedido.
+- **No máximo um link válido por conta e finalidade**, sempre o da tentativa vigente. Mensagens de tentativas substituídas chegam com link que já não funciona e que leva à resposta genérica.
+- **Timeout, conexão interrompida ou erro sem código definitivo** contam como `Ambigua`: tratados como falha para backoff e contagem, sem nova chamada dentro da mesma tentativa. A chave de idempotência por tentativa evita duplicar somente repetições internas do adaptador; tentativa nova é mensagem nova.
+- **Teto por conta:** 3 jobs por hora × 3 tentativas = no máximo 9 mensagens `RecuperacaoSenha` por conta por hora no pior caso.
+
 ### Interface de transporte
 
-`IEmailTransport.SendAsync(EmailMessage, CancellationToken)` devolve aceito com `ProviderMessageId` ou falha com código seguro. Implementações:
+`IEmailTransport.SendAsync(EmailMessage, string idempotencyKey, CancellationToken)` devolve aceito com `ProviderMessageId`, falha com código seguro ou ambíguo. Vale somente para `AccountMessageJobs`. Implementações:
 
-- **`local`** (padrão em todos os ambientes): grava a captura em caixa de testes persistida. Para mensagens de conta, o corpo capturado substitui o link por `[link omitido]`. A caixa nunca guarda segredo.
+- **`local`** (padrão em todos os ambientes): grava uma captura de conta (abaixo). Não grava corpo nem segredo.
 - **`provider`**: adaptador do provedor escolhido (D-1). Chave de API só em variável de ambiente. Startup falha se `Email__Transport=provider` e a configuração estiver incompleta.
 - **Testes:** os testes de integração substituem o transporte por captura em memória e leem o link dali. Não há endpoint de teste para ler links.
 
-`ILocalNotificationSink` e `NotificationJobs` passam a usar a mesma interface. A chave `Email__ExternalCategories` escolhe quais categorias saem pelo provedor; o valor padrão é nenhuma. Enquanto isso, tudo continua na caixa local, que fica mantida para QA e CI.
+`NotificationJobs`, `LocalInboxEntries`, `ILocalNotificationSink` e suas constraints **não mudam** neste recorte. Levar mensagens de clientes ao provedor é D-4 e exige contrato próprio. A chave `Email__ExternalCategories` aceita somente os `Kind` de conta; o valor padrão é nenhum.
+
+### Captura local de conta
+
+`LocalInboxEntries` tem FK obrigatória para `NotificationJob` e não serve para mensagens de conta. A captura de conta usa tabela própria:
+
+| Campo | Regra |
+| --- | --- |
+| `AttemptId` | PK e FK restritiva para `AccountMessageAttempts`; uma captura por tentativa. |
+| `CapturedAtUtc` | `timestamp with time zone`. |
+
+Não há coluna de corpo, assunto, destinatário ou link. A tela de QA, restrita a quem tem `CanManageUsers`, mostra `Kind`, conta, horário e estado, e monta a prévia na leitura a partir do modelo fixo, com `[link omitido]` no lugar do link. Consequência: pela caixa local ninguém consegue abrir o link; o ciclo completo de verificação e recuperação só é exercitado pelos testes de integração (transporte em memória). Para recuperação manual continua valendo o link administrativo atual.
+
+**Limite sintético:** enquanto D-3 (retenção) não estiver decidida, `AccountMessageJobs`, `AccountMessageAttempts` e capturas de conta só recebem dados sintéticos (desenvolvimento, CI e staging sintético). Em ambiente com dados reais, as rotas `recuperar-senha` e o pedido de verificação ficam desligadas por configuração (`Email__AccountMessages=false`, padrão) e respondem `404`, sem criar job.
 
 ### Texto na interface
 
@@ -88,12 +134,12 @@ Transação nunca fica aberta durante a chamada externa. Os conflitos `40001`/`4
 ## 4. Critérios de aceite
 
 1. `recuperar-senha` devolve o mesmo status, corpo e cabeçalhos para e-mail desconhecido, conta pendente, bloqueada, não verificada e verificada. Somente a última cria job.
-2. Limite por conta vale sob concorrência real e com duas instâncias. Limite por IP devolve 429 com `Retry-After`.
-3. Link de recuperação é de uso único, vence em 30 minutos e é invalidado por pedido novo. O consumo revoga todas as sessões e JWT anteriores, zera o bloqueio e enfileira `SenhaAlterada`.
-4. Verificação define `EmailConfirmed=true` sem revogar sessões. Contas existentes ficam com falso depois da migration.
+2. Limite por conta vale sob concorrência real e com duas instâncias. Limite por IP devolve 429 com `Retry-After` dentro de uma instância; o contrato não promete limite por IP entre instâncias.
+3. Link de recuperação é de uso único, vence em 30 minutos e deixa de valer quando o despacho de um pedido novo emite outro link. O consumo revoga todas as sessões e JWT anteriores, zera o bloqueio e enfileira `SenhaAlterada`.
+4. Verificação define `EmailConfirmed=true` sem revogar sessões, na mesma transação que consome o link. Segredos válidos de `convite`, `empresa` e `recuperacao` levados a `verificar-email` não confirmam e-mail e continuam sem uso; segredo `verificacao` levado a `definir-senha` não muda senha. Contas existentes ficam com falso depois da migration.
 5. Nenhum fluxo empresarial ou self-service gera link de senha para conta ativa que chegue a outra pessoa. Contas pendentes não usam recuperação.
-6. Nenhum segredo, link, corpo ou e-mail aparece em `AccountMessageJobs`, caixa local, auditoria ou logs.
-7. Duas instâncias não enviam o mesmo job. Falha do transporte segue 1 min, 5 min e `Failed`; cada tentativa gera link novo e o anterior para de funcionar.
+6. Nenhum segredo, link, corpo ou e-mail aparece em `AccountMessageJobs`, `AccountMessageAttempts`, captura de conta, auditoria ou logs. `NotificationJobs` e `LocalInboxEntries` não mudam. Com `Email__AccountMessages=false`, as rotas novas respondem 404 e não criam job.
+7. Nunca há duas tentativas vigentes do mesmo job. Resultado de tentativa substituída não altera job, outra tentativa nem link vigente. Aceitação ambígua conta como falha; falhas seguem 1 min, 5 min e `Failed`; cada tentativa gera link novo e só o da tentativa vigente funciona.
 8. Com o transporte padrão, nada sai da aplicação. Nenhum custo novo antes de D-1 e D-2.
 
 ## 5. Testes previstos
@@ -104,10 +150,11 @@ Transação nunca fica aberta durante a chamada externa. Os conflitos `40001`/`4
 - Disputa com barreira e conexões distintas: N pedidos simultâneos para a mesma conta criam no máximo 3 jobs.
 - Ciclo do link: uso único, expiração de 30 minutos, invalidação por pedido novo, `SecurityStamp` alterado.
 - Revogação: JWT antigo e cookie `AgendaSession` antigo recebem 401 depois do consumo; lockout zerado.
-- Verificação: 24 horas, uso único, sessões preservadas, inválida após troca de senha.
+- Verificação: 24 horas, uso único, sessões preservadas, inválida após troca de senha. Matriz negativa: segredo de `convite`, `empresa`, `recuperacao` e finalidade desconhecida em `verificar-email`; link usado, vencido, de conta bloqueada, pendente ou com stamp antigo; falha forçada depois de marcar o link, verificando rollback de `UsedAt`, `EmailConfirmed` e auditoria.
 - Regressões: convite empresarial para conta ativa, conta pendente administrativa e conta pendente empresarial.
-- Despacho: dois workers e transporte falso contando chamadas; falhas e backoff; lease vencido; segredo novo por tentativa.
-- Ausência de segredo: varredura das tabelas de jobs, caixa local, auditoria e do log de teste.
+- Despacho com duas conexões e transporte falso controlado por barreira: worker A reserva, lease vence, worker B assume; A retorna depois com sucesso e com falha, e nenhum dos dois casos altera job, tentativa de B ou link de B. Resposta perdida: transporte aceita e lança exceção antes do commit; o job vira `Ambigua`, segue backoff e só o link da tentativa nova funciona. Durante a chamada do transporte, `pg_stat_activity` não mostra a conexão do worker `idle in transaction`. Falhas, backoff e `Failed` na terceira.
+- Ausência de segredo: varredura das tabelas de jobs, tentativas, captura de conta, auditoria e do log de teste.
+- Limite por IP: 429 na sexta chamada em uma instância; teste documenta que duas instâncias não compartilham o contador.
 - Configuração: `provider` sem chave falha no startup; padrão `local`.
 - Migration aditiva, `Down` bloqueado como em ADR-42, EF sem drift, upgrade sobre backup restaurado.
 
@@ -130,12 +177,12 @@ Esta proposta não resolve:
 - **D-3 Retenção:** prazo de guarda de `AccountMessageJobs`, das capturas da caixa local e dos IDs do provedor. Também o que o provedor retém do lado dele.
 - **D-4 Categorias externas iniciais:** só mensagens de conta, ou também confirmações e lembretes de clientes. Os clientes não têm conta e seus e-mails não são verificados.
 
-**Contratos relacionados, fora desta proposta:** o registro aberto (conta gratuita, e-mail verificado antes do uso) tem contrato próprio e reutiliza a seção 1 sem mudanças. Planos e contratação manual também têm contrato próprio.
+**Contratos relacionados, fora desta proposta:** o registro aberto ([ADR-76](../../ADR.md#adr-76--registro-aberto-exige-contrato-próprio)) e planos com contratação manual têm contratos próprios. Este contrato não define as regras deles.
 
 ## 8. Ordem sugerida depois das decisões
 
 1. Revisão Codex e aprovação deste contrato.
 2. Proxies confiáveis e política `password-recovery`.
-3. Fila `AccountMessageJobs` e transporte `local`; verificação e recuperação completas na caixa de testes.
+3. Fila `AccountMessageJobs`, tentativas, captura de conta e transporte `local`, com dados sintéticos; ciclo completo coberto pelos testes de integração.
 4. Decisões D-1 a D-4, compra do domínio (seção 6) e autorização do gate "e-mail externo".
 5. Adaptador `provider`, DNS do domínio e ativação por categoria, com ensaio em ambiente de teste antes de produção.
