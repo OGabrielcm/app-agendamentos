@@ -678,6 +678,14 @@ O administrador global com CanManageUsers atual pode anular um ciclo empresarial
 
 A restrição proposta a ciclos ainda não encerrados foi rejeitada por essa decisão. Não se alteram duração de 1–366 dias, janela de início −15 minutos/+90 dias nem adjacência exata da renovação futura. Aprovação do contrato libera implementação em PR própria; publicação, produção e CD conservam os limites e a parada obrigatória.
 
+## ADR-74 — Preparar frontend e API na mesma imagem Railway
+
+**Data:** 15/10/2026. **Estado:** implementação solicitada por Gabriel, em preparação/revisão; sem publicação. [Procedimento, inventário, corte e rollback](docs/operacao/migracao-vercel-railway-2026-10-15.md). Proposta na PR #77 como ADR-70 e renumerada na composição com a main de 19/10/2026, porque ADR-65 a ADR-73 foram integradas antes; ADR-68/69 preservam a guarda Vercel.
+
+Gabriel pediu migrar completamente a interface da Vercel para Railway. Usar o serviço API existente para servir React compilado e `/api` na mesma origem; manter PostgreSQL privado separado. Estágio Node com lockfile, build de origem relativa e cópia somente de dist para wwwroot; imagem final ASP.NET não root, sem dependências de produção novas. O host passa a fornecer headers e cache antes definidos na Vercel; fallback GET/HEAD público exclui `/api` e `/health` e não transforma arquivo ausente em HTML. A política global de autenticação continua no backend, com origens exatas no guard de escrita.
+
+Adicionar gate de construção da imagem ao CI existente. Não aplicar o patch Railway staged, publicar manualmente, mudar credenciais, migrar banco, adquirir domínio ou retirar recursos por extensão. A retirada completa exige endereço canônico validado, plano para links antigos, compatibilidade da API/schema e janela de produção. Redirecionamento provisório em vercel.app mantém dependência do provedor; sua existência não equivale ao encerramento.
+
 ## ADR-75 — Planos mensais e contratação manual
 
 **Data:** 19/10/2026. **Estado:** decisões de produto aprovadas diretamente por Gabriel; contrato técnico #97 em revisão, sem implementação por este registro. A ADR-74 de hospedagem está reservada na [PR #77](https://github.com/OGabrielcm/app-agendamentos/pull/77); as decisões integradas anteriores permanecem intactas. [Regras §2.2](docs/produto/regras-negocio-v2.md#22-empresa), [proposta de planos](https://github.com/OGabrielcm/app-agendamentos/pull/97).

@@ -6,7 +6,12 @@
 TestResults
 .env
 .env.*
-frontend
+frontend/dist
+frontend/.vercel
+frontend/playwright-report
+frontend/test-results
+**/.env
+**/.env.*
 work
 tmp
 outputs
