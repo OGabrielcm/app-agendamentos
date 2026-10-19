@@ -12,13 +12,14 @@ using Agendamentos.Api.DTOs;
 using Agendamentos.Api.Health;
 using Agendamentos.Api.Interfaces;
 using Agendamentos.Api.Services;
+using Agendamentos.Api.Seed;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 var migrate = args.FirstOrDefault() == "migrate";
-var admin = args.FirstOrDefault() is "provision-user" or "reset-password" or "grant-account-admin" or "record-operation" or "set-company-pilot";
+var admin = args.FirstOrDefault() is "provision-user" or "reset-password" or "grant-account-admin" or "record-operation" or "set-company-pilot" or "seed-staging";
 var builder = WebApplication.CreateBuilder(admin || migrate ? [] : args);
 var connectionString = builder.Configuration.GetConnectionString("Default");
 if (string.IsNullOrWhiteSpace(connectionString))
@@ -54,6 +55,7 @@ builder.Services.AddSingleton<IValidateOptions<AgendaOptions>, AgendaOptionsVali
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<AgendaClock>();
 builder.Services.AddScoped<AccountProvisioner>();
+builder.Services.AddScoped<StagingSyntheticSeed>();
 builder.Services.AddScoped<PersonalDataExportService>();
 builder.Services.AddScoped<Agendamentos.Api.Privacy.PrivacyInventoryService>();
 builder.Services.AddScoped<PersonalAuditService>();
@@ -120,7 +122,10 @@ if (migrate)
 if (admin)
 {
     await using var scope = app.Services.CreateAsyncScope();
-    Environment.ExitCode = args[0] == "set-company-pilot"
+    Environment.ExitCode = args[0] == "seed-staging"
+        ? await StagingSyntheticSeedCommand.RunAsync(args, scope.ServiceProvider.GetRequiredService<StagingSyntheticSeed>(),
+            app.Configuration, app.Environment)
+        : args[0] == "set-company-pilot"
         ? await CompanyPilotCommand.RunAsync(args, scope.ServiceProvider.GetRequiredService<CompanyPilotAdministration>())
         : args[0] == "record-operation"
         ? await OperationCommand.RunAsync(scope.ServiceProvider.GetRequiredService<OperationsService>())

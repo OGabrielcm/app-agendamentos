@@ -86,8 +86,11 @@ public sealed class StagingSyntheticSeedTests(PostgresFixture fixture) : Databas
         await using (var db = Fixture.CreateContext())
         {
             afterActivity = await CountsAsync(db);
-            Assert.Equal(firstCounts with { NotificationJobs = afterActivity.NotificationJobs,
-                AuditEvents = afterActivity.AuditEvents }, afterActivity);
+            Assert.Equal(firstCounts with
+            {
+                NotificationJobs = afterActivity.NotificationJobs,
+                AuditEvents = afterActivity.AuditEvents
+            }, afterActivity);
             Assert.Equal(2, await db.ContextBookings.CountAsync(x => x.Status == ContextBookingStatus.Cancelado));
             Assert.Equal(1, await db.ContextBookings.CountAsync(x => x.Status == ContextBookingStatus.Agendado));
         }
