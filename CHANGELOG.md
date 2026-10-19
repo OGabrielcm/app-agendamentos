@@ -8,6 +8,8 @@
 
 ## Ainda não lançado
 
+- Hospedagem unificada preparada: React/Vite na imagem ASP.NET do Railway, fallback público restrito, headers e cache sem dependência do proxy Vercel; testes e gate de imagem. [Plano de corte e rollback](docs/operacao/migracao-vercel-railway-2026-10-15.md). Integração e publicação pendentes.
+
 - M2 #82, em draft: prévia v0.2 com digest dos fatos de consentimento, criação Serializable com decisão/auditoria atômicas, replay e consultas de detalhe/comando/lista com visibilidade atual, filtros e paginação vinculada ao ator/contexto. Recusa/desistência e materialização de expiração/invalidação são atômicas; sem reserva/hold na criação. Worker expira em lotes serializáveis, com causal no início e registro tardio. Aceites explícitos/efetivação atômica estão em validação, com snapshot consentido e aviso apenas local; consumidor profissional e UI de escrita continuam pendentes. Sem integração/publicação. [Estado e evidências](PROGRESS.md).
 
 - F2 candidata: despesa particular única e pagamento como fatos imutáveis, comandos recuperáveis e UI em Planos e financeiro; exclusões nominais de auditoria preservam privacidade e paginação. Composição da #83 em revisão, sem publicação. [Estado e gates](PROGRESS.md).
