@@ -25,3 +25,5 @@ A main funcional `a069385` integra #51/#50/#49, com [CI conhecida no checkpoint]
 As revisões de 06/10 documentam produção com 22 migrations e deployment de 29/09; a main contém 28 migrations e a candidata de identidade acrescenta a 29ª. São evidências datadas, sem nova inspeção de produção aqui. A janela de publicação exige backup/ensaio, migration antes do startup e verificação de versão/schema/saúde, conforme [operação](../docs/operacao/operacao.md).
 
 Detalhes, diagrama, caminhos de código e limites estão no [snapshot vivo](../ARCHITECTURE.md). Continuidade em [[01 Estado atual]]; publicação em [[06 Publicação e operação]]. O [mapa anterior](<../docs/historico/continuidade/2026-10-08/vault-app-agendamentos/03%20Arquitetura.md>) preserva os checkpoints históricos.
+
+No staging sintético, App Sleeping foi observado em 19/10 às 20:38 UTC: API suspensa e PostgreSQL online. Isso não mede economia na fatura; evidência e versão em [PROGRESS](../PROGRESS.md).
