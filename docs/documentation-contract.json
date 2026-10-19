@@ -1371,6 +1371,12 @@
       "status": "historico-nao-normativo"
     },
     {
+      "path": "docs/propostas/contrato-planos-contratacao-manual-2026-10-19.md",
+      "role": "proposta",
+      "domain": "financeiro",
+      "status": "proposto-sem-implementacao"
+    },
+    {
       "path": "docs/propostas/contrato-m3-ausencias-2026-10-07.md",
       "role": "proposta",
       "domain": "agenda",
@@ -1913,6 +1919,10 @@
     {
       "source": "docs/README.md",
       "target": "docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.2.md"
+    },
+    {
+      "source": "docs/README.md",
+      "target": "docs/propostas/contrato-planos-contratacao-manual-2026-10-19.md"
     },
     {
       "source": "docs/README.md",

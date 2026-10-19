@@ -224,6 +224,7 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ### propostas
 
+- [Tela de planos e contratação manual v0.1](propostas/contrato-planos-contratacao-manual-2026-10-19.md) — proposta; proposto-sem-implementacao. Preços definidos por Gabriel ainda pendentes; contratação manual com ciclo registrado pelo administrador; gateway e upgrade/downgrade fora.
 - [contrato-m3-ausencias-2026-10-07](propostas/contrato-m3-ausencias-2026-10-07.md) — proposta; proposto-sem-implementacao.
 - [contrato-transferencia-propriedade-2026-10-07](propostas/contrato-transferencia-propriedade-2026-10-07.md) — proposta; proposto-sem-implementacao.
 - [decisoes-hospedagem-ia-2026-10-02](propostas/decisoes-hospedagem-ia-2026-10-02.md) — proposta; proposto-sem-implementacao.
