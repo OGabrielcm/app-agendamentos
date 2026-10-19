@@ -102,7 +102,9 @@ type PrepareOptions = {
 };
 let base = "";
 let exceptionBase = "";
+let companySpaceId: string | null = null;
 let ownerProfessionalSpaceId: string | null = null;
+let expiryTestProfessionalAccount: QaAccount | null = null;
 function headers(session: Session): Headers {
   return {
     Authorization: `Bearer ${session.accessToken}`,
@@ -517,6 +519,10 @@ test.beforeAll(async () => {
       `Profissional M2 QA ${run}`,
       "professional",
     );
+    expiryTestProfessionalAccount = await createAccount(
+      `Profissional de expiração M2 QA ${run}`,
+      "expiry",
+    );
     const owner = await authenticateQaActor(
       { ...env, accounts: { ...env.accounts, staff: ownerAccount } },
       "staff",
@@ -557,6 +563,7 @@ test.beforeAll(async () => {
       { nome: `Sala M2 QA ${run}` },
       201,
     );
+    companySpaceId = space.id;
     await postJson<{ id: string }>(
       setupRequest,
       `/api/v2/empresas/${company.id}/clientes`,
@@ -1042,19 +1049,71 @@ test("M2 real no celular: proposta expirada aparece encerrada e sem decisões", 
   test.setTimeout(300000);
   const owner = await authenticateQaActor(env, "staff");
   const ownerHeaders = headers(owner);
-  const agreementSpaceId =
-    ownerProfessionalSpaceId ??
-    (await ensureOwnerProfessionalRole(request, owner));
+  expect(expiryTestProfessionalAccount).not.toBeNull();
+  const expirySpace = await postJson<{ id: string }>(
+    request,
+    `${base}/espacos`,
+    ownerHeaders,
+    { nome: `Sala M2 QA sem períodos ${randomUUID()}` },
+    201,
+  );
+  const expiryAgreementSpace = await postJson<{ id: string }>(
+    request,
+    `${base}/espacos`,
+    ownerHeaders,
+    { nome: `Sala M2 QA acordo expiração ${randomUUID()}` },
+    201,
+  );
+  const expiryProfessional = await authenticateQaActor(
+    {
+      ...env,
+      accounts: {
+        ...env.accounts,
+        provider: expiryTestProfessionalAccount!,
+      },
+    },
+    "provider",
+  );
+  expect(expiryProfessional.usuario.id).not.toBe(owner.usuario.id);
+  expect(expiryProfessional.usuario.id).not.toBe(env.professionalId);
+  const expiryInvitation = await postJson<{ id: string }>(
+    request,
+    `/api/v2/convites-empresa/empresa/${env.companyId}`,
+    ownerHeaders,
+    {
+      email: expiryTestProfessionalAccount!.email,
+      role: "Profissional",
+      periods: Array.from({ length: 7 }, (_, dayOfWeek) => ({
+        spaceId: expiryAgreementSpace.id,
+        dayOfWeek,
+        startsAt: "03:00",
+        endsAt: "04:00",
+      })),
+    },
+    201,
+  );
+  await postJson(
+    request,
+    `/api/v2/convites-empresa/${expiryInvitation.id}/aceitar`,
+    headers(expiryProfessional),
+    undefined,
+    200,
+  );
+  expect(expirySpace.id).not.toBe(expiryAgreementSpace.id);
   const slot = nextLocalMinute(2);
   const options = await getJson<OptionsDto>(
     request,
     `${exceptionBase}/opcoes?date=${slot.date}`,
     ownerHeaders,
   );
-  const spaceId = options.spaces.find(
-    (space) => space.id !== agreementSpaceId,
-  )?.id;
-  expect(spaceId).toBeDefined();
+  expect(
+    options.professionals.some(
+      (professional) => professional.id === expiryProfessional.usuario.id,
+    ),
+  ).toBe(true);
+  expect(options.spaces.some((space) => space.id === expirySpace.id)).toBe(
+    true,
+  );
   await page.setViewportSize({ width: 390, height: 844 });
   await openCompanyAgenda(page, "staff");
   const expired = await prepareAndCreate(
@@ -1062,7 +1121,11 @@ test("M2 real no celular: proposta expirada aparece encerrada e sem decisões", 
     request,
     ownerHeaders,
     slot.startTime,
-    { date: slot.date, professionalId: owner.usuario.id, spaceId: spaceId! },
+    {
+      date: slot.date,
+      professionalId: expiryProfessional.usuario.id,
+      spaceId: expirySpace.id,
+    },
   );
   expect(expired.created.expiresAtUtc).toBe(expired.created.startsAtUtc);
   await noBookingAt(request, ownerHeaders, slot.startTime, slot.date);
@@ -1120,10 +1183,12 @@ test("M2 real: conflito criado após o primeiro aceite bloqueia a efetivação f
     `${exceptionBase}/opcoes?date=${env.seedDate}`,
     ownerHeaders,
   );
-  const exceptionSpaceId = options.spaces.find(
-    (space) => space.id !== ownerProfessionalSpace,
-  )?.id;
-  expect(exceptionSpaceId).toBeDefined();
+  const exceptionSpaceId = companySpaceId;
+  expect(exceptionSpaceId).not.toBeNull();
+  expect(exceptionSpaceId).not.toBe(ownerProfessionalSpace);
+  expect(options.spaces.some((space) => space.id === exceptionSpaceId)).toBe(
+    true,
+  );
   await openCompanyAgenda(page, "staff");
   const startTime = "03:00";
   const pending = await prepareAndCreate(
@@ -1245,6 +1310,7 @@ test("M2 real no celular: resposta perdida é reconciliada pelo comando aplicado
   const ownerHeaders = headers(owner);
   const providerHeaders = headers(provider);
   const startTime = "04:00";
+  expect(companySpaceId).not.toBeNull();
   await page.setViewportSize({ width: 390, height: 844 });
   await openCompanyAgenda(page, "staff");
   const pending = await prepareAndCreate(
@@ -1252,6 +1318,7 @@ test("M2 real no celular: resposta perdida é reconciliada pelo comando aplicado
     request,
     ownerHeaders,
     startTime,
+    { spaceId: companySpaceId! },
   );
   expect(Date.parse(pending.created.startsAtUtc)).toBeGreaterThan(Date.now());
   const first = await decide(

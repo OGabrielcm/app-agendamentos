@@ -677,3 +677,37 @@ Objetivo: chegar à parada obrigatória. Depois, reorganizar pastas em janela se
 O administrador global com CanManageUsers atual pode anular um ciclo empresarial registrado errado mesmo depois de ele terminar. A correção usa novo fato compensatório append-only com motivo obrigatório e, quando cabível dentro dos limites aprovados, novo registro correto. Nada é apagado: ciclo original, histórico e recebimentos permanecem preservados. Direitos desconsideram o ciclo anulado, sem reescrever snapshots F1/F2 ou inferir reembolso, dívida ou cancelamento comercial.
 
 A restrição proposta a ciclos ainda não encerrados foi rejeitada por essa decisão. Não se alteram duração de 1–366 dias, janela de início −15 minutos/+90 dias nem adjacência exata da renovação futura. Aprovação do contrato libera implementação em PR própria; publicação, produção e CD conservam os limites e a parada obrigatória.
+
+## ADR-74 — Preparar frontend e API na mesma imagem Railway
+
+**Data:** 15/10/2026. **Estado:** implementação solicitada por Gabriel, em preparação/revisão; sem publicação. [Procedimento, inventário, corte e rollback](docs/operacao/migracao-vercel-railway-2026-10-15.md). Proposta na PR #77 como ADR-70 e renumerada na composição com a main de 19/10/2026, porque ADR-65 a ADR-73 foram integradas antes; ADR-68/69 preservam a guarda Vercel.
+
+Gabriel pediu migrar completamente a interface da Vercel para Railway. Usar o serviço API existente para servir React compilado e `/api` na mesma origem; manter PostgreSQL privado separado. Estágio Node com lockfile, build de origem relativa e cópia somente de dist para wwwroot; imagem final ASP.NET não root, sem dependências de produção novas. O host passa a fornecer headers e cache antes definidos na Vercel; fallback GET/HEAD público exclui `/api` e `/health` e não transforma arquivo ausente em HTML. A política global de autenticação continua no backend, com origens exatas no guard de escrita.
+
+Adicionar gate de construção da imagem ao CI existente. Não aplicar o patch Railway staged, publicar manualmente, mudar credenciais, migrar banco, adquirir domínio ou retirar recursos por extensão. A retirada completa exige endereço canônico validado, plano para links antigos, compatibilidade da API/schema e janela de produção. Redirecionamento provisório em vercel.app mantém dependência do provedor; sua existência não equivale ao encerramento.
+
+## ADR-75 — Planos mensais e contratação manual
+
+**Data:** 19/10/2026. **Estado:** decisões de produto aprovadas diretamente por Gabriel; contrato técnico #97 em revisão, sem implementação por este registro. A ADR-74 de hospedagem está reservada na [PR #77](https://github.com/OGabrielcm/app-agendamentos/pull/77); as decisões integradas anteriores permanecem intactas. [Regras §2.2](docs/produto/regras-negocio-v2.md#22-empresa), [proposta de planos](https://github.com/OGabrielcm/app-agendamentos/pull/97).
+
+Preços iniciais em BRL, com periodicidade exclusivamente mensal: plano pessoal pago **R$ 50,00**; empresa com **5 espaços R$ 150,00**, **10 espaços R$ 300,00** e **20 espaços R$ 500,00**. A contratação começa manual: pagamento fora do aplicativo e registro do ciclo pelo administrador global com CanManageUsers atual. A liberação ocorre em **até 1 dia útil após o pagamento**. Isso não implementa gateway, cobrança automática ou verificação automática de pagamento.
+
+Gabriel confirmou nesta retomada: a vigência é de **um mês de calendário desde a liberação pelo administrador, ajustando ao último dia quando necessário**. Não substituir essa decisão por 30 dias fixos nem por qualquer duração de 1 a 366 dias para atender um pedido mensal. O contrato técnico deve explicitar os instantes e a renovação, preservando a adjacência e as garantias A2; os fatos e migrations já integrados não são reescritos.
+
+O texto da forma de pagamento (PIX e beneficiário) permanece em aberto. Upgrade/downgrade **dentro do ciclo** também está em aberto: a descrição histórica de proporcionalidade não libera essa implementação. Preço e periodicidade aprovados não aprovam tecnicamente a fonte 646ab621 da #97. A3, idempotência, privacidade e concorrência exigem o contrato corrigido. Nenhuma autorização nova de produção, e-mail externo, custos ou dados reais decorre deste ADR.
+
+## ADR-76 — Registro aberto exige contrato próprio
+
+**Data:** 19/10/2026. **Estado:** intenção de produto aprovada diretamente por Gabriel; contrato próprio ainda não escrito. Registro aberto deve estar disponível para qualquer pessoa. Essa decisão não cria rota, tabela ou permissão no aplicativo e não substitui o fluxo por convite já existente.
+
+O contrato próprio definirá elegibilidade, estados, prova de titularidade e integração com verificação de e-mail. Não atribuir a esta decisão uma regra ainda não aprovada de verificação antes do uso, nem presumir que o contrato #96 já encerra esse desenho. Domínio/remetente, provedor, retenção e categorias de envio preservam seus gates; e-mail externo continua fechado. [Revisão de e-mail](https://github.com/OGabrielcm/app-agendamentos/pull/96), [estado corrente](PROGRESS.md).
+
+## ADR-77 — Staging sintético isolado no Railway
+
+**Data:** 19/10/2026. **Estado:** criação, custo Railway Hobby e publicação de staging autorizados diretamente por Gabriel; implementação e publicação exigem evidência própria. Complementa a hospedagem ADR-74, sem autorizar corte de produção.
+
+Amigos de Gabriel validarão pela internet a mesma revisão integrada na main, incluindo a correção #98, em projeto separado `app-agendamentos-staging` (aaa85d4b-ac94-409f-a4e9-d33d550f1fe9). O ambiente padrão desse projeto chama-se `production`, mas é exclusivamente sintético: PostgreSQL, segredos e domínio próprios, sem compartilhar recursos de produção. A interface e a API usam a mesma origem, com aviso visível **AMBIENTE DE TESTE — dados fictícios**. O seed provisiona gestor, profissional e dois testadores fictícios, empresa e exemplos; senhas são privadas, fora do Git. A recriação se restringe ao banco descartável desse projeto.
+
+A autorização inclui migrations controladas do staging e autodeploy da main com **Wait for CI**, preservando os gates do runner. Habilitar **App Sleeping** para reduzir custo e conferir sua aplicação após o deploy; consultas periódicas e conexões ociosas podem impedir suspensão. Na configuração sintética validada, pausar o polling dos quatro workers após um minuto sem atividade HTTP, retomando juntos no próximo acesso, e liberar conexões ociosas do pool; nenhuma regra SQL ou rotina de produção muda. Trabalhos pendentes aguardam retomada enquanto o staging está ocioso/dormindo, sem garantia de execução no horário. Configuração habilitada não comprova suspensão ou economia observada. Registrar consumo observado e estimativa separadamente da fatura; Hobby inclui US$ 5 de uso na mensalidade mínima, compartilhada pelo workspace.
+
+IA e e-mail externo ficam desligados. Validação humana por Emmanuel e Marcela precede qualquer publicação de produção. Produção mantém source Git ausente, guarda Vercel main=false e patch 62fc9e15-d4d7-4912-a94b-337ca74807ad apenas STAGED; não aplicar esse patch. Esta exceção permite CD somente do staging sintético: produção, IA real, e-mail externo, QA global e dados reais conservam seus limites. [Estado corrente](PROGRESS.md), [composição de staging](https://github.com/OGabrielcm/app-agendamentos/pull/100).

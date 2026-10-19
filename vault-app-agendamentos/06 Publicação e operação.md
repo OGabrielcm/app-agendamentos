@@ -8,6 +8,8 @@ Esta nota reúne fontes e observações datadas. Estado corrente e integrações
 
 # Publicação e operação
 
+O [procedimento de migração Vercel → Railway](../docs/operacao/migracao-vercel-railway-2026-10-15.md) prepara a hospedagem unificada; integração, corte e retirada têm evidências próprias em [PROGRESS](../PROGRESS.md). Os checkpoints abaixo permanecem históricos.
+
 ## Continuidade cloud — 02/10/2026
 
 Main `66df678` integra PR #35, com merge e CI pós-merge confirmados por API; a branch de continuidade acrescenta G1.2 propostas futuras, correção de cancelamento concorrente, G2.1 revisão durável/pessoas diferentes e exportação pessoal de formato 2. [Entrega/matriz/evidências atuais](../docs/evidencias/entrega-retomada-cloud-2026-10-02.md), [demo](../docs/qualidade/roteiro-demo-academica-v2.md), [decisões de hospedagem/IA](../docs/propostas/decisoes-hospedagem-ia-2026-10-02.md). [PR #36 em rascunho](https://github.com/OGabrielcm/app-agendamentos/pull/36) aberta; CI/evidências na entrega. Sem merge/publicação desta rodada; IA real e aceite humano sem comprovação. Unificação/backfill, M3, M4 escrita/resolução/reabertura e demais pacotes continuam abertos. [Contratos G1](../docs/contratos/agenda/plano-retomada-cloud-2026-10-02.md) e [G2](../docs/contratos/agenda/plano-g2-pendencias-clientes-2026-10-02.md), ADR-50/51. Estados abaixo preservam o histórico; “somente local” de PR #35 foi superado quanto à integração e ao CI pós-merge, sem comprovar publicação.

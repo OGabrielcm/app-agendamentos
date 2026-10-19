@@ -1,9 +1,11 @@
 ---
 tags: [agenda, decisoes]
-atualizado_em: 2026-10-17
+atualizado_em: 2026-10-19
 ---
 
 # Decisões vigentes
+
+Decisões de 19/10: [ADR-75](../ADR.md#adr-75--planos-mensais-e-contratação-manual) registra preços mensais, contratação manual, prazo e mês de calendário; [ADR-76](../ADR.md#adr-76--registro-aberto-exige-contrato-próprio) registra a intenção de cadastro aberto sem antecipar seu contrato. A ADR-74 de hospedagem é preservada na composição #77/#100; [ADR-77](../ADR.md#adr-77--staging-sintético-isolado-no-railway) autoriza custo Hobby, migrations e autodeploy com Wait for CI exclusivamente para staging sintético isolado. [PROGRESS](../PROGRESS.md) separa aprovação de produto, revisão técnica, staging e produção.
 
 [AGENTS](../AGENTS.md) e [ADR-72](../ADR.md#adr-72--ritmo-de-entrega-proporcional-ao-risco) regem a contribuição atual; trechos datados abaixo preservam o contexto de suas rodadas. [ADR-73](../ADR.md#adr-73--anulação-a2-inclui-ciclos-encerrados) registra a decisão de permitir anular ciclos A2 encerrados com motivo/história preservados e CanManageUsers atual. Evidências e pendências ficam em [PROGRESS](../PROGRESS.md) e no [relatório](../docs/evidencias/relatorio-parada-obrigatoria-2026-10-17.md).
 

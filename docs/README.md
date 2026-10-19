@@ -196,6 +196,7 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ### operacao
 
+- [Migração Vercel → Railway](operacao/migracao-vercel-railway-2026-10-15.md) — imagem unificada em preparação; corte, domínio e retirada pendentes.
 - [Guarda Git Vercel main](operacao/vercel-main-git-deploy-guard-2026-10-14.md) — guarda de `main` integrada pela #76; conferir readback atual e limites de publicação no relatório do marco.
 - [ci-runner-self-hosted](operacao/ci-runner-self-hosted.md) — procedimento; ultima-verificacao-datada.
 - [demo-multicontexto-local](operacao/demo-multicontexto-local.md) — procedimento; ultima-verificacao-datada.

@@ -10,8 +10,8 @@ Monorepo: SPA `frontend/`, API `backend/Agendamentos.Api/`, testes e scripts QA/
 
 ```mermaid
 flowchart LR
-  UI["SPA React + Vite"] --> Proxy["/api — Vercel ou proxy local"]
-  Proxy --> API["ASP.NET Core — controllers, serviços e workers"]
+  UI["SPA React + Vite"] --> Host["mesma origem — ASP.NET; Vite local"]
+  Host --> API["ASP.NET Core — controllers, serviços e workers"]
   API --> EF["EF Core / Npgsql — AppDbContext"]
   EF --> DB[("PostgreSQL compartilhado")]
   API -. "IA opcional em loopback" .-> Ollama["Ollama local"]
@@ -98,7 +98,7 @@ React 19/TypeScript/Vite 8, páginas/componentes e CSS local. [App.tsx](frontend
 
 Painéis sensíveis descartam respostas obsoletas. F1 guarda em sessionStorage metadados de comando/digest por ator, sem payload financeiro; resposta incerta exige consulta pela chave antes de outra declaração. Reenvio após reload é explícito e exige payload coincidente. `ManualReceiptsPanel` não exige grants de agenda/dashboard do confirmador autorizado.
 
-A SPA usa `/api`: Vercel declara rewrite HTTPS e Vite oferece proxy no desenvolvimento padrão. `VITE_API_BASE_URL` permite outra origem; o QA real isolado usa essa opção para chamar sua API local diretamente.
+A SPA usa `/api`. A imagem unificada entrega React pelo host ASP.NET Core, com `/api` e `/health` fora do fallback público; Vite mantém o proxy local; a Vercel usa rewrite até o [corte](docs/operacao/migracao-vercel-railway-2026-10-15.md). `VITE_API_BASE_URL` permite outra origem ao QA real isolado.
 
 ## IA local opcional
 
@@ -110,11 +110,11 @@ A SPA usa `/api`: Vercel declara rewrite HTTPS e Vite oferece proxy no desenvolv
 
 Ferramentas: SDK .NET 10.0.400/net10.0, ASP.NET/EF 10.0.11, Npgsql EF 10.0.3 e Node 22, com lockfiles. xUnit usa Testcontainers PostgreSQL 18.6; scripts criam API/banco/UI isolados e dados fictícios. Playwright separa mocks de API real, esta com um worker e zero retries.
 
-[CI](.github/workflows/ci.yml) declara formatter/build Release, testes Python/xUnit, artefatos TRX e verificação EF sem mudanças pendentes. Job frontend declara Prettier, testes Node, build, Chromium/mocks, avaliador sintético e jornadas reais via scripts QA. Seus filtros de caminhos não incluem alterações exclusivamente Markdown. O workflow verifica código; não possui etapa de deploy. A [CI documental](.github/workflows/docs.yml) valida inventário, links, budgets e proveniência em PR/push sem filtro. Resultados, skips e SHAs pertencem às fontes/runs registrados em [PROGRESS](PROGRESS.md) e nas evidências; um commit somente documental não recebe testes de aplicação por extensão.
+[CI](.github/workflows/ci.yml) declara formatter/build Release, testes Python/xUnit, artefatos TRX e verificação EF sem mudanças pendentes. Job frontend declara Prettier, testes Node, build, Chromium/mocks, avaliador sintético e jornadas reais via scripts QA. O job `container-image` constrói a imagem e confere frontend e usuário não root. Filtros de caminhos ignoram mudanças só em Markdown; não há etapa de deploy. A [CI documental](.github/workflows/docs.yml) valida inventário, links, budgets e proveniência em PR/push sem filtro. Resultados, skips e SHAs pertencem às fontes/runs registrados em [PROGRESS](PROGRESS.md) e nas evidências; um commit somente documental não recebe testes de aplicação por extensão.
 
-[Dockerfile](Dockerfile) publica a API e executa como usuário não root; [Compose](docker-compose.yml) oferece PostgreSQL 18.6 local com volume e extensão. [.railway/railway.ts](.railway/railway.ts) declara build Docker, healthcheck e reinício por falha, sem comando preDeploy de migration. [Vercel](frontend/vercel.json) declara build estático, rewrite e headers de segurança/no-store da API.
+[Dockerfile](Dockerfile) inclui o frontend compilado em `wwwroot`, publica a API e executa como usuário não root; [Compose](docker-compose.yml) oferece PostgreSQL 18.6 local. [.railway/railway.ts](.railway/railway.ts) declara build Docker, healthcheck e reinício, sem preDeploy de migration. [Vercel](frontend/vercel.json) mantém build, rewrite e headers até o corte.
 
-`/health/live` verifica vida do host; `/health/ready` verifica conexão e migrations pendentes, sem aplicá-las. Scripts fornecem monitoramento, backup e ensaio de restore; a execução externa depende de computador ligado/conectado e não é comprovada pela existência dos scripts. [Operação](docs/operacao/operacao.md), [automação](docs/operacao/operacao-automatizada.md) e [guia de QA](docs/qualidade/qa-real-isolado-2026-10-05.md).
+`/health/live` verifica vida do host; `/health/ready` verifica conexão e migrations pendentes, sem aplicá-las. Scripts de monitoramento, backup e ensaio de restore dependem de computador ligado; sua existência não comprova execução. [Operação](docs/operacao/operacao.md), [automação](docs/operacao/operacao-automatizada.md) e [guia de QA](docs/qualidade/qa-real-isolado-2026-10-05.md).
 
 ## Publicação e limites de evidência
 
