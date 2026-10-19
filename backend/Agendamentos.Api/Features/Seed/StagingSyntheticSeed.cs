@@ -97,6 +97,7 @@ public sealed class StagingSyntheticSeed(AppDbContext db, UserManager<Usuario> u
     private const long AdvisoryLockKey = 5_601_090_683_053_010_125;
     private const string PilotReason = "Seed sintético autorizado para teste interno em staging.";
     private static readonly Guid CompletionMarkerId = Guid.Parse("80000000-0000-4000-8000-000000000001");
+    private static readonly Guid KitBCompletionMarkerId = Guid.Parse("80000000-0000-4000-8000-000000000002");
 
     private static readonly AccountDefinition Manager = new(
         Guid.Parse("10000000-0000-4000-8000-000000000001"), "staging.manager@synthetic.invalid",
@@ -110,12 +111,18 @@ public sealed class StagingSyntheticSeed(AppDbContext db, UserManager<Usuario> u
     private static readonly AccountDefinition TesterTwo = new(
         Guid.Parse("10000000-0000-4000-8000-000000000004"), "staging.tester-two@synthetic.invalid",
         "QA SINTÉTICO Staging Testador Dois", "SyntheticStaging:TesterTwoPassword");
+    private static readonly AccountDefinition KitBManager = new(
+        Guid.Parse("10000000-0000-4000-8000-000000000005"), "staging.kitb.manager@synthetic.invalid",
+        "QA SINTÉTICO Kit B Gestor", "SyntheticStaging:KitBManagerPassword");
+    private static readonly AccountDefinition KitBProfessional = new(
+        Guid.Parse("10000000-0000-4000-8000-000000000006"), "staging.kitb.professional@synthetic.invalid",
+        "QA SINTÉTICO Kit B Profissional", "SyntheticStaging:KitBProfessionalPassword");
+    private static readonly AccountDefinition KitBGuest = new(
+        Guid.Parse("10000000-0000-4000-8000-000000000007"), "staging.kitb.guest@synthetic.invalid",
+        "QA SINTÉTICO Kit B Convidado", "SyntheticStaging:KitBGuestPassword");
 
     private static readonly Guid CompanyId = Guid.Parse("20000000-0000-4000-8000-000000000001");
     private static readonly Guid SpaceId = Guid.Parse("30000000-0000-4000-8000-000000000001");
-    private static readonly Guid InvitationId = Guid.Parse("40000000-0000-4000-8000-000000000001");
-    private static readonly string CompanyName = "QA SINTÉTICO — Empresa Staging";
-    private static readonly string SpaceName = "QA SINTÉTICO — Sala de teste";
 
     private static readonly CustomerDefinition CompanyCustomer = new(
         Guid.Parse("50000000-0000-4000-8000-000000000001"), CompanyId, null, Manager.Id,
@@ -137,6 +144,25 @@ public sealed class StagingSyntheticSeed(AppDbContext db, UserManager<Usuario> u
         Guid.Parse("60000000-0000-4000-8000-000000000003"), null, TesterTwo.Id,
         "QA SINTÉTICO — Atendimento testador dois", 30, 0m);
 
+    private static readonly CompanyKit KitA = new(CompanyId, "QA SINTÉTICO — Empresa Staging",
+        SpaceId, "QA SINTÉTICO — Sala de teste",
+        Guid.Parse("40000000-0000-4000-8000-000000000001"), Guid.Parse("41000000-0000-4000-8000-000000000001"),
+        "40000000", Manager, Professional, CompanyCustomer, CompanyService,
+        Guid.Parse("70000000-0000-4000-8000-000000000001"), Guid.Parse("70000000-0000-4000-8000-000000000002"),
+        Guid.Parse("70000000-0000-4000-8000-000000000003"), Guid.Parse("70000000-0000-4000-8000-000000000004"));
+
+    private static readonly Guid KitBCompanyId = Guid.Parse("20000000-0000-4000-8000-000000000002");
+    private static readonly CompanyKit KitB = new(KitBCompanyId, "QA SINTÉTICO — Empresa Kit B",
+        Guid.Parse("30000000-0000-4000-8000-000000000002"), "QA SINTÉTICO — Sala Kit B",
+        Guid.Parse("40000000-0000-4000-8000-000000000002"), Guid.Parse("41000000-0000-4000-8000-000000000002"),
+        "42000000", KitBManager, KitBProfessional,
+        new(Guid.Parse("50000000-0000-4000-8000-000000000004"), KitBCompanyId, null, KitBManager.Id,
+            "QA SINTÉTICO — Cliente Empresa Kit B", "staging.kitb.company-customer@synthetic.invalid", "00000000004"),
+        new(Guid.Parse("60000000-0000-4000-8000-000000000004"), KitBCompanyId, null,
+            "QA SINTÉTICO — Atendimento empresa Kit B", 30, 0m),
+        Guid.Parse("70000000-0000-4000-8000-000000000005"), Guid.Parse("70000000-0000-4000-8000-000000000006"),
+        Guid.Parse("70000000-0000-4000-8000-000000000007"), Guid.Parse("70000000-0000-4000-8000-000000000008"));
+
     public async Task RunAsync(IConfiguration configuration, CancellationToken ct)
     {
         await db.Database.OpenConnectionAsync(ct);
@@ -146,46 +172,47 @@ public sealed class StagingSyntheticSeed(AppDbContext db, UserManager<Usuario> u
             await db.Database.ExecuteSqlRawAsync($"SELECT pg_advisory_lock({AdvisoryLockKey})", ct);
             lockAcquired = true;
 
-            var marker = await db.AuditEvents.AsNoTracking()
-                .SingleOrDefaultAsync(x => x.Id == CompletionMarkerId, ct);
-            if (marker is not null)
+            if (!await IsCompletedAsync(CompletionMarkerId, "Staging.SeedConcluido", CompanyId, ct))
             {
-                if (marker.Action != "Staging.SeedConcluido" || marker.EmpresaId != CompanyId ||
-                    marker.ResourceId != CompanyId)
-                    throw new InvalidOperationException("O marcador append-only do seed diverge.");
-                return;
+                var passwords = ReadPasswords(configuration);
+
+                await EnsureAccountAsync(Manager, passwords.Manager, ct);
+                await EnsureAccountAsync(Professional, passwords.Professional, ct);
+                await EnsureAccountAsync(TesterOne, passwords.TesterOne, ct);
+                await EnsureAccountAsync(TesterTwo, passwords.TesterTwo, ct);
+
+                await EnsureCompanyFoundationAsync(KitA, ct);
+                await EnsureCustomerAsync(CompanyCustomer, ct);
+                await EnsureCustomerAsync(TesterOneCustomer, ct);
+                await EnsureCustomerAsync(TesterTwoCustomer, ct);
+                await EnsureServiceAsync(CompanyService, Manager.Id, ct);
+                await EnsureServiceAsync(TesterOneService, Manager.Id, ct);
+                await EnsureServiceAsync(TesterTwoService, Manager.Id, ct);
+
+                await EnsureCompanyBookingAsync(KitA, ct);
+                await EnsurePersonalBookingAsync(TesterOne, TesterOneCustomer, TesterOneService, TimeOnly.FromTimeSpan(TimeSpan.FromHours(11)), ct);
+                await EnsurePersonalBookingAsync(TesterTwo, TesterTwoCustomer, TesterTwoService, TimeOnly.FromTimeSpan(TimeSpan.FromHours(12)), ct);
+
+                await MarkCompletedAsync(CompletionMarkerId, "Staging.SeedConcluido", Manager.Id, CompanyId,
+                    "Seed sintético inicial aplicado.", ct);
             }
 
-            var passwords = ReadPasswords(configuration);
-
-            await EnsureAccountAsync(Manager, passwords.Manager, ct);
-            await EnsureAccountAsync(Professional, passwords.Professional, ct);
-            await EnsureAccountAsync(TesterOne, passwords.TesterOne, ct);
-            await EnsureAccountAsync(TesterTwo, passwords.TesterTwo, ct);
-
-            await EnsureCompanyFoundationAsync(ct);
-            await EnsureCustomerAsync(CompanyCustomer, ct);
-            await EnsureCustomerAsync(TesterOneCustomer, ct);
-            await EnsureCustomerAsync(TesterTwoCustomer, ct);
-            await EnsureServiceAsync(CompanyService, ct);
-            await EnsureServiceAsync(TesterOneService, ct);
-            await EnsureServiceAsync(TesterTwoService, ct);
-
-            await EnsureCompanyBookingAsync(ct);
-            await EnsurePersonalBookingAsync(TesterOne, TesterOneCustomer, TesterOneService, TimeOnly.FromTimeSpan(TimeSpan.FromHours(11)), ct);
-            await EnsurePersonalBookingAsync(TesterTwo, TesterTwoCustomer, TesterTwoService, TimeOnly.FromTimeSpan(TimeSpan.FromHours(12)), ct);
-
-            db.AuditEvents.Add(new AuditEvent
+            if (!await IsCompletedAsync(KitBCompletionMarkerId, "Staging.KitBConcluido", KitBCompanyId, ct))
             {
-                Id = CompletionMarkerId,
-                ActorId = Manager.Id,
-                EmpresaId = CompanyId,
-                Action = "Staging.SeedConcluido",
-                Reason = "Seed sintético inicial aplicado.",
-                ResourceId = CompanyId,
-                OccurredAt = clock.GetUtcNow().UtcDateTime
-            });
-            await db.SaveChangesAsync(ct);
+                var passwords = ReadKitBPasswords(configuration);
+
+                await EnsureAccountAsync(KitBManager, passwords.Manager, ct);
+                await EnsureAccountAsync(KitBProfessional, passwords.Professional, ct);
+                await EnsureAccountAsync(KitBGuest, passwords.Guest, ct);
+
+                await EnsureCompanyFoundationAsync(KitB, ct);
+                await EnsureCustomerAsync(KitB.Customer, ct);
+                await EnsureServiceAsync(KitB.Service, KitBManager.Id, ct);
+                await EnsureCompanyBookingAsync(KitB, ct);
+
+                await MarkCompletedAsync(KitBCompletionMarkerId, "Staging.KitBConcluido", KitBManager.Id, KitBCompanyId,
+                    "Kit B sintético aplicado.", ct);
+            }
         }
         finally
         {
@@ -196,6 +223,43 @@ public sealed class StagingSyntheticSeed(AppDbContext db, UserManager<Usuario> u
             }
             await db.Database.CloseConnectionAsync();
         }
+    }
+
+    private async Task<bool> IsCompletedAsync(Guid markerId, string action, Guid companyId, CancellationToken ct)
+    {
+        var marker = await db.AuditEvents.AsNoTracking().SingleOrDefaultAsync(x => x.Id == markerId, ct);
+        if (marker is null) return false;
+        if (marker.Action != action || marker.EmpresaId != companyId || marker.ResourceId != companyId)
+            throw new InvalidOperationException("O marcador append-only do seed diverge.");
+        return true;
+    }
+
+    private async Task MarkCompletedAsync(Guid markerId, string action, Guid actorId, Guid companyId,
+        string reason, CancellationToken ct)
+    {
+        db.AuditEvents.Add(new AuditEvent
+        {
+            Id = markerId,
+            ActorId = actorId,
+            EmpresaId = companyId,
+            Action = action,
+            Reason = reason,
+            ResourceId = companyId,
+            OccurredAt = clock.GetUtcNow().UtcDateTime
+        });
+        await db.SaveChangesAsync(ct);
+    }
+
+    private static KitBPasswordSet ReadKitBPasswords(IConfiguration configuration)
+    {
+        var values = new[]
+        {
+            configuration[KitBManager.PasswordKey], configuration[KitBProfessional.PasswordKey],
+            configuration[KitBGuest.PasswordKey]
+        };
+        if (values.Any(x => !IsAcceptablePassword(x)))
+            throw new InvalidOperationException("As três senhas sintéticas do Kit B precisam estar configuradas em variáveis privadas.");
+        return new(values[0]!, values[1]!, values[2]!);
     }
 
     private static PasswordSet ReadPasswords(IConfiguration configuration)
@@ -242,68 +306,65 @@ public sealed class StagingSyntheticSeed(AppDbContext db, UserManager<Usuario> u
             throw new InvalidOperationException("Uma identidade sintética existente diverge; nenhuma conta foi alterada.");
     }
 
-    private async Task EnsureCompanyFoundationAsync(CancellationToken ct)
+    private async Task EnsureCompanyFoundationAsync(CompanyKit kit, CancellationToken ct)
     {
-        var existing = await db.Empresas.SingleOrDefaultAsync(x => x.Id == CompanyId, ct);
+        var existing = await db.Empresas.SingleOrDefaultAsync(x => x.Id == kit.CompanyId, ct);
         if (existing is null)
         {
-            if (await db.Empresas.AnyAsync(x => x.ProprietarioId == Manager.Id && x.Nome == CompanyName, ct))
+            if (await db.Empresas.AnyAsync(x => x.ProprietarioId == kit.Manager.Id && x.Nome == kit.CompanyName, ct))
                 throw new InvalidOperationException("Existe uma empresa homônima fora dos IDs sintéticos fixos.");
             existing = new Empresa
             {
-                Id = CompanyId,
-                ProprietarioId = Manager.Id,
-                Nome = CompanyName,
+                Id = kit.CompanyId,
+                ProprietarioId = kit.Manager.Id,
+                Nome = kit.CompanyName,
                 LimiteEspacos = 5,
                 AssinaturaAtiva = false,
                 PilotoAtivo = true,
                 ModoCatalogo = ModoCatalogo.Centralizado
             };
             db.Empresas.Add(existing);
-            AddAudit(Guid.Parse("70000000-0000-4000-8000-000000000001"), Manager.Id,
-                CompanyId, "Empresa.Criada", CompanyId);
-            AddAudit(Guid.Parse("70000000-0000-4000-8000-000000000002"), null,
-                CompanyId, "Empresa.PilotoAtivado", CompanyId, PilotReason);
+            AddAudit(kit.CompanyAuditId, kit.Manager.Id, kit.CompanyId, "Empresa.Criada", kit.CompanyId);
+            AddAudit(kit.PilotAuditId, null, kit.CompanyId, "Empresa.PilotoAtivado", kit.CompanyId, PilotReason);
             await db.SaveChangesAsync(ct);
         }
-        else if (existing.ProprietarioId != Manager.Id || existing.Nome != CompanyName || !existing.PilotoAtivo)
+        else if (existing.ProprietarioId != kit.Manager.Id || existing.Nome != kit.CompanyName || !existing.PilotoAtivo)
             throw new InvalidOperationException("A empresa sintética existente diverge; nenhuma alteração foi aplicada.");
 
-        await EnsureSpaceAsync(ct);
-        await EnsureProfessionalAgreementAsync(ct);
+        await EnsureSpaceAsync(kit, ct);
+        await EnsureProfessionalAgreementAsync(kit, ct);
     }
 
-    private async Task EnsureSpaceAsync(CancellationToken ct)
+    private async Task EnsureSpaceAsync(CompanyKit kit, CancellationToken ct)
     {
-        var space = await db.EspacosEmpresa.SingleOrDefaultAsync(x => x.Id == SpaceId, ct);
+        var space = await db.EspacosEmpresa.SingleOrDefaultAsync(x => x.Id == kit.SpaceId, ct);
         if (space is null)
         {
-            if (await db.EspacosEmpresa.AnyAsync(x => x.EmpresaId == CompanyId && x.Nome == SpaceName, ct))
+            if (await db.EspacosEmpresa.AnyAsync(x => x.EmpresaId == kit.CompanyId && x.Nome == kit.SpaceName, ct))
                 throw new InvalidOperationException("Existe um espaço homônimo fora dos IDs sintéticos fixos.");
-            space = new EspacoEmpresa { Id = SpaceId, EmpresaId = CompanyId, Nome = SpaceName, Ativo = true };
+            space = new EspacoEmpresa { Id = kit.SpaceId, EmpresaId = kit.CompanyId, Nome = kit.SpaceName, Ativo = true };
             db.EspacosEmpresa.Add(space);
-            AddAudit(Guid.Parse("70000000-0000-4000-8000-000000000003"), Manager.Id,
-                CompanyId, "Espaco.Criado", SpaceId);
+            AddAudit(kit.SpaceAuditId, kit.Manager.Id, kit.CompanyId, "Espaco.Criado", kit.SpaceId);
             await db.SaveChangesAsync(ct);
         }
-        else if (space.EmpresaId != CompanyId || space.Nome != SpaceName || !space.Ativo)
+        else if (space.EmpresaId != kit.CompanyId || space.Nome != kit.SpaceName || !space.Ativo)
             throw new InvalidOperationException("O espaço sintético existente diverge; nenhuma alteração foi aplicada.");
     }
 
-    private async Task EnsureProfessionalAgreementAsync(CancellationToken ct)
+    private async Task EnsureProfessionalAgreementAsync(CompanyKit kit, CancellationToken ct)
     {
-        var invitation = await db.CompanyInvitations.SingleOrDefaultAsync(x => x.Id == InvitationId, ct);
+        var invitation = await db.CompanyInvitations.SingleOrDefaultAsync(x => x.Id == kit.InvitationId, ct);
         if (invitation is null)
         {
-            if (await db.CompanyInvitations.AnyAsync(x => x.CompanyId == CompanyId && x.InviteeId == Professional.Id, ct) ||
-                await db.VinculosEmpresa.AnyAsync(x => x.EmpresaId == CompanyId && x.UsuarioId == Professional.Id, ct))
+            if (await db.CompanyInvitations.AnyAsync(x => x.CompanyId == kit.CompanyId && x.InviteeId == kit.Professional.Id, ct) ||
+                await db.VinculosEmpresa.AnyAsync(x => x.EmpresaId == kit.CompanyId && x.UsuarioId == kit.Professional.Id, ct))
                 throw new InvalidOperationException("Já existe um vínculo empresarial fora dos IDs sintéticos fixos.");
             var now = clock.GetUtcNow().UtcDateTime;
             invitation = new CompanyInvitation
             {
-                Id = InvitationId,
-                CompanyId = CompanyId,
-                InviteeId = Professional.Id,
+                Id = kit.InvitationId,
+                CompanyId = kit.CompanyId,
+                InviteeId = kit.Professional.Id,
                 Role = PapelVinculo.Profissional,
                 Status = InvitationStatus.Accepted,
                 CreatedAtUtc = now,
@@ -311,8 +372,8 @@ public sealed class StagingSyntheticSeed(AppDbContext db, UserManager<Usuario> u
                 ResolvedAtUtc = now,
                 Periods = Enumerable.Range(0, 7).Select(day => new ContractedPeriod
                 {
-                    Id = Guid.Parse($"40000000-0000-4000-8000-{day + 10:000000000000}"),
-                    SpaceId = SpaceId,
+                    Id = kit.PeriodId(day),
+                    SpaceId = kit.SpaceId,
                     DayOfWeek = day,
                     StartsAt = TimeOnly.FromTimeSpan(TimeSpan.FromHours(8)),
                     EndsAt = TimeOnly.FromTimeSpan(TimeSpan.FromHours(18))
@@ -321,30 +382,29 @@ public sealed class StagingSyntheticSeed(AppDbContext db, UserManager<Usuario> u
             db.CompanyInvitations.Add(invitation);
             db.VinculosEmpresa.Add(new VinculoEmpresa
             {
-                Id = Guid.Parse("41000000-0000-4000-8000-000000000001"),
-                EmpresaId = CompanyId,
-                UsuarioId = Professional.Id,
+                Id = kit.MembershipId,
+                EmpresaId = kit.CompanyId,
+                UsuarioId = kit.Professional.Id,
                 Papel = PapelVinculo.Profissional,
                 Estado = EstadoVinculo.Ativo,
-                AcceptedInvitationId = InvitationId
+                AcceptedInvitationId = kit.InvitationId
             });
-            AddAudit(Guid.Parse("70000000-0000-4000-8000-000000000004"), Professional.Id,
-                CompanyId, "ConviteEmpresa.Accepted", InvitationId);
+            AddAudit(kit.InvitationAuditId, kit.Professional.Id, kit.CompanyId, "ConviteEmpresa.Accepted", kit.InvitationId);
             await db.SaveChangesAsync(ct);
             return;
         }
 
-        var membership = await db.VinculosEmpresa.SingleOrDefaultAsync(x => x.EmpresaId == CompanyId &&
-            x.UsuarioId == Professional.Id, ct);
-        var periods = await db.ContractedPeriods.Where(x => x.InvitationId == InvitationId)
+        var membership = await db.VinculosEmpresa.SingleOrDefaultAsync(x => x.EmpresaId == kit.CompanyId &&
+            x.UsuarioId == kit.Professional.Id, ct);
+        var periods = await db.ContractedPeriods.Where(x => x.InvitationId == kit.InvitationId)
             .OrderBy(x => x.DayOfWeek).ToArrayAsync(ct);
-        if (invitation.CompanyId != CompanyId || invitation.InviteeId != Professional.Id ||
+        if (invitation.CompanyId != kit.CompanyId || invitation.InviteeId != kit.Professional.Id ||
             invitation.Role != PapelVinculo.Profissional || invitation.Status != InvitationStatus.Accepted ||
-            membership is null || membership.Id != Guid.Parse("41000000-0000-4000-8000-000000000001") ||
+            membership is null || membership.Id != kit.MembershipId ||
             membership.Papel != PapelVinculo.Profissional || membership.Estado != EstadoVinculo.Ativo ||
-            membership.AcceptedInvitationId != InvitationId || periods.Length != 7 ||
-            periods.Where((period, index) => period.Id != Guid.Parse($"40000000-0000-4000-8000-{index + 10:000000000000}") ||
-                period.DayOfWeek != index || period.SpaceId != SpaceId ||
+            membership.AcceptedInvitationId != kit.InvitationId || periods.Length != 7 ||
+            periods.Where((period, index) => period.Id != kit.PeriodId(index) ||
+                period.DayOfWeek != index || period.SpaceId != kit.SpaceId ||
                 period.StartsAt != TimeOnly.FromTimeSpan(TimeSpan.FromHours(8)) ||
                 period.EndsAt != TimeOnly.FromTimeSpan(TimeSpan.FromHours(18))).Any())
             throw new InvalidOperationException("O acordo profissional sintético existente diverge; nenhuma alteração foi aplicada.");
@@ -385,7 +445,7 @@ public sealed class StagingSyntheticSeed(AppDbContext db, UserManager<Usuario> u
             throw new InvalidOperationException("O cliente sintético existente diverge; nenhuma alteração foi aplicada.");
     }
 
-    private async Task EnsureServiceAsync(ServiceDefinition definition, CancellationToken ct)
+    private async Task EnsureServiceAsync(ServiceDefinition definition, Guid companyActorId, CancellationToken ct)
     {
         var existing = await db.ContextServices.SingleOrDefaultAsync(x => x.Id == definition.Id, ct);
         var byNaturalKey = await db.ContextServices.Where(x => x.Name == definition.Name &&
@@ -406,7 +466,7 @@ public sealed class StagingSyntheticSeed(AppDbContext db, UserManager<Usuario> u
             };
             db.ContextServices.Add(existing);
             AddAudit(ServiceAuditId(definition.Id),
-                definition.PersonalOwnerId ?? Manager.Id, definition.CompanyId,
+                definition.PersonalOwnerId ?? companyActorId, definition.CompanyId,
                 "ServicoContextual.Criado", definition.Id);
             await db.SaveChangesAsync(ct);
             return;
@@ -419,14 +479,14 @@ public sealed class StagingSyntheticSeed(AppDbContext db, UserManager<Usuario> u
             throw new InvalidOperationException("O serviço sintético existente diverge; nenhuma alteração foi aplicada.");
     }
 
-    private async Task EnsureCompanyBookingAsync(CancellationToken ct)
+    private async Task EnsureCompanyBookingAsync(CompanyKit kit, CancellationToken ct)
     {
-        var existing = await db.ContextBookings.Where(x => x.CompanyId == CompanyId &&
-            (x.CustomerId == CompanyCustomer.Id || x.IdentityCustomerId == CompanyCustomer.Id)).ToArrayAsync(ct);
+        var existing = await db.ContextBookings.Where(x => x.CompanyId == kit.CompanyId &&
+            (x.CustomerId == kit.Customer.Id || x.IdentityCustomerId == kit.Customer.Id)).ToArrayAsync(ct);
         if (existing.Length > 0)
         {
-            if (existing.Length != 1 || !Matches(existing[0], CompanyCustomer, CompanyService,
-                Professional.Id, CompanyId, SpaceId))
+            if (existing.Length != 1 || !Matches(existing[0], kit.Customer, kit.Service,
+                kit.Professional.Id, kit.CompanyId, kit.SpaceId))
                 throw new InvalidOperationException("O atendimento sintético empresarial existente diverge; nenhuma alteração foi aplicada.");
             return;
         }
@@ -436,8 +496,8 @@ public sealed class StagingSyntheticSeed(AppDbContext db, UserManager<Usuario> u
             var date = DateOnly.FromDateTime(agendaClock.LocalNow).AddDays(day);
             try
             {
-                await companyBookings.CreateAsync(Manager.Id, CompanyId, new CreateCompanyBookingInput(
-                    CompanyCustomer.Id, CompanyService.Id, Professional.Id, SpaceId, date,
+                await companyBookings.CreateAsync(kit.Manager.Id, kit.CompanyId, new CreateCompanyBookingInput(
+                    kit.Customer.Id, kit.Service.Id, kit.Professional.Id, kit.SpaceId, date,
                     TimeOnly.FromTimeSpan(TimeSpan.FromHours(10)), false), ct);
                 return;
             }
@@ -509,6 +569,14 @@ public sealed class StagingSyntheticSeed(AppDbContext db, UserManager<Usuario> u
 
     private sealed record AccountDefinition(Guid Id, string Email, string Name, string PasswordKey);
     private sealed record PasswordSet(string Manager, string Professional, string TesterOne, string TesterTwo);
+    private sealed record KitBPasswordSet(string Manager, string Professional, string Guest);
+    private sealed record CompanyKit(Guid CompanyId, string CompanyName, Guid SpaceId, string SpaceName,
+        Guid InvitationId, Guid MembershipId, string PeriodPrefix, AccountDefinition Manager,
+        AccountDefinition Professional, CustomerDefinition Customer, ServiceDefinition Service,
+        Guid CompanyAuditId, Guid PilotAuditId, Guid SpaceAuditId, Guid InvitationAuditId)
+    {
+        public Guid PeriodId(int day) => Guid.Parse($"{PeriodPrefix}-0000-4000-8000-{day + 10:000000000000}");
+    }
     private sealed record CustomerDefinition(Guid Id, Guid? CompanyId, Guid? PersonalOwnerId,
         Guid RegisteredById, string Name, string Email, string Mobile);
     private sealed record ServiceDefinition(Guid Id, Guid? CompanyId, Guid? PersonalOwnerId,
