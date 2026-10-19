@@ -222,7 +222,10 @@ public sealed class SchemaTests(PostgresFixture fixture) : DatabaseTest(fixture)
         var connection = await Fixture.CreateEmptyDatabaseAsync();
         await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
             .UseNpgsql(connection).Options);
-        await db.GetService<IMigrator>().MigrateAsync("20260929071359_AddBookingProposalNotifications");
+        const string baselineMigration = "20260929071359_AddBookingProposalNotifications";
+        await db.GetService<IMigrator>().MigrateAsync(baselineMigration);
+        await using var historical = HistoricalMigrationModel.CreateContext(connection,
+            HistoricalMigrationModel.Target(db, baselineMigration));
         await using var api = new TestApi(connection);
         var (actor, _, _) = await api.AccountAsync();
         var customer = new ContextCustomer
@@ -245,6 +248,8 @@ public sealed class SchemaTests(PostgresFixture fixture) : DatabaseTest(fixture)
         {
             PersonalOwnerId = actor.Id,
             ProfessionalId = actor.Id,
+            CustomerId = customer.Id,
+            ServiceId = service.Id,
             Customer = customer,
             Service = service,
             ServiceName = service.Name,
@@ -257,10 +262,12 @@ public sealed class SchemaTests(PostgresFixture fixture) : DatabaseTest(fixture)
             EndsAtUtc = date.ToDateTime(new(10, 30), DateTimeKind.Utc),
             CreatedAtUtc = DateTime.UtcNow
         };
-        db.ContextBookings.Add(booking);
-        await db.SaveChangesAsync();
+        HistoricalMigrationModel.AddRow(historical, typeof(ContextCustomer).FullName!, customer);
+        HistoricalMigrationModel.AddRow(historical, typeof(ContextService).FullName!, service);
+        HistoricalMigrationModel.AddRow(historical, typeof(ContextBooking).FullName!, booking);
+        await historical.SaveChangesAsync();
         var proposalId = Guid.NewGuid();
-        Assert.Equal(1, await db.Database.ExecuteSqlInterpolatedAsync($"""
+        Assert.Equal(1, await historical.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO "PropostasMudancaAtendimento"
               ("Id", "BookingId", "PersonalOwnerId", "CustomerId", "ProfessionalId",
                "Date", "StartTime", "EndTime", "StartsAtUtc", "EndsAtUtc",

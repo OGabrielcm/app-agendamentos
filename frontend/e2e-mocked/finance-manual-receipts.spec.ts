@@ -1,5 +1,8 @@
 import { test, expect, type Page, type Route } from "@playwright/test";
-import type { ManualReceipt, ReceiptPreview } from "../src/manualReceipts";
+import type {
+  ManualReceipt,
+  ReceiptPreview,
+} from "../src/features/financeiro/manualReceipts";
 
 const actor = {
   id: "00000000-0000-0000-0000-000000000701",

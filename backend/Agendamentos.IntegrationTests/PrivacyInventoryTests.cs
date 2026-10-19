@@ -8,6 +8,7 @@ using Agendamentos.Api.Companies;
 using Agendamentos.Api.Communications;
 using Agendamentos.Api.Contexts;
 using Agendamentos.Api.Data;
+using Agendamentos.Api.Finance;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -28,13 +29,14 @@ public sealed class PrivacyInventoryTests(PostgresFixture fixture) : DatabaseTes
         "revisoes_particulares", "comunicacoes_particulares", "capturas_particulares", "empresas_proprias",
         "vinculos", "convites_recebidos", "acordos_vinculo", "pedidos_saida", "servicos_profissionais",
         "reservas_profissionais", "propostas_profissionais", "autoria_clientes_empresa", "autoria_revisoes_empresa",
-        "autoria_auditoria_empresa", "autoria_permissoes_empresa", "autoria_saidas_empresa", "referencias_identidade", "auditoria_conta"
+        "autoria_auditoria_empresa", "autoria_permissoes_empresa", "autoria_saidas_empresa", "referencias_identidade",
+        "auditoria_conta", "recebimentos_manuais_f1"
     ];
     private static readonly string[] CompanyCategories =
     [
         "empresa", "espacos", "vinculos", "permissoes", "convites", "acordos_vinculo", "pedidos_saida", "clientes",
         "servicos", "reservas", "series", "propostas", "revisoes", "comunicacoes", "capturas", "auditoria",
-        "autores_referenciados"
+        "autores_referenciados", "recebimentos_manuais_f1"
     ];
     private static readonly string[] RequiredBlockers =
     [
@@ -68,6 +70,24 @@ public sealed class PrivacyInventoryTests(PostgresFixture fixture) : DatabaseTes
         db.Empresas.Add(company);
         await db.SaveChangesAsync();
         return company;
+    }
+
+    private static async Task<ManualBookingReceiptDto> ConfirmF1(ManualReceiptTestData.Actor actor, Guid booking,
+        string receiverKind)
+    {
+        var preview = await ManualReceiptTestData.Preview(actor, booking);
+        return await ManualReceiptTestData.Confirm(actor, booking,
+            ManualReceiptTestData.Input(preview, actor, receiverKind));
+    }
+
+    private async Task CreateF1Receipt(ManualReceiptTestData data, ManualReceiptTestData.Scope scope,
+        ManualReceiptTestData.Actor actor, string receiverKind, string time = "10:00", bool createPaidCycle = true)
+    {
+        if (createPaidCycle)
+            await data.Paid(receiverKind == "CompanyCash" ? null : actor.Id,
+                receiverKind == "CompanyCash" ? scope.CompanyId : null);
+        var booking = await data.Book(scope, time);
+        await ConfirmF1(actor, booking, receiverKind);
     }
 
     private static ContextCustomer Customer(Guid actor, Guid? company = null) => new()
@@ -119,7 +139,7 @@ public sealed class PrivacyInventoryTests(PostgresFixture fixture) : DatabaseTes
     private async Task<ContextSeed> SeedContext(Guid actor, Guid? company = null)
     {
         await using var db = Fixture.CreateContext();
-        var customers = Enumerable.Range(0, 3).Select(_ => Customer(actor, company))
+        var customers = Enumerable.Range(0, 4).Select(_ => Customer(actor, company))
             .OrderBy(x => x.Id.ToString("N"), StringComparer.Ordinal).ToArray();
         var service = Service(actor, company);
         var space = company is null ? null : new EspacoEmpresa { EmpresaId = company.Value, Nome = "Espaço confidencial" };
@@ -156,21 +176,45 @@ public sealed class PrivacyInventoryTests(PostgresFixture fixture) : DatabaseTes
                 DecidedAtUtc = status == BookingProposalStatus.Pending ? null : bookings[0].StartsAtUtc.AddHours(-2),
                 Status = status
             }));
-        db.CustomerDuplicateReviews.AddRange(Enum.GetValues<CustomerDuplicateReviewStatus>().Select((status, index) =>
+        db.CustomerDuplicateReviews.AddRange(new[]
+        {
+            (Status: CustomerDuplicateReviewStatus.Pending, First: customers[0], Second: customers[1]),
+            (Status: CustomerDuplicateReviewStatus.Different, First: customers[1], Second: customers[2]),
+            (Status: CustomerDuplicateReviewStatus.Merged, First: customers[2], Second: customers[3])
+        }.Select(review =>
             new CustomerDuplicateReview
             {
                 PersonalOwnerId = company is null ? actor : null,
                 CompanyId = company,
-                FirstCustomer = customers[index],
-                SecondCustomer = customers[index + 1],
+                FirstCustomer = review.First,
+                SecondCustomer = review.Second,
                 EmailMatches = true,
                 MobileMatches = true,
-                Status = status,
+                Status = review.Status,
                 CreatedAtUtc = CreatedAt,
                 InitialDetectedById = actor,
-                DecidedAtUtc = status == CustomerDuplicateReviewStatus.Pending ? null : CreatedAt.AddHours(1),
-                DecidedById = status == CustomerDuplicateReviewStatus.Pending ? null : actor
+                DecidedAtUtc = review.Status == CustomerDuplicateReviewStatus.Pending ? null : CreatedAt.AddHours(1),
+                DecidedById = review.Status == CustomerDuplicateReviewStatus.Pending ? null : actor,
+                SurvivorCustomerId = review.Status == CustomerDuplicateReviewStatus.Merged ? review.First.Id : null,
+                NameSourceCustomerId = review.Status == CustomerDuplicateReviewStatus.Merged ? review.First.Id : null,
+                EmailSourceCustomerId = review.Status == CustomerDuplicateReviewStatus.Merged ? review.Second.Id : null,
+                MobileSourceCustomerId = review.Status == CustomerDuplicateReviewStatus.Merged ? review.First.Id : null,
+                ActiveSourceCustomerId = review.Status == CustomerDuplicateReviewStatus.Merged ? review.Second.Id : null
             }));
+        var mergedReview = db.CustomerDuplicateReviews.Local.Single(x => x.Status == CustomerDuplicateReviewStatus.Merged);
+        db.CustomerIdentityMergeMembers.AddRange(
+            new CustomerIdentityMergeMember
+            {
+                Customer = customers[2],
+                Review = mergedReview,
+                Role = CustomerIdentityMergeRole.Survivor
+            },
+            new CustomerIdentityMergeMember
+            {
+                Customer = customers[3],
+                Review = mergedReview,
+                Role = CustomerIdentityMergeRole.Source
+            });
         foreach (var status in Enum.GetValues<NotificationStatus>())
         {
             var job = new NotificationJob
@@ -390,12 +434,12 @@ public sealed class PrivacyInventoryTests(PostgresFixture fixture) : DatabaseTes
 
     private static void ContextCounts(JsonElement body, bool company)
     {
-        Count(body, company ? "clientes" : "clientes_particulares", 3);
+        Count(body, company ? "clientes" : "clientes_particulares", 4);
         Count(body, company ? "servicos" : "servicos_particulares", 1);
         Count(body, company ? "reservas" : "reservas_particulares", 4, 1);
         Count(body, company ? "series" : "series_particulares", 2);
         Count(body, company ? "propostas" : "propostas_particulares", 5, 1);
-        Count(body, company ? "revisoes" : "revisoes_particulares", 2, 1);
+        Count(body, company ? "revisoes" : "revisoes_particulares", 3, 1);
         Count(body, company ? "comunicacoes" : "comunicacoes_particulares", 4, 2);
         Count(body, company ? "capturas" : "capturas_particulares", 1);
     }
@@ -462,8 +506,8 @@ public sealed class PrivacyInventoryTests(PostgresFixture fixture) : DatabaseTes
         Count(body, "servicos_profissionais", 1);
         Count(body, "reservas_profissionais", 4, 1);
         Count(body, "propostas_profissionais", 5, 1);
-        Count(body, "autoria_clientes_empresa", 3);
-        Count(body, "autoria_revisoes_empresa", 2);
+        Count(body, "autoria_clientes_empresa", 4);
+        Count(body, "autoria_revisoes_empresa", 3);
         Count(body, "autoria_auditoria_empresa", 2);
         Count(body, "autoria_permissoes_empresa", 1);
         Count(body, "autoria_saidas_empresa", 1);
@@ -522,6 +566,64 @@ public sealed class PrivacyInventoryTests(PostgresFixture fixture) : DatabaseTes
     }
 
     [Fact]
+    public async Task F1ReceiptsUseAccountForeignKeysAndExactCompanyOriginWithoutFinancialDetails()
+    {
+        var data = new ManualReceiptTestData(Fixture);
+        await using var api = data.Api();
+        using var personal = await data.Personal(api);
+        using var company = await data.Company(api);
+        using var otherCompany = await data.Company(api);
+        using var attendant = await data.Attendant(api, company);
+        await data.Grant(company, attendant, FuncoesEmpresa.FinanceiroPagamentosConfirmar, true);
+        await CreateF1Receipt(data, personal, personal.Owner, "Personal");
+        await CreateF1Receipt(data, company, company.Owner, "CompanyCash");
+        await CreateF1Receipt(data, company, company.Professional, "ProfessionalDirect", "11:00");
+        await CreateF1Receipt(data, company, attendant, "CompanyCash", "12:00", createPaidCycle: false);
+        await CreateF1Receipt(data, otherCompany, otherCompany.Owner, "CompanyCash");
+
+        var personalAccount = await Read(personal.Owner.Client, AccountRoute);
+        var companyOwnerAccount = await Read(company.Owner.Client, AccountRoute);
+        var companyProfessionalAccount = await Read(company.Professional.Client, AccountRoute);
+        var companyAttendantAccount = await Read(attendant.Client, AccountRoute);
+        var companyInventory = await Read(company.Owner.Client, CompanyRoute(company.CompanyId!.Value));
+        var otherCompanyInventory = await Read(otherCompany.Owner.Client, CompanyRoute(otherCompany.CompanyId!.Value));
+        Envelope(personalAccount, personal.Owner.Id, false);
+        Envelope(companyOwnerAccount, company.Owner.Id, false);
+        Envelope(companyProfessionalAccount, company.Professional.Id, false);
+        Envelope(companyAttendantAccount, attendant.Id, false);
+        Envelope(companyInventory, company.CompanyId.Value, true);
+        Envelope(otherCompanyInventory, otherCompany.CompanyId.Value, true);
+        Count(personalAccount, "recebimentos_manuais_f1", 1);
+        Count(companyOwnerAccount, "recebimentos_manuais_f1", 1);
+        Count(companyProfessionalAccount, "recebimentos_manuais_f1", 3);
+        Count(companyAttendantAccount, "recebimentos_manuais_f1", 1);
+        Count(companyInventory, "recebimentos_manuais_f1", 3);
+        Count(otherCompanyInventory, "recebimentos_manuais_f1", 1);
+
+        await using var db = Fixture.CreateContext();
+        var receipts = (await db.Set<ManualBookingReceipt>().ToArrayAsync()).ToArray();
+        Assert.Equal(5, receipts.Length);
+        foreach (var body in new[] { personalAccount, companyOwnerAccount, companyProfessionalAccount, companyAttendantAccount, companyInventory, otherCompanyInventory })
+            NoReceiptDetails(body, receipts);
+    }
+
+    private static void NoReceiptDetails(JsonElement body, IEnumerable<ManualBookingReceipt> receipts)
+    {
+        var raw = body.GetRawText();
+        foreach (var field in new[] { "bookingId", "customerId", "customerName", "serviceId", "serviceName", "receiptId",
+            "receiverKind", "receiverUserId", "receiverName", "financialOwnerUserId", "financialTermsVersionId",
+            "originalProfessionalId", "actorId", "priceCents", "currency", "snapshotState", "confirmedAtUtc" })
+            Assert.DoesNotContain(field, raw, StringComparison.OrdinalIgnoreCase);
+        foreach (var receipt in receipts)
+        {
+            foreach (var value in new[] { receipt.Id.ToString(), receipt.BookingId.ToString(), receipt.CustomerId.ToString(),
+                receipt.ServiceId.ToString(), receipt.PriceCents.ToString(), receipt.Currency, receipt.ReceiverKind.ToString(),
+                receipt.CustomerName, receipt.ServiceName, receipt.ReceiverName })
+                Assert.DoesNotContain(value, raw, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    [Fact]
     public async Task PersonalReferencesAndAuthorshipDoNotRequireOwnershipOrOpenCompanyData()
     {
         await using var api = Api();
@@ -535,19 +637,31 @@ public sealed class PrivacyInventoryTests(PostgresFixture fixture) : DatabaseTes
         var unavailableAuthor = Guid.NewGuid();
         await using (var db = Fixture.CreateContext())
         {
-            (await db.ContextCustomers.SingleAsync(x => x.Id == seed.Customers[1].Id)).RegisteredById = actor;
-            (await db.ContextServices.SingleAsync()).ProfessionalOwnerId = actor;
-            (await db.ContextBookings.SingleAsync(x => x.Status == ContextBookingStatus.Cancelado)).ProfessionalId = actor;
-            (await db.BookingChangeProposals.SingleAsync(x => x.Status == BookingProposalStatus.Rejected)).OriginalProfessionalId = actor;
-            (await db.CustomerDuplicateReviews.SingleAsync(x => x.Status == CustomerDuplicateReviewStatus.Different)).DecidedById = actor;
-            (await db.PermissoesVinculo.SingleAsync()).ConcedidaPorId = actor;
-            (await db.MembershipExitRequests.SingleAsync(x => x.Status == MembershipExitStatus.Completed)).DecidedById = actor;
-            db.AuditEvents.AddRange(
-                new AuditEvent { EmpresaId = company.Id, ActorId = actor, Action = "Teste.Autoria", OccurredAt = CreatedAt },
-                new AuditEvent { EmpresaId = company.Id, ActorId = unavailableAuthor, Action = "Teste.AutorIndisponivel", OccurredAt = CreatedAt },
-                new AuditEvent { ActorId = outsider, ResourceId = actor, Action = "Teste.ReferenciaConta", OccurredAt = CreatedAt },
-                new AuditEvent { ActorId = actor, ResourceId = outsider, Action = "Teste.AutoriaConta", OccurredAt = CreatedAt });
-            await db.SaveChangesAsync();
+            await using var transaction = await db.Database.BeginTransactionAsync();
+            await CustomerIdentityTestGuards.SetReviewGuardsAsync(db, false);
+            try
+            {
+                (await db.ContextCustomers.SingleAsync(x => x.Id == seed.Customers[1].Id)).RegisteredById = actor;
+                (await db.ContextServices.SingleAsync()).ProfessionalOwnerId = actor;
+                (await db.ContextBookings.SingleAsync(x => x.Status == ContextBookingStatus.Cancelado)).ProfessionalId = actor;
+                (await db.BookingChangeProposals.SingleAsync(x => x.Status == BookingProposalStatus.Rejected)).OriginalProfessionalId = actor;
+                (await db.CustomerDuplicateReviews.SingleAsync(x => x.Status == CustomerDuplicateReviewStatus.Different)).DecidedById = actor;
+                (await db.PermissoesVinculo.SingleAsync()).ConcedidaPorId = actor;
+                (await db.MembershipExitRequests.SingleAsync(x => x.Status == MembershipExitStatus.Completed)).DecidedById = actor;
+                db.AuditEvents.AddRange(
+                    new AuditEvent { EmpresaId = company.Id, ActorId = actor, Action = "Teste.Autoria", OccurredAt = CreatedAt },
+                    new AuditEvent { EmpresaId = company.Id, ActorId = unavailableAuthor, Action = "Teste.AutorIndisponivel", OccurredAt = CreatedAt },
+                    new AuditEvent { ActorId = outsider, ResourceId = actor, Action = "Teste.ReferenciaConta", OccurredAt = CreatedAt },
+                    new AuditEvent { ActorId = actor, ResourceId = outsider, Action = "Teste.AutoriaConta", OccurredAt = CreatedAt });
+                await db.SaveChangesAsync();
+                await CustomerIdentityTestGuards.SetReviewGuardsAsync(db, true);
+                await transaction.CommitAsync();
+            }
+            catch
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
         }
         var body = await Read(client, AccountRoute);
         Envelope(body, actor, false);
@@ -674,6 +788,85 @@ public sealed class PrivacyInventoryTests(PostgresFixture fixture) : DatabaseTes
         Assert.Equal(before, await DatabaseSnapshot());
     }
 
+    [Fact]
+    public async Task F1ReceiptCountsAreReadonlyRepeatableReadAndPreserveEveryPersistedTable()
+    {
+        var observer = new SqlObserver();
+        var data = new ManualReceiptTestData(Fixture);
+        await using var api = data.Api(observer);
+        using var company = await data.Company(api);
+        await CreateF1Receipt(data, company, company.Owner, "CompanyCash");
+        var before = await DatabaseSnapshot();
+        observer.Enabled = true;
+        var account = await Read(company.Owner.Client, AccountRoute);
+        var enterprise = await Read(company.Owner.Client, CompanyRoute(company.CompanyId!.Value));
+        observer.Enabled = false;
+        Envelope(account, company.Owner.Id, false);
+        Envelope(enterprise, company.CompanyId.Value, true);
+        Count(account, "recebimentos_manuais_f1", 1);
+        Count(enterprise, "recebimentos_manuais_f1", 1);
+        Assert.All(observer.Commands, sql => Assert.True(sql.TrimStart().StartsWith("SELECT", StringComparison.OrdinalIgnoreCase) ||
+            sql.Trim().TrimEnd(';').Equals("SET TRANSACTION READ ONLY", StringComparison.OrdinalIgnoreCase), sql));
+        Assert.Contains(observer.Commands, sql => sql.Contains("\"ManualBookingReceipts\"", StringComparison.Ordinal) &&
+            sql.Contains("count(", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal("repeatable read", observer.Isolation);
+        Assert.Equal("on", observer.ReadOnly);
+        Assert.Equal(before, await DatabaseSnapshot());
+    }
+
+    [Fact]
+    public async Task F1ReceiptCountIsWithheldWhenItsCurrentCompanyOwnerSessionIsRevokedDuringSnapshot()
+    {
+        var observer = new SqlObserver();
+        var data = new ManualReceiptTestData(Fixture);
+        await using var api = data.Api(observer);
+        using var company = await data.Company(api, browser: true);
+        await CreateF1Receipt(data, company, company.Owner, "CompanyCash");
+        observer.DuringInventory = () => Invalidate(company.Owner.Id, "revoke");
+        observer.Enabled = true;
+        using var response = await company.Owner.Client.GetAsync(CompanyRoute(company.CompanyId!.Value));
+        observer.Enabled = false;
+        Assert.True(observer.Invoked);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.True(response.Headers.CacheControl!.NoStore);
+        Assert.Contains(response.Headers.Pragma!, x => x.Name.Equals("no-cache", StringComparison.OrdinalIgnoreCase));
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.False(error.TryGetProperty("counts", out _));
+        Assert.False(error.TryGetProperty("references", out _));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task F1ReceiptInsertedDuringInventoryDoesNotChangeTheEstablishedSnapshot(bool companyScope)
+    {
+        var observer = new SqlObserver();
+        var data = new ManualReceiptTestData(Fixture);
+        await using var api = data.Api(observer);
+        using var scope = companyScope ? await data.Company(api) : await data.Personal(api);
+        var actor = scope.Owner;
+        var receiverKind = companyScope ? "CompanyCash" : "Personal";
+        await data.Paid(companyScope ? null : actor.Id, scope.CompanyId);
+        var firstBooking = await data.Book(scope);
+        await ConfirmF1(actor, firstBooking, receiverKind);
+        var secondBooking = await data.Book(scope, "11:00");
+        observer.DuringInventory = async () =>
+        {
+            await ConfirmF1(actor, secondBooking, receiverKind);
+        };
+        observer.Enabled = true;
+        var body = await Read(actor.Client, companyScope ? CompanyRoute(scope.CompanyId!.Value) : AccountRoute);
+        observer.Enabled = false;
+        Assert.True(observer.Invoked);
+        Envelope(body, companyScope ? scope.CompanyId!.Value : actor.Id, companyScope);
+        Count(body, "recebimentos_manuais_f1", 1);
+        await using var db = Fixture.CreateContext();
+        var persistedCount = companyScope
+            ? await db.Set<ManualBookingReceipt>().CountAsync(x => x.CompanyId == scope.CompanyId)
+            : await db.Set<ManualBookingReceipt>().CountAsync(x => x.ActorId == actor.Id);
+        Assert.Equal(2, persistedCount);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -703,7 +896,7 @@ public sealed class PrivacyInventoryTests(PostgresFixture fixture) : DatabaseTes
         ContextCounts(body, companyScope);
         Count(body, companyScope ? "auditoria" : "auditoria_conta", 2);
         await using var after = Fixture.CreateContext();
-        Assert.Equal(4, await after.ContextCustomers.CountAsync());
+        Assert.Equal(5, await after.ContextCustomers.CountAsync());
         Assert.Equal(2, await after.ContextServices.CountAsync());
         Assert.Equal(5, await after.ContextBookings.CountAsync());
         Assert.Equal(3, await after.AuditEvents.CountAsync());

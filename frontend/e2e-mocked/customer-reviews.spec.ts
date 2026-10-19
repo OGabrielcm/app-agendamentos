@@ -57,7 +57,12 @@ const review = {
   mobileMatches: true,
   firstCustomer: customers[0],
   secondCustomer: customers[1],
-  fingerprint: "A".repeat(64),
+  reviewFingerprint: "A".repeat(64),
+  survivorCustomerId: null,
+  nameSourceCustomerId: null,
+  emailSourceCustomerId: null,
+  mobileSourceCustomerId: null,
+  activeSourceCustomerId: null,
 };
 const panel = (page: Page) =>
   page.getByRole("region", {
@@ -252,7 +257,7 @@ for (const width of [1440, 390]) {
       "Contatos coincidentes não confirmam",
     );
     await expect(panel(page)).toContainText(
-      "A unificação de cadastros ainda não está disponível",
+      "A unificação exige escolhas explícitas",
     );
     expect(audit.reviews()).toEqual([]);
     await consult(page);
@@ -278,7 +283,7 @@ for (const width of [1440, 390]) {
         path: `${endpoint}/${review.id}/pessoas-diferentes`,
         status: null,
         cursor: null,
-        body: { fingerprint: review.fingerprint },
+        body: { fingerprint: review.reviewFingerprint },
       },
     ]);
     await expect(entries(page)).toHaveCount(0);
@@ -366,7 +371,10 @@ test("409 descarta decisão antiga e exige leitura nova com fingerprint atual", 
     list: (route) =>
       respond(route, {
         items: [
-          { ...review, fingerprint: (++reads === 1 ? "A" : "B").repeat(64) },
+          {
+            ...review,
+            reviewFingerprint: (++reads === 1 ? "A" : "B").repeat(64),
+          },
         ],
         nextCursor: null,
       }),

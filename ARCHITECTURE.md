@@ -1,12 +1,12 @@
 # Arquitetura do app-agendamentos
 
-Snapshot da implementação conferido em 08/10/2026 na fonte `a92f7ff` de `OGabrielcm/app-agendamentos`. Fontes: [índice](docs/README.md), [regras v2](docs/produto/regras-negocio-v2.md), [API](docs/contratos/api.md) e [ADR](ADR.md). O [snapshot anterior](docs/historico/continuidade/2026-10-08/ARCHITECTURE.md) preserva checkpoints históricos.
+Snapshot de 17/10/2026: main 689842c, F2 #83 em composição e M2/A2 ainda não integradas. Fontes: [regras](docs/produto/regras-negocio-v2.md), [ADR](ADR.md), [índice](docs/README.md), [histórico](docs/historico/continuidade/2026-10-08/ARCHITECTURE.md).
 
-A main funcional `a069385` já integra #51 (auditoria profissional), #50 (F1) e #49 (M2), nessa ordem. O [checkpoint de integração](docs/planejamento/checkpoint-orquestracao-2026-10-05.md) registra a CI da integração funcional. A organização #53 adiciona tooling documental e passa pelos checks aplicáveis da própria fonte; resultados em [PROGRESS](PROGRESS.md) e na [evidência documental](docs/evidencias/organizacao-repositorio-2026-10-08.md). Integração no Git e publicação de API/schema são estados distintos.
+Integrações e gates estão em [PROGRESS](PROGRESS.md); CI/merge não comprovam publicação de API/schema. O [checkpoint](docs/planejamento/checkpoint-orquestracao-2026-10-05.md) preserva evidências anteriores.
 
 ## Estrutura e dependências
 
-O monorepo contém a SPA em `frontend/`, um projeto executável em `backend/Agendamentos.Api/`, dois projetos de testes e scripts de QA/operação. A API é um monólito organizado por módulos/pastas, com um host ASP.NET Core, uma composição de DI e um banco compartilhado. Os módulos não são unidades independentes de implantação.
+Monorepo: SPA `frontend/`, API `backend/Agendamentos.Api/`, testes e scripts QA/operação. A API é um monólito organizado por módulos/pastas, com um host ASP.NET Core, uma composição de DI e um banco compartilhado. Os módulos não são unidades independentes de implantação.
 
 ```mermaid
 flowchart LR
@@ -19,18 +19,21 @@ flowchart LR
 
 O fluxo é **Controller → serviço contextual → EF Core/Npgsql**. Controllers adaptam HTTP/DTOs e identidade; serviços usam `AppDbContext` diretamente e conduzem regras, autorização e transações. Contratos, entidades e configurações ficam na API, sem camada Repository ativa ou projetos Domain/Application/Infrastructure. Há interfaces específicas para autenticação e IA.
 
-| Módulo/pasta da API                                       | Responsabilidade implementada                                                                                                   |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `Accounts/`, `Services/`                                  | Identidade, sessões, provisionamento/recuperação, administração global, exportação e auditoria particular.                      |
-| [Companies](backend/Agendamentos.Api/Companies)           | Empresas/espaços, vínculos/permissões, acordos versionados/saída, prévias, exportação operacional e auditorias.                 |
-| [Contexts](backend/Agendamentos.Api/Contexts)             | Clientes/catálogos por contexto, agenda, séries, propostas/transferências, links do cliente, revisão de duplicidades e prévias. |
-| [Finance](backend/Agendamentos.Api/Finance)               | Direitos por ciclo pago, termos aceitos/versionados, capturas financeiras e primeiro recebimento manual F1.                     |
-| [Communications](backend/Agendamentos.Api/Communications) | Planejamento de fila durável, revalidação, captura em caixa local e gestão dos avisos.                                          |
-| [Privacy](backend/Agendamentos.Api/Privacy)               | Inventário e prévia de encerramento/exclusão, somente leitura e com elegibilidade indeterminada.                                |
-| [AI](backend/Agendamentos.Api/AI)                         | Resumo da própria agenda e explicação de períodos livres, com modelo local opcional.                                            |
-| `Operations/`, `Health/`, `Configuration/`                | Estado operacional, auditoria global, contadores, saúde, autenticação, validação e comandos administrativos.                    |
+Cada área de `Features/` junta controllers, serviços, entidades e contratos; os namespaces antigos foram mantidos e divergem das pastas.
 
-[Program.cs](backend/Agendamentos.Api/Program.cs) registra esses serviços e os três workers. Agenda e empresas reutilizam políticas financeiras; exportações e auditorias compartilham verificações de credencial. Essas dependências são chamadas internas, com possibilidade de uma transação comum.
+| Pasta | Responsabilidade |
+| --- | --- |
+| [Contas](backend/Agendamentos.Api/Features/Contas) | Identidade, sessões, provisionamento/recuperação e administração global. |
+| [Empresas](backend/Agendamentos.Api/Features/Empresas) | Espaços, vínculos/permissões, acordos/saída, prévias e exportação operacional. |
+| [Agenda](backend/Agendamentos.Api/Features/Agenda) | Catálogos, agenda, séries, propostas/transferências, exceções M2 e assistente local. |
+| [Clientes](backend/Agendamentos.Api/Features/Clientes) | Clientes por contexto, links, duplicidades e unificação. |
+| [Financeiro](backend/Agendamentos.Api/Features/Financeiro) | Ciclos pagos/direitos, termos versionados, capturas e recebimento manual F1. |
+| [Auditoria](backend/Agendamentos.Api/Features/Auditoria) | Auditorias particular, profissional e empresarial. |
+| [Comunicacao](backend/Agendamentos.Api/Features/Comunicacao) | Fila durável, revalidação, caixa local e gestão dos avisos. |
+| [Privacidade](backend/Agendamentos.Api/Features/Privacidade) | Exportação pessoal; inventário e prévia de exclusão, somente leitura. |
+| `Features/Operacoes/`, `Shared/`, `Health/`, `Configuration/` | Operação, auditoria global, relógio/erros comuns, saúde, autenticação e comandos administrativos. |
+
+[Program.cs](backend/Agendamentos.Api/Program.cs) registra serviços e workers. Agenda e empresas reutilizam políticas financeiras; exportações e auditorias compartilham verificações de credencial. Essas dependências são chamadas internas, com possibilidade de uma transação comum.
 
 ## Banco compartilhado e isolamento por contexto
 
@@ -40,21 +43,21 @@ Contas, sessões, links, auditoria, operação e módulos de negócio compartilh
 
 O isolamento depende de autorização/filtros explícitos por ator, empresa e recurso; o checkout não configura Row-Level Security ou filtros globais EF. Funções efetivas delimitam o acesso do vínculo ativo; profissional sem função geral recebe apenas recursos relacionados à própria atuação. Uma conta atua em vários contextos com a mesma identidade.
 
-As [28 migrations versionadas](backend/Agendamentos.Api/Data/Migrations) incluem a história da v1 e sua retirada. `RetireLegacyPrototype` remove tabelas/colunas do protótipo, preservando contas e componentes compartilhados; o banco novo percorre essa história. `AppDbContextDesignFactory` serve ao CLI do EF. O startup HTTP não migra o banco: a aplicação só chama `MigrateAsync` no modo explícito `dotnet Agendamentos.Api.dll migrate`.
+Na main há 28 migrations; a candidata de identidade acrescenta a 29ª às [migrations versionadas](backend/Agendamentos.Api/Data/Migrations) incluem a história da v1 e sua retirada. `RetireLegacyPrototype` remove tabelas/colunas do protótipo, preservando contas e componentes compartilhados; o banco novo percorre essa história. `AppDbContextDesignFactory` serve ao CLI do EF. O startup HTTP não migra o banco: a aplicação só chama `MigrateAsync` no modo explícito `dotnet Agendamentos.Api.dll migrate`.
 
 ## Identidade, sessão e autorização
 
 [AuthenticationSetup](backend/Agendamentos.Api/Configuration/AuthenticationSetup.cs) usa ASP.NET Core Identity e escolhe Bearer quando o header está presente; caso contrário, usa a sessão de navegador. A política padrão exige autenticação, com exceções explícitas para login, acesso por links e saúde. Login aplica lockout e limitação por IP; JWT valida assinatura HS256, emissor, destinatário e expiração.
 
-[BrowserSessions](backend/Agendamentos.Api/Accounts/BrowserSessions.cs) usa cookie opaco HttpOnly, SameSite Strict, Secure por padrão, path `/api` e SHA-256 no banco. JWT usa `sub` e provas de credencial/sessão. Conta, SecurityStamp e sessão são reconsultados; `manageUsers`/AccountManager limita-se à administração global.
+[BrowserSessions](backend/Agendamentos.Api/Features/Contas/BrowserSessions.cs) usa cookie opaco HttpOnly, SameSite Strict, Secure por padrão, path `/api` e SHA-256 no banco. JWT usa `sub` e provas de credencial/sessão. Conta, SecurityStamp e sessão são reconsultados; `manageUsers`/AccountManager limita-se à administração global.
 
-A autorização empresarial reconsulta `Empresa.ProprietarioId`, `VinculoEmpresa` ativo e funções efetivas em `PermissaoVinculo`. Financeiro possui funções e direitos próprios: permissão de agenda não abre valores financeiros. [BrowserRequestGuard](backend/Agendamentos.Api/Accounts/BrowserRequestGuard.cs) exige `X-Agenda-Request: 1` nas mutações de navegador e verifica Origin quando presente; CORS aceita origens exatas configuradas. Respostas autenticadas e rotas sensíveis aplicam no-store, inclusive antes da autenticação nos middlewares específicos.
+A autorização empresarial reconsulta `Empresa.ProprietarioId`, `VinculoEmpresa` ativo e funções efetivas em `PermissaoVinculo`. Financeiro possui funções e direitos próprios: permissão de agenda não abre valores financeiros. [BrowserRequestGuard](backend/Agendamentos.Api/Features/Contas/BrowserRequestGuard.cs) exige `X-Agenda-Request: 1` nas mutações de navegador e verifica Origin quando presente; CORS aceita origens exatas configuradas. Respostas autenticadas e rotas sensíveis aplicam no-store, inclusive antes da autenticação nos middlewares específicos.
 
 No cadastro por convite, conta pendente, acordo e link de acesso são criados atomicamente. Definir a senha ativa a conta, mas não aceita o vínculo empresarial; o aceite autenticado revalida os períodos. Links públicos individuais do atendimento armazenam somente o hash do segredo e têm limitação por IP. [Contrato de autenticação](docs/contratos/auth.md) e [cadastro pelo convite](docs/contratos/empresas/sdd-v2-cadastro-pelo-convite.md).
 
 ## Agenda, transações e concorrência
 
-[ContextBooking](backend/Agendamentos.Api/Contexts/ContextBooking.cs) guarda data/horários, intervalo UTC, estado e snapshots de serviço, duração e preço. `AgendaClock` converte no fuso configurado e valida horários. Criação, séries e alterações sensíveis revalidam contexto, cota/direito, cliente, catálogo, vínculo, acordo, espaço e conflitos em transações Serializable.
+[ContextBooking](backend/Agendamentos.Api/Features/Agenda/ContextBooking.cs) guarda data/horários, intervalo UTC, estado e snapshots de serviço, duração e preço. `AgendaClock` converte no fuso configurado e valida horários. Criação, séries e alterações sensíveis revalidam contexto, cota/direito, cliente, catálogo, vínculo, acordo, espaço e conflitos em transações Serializable.
 
 Exclusões PostgreSQL GiST `excl_v2_profissional`, `excl_v2_espaco` e `excl_v2_cliente_empresa` protegem sobreposições nas condições de cada constraint. Propostas têm exclusões próprias; operações Serializable conferem ambas as tabelas. Tokens EF em estado, intervalo e link protegem transições obsoletas. Exclusão/serialização/deadlock conhecidos recebem erro de negócio, geralmente 409; pré-validação não substitui o banco.
 
@@ -66,18 +69,21 @@ Exclusões PostgreSQL GiST `excl_v2_profissional`, `excl_v2_espaco` e `excl_v2_c
 
 `SubscriptionPaidCycles` registra direitos com contexto, vigência e origem/evidência; piloto e flag legada não provam pagamento. Políticas de direito distinguem consulta/resolução de novas operações, capacidade e funções financeiras. `FinancialTermsVersions` registra condições futuras aceitas; `BookingFinancialSnapshots` conserva preço, origem, profissional original, raiz do acordo e versão aplicável pela data do atendimento. Ausência de dados legados permanece desconhecida, sem backfill inferido. [Fundação](docs/contratos/financeiro/contrato-paralelo-financeiro-planos-2026-10-05.md), [capturas](docs/contratos/financeiro/contrato-termos-monetarios-snapshot-2026-10-05.md) e ADR-55/57.
 
-**F1 implementado:** primeira declaração manual integral positiva após Concluido, com recebedor explícito, expectativas verificadas e autoria. `ManualBookingReceiptService` grava evento e auditoria na mesma transação Serializable, trava provas mutáveis com FOR SHARE e revalida credencial/direito no instante final. Unicidade por atendimento e por ator/comando permite replay idêntico e rejeita payload diferente. Não altera o atendimento nem recalcula catálogo/termos; não processa pagamento em provedor. LegacyUnknown, transferência profissional e preço zero permanecem fora desta primeira escrita. Correção/devolução/F2 e demais lançamentos continuam recortes próprios. [Contrato F1](docs/contratos/financeiro/contrato-f1-recebimento-manual-2026-10-07.md) e ADR-59.
+**F1 implementado:** primeira declaração manual integral positiva após Concluido, com recebedor explícito, expectativas verificadas e autoria. `ManualBookingReceiptService` grava evento e auditoria na mesma transação Serializable, trava provas mutáveis com FOR SHARE e revalida credencial/direito no instante final. Unicidade por atendimento e por ator/comando permite replay idêntico e rejeita payload diferente. Não altera o atendimento nem recalcula catálogo/termos; não processa pagamento em provedor. LegacyUnknown, transferência profissional e preço zero permanecem fora desta primeira escrita. Correção/devolução e demais lançamentos continuam recortes próprios. [Contrato F1](docs/contratos/financeiro/contrato-f1-recebimento-manual-2026-10-07.md) e ADR-59.
+
+**F2 candidata:** despesa e pagamento único imutáveis, FK composta de titularidade, guardas PostgreSQL e comandos/auditoria atômicos Serializable. Criar exige direito pago; ler e marcar paga continuam após o fim do ciclo, só pelo titular. UI conserva metadados opacos do comando incerto, sem valores/textos em storage. Ações F2 ficam fora das auditorias; exclusões global/empresarial antecedem paginação. Inventário/exportação financeira seguem não integrados. [Contrato F2](docs/contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.3.md); gates em [PROGRESS](PROGRESS.md).
 
 Exportações pessoal/empresarial e auditorias usam DTOs explícitos, validação de associações, limites e snapshots de leitura; os fluxos sensíveis revalidam credencial e autoridade em contexto/conexão novos antes de entregar. Há serviços com RepeatableRead e PostgreSQL READ ONLY explícito; esse padrão não deve ser atribuído indistintamente a todo GET. Auditoria profissional é parcial, exige prova da raiz atual e não deduz história por ActorId ou profissional atual; saída retira acesso empresarial, reentrada inicia outra raiz. [Auditoria profissional](docs/contratos/auditoria/contrato-auditoria-profissional-2026-10-07.md) e ADR-58.
 
-**M2 implementado somente como prévia:** opções e POST de consulta em serviço/controller/DTO dedicados, snapshot RepeatableRead/READ ONLY e revalidação da autoridade/fatos. O resultado explica impedimentos fora do acordo sem expor valores/versão financeira, criar proposta, hold, reserva, aviso ou auditoria. Escrita, expiração/desistência/hold dependem do contrato próprio. [Contrato M2](docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-07.md) e ADR-60.
+**M2 integrado readonly:** opções/prévia em RepeatableRead/READ ONLY revalidam autoridade e fatos, sem proposta, hold, reserva, aviso ou auditoria. #82 prepara escrita, aceites/efetivação e expiração; faltam consumidor profissional e UI. [Contrato atual](docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.4.md), ADR-60 e [gates](PROGRESS.md).
 
-Prévia de unificação de clientes não confirma merge; inventário de privacidade não executa exclusão/encerramento nem declara elegibilidade. Dívida desconhecida não é dívida zero. Prévia de fechamento de uma data não implementa ausência integral. M3 e transferência de propriedade permanecem propostas documentais. [Prévia de unificação](docs/contratos/agenda/contrato-paralelo-agenda-2026-10-05.md), [privacidade](docs/contratos/privacidade/contrato-paralelo-privacidade-2026-10-05.md) e ADR-52/53.
+A unificação persistente de clientes, composta da PR #62 e integrada pela #64, grava uma decisão `Merged` com sobrevivente e origens explícitas, conserva os IDs históricos e resolve novas operações pela identidade corrente. `CustomerIdentityMergeMember` e projeções `IdentityCustomerId` preservam referências F1, propostas, links e comunicação; triggers protegem contexto/decisão terminal e o Down recusa eliminar decisões persistidas. A confirmação recarrega valores persistidos na transação; data/fingerprint coincidem com GET/replay. Exportações pessoal/empresarial usam schemas 3/2 na fonte integrada. [Contrato v0.4](docs/contratos/agenda/contrato-unificacao-identidade-cliente-2026-10-08.md), ADR-61 e [evidências/gates](PROGRESS.md). O [consumidor F1](docs/contratos/privacidade/contrato-consumidor-f1-inventario-2026-10-08.md) conta recebimentos por FKs próprias/CompanyId exato, sem detalhes financeiros; mantém schema 1, READ ONLY, no-store e revalidação. Inventário de privacidade não executa exclusão/encerramento nem declara elegibilidade. Dívida desconhecida não é dívida zero. Prévia de fechamento de uma data não implementa ausência integral. M3 e transferência de propriedade permanecem propostas documentais. [Prévia de unificação](docs/contratos/agenda/contrato-paralelo-agenda-2026-10-05.md), [privacidade](docs/contratos/privacidade/contrato-paralelo-privacidade-2026-10-05.md) e ADR-52/53.
 
 ## Workers e comunicação
 
 Os workers registrados em `Program.cs` executam no processo da API, criando seus próprios contextos. São eles:
 
+- `CompanyBookingExceptionExpiryWorker` (candidata #82): lotes de 100, Serializable/SKIP LOCKED; causa no início e registro no processamento, sem avisos.
 - `BookingProposalExpiryWorker`: expira propostas vencidas, invalida aviso e audita em transação; seleciona linhas com FOR UPDATE SKIP LOCKED.
 - `MembershipExitWorker`: conclui saída aprovada na data ou depois somente sem atendimentos pendentes; filtra elegíveis antes do limite e revalida sob Serializable/FOR UPDATE SKIP LOCKED. Pedido sem resposta não encerra vínculo.
 - `LocalNotificationWorker`: despacha jobs vencidos após revalidar sua relevância; `DatabaseLocalNotificationSink` captura em `LocalInboxEntries`, com estado concorrente, bloqueio de linha e chave única.
@@ -86,13 +92,13 @@ Os workers registrados em `Program.cs` executam no processo da API, criando seus
 
 ## Interface, estado e integração HTTP
 
-React 19/TypeScript/Vite 8, páginas/componentes e CSS local. [App.tsx](frontend/src/App.tsx) controla sessão e rotas por hash: Agenda, Atuação, Empresas, Comunicação, Financeiro, Minha conta e áreas globais Contas/Operação. `#/agenda-v2` é alias; ativação/convite/atendimento por segredo têm fluxos públicos.
+React 19/TypeScript/Vite 8, páginas/componentes e CSS local. [App.tsx](frontend/src/app/App.tsx) controla sessão e rotas por hash: Agenda, Atuação, Empresas, Comunicação, Financeiro, Minha conta e áreas globais Contas/Operação. `#/agenda-v2` é alias; ativação/convite/atendimento por segredo têm fluxos públicos.
 
-[api.ts](frontend/src/api.ts) centraliza fetch, cookie (`credentials: include`), Bearer, header de navegador, erros e expiração. Estado usa hooks/props; `useQuery` identifica/cancela consultas com AbortController. A seleção particular/empresa muda a rota contextual; capacidades da UI não autorizam acesso. Reload restaura `/api/auth/session`, sem JWT persistido em storage.
+[api.ts](frontend/src/shared/api.ts) centraliza fetch, cookie (`credentials: include`), Bearer, header de navegador, erros e expiração. Estado usa hooks/props; `useQuery` identifica/cancela consultas com AbortController. A seleção particular/empresa muda a rota contextual; capacidades da UI não autorizam acesso. Reload restaura `/api/auth/session`, sem JWT persistido em storage.
 
 Painéis sensíveis descartam respostas obsoletas. F1 guarda em sessionStorage metadados de comando/digest por ator, sem payload financeiro; resposta incerta exige consulta pela chave antes de outra declaração. Reenvio após reload é explícito e exige payload coincidente. `ManualReceiptsPanel` não exige grants de agenda/dashboard do confirmador autorizado.
 
-A SPA usa `/api`. A imagem unificada preparada nesta branch compila React e o entrega pelo mesmo host ASP.NET Core; `/api` e `/health` ficam fora do fallback público. Vite mantém o proxy de desenvolvimento. A implantação Vercel anterior usa rewrite HTTPS; o [corte para Railway](docs/operacao/migracao-vercel-railway-2026-10-15.md) ainda não foi publicado. `VITE_API_BASE_URL` permite outra origem; o QA real isolado usa essa opção para chamar sua API local diretamente.
+A SPA usa `/api`. A imagem unificada entrega React pelo host ASP.NET Core, com `/api` e `/health` fora do fallback público; Vite mantém o proxy local; a Vercel usa rewrite até o [corte](docs/operacao/migracao-vercel-railway-2026-10-15.md). `VITE_API_BASE_URL` permite outra origem ao QA real isolado.
 
 ## IA local opcional
 
@@ -104,11 +110,11 @@ A SPA usa `/api`. A imagem unificada preparada nesta branch compila React e o en
 
 Ferramentas: SDK .NET 10.0.400/net10.0, ASP.NET/EF 10.0.11, Npgsql EF 10.0.3 e Node 22, com lockfiles. xUnit usa Testcontainers PostgreSQL 18.6; scripts criam API/banco/UI isolados e dados fictícios. Playwright separa mocks de API real, esta com um worker e zero retries.
 
-[CI](.github/workflows/ci.yml) declara formatter/build Release, testes Python/xUnit, artefatos TRX e verificação EF sem mudanças pendentes. Job frontend declara Prettier, testes Node, build, Chromium/mocks, avaliador sintético e jornadas reais via scripts QA. Um job adicional `container-image`, após verify/frontend, constrói a imagem e confere frontend e execução não root. Seus filtros de caminhos não incluem alterações exclusivamente Markdown. O workflow verifica código; não possui etapa de deploy. A [CI documental](.github/workflows/docs.yml) valida inventário, links, budgets e proveniência em PR/push sem filtro. Resultados, skips e SHAs pertencem às fontes/runs registrados em [PROGRESS](PROGRESS.md) e nas evidências; um commit somente documental não recebe testes de aplicação por extensão.
+[CI](.github/workflows/ci.yml) declara formatter/build Release, testes Python/xUnit, artefatos TRX e verificação EF sem mudanças pendentes. Job frontend declara Prettier, testes Node, build, Chromium/mocks, avaliador sintético e jornadas reais via scripts QA. O job `container-image` constrói a imagem e confere frontend e usuário não root. Filtros de caminhos ignoram mudanças só em Markdown; não há etapa de deploy. A [CI documental](.github/workflows/docs.yml) valida inventário, links, budgets e proveniência em PR/push sem filtro. Resultados, skips e SHAs pertencem às fontes/runs registrados em [PROGRESS](PROGRESS.md) e nas evidências; um commit somente documental não recebe testes de aplicação por extensão.
 
-[Dockerfile](Dockerfile) compila o frontend em estágio Node 22.23.3, copia `dist` para `wwwroot`, publica a API e executa como usuário não root; [Compose](docker-compose.yml) oferece PostgreSQL 18.6 local com volume e extensão. [.railway/railway.ts](.railway/railway.ts) declara build Docker, healthcheck e reinício por falha, sem comando preDeploy de migration. [Vercel](frontend/vercel.json) declara build estático, rewrite e headers de segurança/no-store da API.
+[Dockerfile](Dockerfile) inclui o frontend compilado em `wwwroot`, publica a API e executa como usuário não root; [Compose](docker-compose.yml) oferece PostgreSQL 18.6 local. [.railway/railway.ts](.railway/railway.ts) declara build Docker, healthcheck e reinício, sem preDeploy de migration. [Vercel](frontend/vercel.json) mantém build, rewrite e headers até o corte.
 
-`/health/live` verifica vida do host; `/health/ready` verifica conexão e migrations pendentes, sem aplicá-las. Scripts fornecem monitoramento, backup e ensaio de restore; a execução externa depende de computador ligado/conectado e não é comprovada pela existência dos scripts. [Operação](docs/operacao/operacao.md), [automação](docs/operacao/operacao-automatizada.md) e [guia de QA](docs/qualidade/qa-real-isolado-2026-10-05.md).
+`/health/live` verifica vida do host; `/health/ready` verifica conexão e migrations pendentes, sem aplicá-las. Scripts de monitoramento, backup e ensaio de restore dependem de computador ligado; sua existência não comprova execução. [Operação](docs/operacao/operacao.md), [automação](docs/operacao/operacao-automatizada.md) e [guia de QA](docs/qualidade/qa-real-isolado-2026-10-05.md).
 
 ## Publicação e limites de evidência
 

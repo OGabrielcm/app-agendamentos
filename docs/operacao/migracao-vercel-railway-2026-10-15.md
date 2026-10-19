@@ -4,7 +4,7 @@
 
 ## Destino e escopo
 
-Uma imagem contém React/Vite compilado e a API ASP.NET Core; o serviço `api` existente entrega ambos na porta `PORT`. PostgreSQL continua privado e separado. Não criar serviço, volume, banco, dependência de produção ou plano. [Dockerfile](../../Dockerfile), [host estático](../../backend/Agendamentos.Api/Configuration/FrontendHosting.cs) e ADR-70 definem o recorte.
+Uma imagem contém React/Vite compilado e a API ASP.NET Core; o serviço `api` existente entrega ambos na porta `PORT`. PostgreSQL continua privado e separado. Não criar serviço, volume, banco, dependência de produção ou plano. [Dockerfile](../../Dockerfile), [host estático](../../backend/Agendamentos.Api/Configuration/FrontendHosting.cs) e ADR-74 definem o recorte.
 
 O build usa Node 22.23.3, `npm ci`, lockfile e `VITE_API_BASE_URL` vazio; copia somente `dist` para `/app/wwwroot`. Vite usa `assetsInlineLimit: 0` para servir também fontes pequenas como arquivos da própria origem, compatíveis com a CSP sem `data:` em font-src. A imagem final mantém ASP.NET 10.0.11 e usuário não root. Arquivos `.env`, caches, dependências locais e relatórios não entram no contexto. O desenvolvimento Vite e seu proxy continuam disponíveis.
 

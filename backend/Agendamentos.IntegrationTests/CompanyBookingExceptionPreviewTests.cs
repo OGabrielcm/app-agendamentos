@@ -130,7 +130,8 @@ public sealed class CompanyBookingExceptionPreviewTests(PostgresFixture fixture)
 
     private static void AssertApprovals(JsonElement preview)
     {
-        Assert.Equal("m2-preview-v0.1", preview.GetProperty("contractVersion").GetString());
+        Assert.Equal("m2-preview-v0.2", preview.GetProperty("contractVersion").GetString());
+        Assert.Matches("^[0-9A-F]{64}$", preview.GetProperty("previewDigest").GetString()!);
         Assert.False(preview.GetProperty("reservationCreated").GetBoolean());
         var approvals = preview.GetProperty("approvals");
         Assert.Equal(new[] { "company", "professional" }, approvals.EnumerateObject().Select(x => x.Name).Order());
@@ -177,6 +178,59 @@ public sealed class CompanyBookingExceptionPreviewTests(PostgresFixture fixture)
         if (accepted) Assert.Equal(HttpStatusCode.OK,
             (await scenario.Professional.Client.PostAsync($"{scenario.TermsPath}/{terms.Id}/aceitar", null)).StatusCode);
         return terms;
+    }
+
+    [Fact]
+    public async Task PreviewDigestIgnoresFreshReadTimeAndCurrentDisplayNames()
+    {
+        await using var api = Api();
+        using var scenario = await Setup(api);
+        var before = await Preview(scenario);
+        var repeated = await Preview(scenario, scenario.Professional.Client);
+        Assert.Equal(before.GetProperty("previewDigest").GetString(), repeated.GetProperty("previewDigest").GetString());
+        await using var db = Fixture.CreateContext();
+        await db.Users.Where(x => x.Id == scenario.Professional.Id).ExecuteUpdateAsync(s => s.SetProperty(x => x.Nome, "Nome atualizado"));
+        await db.EspacosEmpresa.Where(x => x.Id == scenario.SpaceId).ExecuteUpdateAsync(s => s.SetProperty(x => x.Nome, "Sala renomeada"));
+        var renamed = await Preview(scenario);
+        Assert.Equal("Nome atualizado", renamed.GetProperty("professionalName").GetString());
+        Assert.Equal("Sala renomeada", renamed.GetProperty("spaceName").GetString());
+        Assert.Equal("Sala renomeada", Assert.Single(renamed.GetProperty("agreement").GetProperty("periods").EnumerateArray()).GetProperty("spaceName").GetString());
+        Assert.Equal(before.GetProperty("previewDigest").GetString(), renamed.GetProperty("previewDigest").GetString());
+    }
+
+    [Theory]
+    [InlineData("service-name")]
+    [InlineData("price")]
+    [InlineData("duration")]
+    [InlineData("period")]
+    [InlineData("conflict")]
+    public async Task PreviewDigestChangesWhenConsentFactsChange(string change)
+    {
+        await using var api = Api();
+        using var scenario = await Setup(api);
+        var before = await Preview(scenario);
+        await using var db = Fixture.CreateContext();
+        switch (change)
+        {
+            case "service-name":
+                await db.ContextServices.Where(x => x.Id == scenario.ServiceId).ExecuteUpdateAsync(s => s.SetProperty(x => x.Name, "Serviço atualizado"));
+                break;
+            case "price":
+                await db.ContextServices.Where(x => x.Id == scenario.ServiceId).ExecuteUpdateAsync(s => s.SetProperty(x => x.Price, 75.02m));
+                break;
+            case "duration":
+                await db.ContextServices.Where(x => x.Id == scenario.ServiceId).ExecuteUpdateAsync(s => s.SetProperty(x => x.DurationMinutes, 45));
+                break;
+            case "period":
+                await db.ContractedPeriods.Where(x => x.InvitationId == scenario.InvitationId).ExecuteUpdateAsync(s => s.SetProperty(x => x.EndsAt, new TimeOnly(14, 45)));
+                break;
+            case "conflict":
+                await db.EspacosEmpresa.Where(x => x.Id == scenario.SpaceId).ExecuteUpdateAsync(s => s.SetProperty(x => x.Ativo, false));
+                break;
+        }
+        var after = await Preview(scenario);
+        AssertApprovals(after);
+        Assert.NotEqual(before.GetProperty("previewDigest").GetString(), after.GetProperty("previewDigest").GetString());
     }
 
     [Fact]

@@ -521,7 +521,8 @@ for (const width of [1440, 390]) {
       });
       const data = (await received.json()) as Preview;
       expect(data).toMatchObject({
-        contractVersion: "m2-preview-v0.1",
+        contractVersion: "m2-preview-v0.2",
+        previewDigest: expect.stringMatching(/^[0-9A-F]{64}$/),
         companyId: company.id,
         professionalId,
         spaceId: space.id,

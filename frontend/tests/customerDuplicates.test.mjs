@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { visibleCustomerDuplicates } from "../src/customerDuplicates.ts";
+import { visibleCustomerDuplicates } from "../src/features/clientes/customerDuplicates.ts";
 
 const ana = {
   id: "ana-particular",

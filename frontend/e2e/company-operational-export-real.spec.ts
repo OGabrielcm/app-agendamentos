@@ -36,6 +36,7 @@ type ExportDocument = {
     mobile: string;
     active: boolean;
     registeredById: string;
+    identityCustomerId: string;
   }[];
   bookings: { id: string; price: number; serviceName: string }[];
   [collection: string]: unknown;
@@ -79,7 +80,15 @@ const fields: Record<string, string[]> = {
     "decidedById",
     "completedAtUtc",
   ],
-  customers: ["id", "name", "email", "mobile", "active", "registeredById"],
+  customers: [
+    "id",
+    "name",
+    "email",
+    "mobile",
+    "active",
+    "registeredById",
+    "identityCustomerId",
+  ],
   services: [
     "id",
     "professionalOwnerId",
@@ -146,6 +155,11 @@ const fields: Record<string, string[]> = {
     "initialDetectedById",
     "decidedAtUtc",
     "decidedById",
+    "survivorCustomerId",
+    "nameSourceCustomerId",
+    "emailSourceCustomerId",
+    "mobileSourceCustomerId",
+    "activeSourceCustomerId",
   ],
   communications: [
     "id",
@@ -194,7 +208,7 @@ function checkDocument(data: ExportDocument, companyId: string) {
       ...Object.keys(fields),
     ].sort(),
   );
-  expect(data.schemaVersion).toBe(1);
+  expect(data.schemaVersion).toBe(2);
   expect(data.scope).toBe("company-operational-basic");
   expect(Number.isFinite(Date.parse(data.exportedAtUtc))).toBe(true);
   expect(data.excludedScopes).toEqual([
@@ -223,6 +237,29 @@ function checkDocument(data: ExportDocument, companyId: string) {
     expect(Array.isArray(items)).toBe(true);
     for (const item of items)
       expect(Object.keys(item).sort()).toEqual([...allowed].sort());
+  }
+  for (const customer of data.customers)
+    expect(customer.identityCustomerId).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+    );
+  for (const review of data.customerReviews as {
+    status: string;
+    survivorCustomerId: string | null;
+    nameSourceCustomerId: string | null;
+    emailSourceCustomerId: string | null;
+    mobileSourceCustomerId: string | null;
+    activeSourceCustomerId: string | null;
+  }[]) {
+    const choices = [
+      review.survivorCustomerId,
+      review.nameSourceCustomerId,
+      review.emailSourceCustomerId,
+      review.mobileSourceCustomerId,
+      review.activeSourceCustomerId,
+    ];
+    if (review.status === "Merged")
+      for (const choice of choices) expect(choice).not.toBeNull();
+    else expect(choices).toEqual([null, null, null, null, null]);
   }
   const text = JSON.stringify(data).toLowerCase();
   for (const account of Object.values(env.accounts)) {

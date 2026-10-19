@@ -39,6 +39,9 @@ public sealed class TestApi(string connectionString, Action<IServiceCollection>?
             var expiry = services.SingleOrDefault(x => x.ServiceType == typeof(IHostedService) &&
                 x.ImplementationType == typeof(BookingProposalExpiryWorker));
             if (expiry is not null) services.Remove(expiry);
+            var exceptionExpiry = services.SingleOrDefault(x => x.ServiceType == typeof(IHostedService) &&
+                x.ImplementationType == typeof(CompanyBookingExceptionExpiryWorker));
+            if (exceptionExpiry is not null) services.Remove(exceptionExpiry);
             var exits = services.SingleOrDefault(x => x.ServiceType == typeof(IHostedService) &&
                 x.ImplementationType == typeof(MembershipExitWorker));
             if (exits is not null) services.Remove(exits);

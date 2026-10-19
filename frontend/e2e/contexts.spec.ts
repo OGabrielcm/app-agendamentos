@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
-import { today } from "../src/time";
+import { today } from "../src/shared/time";
 
 const env = JSON.parse(
   fs.readFileSync(

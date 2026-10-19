@@ -227,8 +227,9 @@ public sealed class ProfessionalAuditTests(PostgresFixture fixture) : DatabaseTe
         Assert.Equal(2, page.Items.Count);
         Assert.All(page.Items, x => Assert.Equal(graph.Professional.Id, x.PessoaAfetadaId));
         Assert.Null(page.NextCursor);
-        Assert.Equal(new[] { "convites_e_alteracoes_do_acordo_atual", "criacao_de_atendimentos_com_snapshot_da_raiz_atual" }, page.Coverage.Included);
-        Assert.Equal(new[] { "propostas_e_transferencias", "demais_transicoes_e_series", "financeiro",
+        Assert.Equal(new[] { "convites_e_alteracoes_do_acordo_atual", "criacao_de_atendimentos_com_snapshot_da_raiz_atual",
+            "propostas_excecao_pontual_m2_contrato_v0_4" }, page.Coverage.Included);
+        Assert.Equal(new[] { "transferencias_e_propostas_fora_do_contrato_m2", "demais_transicoes_e_series", "financeiro",
             "clientes_servicos_comunicacoes_e_saidas", "legado_sem_snapshot_e_eventos_desconhecidos" }, page.Coverage.Excluded);
         Assert.False(response.Headers.Contains("Set-Cookie"));
     }
@@ -619,7 +620,10 @@ public sealed class ProfessionalAuditTests(PostgresFixture fixture) : DatabaseTe
         var booking = await Book(graph);
         var root = await Invitation(graph.RootId);
         await using (var db = Fixture.CreateContext())
+        await using (var transaction = await db.Database.BeginTransactionAsync())
         {
+            var bookingIdentityCorruption = corruption is "booking-company" or "booking-customer";
+            if (bookingIdentityCorruption) await CustomerIdentityTestGuards.SetBookingGuardsAsync(db, false);
             var snapshot = await db.Set<BookingFinancialSnapshot>().AsNoTracking().SingleAsync(x => x.BookingId == booking.Id);
             var snapshots = db.Set<BookingFinancialSnapshot>().Where(x => x.BookingId == booking.Id);
             switch (corruption)
@@ -653,6 +657,8 @@ public sealed class ProfessionalAuditTests(PostgresFixture fixture) : DatabaseTe
                     await db.AuditEvents.Where(x => x.ResourceId == booking.Id && x.Action == "AgendamentoEmpresa.Criado")
                     .ExecuteUpdateAsync(s => s.SetProperty(x => x.OccurredAt, DateTime.UtcNow.AddHours(1))); break;
             }
+            if (bookingIdentityCorruption) await CustomerIdentityTestGuards.SetBookingGuardsAsync(db, true);
+            await transaction.CommitAsync();
         }
         await Book(graph, "11:00");
         await AssertFailure(await Get(graph.Professional.Client, Route(graph.CompanyId, "1")), HttpStatusCode.Conflict, booking.Id);

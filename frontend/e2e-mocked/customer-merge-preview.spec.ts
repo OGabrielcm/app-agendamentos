@@ -29,22 +29,34 @@ const review = {
   mobileMatches: true,
   firstCustomer: customers[0],
   secondCustomer: customers[1],
-  fingerprint: "A".repeat(64),
+  reviewFingerprint: "A".repeat(64),
+  survivorCustomerId: null,
+  nameSourceCustomerId: null,
+  emailSourceCustomerId: null,
+  mobileSourceCustomerId: null,
+  activeSourceCustomerId: null,
 };
 const otherReview = {
   ...review,
   id: ids[4],
   firstCustomer: { ...customers[0], name: "Outro par sintético" },
 };
-type Source = "First" | "Second";
 type Input = {
-  fingerprint: string;
+  reviewFingerprint: string;
   survivorCustomerId: string;
-  fields: { name: Source; email: Source; mobile: Source; active: Source };
+  fields: {
+    nameSourceCustomerId: string;
+    emailSourceCustomerId: string;
+    mobileSourceCustomerId: string;
+    activeSourceCustomerId: string;
+  };
 };
-type Record = { method: string; path: string; body: unknown };
+type ConfirmationInput = Input & { previewDigest: string };
+type RecordedRequest = { method: string; path: string; body: unknown };
 type Handlers = {
   preview?: (route: Route, input: Input) => Promise<void>;
+  confirm?: (route: Route, input: ConfirmationInput) => Promise<void>;
+  detail?: (route: Route, path: string) => Promise<void>;
   list?: (route: Route) => Promise<void>;
 };
 function respond(route: Route, body: unknown, status = 200) {
@@ -55,8 +67,8 @@ function respond(route: Route, body: unknown, status = 200) {
   });
 }
 function preview(input: Input) {
-  const customer = (source: Source) =>
-    source === "First" ? customers[0] : customers[1];
+  const customer = (customerId: string) =>
+    customers.find((item) => item.id === customerId)!;
   return {
     contractVersion: "0.1",
     reviewId: review.id,
@@ -66,10 +78,10 @@ function preview(input: Input) {
     )!.id,
     result: {
       id: input.survivorCustomerId,
-      name: customer(input.fields.name).name,
-      email: customer(input.fields.email).email,
-      mobile: customer(input.fields.mobile).mobile,
-      active: customer(input.fields.active).active,
+      name: customer(input.fields.nameSourceCustomerId).name,
+      email: customer(input.fields.emailSourceCustomerId).email,
+      mobile: customer(input.fields.mobileSourceCustomerId).mobile,
+      active: customer(input.fields.activeSourceCustomerId).active,
     },
     differingFields: ["name", "email", "active"],
     associations: customers.map((item, index) => ({
@@ -89,7 +101,24 @@ function preview(input: Input) {
         message: "Há atendimentos ativos sobrepostos entre os cadastros.",
       },
     ],
-    fingerprint: "B".repeat(64),
+    reviewFingerprint: input.reviewFingerprint,
+    previewDigest: "D".repeat(64),
+  };
+}
+function merged(
+  input: ConfirmationInput,
+  overrides: Record<string, unknown> = {},
+) {
+  return {
+    ...review,
+    status: "Merged",
+    decidedAtUtc: "2026-10-05T12:45:00Z",
+    survivorCustomerId: input.survivorCustomerId,
+    nameSourceCustomerId: input.fields.nameSourceCustomerId,
+    emailSourceCustomerId: input.fields.emailSourceCustomerId,
+    mobileSourceCustomerId: input.fields.mobileSourceCustomerId,
+    activeSourceCustomerId: input.fields.activeSourceCustomerId,
+    ...overrides,
   };
 }
 const panel = (page: Page) =>
@@ -110,6 +139,11 @@ const query = (page: Page) =>
     name: "Consultar prévia de unificação",
     exact: true,
   });
+const confirmMerge = (page: Page) =>
+  result(page).getByRole("button", {
+    name: "Confirmar unificação",
+    exact: true,
+  });
 function gate() {
   let resolve!: () => void;
   const promise = new Promise<void>((done) => {
@@ -118,7 +152,7 @@ function gate() {
   return { promise, resolve };
 }
 async function app(page: Page, handlers: Handlers = {}) {
-  const requests: Record[] = [];
+  const requests: RecordedRequest[] = [];
   await page.route("**/api/**", async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
@@ -144,6 +178,12 @@ async function app(page: Page, handlers: Handlers = {}) {
           podeGerirClientes: false,
         },
       ]);
+    if (path.endsWith("/confirmar-unificacao")) {
+      expect(method).toBe("POST");
+      return handlers.confirm
+        ? handlers.confirm(route, body as ConfirmationInput)
+        : respond(route, merged(body as ConfirmationInput));
+    }
     if (path.endsWith("/previa-unificacao")) {
       expect(method).toBe("POST");
       return handlers.preview
@@ -157,6 +197,11 @@ async function app(page: Page, handlers: Handlers = {}) {
         : respond(route, { items: [review, otherReview], nextCursor: null });
     }
     expect(method).toBe("GET");
+    if (path.startsWith(`${basePath}/revisoes/`)) {
+      return handlers.detail
+        ? handlers.detail(route, path)
+        : respond(route, review);
+    }
     if (path.endsWith("/clientes")) return respond(route, customers);
     if (path.endsWith("/servicos/acesso"))
       return respond(route, {
@@ -174,6 +219,15 @@ async function app(page: Page, handlers: Handlers = {}) {
   return {
     previews: () =>
       requests.filter((item) => item.path.endsWith("/previa-unificacao")),
+    confirmations: () =>
+      requests.filter((item) => item.path.endsWith("/confirmar-unificacao")),
+    details: () =>
+      requests.filter(
+        (item) =>
+          item.method === "GET" &&
+          item.path.startsWith(`${basePath}/revisoes/`) &&
+          !item.path.endsWith("/clientes/revisoes"),
+      ),
     writes: () =>
       requests.filter(
         (item) =>
@@ -233,7 +287,9 @@ for (const width of [1440, 390]) {
     );
     await expect(result(page)).toContainText("atendimentos ativos sobrepostos");
     await expect(result(page)).toContainText("Quantidade: 1");
-    await expect(result(page)).toContainText("Nenhum dado foi alterado");
+    await expect(result(page)).toContainText(
+      "A prévia não confirma identidade",
+    );
     await expect(
       panel(page).getByRole("button", { name: /Confirmar.*unificação/ }),
     ).toHaveCount(0);
@@ -242,13 +298,13 @@ for (const width of [1440, 390]) {
         method: "POST",
         path: `${basePath}/revisoes/${review.id}/previa-unificacao`,
         body: {
-          fingerprint: review.fingerprint,
+          reviewFingerprint: review.reviewFingerprint,
           survivorCustomerId: ids[1],
           fields: {
-            name: "First",
-            email: "Second",
-            mobile: "First",
-            active: "Second",
+            nameSourceCustomerId: ids[0],
+            emailSourceCustomerId: ids[1],
+            mobileSourceCustomerId: ids[0],
+            activeSourceCustomerId: ids[1],
           },
         },
       },
@@ -269,6 +325,222 @@ for (const width of [1440, 390]) {
     ).toBe(true);
   });
 }
+
+test("confirma escolhas separadamente e exibe a decisão persistida", async ({
+  page,
+}) => {
+  const audit = await app(page, {
+    preview: (route, input) =>
+      respond(route, { ...preview(input), conflicts: [] }),
+  });
+  await open(page);
+  await choose(page);
+  await query(page).click();
+  await expect(result(page)).toBeVisible();
+  await expect(confirmMerge(page)).toBeEnabled();
+  expect(audit.confirmations()).toEqual([]);
+  await confirmMerge(page).click();
+  await expect(panel(page)).toContainText(
+    "A unificação foi registrada com as mesmas escolhas",
+  );
+  await expect(panel(page).getByLabel("Estado das revisões")).toHaveValue(
+    "Merged",
+  );
+  const decision = panel(page).getByRole("group", {
+    name: "Decisão persistida de unificação",
+  });
+  await expect(decision).toContainText("Cadastro sobrevivente: Bia sintética");
+  await expect(decision).toContainText("Nome: Ana sintética");
+  await expect(decision).toContainText("E-mail: Bia sintética");
+  await expect(decision).toContainText("Celular: Ana sintética");
+  await expect(decision).toContainText("Situação: Bia sintética");
+  expect(audit.confirmations()).toEqual([
+    {
+      method: "POST",
+      path: `${basePath}/revisoes/${review.id}/confirmar-unificacao`,
+      body: {
+        reviewFingerprint: review.reviewFingerprint,
+        survivorCustomerId: ids[1],
+        fields: {
+          nameSourceCustomerId: ids[0],
+          emailSourceCustomerId: ids[1],
+          mobileSourceCustomerId: ids[0],
+          activeSourceCustomerId: ids[1],
+        },
+        previewDigest: "D".repeat(64),
+      },
+    },
+  ]);
+  expect(audit.writes()).toHaveLength(1);
+});
+
+test("resposta perdida reconcilia Merged com as mesmas escolhas sem repetir POST", async ({
+  page,
+}) => {
+  let posted: ConfirmationInput | null = null;
+  const audit = await app(page, {
+    preview: (route, input) =>
+      respond(route, { ...preview(input), conflicts: [] }),
+    confirm: (route, input) => {
+      posted = input;
+      return respond(route, { mensagem: "Resultado desconhecido." }, 500);
+    },
+    detail: (route) => respond(route, merged(posted!)),
+  });
+  await open(page);
+  await choose(page);
+  await query(page).click();
+  await confirmMerge(page).click();
+  await expect(panel(page).getByRole("status")).toContainText(
+    "A unificação foi registrada com as mesmas escolhas",
+  );
+  await expect(panel(page).getByLabel("Estado das revisões")).toHaveValue(
+    "Merged",
+  );
+  expect(audit.confirmations()).toHaveLength(1);
+  expect(audit.details()).toHaveLength(1);
+  expect(audit.writes()).toHaveLength(1);
+});
+
+test("resposta perdida com Merged diferente exibe a decisão existente sem retry", async ({
+  page,
+}) => {
+  let posted: ConfirmationInput | null = null;
+  const audit = await app(page, {
+    preview: (route, input) =>
+      respond(route, { ...preview(input), conflicts: [] }),
+    confirm: (route, input) => {
+      posted = input;
+      return respond(route, { mensagem: "Resultado desconhecido." }, 500);
+    },
+    detail: (route) =>
+      respond(route, merged(posted!, { nameSourceCustomerId: ids[1] })),
+  });
+  await open(page);
+  await choose(page);
+  await query(page).click();
+  await confirmMerge(page).click();
+  await expect(panel(page)).toContainText(
+    "A revisão já foi unificada com escolhas diferentes",
+  );
+  await expect(
+    panel(page).getByRole("group", {
+      name: "Decisão persistida de unificação",
+    }),
+  ).toContainText("Nome: Bia sintética");
+  expect(audit.confirmations()).toHaveLength(1);
+  expect(audit.details()).toHaveLength(1);
+  expect(audit.writes()).toHaveLength(1);
+});
+
+test("Pending igual libera retry manual do mesmo payload", async ({ page }) => {
+  let confirmations = 0;
+  const bodies: ConfirmationInput[] = [];
+  const audit = await app(page, {
+    preview: (route, input) =>
+      respond(route, { ...preview(input), conflicts: [] }),
+    confirm: (route, input) => {
+      confirmations += 1;
+      bodies.push(input);
+      return confirmations === 1
+        ? respond(route, { mensagem: "Resultado desconhecido." }, 500)
+        : respond(route, merged(input));
+    },
+    detail: (route) => respond(route, review),
+  });
+  await open(page);
+  await choose(page);
+  await query(page).click();
+  await confirmMerge(page).click();
+  const retry = panel(page).getByRole("button", {
+    name: "Tentar novamente com as mesmas escolhas",
+    exact: true,
+  });
+  await expect(retry).toBeEnabled();
+  expect(confirmations).toBe(1);
+  await retry.click();
+  await expect(panel(page).getByRole("status")).toContainText(
+    "A unificação foi registrada com as mesmas escolhas",
+  );
+  expect(confirmations).toBe(2);
+  expect(bodies[1]).toEqual(bodies[0]);
+  expect(audit.details()).toHaveLength(1);
+  expect(audit.writes()).toHaveLength(2);
+});
+
+test("Pending com fingerprint alterado descarta choices e exige nova prévia", async ({
+  page,
+}) => {
+  const audit = await app(page, {
+    preview: (route, input) =>
+      respond(route, { ...preview(input), conflicts: [] }),
+    confirm: (route) =>
+      respond(route, { mensagem: "Resultado desconhecido." }, 500),
+    detail: (route) =>
+      respond(route, {
+        ...review,
+        reviewFingerprint: "C".repeat(64),
+      }),
+  });
+  await open(page);
+  await choose(page);
+  await query(page).click();
+  await confirmMerge(page).click();
+  await expect(panel(page)).toContainText(
+    "A revisão mudou. As escolhas e a prévia anteriores foram descartadas",
+  );
+  await expect(choices(page)).toBeVisible();
+  for (const select of await choices(page).getByRole("combobox").all())
+    await expect(select).toHaveValue("");
+  await expect(confirmMerge(page)).toHaveCount(0);
+  expect(audit.confirmations()).toHaveLength(1);
+  await choose(page);
+  await query(page).click();
+  await expect(confirmMerge(page)).toBeEnabled();
+  expect(
+    audit.previews().map((item) => (item.body as Input).reviewFingerprint),
+  ).toEqual(["A".repeat(64), "C".repeat(64)]);
+  expect(audit.confirmations()).toHaveLength(1);
+});
+
+test("falha na releitura mantém o fluxo bloqueado até GET concluir", async ({
+  page,
+}) => {
+  let posted: ConfirmationInput | null = null;
+  let reads = 0;
+  const audit = await app(page, {
+    preview: (route, input) =>
+      respond(route, { ...preview(input), conflicts: [] }),
+    confirm: (route, input) => {
+      posted = input;
+      return respond(route, { mensagem: "Resultado desconhecido." }, 500);
+    },
+    detail: (route) =>
+      ++reads === 1
+        ? respond(route, { mensagem: "Consulta indisponível." }, 503)
+        : respond(route, merged(posted!)),
+  });
+  await open(page);
+  await choose(page);
+  await query(page).click();
+  await confirmMerge(page).click();
+  await expect(panel(page).getByRole("alert")).toContainText(
+    "Consulta indisponível",
+  );
+  await expect(panel(page).getByLabel("Estado das revisões")).toBeDisabled();
+  await expect(
+    panel(page).getByRole("button", { name: "Atualizar revisões" }),
+  ).toBeDisabled();
+  expect(audit.confirmations()).toHaveLength(1);
+  await panel(page)
+    .getByRole("button", { name: "Conferir a decisão novamente", exact: true })
+    .click();
+  await expect(panel(page).getByRole("status")).toContainText(
+    "A unificação foi registrada com as mesmas escolhas",
+  );
+  expect(audit.confirmations()).toHaveLength(1);
+  expect(audit.details()).toHaveLength(2);
+});
 
 test("e-mail longo válido preservado na prévia sem overflow em 390px", async ({
   page,
@@ -405,7 +677,10 @@ for (const status of [404, 409]) {
       list: (route) =>
         respond(route, {
           items: [
-            { ...review, fingerprint: (++reads === 1 ? "A" : "C").repeat(64) },
+            {
+              ...review,
+              reviewFingerprint: (++reads === 1 ? "A" : "C").repeat(64),
+            },
           ],
           nextCursor: null,
         }),
@@ -432,7 +707,7 @@ for (const status of [404, 409]) {
     await query(page).click();
     await expect(result(page)).toBeVisible();
     expect(
-      audit.previews().map((item) => (item.body as Input).fingerprint),
+      audit.previews().map((item) => (item.body as Input).reviewFingerprint),
     ).toEqual(["A".repeat(64), "C".repeat(64)]);
     expect(audit.writes()).toEqual([]);
   });

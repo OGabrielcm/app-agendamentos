@@ -1,10 +1,14 @@
 ---
 tags: [agenda, fluxos]
-atualizado_em: 2026-10-05
+atualizado_em: 2026-10-17
 ---
 
 Esta nota reúne fontes e observações datadas. Estado corrente e integrações: [PROGRESS](../PROGRESS.md); publicação atual exige inspeção própria.
 
+
+## Fontes do marco M2/F2/A2 — 17/10/2026
+
+[M2](../docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.4.md) define proposta sem hold e dois aceites explícitos; [F2](../docs/contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.3.md) define despesa pessoal única/pagamento; [A2](../docs/contratos/financeiro/contrato-a2-ciclo-pago-empresa-2026-10-16-v0.2.md) define registro/anulação administrativa do ciclo empresarial. [PROGRESS](../PROGRESS.md) e o [relatório do marco](../docs/evidencias/relatorio-parada-obrigatoria-2026-10-17.md) registram integração e testes efetivos, sem inferir publicação. As observações datadas abaixo permanecem históricas.
 
 ## Exportação empresarial operacional básica — 05/10/2026
 
@@ -64,3 +68,9 @@ Exemplo de demonstração: entrar, cadastrar um cliente e serviço particulares,
 **Cadastro publicado:** para pessoa sem conta, o dono informa nome/e-mail/papel/períodos e copia link manual. A página pública mostra acordo e validade; a pessoa define senha, entra e aceita ou recusa em Convites recebidos. O domínio público percorreu a jornada com dados sintéticos, inclusive reemissão e invalidação do link anterior. Não há envio nem verificação real de e-mail.
 
 Fontes: [guia de demonstração da v2](../docs/evidencias/entrega-v2-interna.md), [gestão empresarial](../docs/evidencias/entrega-gestao-empresarial.md), [cadastro por convite](../docs/evidencias/entrega-cadastro-pelo-convite.md).
+
+## Permissões financeiras A1 — composição em revisão
+
+Equipe e permissões apresenta as nove funções delegáveis existentes, com as quatro financeiras agrupadas e aviso de despesas/exportação empresariais ainda em preparação. Não cria esses fluxos nem concede autoridade A2. [Fonte #81](https://github.com/OGabrielcm/app-agendamentos/pull/81), [estado e gates atuais](../PROGRESS.md).
+
+A F2 candidata permite ao titular registrar despesa particular com direito pago vigente e marcar o pagamento mesmo após o fim do ciclo. Histórico não é compartilhado com a empresa; inventário financeiro completo e totais ficam fora. [Contrato F2](../docs/contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.3.md), [fonte #83](https://github.com/OGabrielcm/app-agendamentos/pull/83) e [gates](../PROGRESS.md).

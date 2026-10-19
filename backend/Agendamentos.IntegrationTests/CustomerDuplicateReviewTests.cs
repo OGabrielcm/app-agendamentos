@@ -44,7 +44,7 @@ public sealed class CustomerDuplicateReviewTests(PostgresFixture fixture) : Data
 
     private static Task<HttpResponseMessage> Different(HttpClient client, CustomerDuplicateReviewItem item,
         string endpoint = Reviews) => client.PostAsJsonAsync($"{endpoint}/{item.Id}/pessoas-diferentes",
-            new ConfirmDifferentCustomersInput(item.Fingerprint));
+            new ConfirmDifferentCustomersInput(item.ReviewFingerprint));
 
     private async Task<EmpresaDto> Company(HttpClient owner)
     {
@@ -83,7 +83,7 @@ public sealed class CustomerDuplicateReviewTests(PostgresFixture fixture) : Data
         Assert.Null(persisted.CompanyId);
         Assert.Equal(2, await db.ContextCustomers.CountAsync());
         Assert.Equal(1, await db.AuditEvents.CountAsync(x => x.Action == "ClienteSemelhante.Detectado"));
-        Assert.Equal(item.Fingerprint, Assert.Single((await List(owner)).Items).Fingerprint);
+        Assert.Equal(item.ReviewFingerprint, Assert.Single((await List(owner)).Items).ReviewFingerprint);
     }
 
     [Theory]
@@ -136,7 +136,7 @@ public sealed class CustomerDuplicateReviewTests(PostgresFixture fixture) : Data
         var current = Assert.Single((await List(owner)).Items);
         Assert.Equal(old.Id, current.Id);
         Assert.Equal("Pending", current.Status);
-        Assert.NotEqual(old.Fingerprint, current.Fingerprint);
+        Assert.NotEqual(old.ReviewFingerprint, current.ReviewFingerprint);
         (await Different(owner, current)).EnsureSuccessStatusCode();
         await using var db = Fixture.CreateContext();
         Assert.Equal(2, await db.ContextCustomers.CountAsync());
@@ -169,7 +169,7 @@ public sealed class CustomerDuplicateReviewTests(PostgresFixture fixture) : Data
         Assert.Empty((await List(owner)).Items);
         var history = Assert.Single((await List(owner, status: "Different")).Items);
         Assert.Equal(item.Id, history.Id);
-        Assert.Equal(decided.Fingerprint, history.Fingerprint);
+        Assert.Equal(decided.ReviewFingerprint, history.ReviewFingerprint);
         await using var db = Fixture.CreateContext();
         Assert.Equal(actor, await db.Set<CustomerDuplicateReview>().Select(x => x.DecidedById).SingleAsync());
         Assert.Equal(1, await db.AuditEvents.CountAsync(x => x.Action == "ClienteSemelhante.PessoasDiferentes"));
@@ -393,7 +393,9 @@ public sealed class CustomerDuplicateReviewTests(PostgresFixture fixture) : Data
         var item = Assert.Single((await List(owner)).Items);
         var foreignId = Guid.Parse("ffffffff-ffff-ffff-ffff-ffffffffffff");
         await using (var setup = Fixture.CreateContext())
+        await using (var transaction = await setup.Database.BeginTransactionAsync())
         {
+            await CustomerIdentityTestGuards.SetReviewGuardsAsync(setup, false);
             setup.ContextCustomers.Add(new ContextCustomer
             {
                 Id = foreignId,
@@ -406,6 +408,8 @@ public sealed class CustomerDuplicateReviewTests(PostgresFixture fixture) : Data
             await setup.SaveChangesAsync();
             await setup.Set<CustomerDuplicateReview>().Where(x => x.Id == item.Id)
                 .ExecuteUpdateAsync(x => x.SetProperty(r => r.SecondCustomerId, foreignId));
+            await CustomerIdentityTestGuards.SetReviewGuardsAsync(setup, true);
+            await transaction.CommitAsync();
         }
         var response = await owner.GetAsync(Reviews);
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
@@ -491,7 +495,7 @@ public sealed class CustomerDuplicateReviewTests(PostgresFixture fixture) : Data
         var current = Assert.Single((await List(owner)).Items);
         Assert.Equal(item.Id, current.Id);
         Assert.Equal("Pending", current.Status);
-        Assert.NotEqual(item.Fingerprint, current.Fingerprint);
+        Assert.NotEqual(item.ReviewFingerprint, current.ReviewFingerprint);
         Assert.Contains(new[] { current.FirstCustomer, current.SecondCustomer },
             x => x.Id == second.Id && x.Email == "contato-concorrente-corrigido@example.test");
         await using var db = Fixture.CreateContext();

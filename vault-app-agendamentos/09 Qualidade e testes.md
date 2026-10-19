@@ -1,10 +1,14 @@
 ---
 tags: [agenda, testes, qa]
-atualizado_em: 2026-10-06
+atualizado_em: 2026-10-17
 ---
 
 Esta nota reúne fontes e observações datadas. Estado corrente e integrações: [PROGRESS](../PROGRESS.md); publicação atual exige inspeção própria.
 
+
+## Evidências do marco M2/F2/A2 — 17/10/2026
+
+O [relatório](../docs/evidencias/relatorio-parada-obrigatoria-2026-10-17.md) vincula fonte, checkout real, CI e pós-merge. Contagens pertencem a cada run; não somar recortes nem contar arquivos como casos Node. CI padrão usa titulares/bancos sintéticos e não comprova publicação, IA real, e-mail externo ou QA global. Os checkpoints abaixo preservam resultados históricos.
 
 ## Checkpoint de composição e CI — 06/10/2026 UTC (05/10 em Fortaleza)
 

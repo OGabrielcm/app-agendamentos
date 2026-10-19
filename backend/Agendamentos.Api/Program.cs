@@ -63,6 +63,8 @@ builder.Services.AddScoped<PlanEntitlementService>();
 builder.Services.AddScoped<FinancialTermsService>();
 builder.Services.AddScoped<BookingFinancialSnapshotService>();
 builder.Services.AddScoped<ManualBookingReceiptService>();
+builder.Services.AddScoped<PersonalExpenseService>();
+builder.Services.AddScoped<CompanyPaidCycleService>();
 builder.Services.AddScoped<CompanyOperationalDataExportService>();
 builder.Services.AddScoped<CompanyPilotAdministration>();
 builder.Services.AddScoped<CompanyInvitationService>();
@@ -84,6 +86,8 @@ builder.Services.AddScoped<NotificationManagementService>();
 builder.Services.AddHostedService<LocalNotificationWorker>();
 builder.Services.AddScoped<CompanyBookingService>();
 builder.Services.AddScoped<CompanyBookingExceptionPreviewService>();
+builder.Services.AddScoped<CompanyBookingExceptionProposalService>();
+builder.Services.AddHostedService<CompanyBookingExceptionExpiryWorker>();
 builder.Services.AddScoped<SeriesCancellationService>();
 builder.Services.AddScoped<SeriesProposalService>();
 builder.Services.AddScoped<CompanyClosurePreviewService>();
@@ -128,7 +132,9 @@ if (admin)
 app.UseExceptionHandler();
 app.Use(async (context, next) =>
 {
-    if (context.Request.Path.StartsWithSegments("/api/v2/financeiro"))
+    if (context.Request.Path.StartsWithSegments("/api/v2/financeiro") ||
+        context.Request.Path.StartsWithSegments("/api/v2/particular/despesas") ||
+        context.Request.Path.StartsWithSegments("/api/v2/administracao"))
         context.Response.OnStarting(() =>
         {
             context.Response.Headers.CacheControl = "no-store";
@@ -155,6 +161,7 @@ app.Use(async (context, next) =>
 app.UseFrontendHosting();
 app.UseRouting();
 app.UseMiddleware<Agendamentos.Api.Privacy.PrivacyInventoryResponseCache>();
+app.UseMiddleware<CompanyBookingExceptionResponseCache>();
 app.UseMiddleware<PersonalAuditResponseCache>();
 app.UseMiddleware<ProfessionalAuditResponseCache>();
 app.UseMiddleware<CompanyOperationalDataExportResponseCache>();

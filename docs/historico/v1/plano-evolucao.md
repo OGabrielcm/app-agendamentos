@@ -184,7 +184,7 @@ Recomendação de partida: fechar essas informações essenciais de E1, registra
 - [Requisitos vigentes](REQUISITOS.md)
 - [Contas e autenticação](../../contratos/auth.md)
 - [Operação](../../operacao/operacao.md)
-- [Sessão da interface](../../../frontend/src/App.tsx)
+- [Sessão da interface](../../../frontend/src/app/App.tsx)
 - [Agenda atual](https://github.com/OGabrielcm/app-agendamentos/blob/016444f8b9dba9898c00ac87331a7fa179624a13/frontend/src/pages/AgendaPage.tsx)
 - [Disponibilidade atual](https://github.com/OGabrielcm/app-agendamentos/blob/016444f8b9dba9898c00ac87331a7fa179624a13/frontend/src/pages/AvailabilityPage.tsx)
 

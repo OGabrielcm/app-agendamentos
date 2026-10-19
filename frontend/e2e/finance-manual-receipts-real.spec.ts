@@ -8,8 +8,11 @@ import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { authenticateQaActor } from "./qa-session";
-import { moveDay, today } from "../src/time";
-import type { ManualReceipt, ReceiptPreview } from "../src/manualReceipts";
+import { moveDay, today } from "../src/shared/time";
+import type {
+  ManualReceipt,
+  ReceiptPreview,
+} from "../src/features/financeiro/manualReceipts";
 
 const manifestPath = process.env.QA_ENV_FILE;
 if (!manifestPath) throw new Error("A jornada exige manifesto sintético QA.");

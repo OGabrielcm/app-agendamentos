@@ -2,13 +2,24 @@
 
 ## Entrada e precedência
 
-Estas instruções valem para todo o projeto, inclusive em novos chats. Ao iniciar/retomar, leia [PROGRESS](PROGRESS.md), [CLAUDE](CLAUDE.md), o [índice documental](docs/README.md), os contratos aplicáveis e os padrões por tipo de tarefa em [padroes/INDEX](padroes/INDEX.md). Preserve trabalho e decisões; não reinicie etapas concluídas.
+Ao iniciar/retomar neste projeto, leia [PROGRESS](PROGRESS.md), [CLAUDE](CLAUDE.md), o [índice documental](docs/README.md), os contratos aplicáveis e os padrões por tipo de tarefa em [padroes/INDEX](padroes/INDEX.md). Preserve trabalho e decisões; não reinicie etapas concluídas.
 
-A instrução vigente do usuário prevalece sobre orientações anteriores de arquivos, skills e sessões. Registros históricos conservam autorização, repositório, ator e escopo originais; não os aplique como autorização geral. Leia as versões publicadas dos contratos antes de consumir dependências. Código, produto aprovado, decisões e evidências têm papéis distintos; contrato proposto não é regra aprovada.
+A instrução vigente do usuário prevalece. Histórico conserva autorização, repositório e escopo originais, sem permissão geral. Consuma contratos publicados: proposta não é regra aprovada; código, produto e evidência têm papéis distintos.
+
+## Ritmo de entrega — decisão de 17/10/2026
+
+[ADR-72](ADR.md#adr-72--ritmo-de-entrega-proporcional-ao-risco) prevalece sobre trechos conflitantes dos documentos anteriores:
+
+- Contrato somente para concorrência, financeiro, permissões, schema destrutivo ou privacidade. Tela, texto e ajuste pequeno seguem direto ao código, com PR e testes proporcionais.
+- Uma versão por contrato: corrigir a revisão na mesma PR e no mesmo arquivo; não criar outro arquivo de versão. Preservar fontes históricas já publicadas.
+- Aprovação vale pela PR: merge da main sem conflito exige novo CI verde, sem nova revisão; alteração funcional/conflito exige revisão do delta. Merge usa SHA esperado.
+- Documentação nos marcos: PROGRESS, vault, ADR e catálogo ao fim de cada frente, sem atualização mecânica em toda PR. Comentários de PR curtos, com evidências e próximo passo.
+- Codex revisa e integra PRs de risco nas categorias acima, inclusive contratos desses assuntos. Claude revisa e integra baixo risco: docs, UI sem permissão/dinheiro, testes e CI, preservando gates, com CI verde na ponta atual e `--match-head-commit` ou proteção equivalente pela API. Coordenar uma integração por vez e conferir pós-merge.
+- Depois da parada: pastas em janela sem PRs abertas; depois UI/UX por feature. IA real, e-mail externo, QA global, CD e produção conservam seus gates.
 
 ## Autorização vigente e limites
 
-Gabriel ativou **Cloud Agent - Orquestrador** em 05/10/2026 para coordenar, revisar, integrar e fechar justificadamente PRs em **OGabrielcm/app-agendamentos**, após revisão e evidências proporcionais. A autorização substitui restrições anteriores de merge para o orquestrador neste repositório. Dev #01/#02/#03 implementam, testam e publicam suas PRs; não fazem merge próprio. Fonte: [plano e responsabilidades](docs/planejamento/orquestracao-cloud-2026-10-05.md).
+Gabriel autorizou o orquestrador a revisar, corrigir, integrar e fechar justificadamente PRs de **OGabrielcm/app-agendamentos**. A divisão de risco de 17/10 rege Codex/Claude; Dev01/02/03 externos preservam suas frentes. [Plano](docs/planejamento/orquestracao-cloud-2026-10-05.md).
 
 - Trabalhar em branch própria e compor mudanças concorrentes sem sobrescrever trabalho dos Devs. Nesta sessão, não criar worktree, não usar reset/force-push e não trocar, apagar ou alterar branches alheias.
 - Commits em **inglês**, conforme autorização vigente; orientações antigas de idioma em `padroes/git.md` não prevalecem sobre ela.
@@ -17,13 +28,17 @@ Gabriel ativou **Cloud Agent - Orquestrador** em 05/10/2026 para coordenar, revi
 - Não registrar segredos, tokens, dumps, dados reais de clientes, links individuais ou capturas privadas em Git, logs, relatórios ou vault. Manifestos QA e credenciais permanecem locais e privados.
 - Conferir efeitos de acionamento dos provedores antes de integrar mudança que possa publicar. CI/merge não comprovam versão ou schema de produção; inspeção histórica não prova ausência/pausa atual de deploy.
 
-A autorização antiga para `emmanuelulb/app-agendamentos` e os HOLDs históricos ficam nas [fontes integrais anteriores](docs/historico/continuidade/2026-10-08/AGENTS.md); não reabrem restrição de integração superada nem ampliam permissão de produção.
+Autorizações antigas de outros repositórios e HOLDs históricos não ampliam este escopo. [Histórico](docs/historico/continuidade/2026-10-08/AGENTS.md).
+
+## Continuidade e integrador reserva — decisão de 15/10/2026
+
+Commit/push por etapa funcional; draft pode existir desde o primeiro commit. Ao encerrar, bilhete curto na PR: “Estado: … / Feito: … / Próximo passo: … / Bloqueios: …”. Registrar aprovação e gates na PR. Para risco, Claude só integra como reserva com janela Codex esgotada, revisão já registrada, CI verde na ponta, SHA esperado, conferência de providers e pós-merge, uma por vez; comentar “integrado como reserva”. Não aprova contratos nem decide produto. Baixo risco segue a divisão de 17/10 sem exigir esgotamento. Na retomada, reconciliar bilhetes e API; sem integração paralela ou ampliação dos limites de produção. [Coordenação](docs/planejamento/coordenacao-codex-claude-2026-10-15.md).
 
 ## Consulta, delegação e encerramento
 
-Consultar o [protocolo de revisão/retomada](docs/planejamento/protocolo-revisao-cloud-2026-10-05.md) ao iniciar, antes de depender de outra frente e depois de publicar. Conferir main, HEAD da PR, comentários gerais, reviews, linhas e CI. Aprovação de outro SHA exige nova avaliação proporcional. Comentários e documentos não retomam chats nem modificam automaticamente instruções já carregadas.
+Consultar o [protocolo](docs/planejamento/protocolo-revisao-cloud-2026-10-05.md) ao retomar, depender de outra frente e publicar. Conferir main, ponta, comentários, reviews e CI. Aprovação acompanha a PR: merge da main sem conflitos exige novo CI verde, sem nova revisão; mudança funcional ou resolução de conflito exige avaliação proporcional do delta. Comentários não retomam chats nem alteram instruções já carregadas.
 
-Paralelizar somente escopos independentes e exclusivos; reutilizar agentes nas correções e preservar os três Devs cloud externos. Em 08/10/2026, Gabriel definiu **GPT-6 Luna / Max** como padrão dos Devs e auxiliares (`gpt-6-luna`, `max`, quando configurável); o orquestrador mantém a preferência solicitada **XHigh**. A solicitação prevalece sobre tabelas genéricas de `padroes/agentes.md`, sem comprovar configuração interna do runtime. Registrar argumentos efetivamente configurados ou informação exposta pela plataforma; título do chat não comprova modelo. Relatar fonte, evidências e pendências; não prometer monitoramento futuro automático.
+Paralelizar só escopos independentes/exclusivos, preservar Dev01/02/03 externos e reutilizar auxiliares. Gabriel definiu Luna/Max nos Devs/auxiliares (`gpt-6-luna`, `max`, quando configurável); orquestrador prefere XHigh. Isso prevalece sobre tabelas antigas, sem comprovar runtime não exposto. Registrar somente configuração verificável. Relatar evidências e pendências, sem prometer monitoramento fora da execução.
 
 ## Gates de comportamento e autorização
 
@@ -32,7 +47,7 @@ Paralelizar somente escopos independentes e exclusivos; reutilizar agentes nas c
 - **Autenticação e direitos:** preservar usuário único, JWT/sessão, `CanManageUsers` global e funções do vínculo consultadas no servidor. Não deduzir permissão atual de propriedade histórica, ActorId ou papel apenas na interface.
 - **Auditoria e financeiro:** consumir os contratos específicos. Saída/reentrada e raiz temporal não permitem atribuir fatos antigos ao participante atual; fatos novos não entram automaticamente na whitelist. Ausência de registro, dívida desconhecida ou assinatura encerrada não comprovam saldo zero.
 - Mudanças em concorrência, criação/cancelamento contextual ou autenticação/permissões passam pelo gate `/code-review` ou `/security-review` antes de fechar; constraints/auth exigem também avaliação de segurança conforme o risco.
-- Verificar comportamento no motor real e comparar com o baseline. Não suprimir erros, afrouxar assertions ou inventar evidência para aprovar. Registrar comandos/resultados e limites em PROGRESS, conforme [verificação](padroes/verificacao.md).
+- Verificar comportamento no motor real e comparar com o baseline. Não suprimir erros, afrouxar assertions ou inventar evidência para aprovar. Registrar comandos/resultados e limites na PR e consolidar em PROGRESS ao fim da frente, conforme [verificação](padroes/verificacao.md).
 
 Usar o manifesto local de `dotnet-ef` e `--configuration Release`; no EF, `-c` seleciona DbContext. Alteração somente documental exige diff, links, coerência e preservação das fontes; não repetir testes de aplicação sem motivo. O gate padrão de CI continua aplicável às mudanças que o exigem.
 
@@ -44,19 +59,12 @@ Comunicação começa em caixa de testes local; não habilitar envio real por in
 
 Conflito real entre PRD/ADR/SDD ou documentação e código: apresentar seguir A, seguir B ou solução híbrida, aguardar a decisão necessária e registrá-la no ADR. Não tratar diferença entre checkpoints datados como nova decisão de produto. Escopo só muda por adição explícita com impacto PRD→ADR→SDD→PROGRESS ou nova versão, sem expansão silenciosa.
 
-PROGRESS é a única síntese corrente e sua atualização é a ação final obrigatória de cada tarefa, com estado e evidência. CLAUDE é cache curto de links, sem histórico nem cópia de status. README concentra instalação/navegação; [docs/README](docs/README.md) organiza as fontes. Snapshots preservam os textos integrais e sua proveniência; não se tornam instruções vigentes por conterem palavras como “atual”.
+PROGRESS é a única síntese corrente; consolidar estado e evidência ao fim de cada frente, junto dos marcos de vault/ADR/catálogo, sem exigir atualização em toda PR. CLAUDE é cache curto de links, sem histórico nem cópia de status. README concentra instalação/navegação; [docs/README](docs/README.md) organiza as fontes. Snapshots preservam os textos integrais e sua proveniência; não se tornam instruções vigentes por conterem palavras como “atual”.
 
 ## Checklist antes de preparar um commit
 
-Quando código afetar comportamento documentado, avaliar e atualizar somente os arquivos correspondentes:
-
-- README, AGENTS e CHANGELOG (mudanças ainda não lançadas sustentadas por Git; sem inventar versão/data de publicação).
-- DESIGN, ARCHITECTURE, SDD/contratos aplicáveis e decisões no ADR, preservando o histórico.
-- Instalação, configuração, API, solução de problemas e variáveis de ambiente, sem valores secretos.
-- Documentos da funcionalidade, índice documental e notas afetadas do vault.
-
-Não editar todos mecanicamente. Conferir links locais e correspondência com comportamento implementado; registrar arquivos/verificações em PROGRESS antes do commit. Revisão e CI referem-se à fonte efetiva; implementação local, integração e publicação permanecem estados separados.
+Conferir os documentos afetados pelo comportamento: instalação/configuração/API/variáveis, README/CHANGELOG, arquitetura/design/contratos e decisões. Não editar todos mecanicamente nem inventar publicação. Evidência fica na PR; PROGRESS/vault/ADR/catálogo são consolidados ao fim da frente. Conferir links, fontes e correspondência com o código. Revisão/CI pertencem à fonte efetiva; implementação, integração e publicação são estados separados.
 
 ## Vault Obsidian
 
-Abra `vault-app-agendamentos/` como vault no Mac/Windows. Ao retomar, leia [00 Inicio](vault-app-agendamentos/00%20Inicio.md) e [01 Estado atual](vault-app-agendamentos/01%20Estado%20atual.md). Atualize notas afetadas enquanto o projeto cresce, após reconciliar fontes normativas. Use links canônicos e identifique planejado/em revisão/integrado/publicado com fonte verificável; não copiar checkpoints em várias entradas. O estado de execução detalhado permanece no [roadmap v2](docs/planejamento/roadmap-execucao-v2.md).
+Abra `vault-app-agendamentos/` como vault no Mac/Windows. Ao retomar, leia [00 Inicio](vault-app-agendamentos/00%20Inicio.md) e [01 Estado atual](vault-app-agendamentos/01%20Estado%20atual.md). Atualize notas afetadas ao fim da frente, com links canônicos e estado verificável (planejado/em revisão/integrado/publicado), sem duplicar checkpoints. O estado de execução detalhado permanece no [roadmap v2](docs/planejamento/roadmap-execucao-v2.md).

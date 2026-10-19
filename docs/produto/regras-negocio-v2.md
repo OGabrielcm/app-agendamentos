@@ -257,6 +257,17 @@ O horário passar não conclui automaticamente; profissional ou atendente autori
 - Se não escolher até a vigência, bloquear novos agendamentos e vínculos na empresa até resolver, mantendo acesso à consulta e às pendências.
 - Cancelamento empresarial bloqueia novas marcações e convites após o período pago, preservando consulta, exportação e resolução do que já existe.
 
+### 12.1 Registro administrativo A2
+
+Decisões de Gabriel em 15–17/10/2026, registradas em [ADR-70](../../ADR.md#adr-70--registro-de-ciclo-pago-empresarial-exige-administrador-global) e [ADR-71](../../ADR.md#adr-71--correção-a2-conserva-histórico-e-limita-a-vigência-inicial):
+
+- Somente administrador global com `CanManageUsers` atual registra pagamento empresarial já aprovado e administra sua correção. Propriedade e funções financeiras delegadas não concedem esse poder.
+- Ciclo errado, inclusive já encerrado, pode ser anulado por um novo fato com motivo obrigatório e substituído pelo registro correto dentro dos limites aprovados, preservando histórico, fatos originais e recebimentos. [ADR-73](../../ADR.md#adr-73--anulação-a2-inclui-ciclos-encerrados).
+- Limites iniciais: duração de 1 a 366 dias, início até 15 minutos no passado ou até 90 dias no futuro. Início futuro somente como renovação adjacente ao ciclo vigente, com início igual ao fim dele.
+- O administrador informa o período aprovado; nenhum preço ou período comercial padrão é presumido. As regras de upgrade/downgrade acima continuam aprovadas em seu próprio recorte.
+
+O contrato técnico de anulação, não sobreposição e direitos foi aprovado na [PR A2](https://github.com/OGabrielcm/app-agendamentos/pull/85#issuecomment-6235071864); implementação e seus gates continuam próprios. O contrato e [estado de execução](../../PROGRESS.md) distinguem produto, contrato, implementação e publicação.
+
 ## 13. Transferência de propriedade
 
 - Preserva a mesma empresa, histórico, clientes, vínculos, agenda e configurações.
@@ -314,5 +325,8 @@ O horário passar não conclui automaticamente; profissional ou atendente autori
 3. **Mudança de horário do vínculo:** redução ou mudança exige proposta e aceite do profissional. Atendimentos futuros afetados são resolvidos explicitamente antes da nova vigência, com confirmação do cliente para remarcação ou transferência. O acordo anterior permanece até lá.
 4. **Aluguel durante ausência:** ausência voluntária não suspende aluguel fixo enquanto o espaço fica reservado. Desconto ou suspensão requer ajuste explícito das partes, válido dali em diante. Fechamento decidido pela empresa cria pendência de acerto manual, sem aplicar automaticamente a regra da ausência voluntária.
 5. **Prazo do cancelamento pelo cliente:** valor inicial de 12 horas, editável pela empresa para atendimentos dela e pelo autônomo para os particulares. O prazo classifica regular ou tardio, mas não impede cancelar nem cria multa automática.
+
+6. **Exceção M2 fora do acordo (regra aprovada em 14/10/2026):** exige aceite explícito do profissional do acordo atual e do proprietário atual da empresa; somente o proprietário atual aprova pela empresa. `AgendaGerir`, delegação, papel financeiro e propriedade histórica não substituem esse aceite. A proposta expira no início do atendimento e não reserva nem mantém o horário enquanto aguarda os dois aceites. Qualquer uma das partes pode desistir livremente antes da efetivação. Esta regra específica M2 restringe a formulação geral de pessoa autorizada no item 2.
+7. **Primeira despesa F2 (regra aprovada em 14/10/2026):** a primeira fatia cobre despesa única no financeiro pessoal. O próprio titular registra a despesa e a marca paga. O valor é positivo, em BRL/centavos, e a data informada é a de ocorrência, não a do pagamento. Categoria e descrição são obrigatórias; comprovante continua opcional. Como já previsto em §11.3, somente despesa paga reduz o realizado. O lançamento permanece no histórico pessoal do mesmo titular após sair da empresa, sem dar à empresa, ao proprietário, a colegas ou a terceiros acesso ao lançamento. Isso não decide exclusão de conta nem prazo de retenção.
 
 As premissas de execução e os critérios para a primeira etapa foram aprovados junto do [pacote de revisão](../evidencias/revisao-final-regras-v2.md) e dos [cenários de aceite](criterios-aceite-v2-fundacao.md). Preços, provedor de cobrança, prazos jurídicos de retenção e desenho futuro da IA permanecem decisões das etapas correspondentes, sem travar a fundação.

@@ -17,7 +17,7 @@ Comece por [README](../README.md) para executar o projeto, [AGENTS](../AGENTS.md
 
 O [contrato documental](documentation-contract.json) classifica todos os Markdown, exige referências e preserva compatibilidade. Seus campos role/domain/status descrevem a função documental; implementação, integração e publicação são estados separados, com evidência em PROGRESS/PRs. [Política de manutenção](qualidade/manutencao-documental.md), [plano da organização](planejamento/organizacao-repositorio-2026-10-08.md) e [scripts](../scripts/README.md) explicam o gate e os consumidores.
 
-As versões anteriores das entradas estão em [continuidade/2026-10-08](historico/continuidade/2026-10-08). São cópias integrais verificadas contra o caminho/SHA original; links dessas cópias pertencem ao commit de origem. O histórico comum abaixo continua sujeito ao gate de links atual. Atalhos em caminhos antigos conservam referências conhecidas, enquanto a navegação corrente usa destinos canônicos.
+As versões anteriores das entradas estão em [continuidade/2026-10-08](historico/continuidade/2026-10-08). São cópias integrais verificadas contra o caminho/SHA original; links dessas cópias pertencem ao commit de origem. O histórico comum abaixo continua sujeito ao gate de links atual. Atalhos em caminhos antigos permanecem somente onde ADR/KNOWLEDGE linkam o caminho antigo; a navegação corrente usa destinos canônicos e os atalhos removidos estão em [caminhos antigos removidos](#caminhos-antigos-removidos).
 
 ## Catálogo por finalidade e domínio
 
@@ -29,10 +29,13 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ### contratos/agenda
 
+- [M2 escrita v0.4 corrigida](contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.4.md) — contrato aprovado na #73; implementação e consumidor integrados na #82. Gates e evidências no [relatório do marco](evidencias/relatorio-parada-obrigatoria-2026-10-17.md); preserva [v0.3](contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.3.md).
 - [contrato-agenda-g3-catalogo-2026-10-05](contratos/agenda/contrato-agenda-g3-catalogo-2026-10-05.md) — contrato; vigente-com-checkpoints-historicos.
 - [contrato-agenda-g3-series-2026-10-05](contratos/agenda/contrato-agenda-g3-series-2026-10-05.md) — contrato; vigente-com-checkpoints-historicos.
 - [contrato-m2-excecao-pontual-2026-10-07](contratos/agenda/contrato-m2-excecao-pontual-2026-10-07.md) — contrato; implementado-parcial-readonly-escrita-pendente.
+- [contrato-m2-excecao-pontual-2026-10-14-v0.2](contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.2.md) — contrato; escrita-em-revisão, não implementada; prévia-readonly-v0.1-preservada.
 - [contrato-paralelo-agenda-2026-10-05](contratos/agenda/contrato-paralelo-agenda-2026-10-05.md) — contrato; implementado-parcial-readonly-escrita-pendente.
+- [contrato-unificacao-identidade-cliente-2026-10-08](contratos/agenda/contrato-unificacao-identidade-cliente-2026-10-08.md) — v0.4 aprovado em revisão técnica; implementação em andamento.
 - [plano-g1-cancelamento-serie-2026-10-01](contratos/agenda/plano-g1-cancelamento-serie-2026-10-01.md) — contrato; vigente-com-checkpoints-historicos.
 - [plano-g2-pendencias-clientes-2026-10-02](contratos/agenda/plano-g2-pendencias-clientes-2026-10-02.md) — contrato; vigente-com-checkpoints-historicos.
 - [plano-m4-fechamento-data-2026-10-01](contratos/agenda/plano-m4-fechamento-data-2026-10-01.md) — contrato; M4.1-readonly-M4.2-4-pendentes.
@@ -52,6 +55,7 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ### contratos/auditoria
 
+- [Fatos M2/F2 v0.2 alinhados](contratos/auditoria/contrato-fatos-m2-f2-2026-10-14-v0.2.md) — contrato aprovado na #75; exclusões F2 integradas e consumidor M2 integrado na #82. [Evidências do marco](evidencias/relatorio-parada-obrigatoria-2026-10-17.md); preserva [v0.1](contratos/auditoria/contrato-fatos-m2-f2-2026-10-14-v0.1.md).
 - [contrato-auditoria-particular-2026-10-05](contratos/auditoria/contrato-auditoria-particular-2026-10-05.md) — contrato; vigente-parcial.
 - [contrato-auditoria-profissional-2026-10-07](contratos/auditoria/contrato-auditoria-profissional-2026-10-07.md) — contrato; consulta-temporal-readonly-parcial.
 - [plano-v1-auditoria-empresa-2026-10-01](contratos/auditoria/plano-v1-auditoria-empresa-2026-10-01.md) — contrato; vigente-parcial.
@@ -66,14 +70,30 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 - [sdd-v2-piloto-empresarial](contratos/empresas/sdd-v2-piloto-empresarial.md) — contrato; vigente-com-checkpoints-historicos.
 - [sdd-v2-saida-vinculo](contratos/empresas/sdd-v2-saida-vinculo.md) — contrato; vigente-com-checkpoints-historicos.
 
+### Composição legada F1 e prova temporal
+
+- [Reconciliação de 15/10](evidencias/composicao-fila-f1-privacidade-2026-10-15.md) — fontes preservadas; decisões F2 atuais e dependências da identidade/privacidade.
+- [Produtor F1](contratos/financeiro/contrato-f1-referencias-unificacao-privacidade-2026-10-08.md) — inventário factual datado; não concede leitura financeira.
+- [Correção/devolução F1 v0.2](propostas/contrato-f1-correcao-devolucao-2026-10-08.md) — proposta corrigida; direitos/reconfirmação/parcialidade pendentes.
+- [Primeira despesa F2, proposta de 13/10](propostas/contrato-f2-despesa-unica-2026-10-08.md) — histórica; decisões de 14/10 e contrato atual prevalecem no recorte pessoal.
+- [Matriz temporal de 09/10](contratos/auditoria/matriz-prova-temporal-unificacao-financeiro-2026-10-09.md) — preparação datada, sem ampliação da allowlist.
+
 ### contratos/financeiro
 
+- [A2 v0.2: ciclo pago empresarial](contratos/financeiro/contrato-a2-ciclo-pago-empresa-2026-10-16-v0.2.md) — contrato #85 e implementação #91 integrados, pós-merge aprovado; anulação de ciclos encerrados conforme D-A2-7/[ADR-73](../ADR.md#adr-73--anulação-a2-inclui-ciclos-encerrados). Preserva a [v0.1](contratos/financeiro/contrato-a2-ciclo-pago-empresa-2026-10-15.md).
+
+- [F2 v0.3 corrigida](contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.3.md) — contrato aprovado e integrado; implementação F2 integrada pela #88 e pós-merge aprovado; preserva [v0.2](contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.2.md).
 - [contrato-f1-recebimento-manual-2026-10-07](contratos/financeiro/contrato-f1-recebimento-manual-2026-10-07.md) — contrato; primeiro-recebimento-manual-positivo-demais-fatias-pendentes.
+- [contrato-f2-despesa-unica-2026-10-14-v0.1](contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.1.md) — contrato; primeira-despesa-em-revisão, não implementada.
 - [contrato-paralelo-financeiro-planos-2026-10-05](contratos/financeiro/contrato-paralelo-financeiro-planos-2026-10-05.md) — contrato; vigente-parcial.
 - [contrato-termos-monetarios-snapshot-2026-10-05](contratos/financeiro/contrato-termos-monetarios-snapshot-2026-10-05.md) — contrato; vigente-parcial.
 - [inventario-f1-recebimentos-manuais-2026-10-07](contratos/financeiro/inventario-f1-recebimentos-manuais-2026-10-07.md) — inventario-consumidor; vigente-parcial.
 
 ### contratos/privacidade
+
+- [Composição e evidências F1/privacidade](evidencias/composicao-consumidor-f1-2026-10-15.md) — identidade preservada, testes locais reais e CI pendente.
+
+- [Consumidor F1 nos inventários](contratos/privacidade/contrato-consumidor-f1-inventario-2026-10-08.md) — contrato revisado da #59; composição preserva inventário schema 1 e exportação pessoal schema 3, sem escrita ou detalhe financeiro.
 
 - [contrato-exportacao-empresarial-operacional-2026-10-05](contratos/privacidade/contrato-exportacao-empresarial-operacional-2026-10-05.md) — contrato; vigente-parcial.
 - [contrato-paralelo-privacidade-2026-10-05](contratos/privacidade/contrato-paralelo-privacidade-2026-10-05.md) — contrato; implementado-parcial-readonly-escrita-pendente.
@@ -81,6 +101,8 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ### evidencias
 
+- [Relatório da parada obrigatória — 17/10/2026](evidencias/relatorio-parada-obrigatoria-2026-10-17.md) — fontes, integração, testes e pendências de produto; consultar o estado declarado no relatório.
+- [Revisão da fila documental de 15/10](evidencias/revisao-fila-documental-2026-10-15.md) — fontes/dependências preservadas; sem integração.
 - [composicao-financeiro-exportacao-operacional-2026-10-05](evidencias/composicao-financeiro-exportacao-operacional-2026-10-05.md) — evidencia; registro-datado-preservar.
 - [composicao-termos-monetarios-fundacao-2026-10-05](evidencias/composicao-termos-monetarios-fundacao-2026-10-05.md) — evidencia; registro-datado-preservar.
 - [correcao-entrada-monetaria-pr44-2026-10-05](evidencias/correcao-entrada-monetaria-pr44-2026-10-05.md) — evidencia; registro-datado-preservar.
@@ -175,7 +197,7 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 ### operacao
 
 - [Migração Vercel → Railway](operacao/migracao-vercel-railway-2026-10-15.md) — imagem unificada em preparação; corte, domínio e retirada pendentes.
-- [Guarda Git Vercel main](operacao/vercel-main-git-deploy-guard-2026-10-14.md) — root `/` conferido; guarda na raiz preparada, integração/CI pendentes.
+- [Guarda Git Vercel main](operacao/vercel-main-git-deploy-guard-2026-10-14.md) — guarda de `main` integrada pela #76; conferir readback atual e limites de publicação no relatório do marco.
 - [ci-runner-self-hosted](operacao/ci-runner-self-hosted.md) — procedimento; ultima-verificacao-datada.
 - [demo-multicontexto-local](operacao/demo-multicontexto-local.md) — procedimento; ultima-verificacao-datada.
 - [operacao-automatizada](operacao/operacao-automatizada.md) — procedimento; ultima-verificacao-datada.
@@ -183,6 +205,10 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 - [publicacao-acordo-horarios-pendente](operacao/publicacao-acordo-horarios-pendente.md) — procedimento; ultima-verificacao-datada.
 
 ### planejamento
+
+- [Coordenação Codex/Claude de 15/10](planejamento/coordenacao-codex-claude-2026-10-15.md) — papéis exclusivos, migrations, runners e parada.
+
+- [handoff-claude-opus-5-5-2026-10-14](planejamento/handoff-claude-opus-5-5-2026-10-14.md) — handoff; checkpoint de continuidade, sem CI/merge final comprovado.
 
 - [checkpoint-orquestracao-2026-10-05](planejamento/checkpoint-orquestracao-2026-10-05.md) — planejamento; planejamento-com-checkpoints-datados.
 - [orquestracao-cloud-2026-10-05](planejamento/orquestracao-cloud-2026-10-05.md) — planejamento; planejamento-com-checkpoints-datados.
@@ -218,4 +244,40 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ## Referências preservadas
 
-ADR/KNOWLEDGE permanecem íntegros. REQUISITOS.pdf, migrations, locks, scripts operacionais e o JSON de evidência existente mantêm seus caminhos. O catálogo não autoriza remover provas nem renovar aceites de produção/avaliação acadêmica.
+ADR/KNOWLEDGE permanecem íntegros. Migrations, locks, scripts operacionais e o JSON de evidência existente mantêm seus caminhos; o [REQUISITOS.pdf](historico/v1/REQUISITOS.pdf) histórico fica junto do [REQUISITOS.md](historico/v1/REQUISITOS.md) v1 desde a reorganização de 2026-10-17. O catálogo não autoriza remover provas nem renovar aceites de produção/avaliação acadêmica.
+
+## Caminhos antigos removidos
+
+Na reorganização de 2026-10-17, os atalhos abaixo saíram da raiz e de `docs/` porque nenhum link corrente, nem de ADR/KNOWLEDGE, workflow, script ou código, os consumia. Menções textuais antigas (ADR, KNOWLEDGE, evidências datadas) correspondem a estes destinos; o campo `moves` do [contrato documental](documentation-contract.json) registra cada par.
+
+| Caminho antigo | Destino canônico |
+| --- | --- |
+| `PROGRESS-historico-2026-09-08.md` | [docs/historico/v1/PROGRESS-historico-2026-09-08.md](historico/v1/PROGRESS-historico-2026-09-08.md) |
+| `REQUISITOS.md` | [docs/historico/v1/REQUISITOS.md](historico/v1/REQUISITOS.md) |
+| `RoadMap-historico-2026-09-01.md` | [docs/historico/v1/RoadMap-historico-2026-09-01.md](historico/v1/RoadMap-historico-2026-09-01.md) |
+| `RoadMap.md` | [docs/historico/v1/RoadMap.md](historico/v1/RoadMap.md) |
+| `SDD.md` | [docs/historico/v1/SDD.md](historico/v1/SDD.md) |
+| `docs/agendamentos.md` | [docs/historico/v1/agendamentos.md](historico/v1/agendamentos.md) |
+| `docs/api.md` | [docs/contratos/api.md](contratos/api.md) |
+| `docs/assistente-ia.md` | [docs/historico/v1/assistente-ia.md](historico/v1/assistente-ia.md) |
+| `docs/auth.md` | [docs/contratos/auth.md](contratos/auth.md) |
+| `docs/criterios-aceite.md` | [docs/historico/v1/criterios-aceite.md](historico/v1/criterios-aceite.md) |
+| `docs/entrega-cadastro-pelo-convite.md` | [docs/evidencias/entrega-cadastro-pelo-convite.md](evidencias/entrega-cadastro-pelo-convite.md) |
+| `docs/entrega-comunicacao-local.md` | [docs/evidencias/entrega-comunicacao-local.md](evidencias/entrega-comunicacao-local.md) |
+| `docs/entrega-final.md` | [docs/historico/v1/entrega-final.md](historico/v1/entrega-final.md) |
+| `docs/entrega-gestao-empresarial.md` | [docs/evidencias/entrega-gestao-empresarial.md](evidencias/entrega-gestao-empresarial.md) |
+| `docs/entrega-propostas-atendimento.md` | [docs/evidencias/entrega-propostas-atendimento.md](evidencias/entrega-propostas-atendimento.md) |
+| `docs/entrega-transferencia-atendimento.md` | [docs/evidencias/entrega-transferencia-atendimento.md](evidencias/entrega-transferencia-atendimento.md) |
+| `docs/entrega-v2-interna.md` | [docs/evidencias/entrega-v2-interna.md](evidencias/entrega-v2-interna.md) |
+| `docs/fase-2-validacao.md` | [docs/historico/v1/fase-2-validacao.md](historico/v1/fase-2-validacao.md) |
+| `docs/fase-4-validacao.md` | [docs/historico/v1/fase-4-validacao.md](historico/v1/fase-4-validacao.md) |
+| `docs/fluxo-telas.md` | [docs/historico/v1/fluxo-telas.md](historico/v1/fluxo-telas.md) |
+| `docs/operacao.md` | [docs/operacao/operacao.md](operacao/operacao.md) |
+| `docs/publicacao-acordo-horarios-pendente.md` | [docs/operacao/publicacao-acordo-horarios-pendente.md](operacao/publicacao-acordo-horarios-pendente.md) |
+| `docs/regras-negocio-v2.md` | [docs/produto/regras-negocio-v2.md](produto/regras-negocio-v2.md) |
+| `docs/retomada-rodada-noturna-2026-10-01.md` | [docs/evidencias/retomada-rodada-noturna-2026-10-01.md](evidencias/retomada-rodada-noturna-2026-10-01.md) |
+| `docs/roadmap-execucao-v2.md` | [docs/planejamento/roadmap-execucao-v2.md](planejamento/roadmap-execucao-v2.md) |
+| `docs/sdd-v2-exportacao-pessoal.md` | [docs/contratos/privacidade/sdd-v2-exportacao-pessoal.md](contratos/privacidade/sdd-v2-exportacao-pessoal.md) |
+| `docs/sdd-v2-piloto-empresarial.md` | [docs/contratos/empresas/sdd-v2-piloto-empresarial.md](contratos/empresas/sdd-v2-piloto-empresarial.md) |
+| `docs/smoke-test.md` | [docs/historico/v1/smoke-test.md](historico/v1/smoke-test.md) |
+| `REQUISITOS.pdf` | [docs/historico/v1/REQUISITOS.pdf](historico/v1/REQUISITOS.pdf) |
