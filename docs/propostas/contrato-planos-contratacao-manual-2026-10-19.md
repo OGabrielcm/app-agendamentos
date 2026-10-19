@@ -1,13 +1,14 @@
 # Tela de planos e contratação manual — proposta de contrato v0.1
 
-19/10/2026. Maturidade: **proposta para revisão, sem implementação**. Base consultada: main `f84ea99`. Assunto financeiro e de permissões: exige contrato antes do código ([ADR-72](../../ADR.md#adr-72--ritmo-de-entrega-proporcional-ao-risco)) e revisão Codex. Esta proposta não define valores, não integra gateway e não altera produção.
+19/10/2026. Maturidade: **proposta para revisão, sem implementação**. Base consultada: main `f84ea99`. Assunto financeiro e de permissões: exige contrato antes do código ([ADR-72](../../ADR.md#adr-72--ritmo-de-entrega-proporcional-ao-risco)) e revisão Codex. Esta proposta registra os valores aprovados por Gabriel, não integra gateway e não altera produção. O registro das decisões no ADR e nas regras de produto fica com o Codex, que compõe essa memória.
 
 ## Decisões de Gabriel consumidas — 19/10/2026
 
-1. A tela de planos mostra **preços definidos por Gabriel**. Os valores ainda serão informados (ver Decisões abertas).
-2. A contratação começa **manual**: a pessoa pede pelo app, paga fora dele e o administrador global registra o ciclo pago.
-3. O registro aberto foi aprovado para qualquer pessoa, em contrato próprio. Esta proposta não depende dele.
-4. E-mail real, verificação e recuperação estão na [proposta da PR #96](https://github.com/OGabrielcm/app-agendamentos/pull/96). Esta proposta não depende de e-mail.
+1. A tela de planos mostra **preços definidos por Gabriel**, mensais: plano pessoal pago R$ 50,00; empresa com 5 espaços R$ 150,00; com 10 espaços R$ 300,00; com 20 espaços R$ 500,00.
+2. Nesta versão, só existe a periodicidade **mensal**.
+3. A contratação começa **manual**: a pessoa pede pelo app, paga fora dele e o administrador global registra o ciclo pago.
+4. O registro aberto foi aprovado para qualquer pessoa, em contrato próprio. Esta proposta não depende dele.
+5. E-mail real, verificação e recuperação estão na [proposta da PR #96](https://github.com/OGabrielcm/app-agendamentos/pull/96). Esta proposta não depende de e-mail.
 
 ## Ponto de partida
 
@@ -31,6 +32,15 @@ Fica fora: gateway e cobrança automática; upgrade ou downgrade dentro de um ci
 Itens do catálogo, fixos nesta versão: `personal-paid`, `company-5`, `company-10`, `company-20`. Benefícios exibidos vêm das regras §2, sem texto inventado.
 
 Preço em tabela append-only `PlanPriceVersions`: `Id`, `PlanCode`, `AmountCents` (bigint, maior que zero), `Currency` (`BRL`, fixo), `Period` (`Monthly` nesta versão), `EffectiveFromUtc`, `CreatedById`, `CreatedAtUtc`. O preço vigente é a versão de maior `EffectiveFromUtc` que já começou. UPDATE e DELETE são bloqueados por SQL, no mesmo padrão dos fatos financeiros.
+
+Valores iniciais aprovados em 19/10/2026:
+
+| `PlanCode` | `AmountCents` | Exibição |
+| --- | ---: | --- |
+| `personal-paid` | 5000 | R$ 50,00 por mês |
+| `company-5` | 15000 | R$ 150,00 por mês |
+| `company-10` | 30000 | R$ 300,00 por mês |
+| `company-20` | 50000 | R$ 500,00 por mês |
 
 Nesta versão, o preço é cadastrado por comando administrativo `set-plan-price --plan <code> --amount-cents <n> --effective-from <utc>`, no padrão de `set-company-pilot`, sem tela de administração. Item sem preço vigente aparece como "preço ainda não definido" e não aceita pedido.
 
@@ -58,7 +68,7 @@ Regras:
 3. Sem ciclo vigente: `Kind=New`. Com ciclo vigente: só `Renewal` do mesmo item, para começar no fim do ciclo atual. Outro item com ciclo vigente responde 409 `MUDANCA_DE_PLANO_FORA_DO_ESCOPO`.
 4. Empresa: capacidade pedida menor que os espaços ativos responde 409 `ESPACOS_ACIMA_DO_PLANO`.
 5. O preço fica copiado no pedido. Mudança de preço depois não altera pedido existente.
-6. Depois de criar, a tela mostra as instruções de pagamento configuradas (`Plans__PaymentInstructions`, texto sem segredo). O app não recebe comprovante, dado bancário nem confirmação de pagamento do usuário.
+6. Depois de criar, a tela mostra obrigatoriamente um trecho explicativo de pagamento, configurado em `Plans__PaymentInstructions` (texto sem segredo). O trecho explica: valor e item do pedido; como pagar; que o plano só é liberado depois que o administrador confirma o pagamento; o prazo de liberação; e que o pedido pode ser retirado enquanto estiver pendente. Sem texto configurado, o pedido não é aceito. O app não recebe comprovante, dado bancário nem confirmação de pagamento do usuário.
 7. O solicitante pode retirar enquanto estiver `Pending`.
 
 Rotas: `POST /api/v2/particular/planos/pedidos`, `POST /api/v2/empresas/{companyId}/planos/pedidos`, `GET .../planos/pedidos` (histórico do contexto), `POST .../planos/pedidos/{id}/retirar`. Todas com `Cache-Control: no-store`.
@@ -110,8 +120,6 @@ Critérios:
 
 ## Decisões abertas para Gabriel
 
-1. Valores mensais de `personal-paid`, `company-5`, `company-10` e `company-20`.
-2. Só mensal, ou também anual nesta versão.
-3. Texto das instruções de pagamento (por exemplo, chave PIX e quem recebe).
-4. Prazo de atendimento que a tela promete ao usuário.
-5. Confirmar que upgrade e downgrade dentro do ciclo ficam fora até o gateway.
+1. Conteúdo do trecho de pagamento: forma de pagamento (por exemplo, chave PIX) e nome de quem recebe.
+2. Prazo de liberação: quanto tempo, depois do pagamento, o administrador leva para registrar o ciclo. Esse prazo aparece no trecho de pagamento.
+3. Upgrade e downgrade dentro do ciclo: em aberto por decisão de Gabriel em 19/10/2026. Até lá, a regra 3 da §3 vale.
