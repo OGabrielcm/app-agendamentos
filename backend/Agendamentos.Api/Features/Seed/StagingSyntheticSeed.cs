@@ -34,6 +34,12 @@ public static class StagingSyntheticSeedCommand
         string.Equals(context.RailwayEnvironmentId, ExpectedEnvironmentId, StringComparison.Ordinal) &&
         string.Equals(context.RailwayServiceId, ExpectedServiceId, StringComparison.Ordinal);
 
+    public static StagingSeedGuardContext ReadContext(IConfiguration configuration, IHostEnvironment environment) =>
+        new(environment.EnvironmentName, configuration["SyntheticStaging:Enabled"],
+            Environment.GetEnvironmentVariable("RAILWAY_PROJECT_ID"),
+            Environment.GetEnvironmentVariable("RAILWAY_ENVIRONMENT_ID"),
+            Environment.GetEnvironmentVariable("RAILWAY_SERVICE_ID"));
+
     public static bool IsDatabaseConfigurationSafe(string? connectionString, string? expectedHost,
         string? assistantEnabled)
     {
@@ -51,11 +57,7 @@ public static class StagingSyntheticSeedCommand
     public static async Task<int> RunAsync(string[] args, StagingSyntheticSeed seed,
         IConfiguration configuration, IHostEnvironment environment, CancellationToken ct = default)
     {
-        var guard = new StagingSeedGuardContext(environment.EnvironmentName,
-            configuration["SyntheticStaging:Enabled"],
-            Environment.GetEnvironmentVariable("RAILWAY_PROJECT_ID"),
-            Environment.GetEnvironmentVariable("RAILWAY_ENVIRONMENT_ID"),
-            Environment.GetEnvironmentVariable("RAILWAY_SERVICE_ID"));
+        var guard = ReadContext(configuration, environment);
         if (!IsAllowed(args, guard))
         {
             Console.Error.WriteLine("Seed recusado: a confirmação e as guardas exatas de staging não foram atendidas.");

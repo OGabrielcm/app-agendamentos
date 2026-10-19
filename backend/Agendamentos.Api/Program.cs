@@ -53,6 +53,17 @@ builder.Services.Configure<ApiBehaviorOptions>(options => options.InvalidModelSt
 builder.Services.AddOptions<AgendaOptions>().BindConfiguration(AgendaOptions.SectionName).ValidateOnStart();
 builder.Services.AddSingleton<IValidateOptions<AgendaOptions>, AgendaOptionsValidator>();
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton(services =>
+{
+    var configuration = services.GetRequiredService<IConfiguration>();
+    var environment = services.GetRequiredService<IHostEnvironment>();
+    var enabled = StagingSyntheticSeedCommand.IsAllowed(
+        [StagingSyntheticSeedCommand.ValidationCommandName, StagingSyntheticSeedCommand.ConfirmationArgument],
+        StagingSyntheticSeedCommand.ReadContext(configuration, environment)) &&
+        StagingSyntheticSeedCommand.IsDatabaseConfigurationSafe(configuration.GetConnectionString("Default"),
+            configuration["SyntheticStaging:DatabaseHost"], configuration["AgendaAssistant:Enabled"]);
+    return new SyntheticStagingActivity(services.GetRequiredService<TimeProvider>(), enabled);
+});
 builder.Services.AddScoped<AgendaClock>();
 builder.Services.AddScoped<AccountProvisioner>();
 builder.Services.AddScoped<StagingSyntheticSeed>();
@@ -135,6 +146,14 @@ if (admin)
     return;
 }
 app.UseExceptionHandler();
+var stagingActivity = app.Services.GetRequiredService<SyntheticStagingActivity>();
+if (stagingActivity.Enabled)
+    app.Use(async (context, next) =>
+    {
+        if (!context.Request.Path.StartsWithSegments("/health", StringComparison.OrdinalIgnoreCase))
+            stagingActivity.RecordActivity();
+        await next(context);
+    });
 app.Use(async (context, next) =>
 {
     if (context.Request.Path.StartsWithSegments("/api/v2/financeiro") ||

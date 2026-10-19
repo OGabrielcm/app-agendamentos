@@ -1,18 +1,24 @@
 using System.Data;
 using Agendamentos.Api.Accounts;
+using Agendamentos.Api.Configuration;
 using Agendamentos.Api.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace Agendamentos.Api.Contexts;
 
 public sealed class CompanyBookingExceptionExpiryWorker(IDbContextFactory<AppDbContext> contexts,
-    TimeProvider clock, ILogger<CompanyBookingExceptionExpiryWorker> logger) : BackgroundService
+    TimeProvider clock, ILogger<CompanyBookingExceptionExpiryWorker> logger,
+    SyntheticStagingActivity? stagingActivity = null) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         while (!stoppingToken.IsCancellationRequested)
         {
-            try { await ExpireDueAsync(stoppingToken); }
+            try
+            {
+                if (stagingActivity is not null) await stagingActivity.WaitForActivityAsync(stoppingToken);
+                await ExpireDueAsync(stoppingToken);
+            }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
             catch (Exception error)
             {
