@@ -3,7 +3,8 @@ WORKDIR /src/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend/ ./
-RUN VITE_API_BASE_URL= npm run build
+ARG VITE_SYNTHETIC_STAGING=false
+RUN VITE_API_BASE_URL= VITE_SYNTHETIC_STAGING=$VITE_SYNTHETIC_STAGING npm run build
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0.400 AS build
 WORKDIR /src
