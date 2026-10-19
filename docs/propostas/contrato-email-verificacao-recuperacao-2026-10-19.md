@@ -19,13 +19,15 @@ Fatos do código e dos contratos vigentes que este desenho reutiliza:
 
 Entra: transporte de e-mail atrás de interface; fila de mensagens de conta; verificação de titularidade; recuperação self-service; aviso de senha alterada.
 
-Fica fora: registro aberto (self-signup), que depende da decisão de preço; troca do próprio e-mail; envio do convite por e-mail; webhooks de bounce/reclamação; SMS e WhatsApp; MFA. Qualquer troca futura de e-mail volta `EmailConfirmed` para falso e exige nova verificação.
+Fica fora: registro aberto (self-signup), aprovado por Gabriel em 19/10/2026 com contrato próprio; planos e contratação manual, também em contrato próprio; troca do próprio e-mail; envio do convite por e-mail; webhooks de bounce/reclamação; SMS e WhatsApp; MFA. Qualquer troca futura de e-mail volta `EmailConfirmed` para falso e exige nova verificação.
 
 ## 1. Verificação de titularidade do e-mail
 
-- **Quando:** a pessoa autenticada pede em Minha conta. A API cria um job `VerificacaoEmail`. Não há verificação automática no login nem na migration.
-- **Link:** finalidade nova `verificacao`, validade de 24 horas, uso único, mesmo hash e mesmo controle de `SecurityStamp`. Pedido novo expira o link de verificação anterior e não toca links de outras finalidades.
-- **Consumo:** `POST /api/acesso/verificar-email` com `{token}` no corpo, público e limitado pela política `login`. Em Serializable, revalida hash, validade, uso, `AccessEnabled`, `PendingInvitation=false` e `SecurityStamp`. Define `EmailConfirmed=true` e audita `EmailVerificado`. Não muda senha, não muda `SecurityStamp`, não autentica e não revoga sessões.
+- **Mecanismo reutilizável:** a verificação é uma operação interna, `SolicitarVerificacaoEmail(userId)`, que só enfileira um job `VerificacaoEmail`. O consumo não depende de quem pediu. O registro aberto, aprovado por Gabriel com contrato próprio, deve chamar a mesma operação e consumir o mesmo link, sem mudar esta seção.
+- **Gatilho neste recorte:** a pessoa autenticada pede em Minha conta. Não há verificação automática no login nem na migration. Outros gatilhos (como a criação de conta pelo registro) pertencem aos contratos que os criam.
+- **Link:** finalidade nova `verificacao`, validade de 24 horas, uso único, mesmo hash e mesmo controle de `SecurityStamp`. Pedido novo expira o link de verificação anterior e não toca links de outras finalidades. O limite por conta da seção 2 vale para pedidos de verificação: 3 por hora, com 60 segundos de intervalo, qualquer que seja o gatilho.
+- **Consumo:** `POST /api/acesso/verificar-email` com `{token}` no corpo, público e limitado pela política `login`. Em Serializable, revalida hash, validade, uso, `AccessEnabled` e `SecurityStamp`. Define `EmailConfirmed=true` e audita `EmailVerificado`. Não muda senha, não muda `SecurityStamp`, não autentica e não revoga sessões. O consumo não exige sessão nem login anterior, então serve para conta que ainda não pode entrar.
+- **Login:** este recorte não exige `EmailConfirmed=true` para entrar. Um contrato que exija verificação antes do uso (como o registro aberto) define essa regra para as contas que ele cria, sem mudar o link nem o consumo.
 - **Contas existentes:** continuam com `EmailConfirmed=false` e continuam entrando normalmente. A interface mostra o estado "e-mail não verificado" e oferece a verificação. A recuperação administrativa (tela e CLI) não muda.
 - **Contas pendentes de convite:** não pedem verificação, porque não entram. Depois de ativadas, seguem a regra das contas existentes. Link de convite compartilhado manualmente continua sem provar titularidade.
 - **Erro:** link inválido, usado, vencido ou de conta bloqueada recebe a mesma resposta genérica de [contas e sessões](../contratos/contas-e-sessoes.md).
@@ -92,7 +94,7 @@ Transação nunca fica aberta durante a chamada externa. Os conflitos `40001`/`4
 5. Nenhum fluxo empresarial ou self-service gera link de senha para conta ativa que chegue a outra pessoa. Contas pendentes não usam recuperação.
 6. Nenhum segredo, link, corpo ou e-mail aparece em `AccountMessageJobs`, caixa local, auditoria ou logs.
 7. Duas instâncias não enviam o mesmo job. Falha do transporte segue 1 min, 5 min e `Failed`; cada tentativa gera link novo e o anterior para de funcionar.
-8. Com o transporte padrão, nada sai da aplicação. Nenhum custo novo antes de D-1.
+8. Com o transporte padrão, nada sai da aplicação. Nenhum custo novo antes de D-1 e D-2.
 
 ## 5. Testes previstos
 
@@ -113,21 +115,27 @@ Transação nunca fica aberta durante a chamada externa. Os conflitos `40001`/`4
 
 **Gates:** `/security-review` antes de fechar a implementação; CI padrão; revisão Codex do contrato.
 
-## 6. Decisões abertas (Gabriel)
+## 6. Pré-requisito bloqueante: domínio próprio
+
+O app não tem domínio próprio. Hoje usa somente `*.vercel.app` e `*.up.railway.app`. Esses domínios pertencem aos provedores: o projeto não controla o DNS deles, então não pode publicar SPF, DKIM e DMARC. Eles não servem como remetente.
+
+**Nenhum envio externo começa sem domínio próprio com SPF, DKIM e DMARC válidos.** O transporte `provider` não é ativado antes disso, mesmo com D-1 decidida. Comprar o domínio é decisão e custo de Gabriel. A caixa local, a fila e os testes não dependem do domínio e podem avançar antes.
+
+## 7. Decisões abertas (Gabriel)
 
 Esta proposta não resolve:
 
 - **D-1 Provedor e custo:** qual serviço, plano gratuito ou pago, limites de envio, região de dados e quem paga. Nenhuma contratação antes dessa decisão.
-- **D-2 Domínio remetente:** qual domínio e endereço, com SPF, DKIM e DMARC configurados no DNS. Sem isso, a entrega cai em spam ou é recusada.
+- **D-2 Domínio e remetente:** qual domínio comprar, registrador, custo anual, endereço remetente e se o envio usa subdomínio próprio. Resolve o pré-requisito da seção 6.
 - **D-3 Retenção:** prazo de guarda de `AccountMessageJobs`, das capturas da caixa local e dos IDs do provedor. Também o que o provedor retém do lado dele.
 - **D-4 Categorias externas iniciais:** só mensagens de conta, ou também confirmações e lembretes de clientes. Os clientes não têm conta e seus e-mails não são verificados.
 
-**Dependência futura:** registro aberto (self-signup) depende da decisão de preço e reutilizaria a verificação desta proposta.
+**Contratos relacionados, fora desta proposta:** o registro aberto (conta gratuita, e-mail verificado antes do uso) tem contrato próprio e reutiliza a seção 1 sem mudanças. Planos e contratação manual também têm contrato próprio.
 
-## 7. Ordem sugerida depois das decisões
+## 8. Ordem sugerida depois das decisões
 
 1. Revisão Codex e aprovação deste contrato.
 2. Proxies confiáveis e política `password-recovery`.
 3. Fila `AccountMessageJobs` e transporte `local`; verificação e recuperação completas na caixa de testes.
-4. Decisões D-1 a D-4 e autorização do gate "e-mail externo".
+4. Decisões D-1 a D-4, compra do domínio (seção 6) e autorização do gate "e-mail externo".
 5. Adaptador `provider`, DNS do domínio e ativação por categoria, com ensaio em ambiente de teste antes de produção.
