@@ -8,6 +8,8 @@
 
 ## Ainda não lançado
 
+- Verificação e recuperação self-service sintéticas, desligadas por padrão: finalidade exata, consumo/auditoria atômicos, revogação após troca de senha e aviso local; limite por IP com suporte a proxies explicitamente confiáveis. Recuperação administrativa e login publicados preservados; envio externo fechado.
+
 - Fila sintética de mensagens de conta: reserva serializável, orçamento de três tentativas, fencing e captura só de metadados. Transporte exclusivamente local, flags desligadas e sem endpoints novos nesta etapa; verificação, recuperação e cadastro seguem em PRs próprias.
 
 - Hospedagem unificada preparada: React/Vite na imagem ASP.NET do Railway, fallback público restrito, headers e cache sem dependência do proxy Vercel; testes e gate de imagem. [Plano de corte e rollback](docs/operacao/migracao-vercel-railway-2026-10-15.md). Integração e publicação pendentes.

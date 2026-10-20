@@ -7,12 +7,41 @@ using Agendamentos.Api.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Microsoft.Extensions.Options;
 
 namespace Agendamentos.Api.Accounts;
 
 // Cada tentativa de uma alteração de conta usa contexto/Identity novos e uma única transação.
-public sealed class AccountAdministration(IServiceScopeFactory scopes, TimeProvider clock)
+public sealed class AccountAdministration(IServiceScopeFactory scopes, TimeProvider clock,
+    AccountMessageQueue messages, IOptions<AccountEmailOptions> emailOptions)
 {
+    public Task<bool> RequestRecoveryAsync(string email, CancellationToken ct) => Execute(async (db, users) =>
+    {
+        if (!emailOptions.Value.AccountMessages) return false;
+        var user = await users.FindByEmailAsync(InputText.Required(email, 256));
+        if (user is null || !await messages.EnqueueInTransactionAsync(db, user.Id, AccountMessageKind.RecuperacaoSenha, ct)) return false;
+        Audit(db, user.Id, "RecuperacaoSolicitada", user.Id);
+        return true;
+    }, ct);
+
+    public Task<bool> RequestVerificationAsync(Guid actor, CancellationToken ct) => Execute(async (db, users) =>
+        emailOptions.Value.AccountMessages && await messages.EnqueueInTransactionAsync(db, actor, AccountMessageKind.VerificacaoEmail, ct), ct);
+
+    public Task<bool> VerifyEmailAsync(string token, CancellationToken ct) => Execute(async (db, users) =>
+    {
+        var hash = AccountSecrets.Hash(token) ?? throw InvalidLink();
+        var now = clock.GetUtcNow().UtcDateTime;
+        var link = await db.AccountLinks.Include(x => x.User).SingleOrDefaultAsync(x =>
+            x.TokenHash == hash && x.Purpose == "verificacao" && x.CompanyInvitationId == null, ct);
+        if (link is null || link.UsedAt.HasValue || link.ExpiresAt <= now || !link.User.AccessEnabled ||
+            link.User.PendingInvitation || link.SecurityStamp != link.User.SecurityStamp) throw InvalidLink();
+        link.User.EmailConfirmed = true;
+        Ensure(await users.UpdateAsync(link.User));
+        link.UsedAt = now;
+        Audit(db, link.UserId, "EmailVerificado", link.UserId);
+        return true;
+    }, ct);
+
     public Task<AccountPage> ListAsync(Guid actor, int page, CancellationToken ct) => Execute(async (db, users) =>
     {
         await Manager(db, actor, ct);
@@ -93,6 +122,8 @@ public sealed class AccountAdministration(IServiceScopeFactory scopes, TimeProvi
         Ensure(await users.UpdateAsync(user));
         link.UsedAt = now;
         Audit(db, user.Id, "AcessoDefinido", user.Id);
+        if (link.Purpose == "recuperacao")
+            await messages.EnqueueInTransactionAsync(db, user.Id, AccountMessageKind.SenhaAlterada, ct);
         return true;
     }, ct);
 
@@ -101,6 +132,7 @@ public sealed class AccountAdministration(IServiceScopeFactory scopes, TimeProvi
         var user = await db.Users.SingleOrDefaultAsync(x => x.Id == actor && x.AccessEnabled && !x.PendingInvitation, ct) ?? throw BusinessException.Forbidden();
         Ensure(await users.ChangePasswordAsync(user, input.SenhaAtual, input.NovaSenha));
         Audit(db, actor, "SenhaAlterada", actor);
+        await messages.EnqueueInTransactionAsync(db, actor, AccountMessageKind.SenhaAlterada, ct);
         return true;
     }, ct);
 

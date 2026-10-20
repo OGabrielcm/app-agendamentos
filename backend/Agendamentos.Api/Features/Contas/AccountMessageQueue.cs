@@ -2,6 +2,7 @@ using System.Data;
 using Agendamentos.Api.Data;
 using Agendamentos.Api.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Options;
 using Npgsql;
 
@@ -32,7 +33,7 @@ public sealed class AccountMessageQueue(IDbContextFactory<AppDbContext> contexts
         AccountMessageKind kind, CancellationToken ct)
     {
         if (!options.Value.AccountMessages) return false;
-        if (db.Database.CurrentTransaction is null)
+        if (db.Database.CurrentTransaction?.GetDbTransaction().IsolationLevel != IsolationLevel.Serializable)
             throw new InvalidOperationException("A mensagem de conta exige a transação da operação.");
         await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"AspNetUsers\" WHERE \"Id\" = {userId} FOR UPDATE", ct);
         var user = await db.Users.AsNoTracking().SingleOrDefaultAsync(x => x.Id == userId, ct);
