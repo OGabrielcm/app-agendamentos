@@ -23,7 +23,7 @@ Cada área de `Features/` junta controllers, serviços, entidades e contratos; o
 
 | Pasta | Responsabilidade |
 | --- | --- |
-| [Contas](backend/Agendamentos.Api/Features/Contas) | Identidade, sessões, provisionamento/recuperação e administração global. |
+| [Contas](backend/Agendamentos.Api/Features/Contas) | Identidade e fila local/cadastro em revisão (#103–#106); flags off. |
 | [Empresas](backend/Agendamentos.Api/Features/Empresas) | Espaços, vínculos/permissões, acordos/saída, prévias e exportação operacional. |
 | [Agenda](backend/Agendamentos.Api/Features/Agenda) | Catálogos, agenda, séries, propostas/transferências, exceções M2 e assistente local. |
 | [Clientes](backend/Agendamentos.Api/Features/Clientes) | Clientes por contexto, links, duplicidades e unificação. |
