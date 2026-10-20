@@ -55,6 +55,7 @@ public sealed class AccountMessageDispatcher(IDbContextFactory<AppDbContext> con
             """).ToArrayAsync(ct);
         if (ids.Length == 0) return (false, null);
         var job = await db.Set<AccountMessageJob>().SingleAsync(x => x.Id == ids[0], ct);
+        if (job.Kind == AccountMessageKind.ConfirmacaoCadastro) now = await SignupRules.DatabaseNowAsync(db, ct);
         if (job.CurrentAttemptId is Guid previousId)
         {
             var previous = await db.Set<AccountMessageAttempt>().SingleAsync(x => x.Id == previousId, ct);
@@ -63,9 +64,9 @@ public sealed class AccountMessageDispatcher(IDbContextFactory<AppDbContext> con
             await ExpireLinkAsync(db, previous.AccountLinkId, now, ct);
         }
         var user = await db.Users.AsNoTracking().SingleOrDefaultAsync(x => x.Id == job.UserId, ct);
-        if (!AccountMessageQueue.Eligible(user, job.Kind, options.Value.SyntheticRecipientDomain) || job.AttemptCount >= 3)
+        if (!AccountMessageQueue.Eligible(user, job.Kind, options.Value.SyntheticRecipientDomain, now) || job.AttemptCount >= 3)
         {
-            job.Status = AccountMessageQueue.Eligible(user, job.Kind, options.Value.SyntheticRecipientDomain) ? AccountMessageStatus.Failed : AccountMessageStatus.Cancelled;
+            job.Status = AccountMessageQueue.Eligible(user, job.Kind, options.Value.SyntheticRecipientDomain, now) ? AccountMessageStatus.Failed : AccountMessageStatus.Cancelled;
             job.FailureCode = job.Status == AccountMessageStatus.Failed ? "ORCAMENTO_ESGOTADO" : null;
             ClearLease(job);
             await db.SaveChangesAsync(ct);
@@ -76,13 +77,19 @@ public sealed class AccountMessageDispatcher(IDbContextFactory<AppDbContext> con
         var attempt = new AccountMessageAttempt
         {
             JobId = job.Id,
+            Kind = job.Kind,
             Generation = job.AttemptCount + 1,
             ReservedAtUtc = now
         };
         string? secret = null;
-        if (job.Kind is not AccountMessageKind.SenhaAlterada)
+        if (job.Kind is not (AccountMessageKind.SenhaAlterada or AccountMessageKind.AvisoCadastroExistente))
         {
-            var purpose = job.Kind == AccountMessageKind.VerificacaoEmail ? "verificacao" : "recuperacao";
+            var purpose = job.Kind switch
+            {
+                AccountMessageKind.VerificacaoEmail => "verificacao",
+                AccountMessageKind.ConfirmacaoCadastro => "cadastro",
+                _ => "recuperacao"
+            };
             await db.AccountLinks.Where(x => x.UserId == job.UserId && x.Purpose == purpose &&
                 x.UsedAt == null && x.ExpiresAt > now).ExecuteUpdateAsync(x => x.SetProperty(l => l.ExpiresAt, now), ct);
             secret = AccountSecrets.Create();
@@ -92,7 +99,12 @@ public sealed class AccountMessageDispatcher(IDbContextFactory<AppDbContext> con
                 TokenHash = AccountSecrets.Hash(secret)!,
                 SecurityStamp = user!.SecurityStamp!,
                 Purpose = purpose,
-                ExpiresAt = job.Kind == AccountMessageKind.VerificacaoEmail ? now.AddHours(24) : now.AddMinutes(30)
+                ExpiresAt = job.Kind switch
+                {
+                    AccountMessageKind.VerificacaoEmail => now.AddHours(24),
+                    AccountMessageKind.ConfirmacaoCadastro => new[] { now.AddHours(24), user.SignupRequestedAtUtc!.Value.AddDays(7) }.Min(),
+                    _ => now.AddMinutes(30)
+                }
             };
             db.AccountLinks.Add(link);
             attempt.AccountLinkId = link.Id;
@@ -118,10 +130,14 @@ public sealed class AccountMessageDispatcher(IDbContextFactory<AppDbContext> con
         {
             AccountMessageKind.VerificacaoEmail => "Verifique seu e-mail",
             AccountMessageKind.RecuperacaoSenha => "Recuperação de senha",
+            AccountMessageKind.ConfirmacaoCadastro => "Confirme seu cadastro",
+            AccountMessageKind.AvisoCadastroExistente => "Cadastro já existente",
             _ => "Senha alterada"
         };
         var route = kind == AccountMessageKind.VerificacaoEmail ? "/#/verificar-email?token=" : "/#/ativar?token=";
-        var body = secret is null ? "Sua senha foi alterada. Se não foi você, procure o responsável pela conta." :
+        var body = kind == AccountMessageKind.AvisoCadastroExistente
+            ? "Alguém tentou criar uma conta com este e-mail. Se foi você, entre ou use Esqueci minha senha."
+            : secret is null ? "Sua senha foi alterada. Se não foi você, procure o responsável pela conta." :
             $"{title}: {config.FrontendOrigin}{route}{Uri.EscapeDataString(secret)}";
         return new(recipient, config.Sender, $"{config.AppName} — {title}", body);
     }

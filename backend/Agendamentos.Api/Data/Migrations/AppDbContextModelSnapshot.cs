@@ -93,6 +93,11 @@ namespace Agendamentos.Api.Data.Migrations
                     b.Property<Guid>("JobId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
                     b.Property<string>("Outcome")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -113,9 +118,13 @@ namespace Agendamentos.Api.Data.Migrations
                     b.HasIndex("JobId", "Generation")
                         .IsUnique();
 
+                    b.HasIndex("JobId", "Kind");
+
                     b.ToTable("AccountMessageAttempts", null, t =>
                         {
                             t.HasCheckConstraint("CK_AccountMessageAttempt_Generation", "\"Generation\" BETWEEN 1 AND 3");
+
+                            t.HasCheckConstraint("CK_AccountMessageAttempt_LinkKind", "(\"Kind\" IN ('SenhaAlterada','AvisoCadastroExistente') AND \"AccountLinkId\" IS NULL) OR (\"Kind\" IN ('VerificacaoEmail','RecuperacaoSenha','ConfirmacaoCadastro') AND \"AccountLinkId\" IS NOT NULL)");
 
                             t.HasCheckConstraint("CK_AccountMessageAttempt_Outcome", "\"Outcome\" IN ('Reservada','Aceita','Capturada','Falhou','Ambigua','Substituida')");
                         });
@@ -191,7 +200,7 @@ namespace Agendamentos.Api.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_AccountMessageJob_Budget", "\"AttemptCount\" BETWEEN 0 AND 3");
 
-                            t.HasCheckConstraint("CK_AccountMessageJob_Kind", "\"Kind\" IN ('VerificacaoEmail','RecuperacaoSenha','SenhaAlterada')");
+                            t.HasCheckConstraint("CK_AccountMessageJob_Kind", "\"Kind\" IN ('VerificacaoEmail','RecuperacaoSenha','SenhaAlterada','ConfirmacaoCadastro','AvisoCadastroExistente')");
 
                             t.HasCheckConstraint("CK_AccountMessageJob_Lease", "(\"Status\" = 'Sending' AND \"CurrentAttemptId\" IS NOT NULL AND \"LeaseUntilUtc\" IS NOT NULL) OR (\"Status\" <> 'Sending' AND \"CurrentAttemptId\" IS NULL AND \"LeaseUntilUtc\" IS NULL)");
 
@@ -2139,14 +2148,30 @@ namespace Agendamentos.Api.Data.Migrations
                     b.Property<bool>("PendingInvitation")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("PendingSignup")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("PhoneNumber")
                         .HasColumnType("text");
 
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("boolean");
 
+                    b.Property<DateTime?>("PrivacyAcceptedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("PrivacyNoticeVersion")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("text");
+
+                    b.Property<DateTime?>("SignupCreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("SignupRequestedAtUtc")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("boolean");
@@ -2165,8 +2190,18 @@ namespace Agendamentos.Api.Data.Migrations
                         .IsUnique()
                         .HasDatabaseName("UserNameIndex");
 
+                    b.HasIndex("SignupCreatedAtUtc");
+
+                    b.HasIndex("PendingSignup", "SignupRequestedAtUtc");
+
                     b.ToTable("AspNetUsers", null, t =>
                         {
+                            t.HasCheckConstraint("CK_Account_PrivacyConsent", "(\"PrivacyNoticeVersion\" IS NULL) = (\"PrivacyAcceptedAtUtc\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_Account_SignupInvitation", "NOT (\"PendingInvitation\" AND \"PendingSignup\")");
+
+                            t.HasCheckConstraint("CK_Account_SignupState", "(\"PendingSignup\" AND \"SignupRequestedAtUtc\" IS NOT NULL AND \"SignupCreatedAtUtc\" IS NOT NULL AND \"PasswordHash\" IS NULL AND NOT \"EmailConfirmed\" AND NOT \"CanManageUsers\") OR (NOT \"PendingSignup\" AND \"SignupRequestedAtUtc\" IS NULL)");
+
                             t.HasCheckConstraint("CK_Usuario_Nome", "length(btrim(\"Nome\")) > 0");
                         });
                 });
@@ -2357,7 +2392,8 @@ namespace Agendamentos.Api.Data.Migrations
 
                     b.HasOne("Agendamentos.Api.Accounts.AccountMessageJob", null)
                         .WithMany()
-                        .HasForeignKey("JobId")
+                        .HasForeignKey("JobId", "Kind")
+                        .HasPrincipalKey("Id", "Kind")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

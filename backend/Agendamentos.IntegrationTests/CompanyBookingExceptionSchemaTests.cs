@@ -396,24 +396,25 @@ public sealed class CompanyBookingExceptionSchemaTests(PostgresFixture fixture) 
     [Fact]
     public async Task StoredConsentPreventsDestructiveMigrationRollback()
     {
-        var historicalFixture = new PostgresFixture();
-        await historicalFixture.InitializeAsync("20261017204052_AddCompanyBookingExceptionProposals");
-        try
+        var data = new ManualReceiptTestData(Fixture);
+        await using var api = data.Api();
+        using var scope = await data.Company(api);
+        var proposal = await Create(scope, data);
+        await using var db = Fixture.CreateContext();
+        var migrations = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
+        var script = db.GetService<IMigrator>().GenerateScript("20261017204052_AddCompanyBookingExceptionProposals",
+            "20261017144749_AddCompanyPaidCycleAdministration", MigrationsSqlGenerationOptions.NoTransactions);
+        Exception? error;
+        await using (var transaction = await db.Database.BeginTransactionAsync())
         {
-            var data = new ManualReceiptTestData(historicalFixture);
-            await using var api = data.Api();
-            using var scope = await data.Company(api);
-            var proposal = await new CompanyBookingExceptionSchemaTests(historicalFixture).Create(scope, data);
-            await using var db = historicalFixture.CreateContext();
-            var migrations = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
-            var error = await Record.ExceptionAsync(() => db.GetService<IMigrator>()
-                .MigrateAsync("20261017144749_AddCompanyPaidCycleAdministration"));
-            Assert.Equal(PostgresErrorCodes.RaiseException, Provider(error).SqlState);
-            Assert.Equal(proposal.FactsDigest, await db.CompanyBookingExceptionProposals.Select(x => x.FactsDigest).SingleAsync());
-            Assert.Single(await db.CompanyBookingExceptionDecisions.ToArrayAsync());
-            Assert.Equal(migrations, (await db.Database.GetAppliedMigrationsAsync()).ToArray());
+            error = await Record.ExceptionAsync(() => db.Database.ExecuteSqlRawAsync(script));
+            await transaction.RollbackAsync();
         }
-        finally { await historicalFixture.DisposeAsync(); }
+        Assert.Equal(PostgresErrorCodes.RaiseException, Provider(error).SqlState);
+        Assert.Equal(proposal.FactsDigest, await db.CompanyBookingExceptionProposals.Select(x => x.FactsDigest).SingleAsync());
+        Assert.Single(await db.CompanyBookingExceptionDecisions.ToArrayAsync());
+        Assert.Equal(migrations, (await db.Database.GetAppliedMigrationsAsync()).ToArray());
+        Assert.Empty(await db.Database.GetPendingMigrationsAsync());
     }
 
     [Fact]

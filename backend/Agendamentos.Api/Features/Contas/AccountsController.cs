@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
+using Agendamentos.Api.Services;
 
 namespace Agendamentos.Api.Controllers;
 
@@ -23,7 +24,7 @@ public sealed class AccountsController(AccountAdministration accounts) : Control
 
 [ApiController, Route("api/acesso"), ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class AccountAccessController(AccountAdministration accounts, BrowserSessions sessions,
-    IOptions<AccountEmailOptions> emailOptions) : ControllerBase
+    IOptions<AccountEmailOptions> emailOptions, IOptions<SignupOptions> signupOptions) : ControllerBase
 {
     [AllowAnonymous, HttpPost("recuperar-senha"), EnableRateLimiting("password-recovery"), RequestSizeLimit(8192)]
     public async Task<IActionResult> Recover(AccountEmailInput input, CancellationToken ct)
@@ -52,7 +53,11 @@ public sealed class AccountAccessController(AccountAdministration accounts, Brow
     [AllowAnonymous, HttpPost("definir-senha"), EnableRateLimiting("login"), RequestSizeLimit(8192)]
     public async Task<IActionResult> Accept(AcceptAccountLinkInput input, CancellationToken ct)
     {
-        await accounts.AcceptAsync(input, ct);
+        try { await accounts.AcceptAsync(input, ct); }
+        catch (BusinessException error) when (error.Code == "AVISO_DESATUALIZADO")
+        {
+            return Conflict(new { codigo = error.Code, mensagem = error.Message, aceiteVersao = signupOptions.Value.PrivacyNoticeVersion });
+        }
         return NoContent();
     }
     [Authorize, HttpPut("senha"), EnableRateLimiting("login"), RequestSizeLimit(8192)]

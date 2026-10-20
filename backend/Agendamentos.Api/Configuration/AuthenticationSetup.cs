@@ -75,7 +75,7 @@ public static class AuthenticationSetup
                         var principal = context.Principal!;
                         var manager = context.HttpContext.RequestServices.GetRequiredService<UserManager<Usuario>>();
                         var user = Guid.TryParse(principal.FindFirstValue("sub"), out var id) ? await manager.FindByIdAsync(id.ToString()) : null;
-                        if (user is null || !user.AccessEnabled || user.PendingInvitation || user.CanManageUsers != (principal.FindFirstValue("manageUsers") == "true") || user.SecurityStamp != principal.FindFirstValue("sst"))
+                        if (user is null || !user.AccessEnabled || user.PendingInvitation || user.PendingSignup || user.CanManageUsers != (principal.FindFirstValue("manageUsers") == "true") || user.SecurityStamp != principal.FindFirstValue("sst"))
                             context.Fail("Credencial inválida.");
                         else if (principal.FindFirstValue("sid") is string rawSession)
                         {
@@ -99,6 +99,9 @@ public static class AuthenticationSetup
             options.AddPolicy("password-recovery", context => RateLimitPartition.GetFixedWindowLimiter(
                 context.Connection.RemoteIpAddress?.ToString() ?? "local",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(15), QueueLimit = 0 }));
+            options.AddPolicy("signup", context => RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "local",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromHours(1), QueueLimit = 0 }));
             options.AddPolicy("client-link", context => RateLimitPartition.GetFixedWindowLimiter(
                 context.Connection.RemoteIpAddress?.ToString() ?? "local",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));

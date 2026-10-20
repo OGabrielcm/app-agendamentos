@@ -37,8 +37,8 @@ public sealed class AccountMessageQueue(IDbContextFactory<AppDbContext> contexts
             throw new InvalidOperationException("A mensagem de conta exige a transação da operação.");
         await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"AspNetUsers\" WHERE \"Id\" = {userId} FOR UPDATE", ct);
         var user = await db.Users.AsNoTracking().SingleOrDefaultAsync(x => x.Id == userId, ct);
-        if (!Eligible(user, kind, options.Value.SyntheticRecipientDomain)) return false;
-        var now = clock.GetUtcNow().UtcDateTime;
+        var now = kind == AccountMessageKind.ConfirmacaoCadastro ? await SignupRules.DatabaseNowAsync(db, ct) : clock.GetUtcNow().UtcDateTime;
+        if (!Eligible(user, kind, options.Value.SyntheticRecipientDomain, now)) return false;
         var jobs = db.Set<AccountMessageJob>().Where(x => x.UserId == userId && x.Kind == kind);
         if (await jobs.AnyAsync(x => x.Status == AccountMessageStatus.Queued || x.Status == AccountMessageStatus.Sending, ct)) return false;
         if (kind != AccountMessageKind.SenhaAlterada &&
@@ -54,12 +54,13 @@ public sealed class AccountMessageQueue(IDbContextFactory<AppDbContext> contexts
         return true;
     }
 
-    public static bool Eligible(Usuario? user, AccountMessageKind kind, string syntheticDomain) =>
+    public static bool Eligible(Usuario? user, AccountMessageKind kind, string syntheticDomain, DateTime now) =>
         user is { AccessEnabled: true, PendingInvitation: false } && AccountEmailSafety.IsSynthetic(user.Email, syntheticDomain) &&
         kind switch
         {
-            AccountMessageKind.VerificacaoEmail or AccountMessageKind.SenhaAlterada => true,
-            AccountMessageKind.RecuperacaoSenha => user.EmailConfirmed,
+            AccountMessageKind.VerificacaoEmail or AccountMessageKind.SenhaAlterada => !user.PendingSignup,
+            AccountMessageKind.RecuperacaoSenha or AccountMessageKind.AvisoCadastroExistente => !user.PendingSignup && user.EmailConfirmed,
+            AccountMessageKind.ConfirmacaoCadastro => SignupRules.Eligible(user, now),
             _ => false
         };
 }
