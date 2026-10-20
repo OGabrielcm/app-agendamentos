@@ -64,6 +64,12 @@ async function installAuthMocks(
         { codigo: "NAO_AUTENTICADO", mensagem: "Sessão ausente." },
         401,
       );
+    if (path === "/api/auth/login")
+      return respond(route, {
+        accessToken: "synthetic-access-token",
+        expiresAt: "2099-01-01T00:00:00.000Z",
+        usuario: { id: "synthetic-admin", nome: "Admin sintético" },
+      });
     if (path === "/api/acesso/recursos")
       return respond(
         route,
@@ -198,6 +204,27 @@ test("rota de cadastro desligada mostra o login original sem consultar configura
       (request) => request.path === "/api/acesso/cadastro/configuracao",
     ),
   ).toBe(false);
+});
+
+test("login em rota de cadastro desligada entra na agenda", async ({
+  page,
+}) => {
+  await installAuthMocks(page);
+  await page.goto("/#/cadastro");
+  await expect(
+    page.getByRole("button", { name: "Entrar na agenda" }),
+  ).toBeVisible();
+  await page.getByLabel("E-mail").fill("admin@synthetic.invalid");
+  await page.getByLabel("Senha").fill("SenhaSintetica123!");
+  await page.getByRole("button", { name: "Entrar na agenda" }).click();
+
+  await expect(page).toHaveURL(/#\/agenda$/);
+  await expect(page.locator(".app-shell")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Agenda" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(page.locator("main.login-page")).toHaveCount(0);
 });
 
 test("falha ao consultar recursos mantém o login original", async ({

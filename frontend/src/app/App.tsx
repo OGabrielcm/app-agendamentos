@@ -178,6 +178,8 @@ export default function App() {
           loggingOut.current = false;
           setReason("");
           setSession(value);
+          window.history.replaceState(null, "", "#/agenda");
+          setHash("#/agenda");
         }}
       />
     );
