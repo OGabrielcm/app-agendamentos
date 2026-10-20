@@ -225,6 +225,7 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ### propostas
 
+- [Cadastro aberto, entrada e esqueci minha senha v0.1](propostas/contrato-cadastro-aberto-2026-10-19.md) — proposta; proposto-sem-implementacao. Depende da #96 (integrada); gate de e-mail externo fechado; D-C1 a D-C3 decididas; D-C4 (textos legais) pendente.
 - [E-mail real, verificação e recuperação de senha v0.1](propostas/contrato-email-verificacao-recuperacao-2026-10-19.md) — proposta; proposto-sem-implementacao. Gate de e-mail externo fechado; domínio próprio é pré-requisito bloqueante; provedor, retenção e categorias pendentes de decisão.
 - [contrato-m3-ausencias-2026-10-07](propostas/contrato-m3-ausencias-2026-10-07.md) — proposta; proposto-sem-implementacao.
 - [contrato-transferencia-propriedade-2026-10-07](propostas/contrato-transferencia-propriedade-2026-10-07.md) — proposta; proposto-sem-implementacao.
