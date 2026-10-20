@@ -225,6 +225,7 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ### propostas
 
+- [E-mail real, verificação e recuperação de senha v0.1](propostas/contrato-email-verificacao-recuperacao-2026-10-19.md) — proposta; proposto-sem-implementacao. Gate de e-mail externo fechado; domínio próprio é pré-requisito bloqueante; provedor, retenção e categorias pendentes de decisão.
 - [contrato-m3-ausencias-2026-10-07](propostas/contrato-m3-ausencias-2026-10-07.md) — proposta; proposto-sem-implementacao.
 - [contrato-transferencia-propriedade-2026-10-07](propostas/contrato-transferencia-propriedade-2026-10-07.md) — proposta; proposto-sem-implementacao.
 - [decisoes-hospedagem-ia-2026-10-02](propostas/decisoes-hospedagem-ia-2026-10-02.md) — proposta; proposto-sem-implementacao.
