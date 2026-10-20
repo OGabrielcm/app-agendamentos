@@ -20,7 +20,7 @@ public sealed class AccountAdministration(IServiceScopeFactory scopes, TimeProvi
         if (!emailOptions.Value.AccountMessages) return false;
         var user = await users.FindByEmailAsync(InputText.Required(email, 256));
         if (user is null || !await messages.EnqueueInTransactionAsync(db, user.Id, AccountMessageKind.RecuperacaoSenha, ct)) return false;
-        Audit(db, user.Id, "RecuperacaoSolicitada", user.Id);
+        Audit(db, null, "RecuperacaoSolicitada", user.Id);
         return true;
     }, ct);
 
