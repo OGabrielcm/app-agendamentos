@@ -1383,6 +1383,12 @@
       "status": "proposto-sem-implementacao"
     },
     {
+      "path": "docs/propostas/contrato-email-verificacao-recuperacao-2026-10-19.md",
+      "role": "proposta",
+      "domain": "transversal",
+      "status": "proposto-sem-implementacao"
+    },
+    {
       "path": "docs/propostas/contrato-m3-ausencias-2026-10-07.md",
       "role": "proposta",
       "domain": "agenda",
@@ -1929,6 +1935,10 @@
     {
       "source": "docs/README.md",
       "target": "docs/propostas/contrato-cadastro-aberto-2026-10-19.md"
+    },
+    {
+      "source": "docs/README.md",
+      "target": "docs/propostas/contrato-email-verificacao-recuperacao-2026-10-19.md"
     },
     {
       "source": "docs/README.md",
