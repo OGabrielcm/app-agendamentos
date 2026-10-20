@@ -8,6 +8,8 @@
 
 ## Ainda não lançado
 
+- Fila sintética de mensagens de conta: reserva serializável, orçamento de três tentativas, fencing e captura só de metadados. Transporte exclusivamente local, flags desligadas e sem endpoints novos nesta etapa; verificação, recuperação e cadastro seguem em PRs próprias.
+
 - Hospedagem unificada preparada: React/Vite na imagem ASP.NET do Railway, fallback público restrito, headers e cache sem dependência do proxy Vercel; testes e gate de imagem. [Plano de corte e rollback](docs/operacao/migracao-vercel-railway-2026-10-15.md). Integração e publicação pendentes.
 
 - M2 #82, em draft: prévia v0.2 com digest dos fatos de consentimento, criação Serializable com decisão/auditoria atômicas, replay e consultas de detalhe/comando/lista com visibilidade atual, filtros e paginação vinculada ao ator/contexto. Recusa/desistência e materialização de expiração/invalidação são atômicas; sem reserva/hold na criação. Worker expira em lotes serializáveis, com causal no início e registro tardio. Aceites explícitos/efetivação atômica estão em validação, com snapshot consentido e aviso apenas local; consumidor profissional e UI de escrita continuam pendentes. Sem integração/publicação. [Estado e evidências](PROGRESS.md).

@@ -60,6 +60,12 @@ Para parar, Ctrl+C na API e `docker compose stop`. O volume preserva os dados. `
 
 ## Interface local
 
+### Mensagens de conta locais
+
+A fila de mensagens de conta usa somente transporte local e fica desligada por padrão (`Email:AccountMessages=false`). Para testes sintéticos isolados, configure `Email:AppName`, `Email:Sender`, `Email:FrontendOrigin` e `Email:SyntheticRecipientDomain`; o remetente e os destinatários devem pertencer ao domínio sintético configurado, terminado em `.invalid`. A origem deve ser HTTPS exata ou HTTP de loopback, sem caminho. O transporte aceito é apenas `Email:Transport=local`; nenhum provedor externo está implementado.
+
+O worker reserva no PostgreSQL antes do transporte, com até três tentativas por job e fencing de respostas atrasadas. A captura persiste somente o identificador da tentativa e a data: corpo, destinatário e link não são gravados na captura nem em logs. Esta etapa ainda não expõe endpoints de verificação, recuperação ou cadastro. A migration é aditiva e sua reversão é bloqueada; correções seguem para frente ou exigem restauração validada. Não habilitar no staging ou em produção por inferência.
+
 Com a API iniciada:
 
 ```bash
