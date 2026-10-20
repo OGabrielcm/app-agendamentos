@@ -10,13 +10,17 @@ namespace Agendamentos.Api.Companies;
 
 public sealed class MembershipExitWorker(IDbContextFactory<AppDbContext> contexts,
     TimeProvider clock, IOptions<AgendaOptions> options,
-    ILogger<MembershipExitWorker> logger) : BackgroundService
+    ILogger<MembershipExitWorker> logger, SyntheticStagingActivity? stagingActivity = null) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         while (!stoppingToken.IsCancellationRequested)
         {
-            try { await FinalizeDueAsync(stoppingToken); }
+            try
+            {
+                if (stagingActivity is not null) await stagingActivity.WaitForActivityAsync(stoppingToken);
+                await FinalizeDueAsync(stoppingToken);
+            }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
             catch (Exception error)
             {

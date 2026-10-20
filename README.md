@@ -68,7 +68,7 @@ npm ci
 npm run dev
 ```
 
-O Vite mostra a URL local e encaminha `/api` à API .NET. Para build com API separada, configure `VITE_API_BASE_URL` com a origem HTTPS da API; nunca coloque segredos em variáveis `VITE_`. Na configuração Vercel documentada, a variável fica ausente/vazia e `frontend/vercel.json` encaminha `/api` ao Railway na mesma origem. JWT fica em memória; restauração por cookie HttpOnly e revogação em Sair estão no [contrato de sessões](docs/contratos/contas-e-sessoes.md).
+O Vite mostra a URL local e encaminha `/api` à API .NET. Para build com API separada, configure `VITE_API_BASE_URL` com a origem HTTPS da API; nunca coloque segredos em variáveis `VITE_`. Na imagem unificada Railway preparada nesta branch, o build mantém essa variável vazia e a API serve também o frontend em `/`; veja o [procedimento de migração](docs/operacao/migracao-vercel-railway-2026-10-15.md), ainda sem corte de produção. Na configuração Vercel anterior, a variável fica ausente/vazia e `frontend/vercel.json` encaminha `/api` ao Railway na mesma origem. JWT fica em memória; restauração por cookie HttpOnly e revogação em Sair estão no [contrato de sessões](docs/contratos/contas-e-sessoes.md).
 
 ```bash
 npm run build

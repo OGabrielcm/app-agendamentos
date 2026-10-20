@@ -50,4 +50,8 @@ O relatório de cada recorte deve ligar **critério → teste/evidência → res
 
 Não declarar envio real de e-mails com caixa local, nem IA publicada quando só executada localmente. Preços/provedor de cobrança e política de retenção ainda exigem decisão antes das respectivas integrações.
 
-F2 v0.3 está integrada pela #88 e pós-merge aprovada; a versão v0.1 permanece como histórico. Data de ocorrência, valor positivo, autoria própria e histórico pessoal após saída não encerram F1 correção/devolução, recorrência, acertos ou administração. A parada antes de IA real, e-mail externo e QA global permanece; CI padrão/testes proporcionais continuam obrigatórios. A ordem corrente e os gates pendentes estão em [PROGRESS](../../PROGRESS.md) e na [relatório da parada](../evidencias/relatorio-parada-obrigatoria-2026-10-17.md).
+F2 v0.3 está integrada pela #88 e pós-merge aprovada; a versão v0.1 permanece como histórico. Data de ocorrência, valor positivo, autoria própria e histórico pessoal após saída não encerram F1 correção/devolução, recorrência, acertos ou administração. A parada antes de IA real, e-mail externo e QA global permanece; CI padrão/testes proporcionais continuam obrigatórios. A ordem corrente e os gates pendentes estão em [PROGRESS](../../PROGRESS.md) e no [relatório da parada](../evidencias/relatorio-parada-obrigatoria-2026-10-17.md).
+
+## Retomada após a reorganização
+
+Docs/raiz #92, frontend #93 e backend #94 foram integrados. Evidência e correção temporal de fixture M2 estão em [PROGRESS](../../PROGRESS.md). Ordem vigente: teste manual local do Gabriel → correções → publicação com o orquestrador. A preparação #77 precisa ser recomposta sobre a estrutura nova antes de publicar; reorganizar pastas não autoriza deploy, IA real, e-mail externo, QA global ou CD.

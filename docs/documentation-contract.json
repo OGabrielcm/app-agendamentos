@@ -1242,6 +1242,12 @@
       "status": "ultima-verificacao-datada"
     },
     {
+      "path": "docs/operacao/migracao-vercel-railway-2026-10-15.md",
+      "role": "procedimento",
+      "domain": "operacao",
+      "status": "preparado-publicacao-pendente"
+    },
+    {
       "path": "docs/operacao/operacao-automatizada.md",
       "role": "procedimento",
       "domain": "operacao",
@@ -1371,15 +1377,21 @@
       "status": "historico-nao-normativo"
     },
     {
-      "path": "docs/propostas/contrato-planos-contratacao-manual-2026-10-19.md",
+      "path": "docs/propostas/contrato-email-verificacao-recuperacao-2026-10-19.md",
       "role": "proposta",
-      "domain": "financeiro",
+      "domain": "transversal",
       "status": "proposto-sem-implementacao"
     },
     {
       "path": "docs/propostas/contrato-m3-ausencias-2026-10-07.md",
       "role": "proposta",
       "domain": "agenda",
+      "status": "proposto-sem-implementacao"
+    },
+    {
+      "path": "docs/propostas/contrato-planos-contratacao-manual-2026-10-19.md",
+      "role": "proposta",
+      "domain": "financeiro",
       "status": "proposto-sem-implementacao"
     },
     {
@@ -1922,11 +1934,15 @@
     },
     {
       "source": "docs/README.md",
-      "target": "docs/propostas/contrato-planos-contratacao-manual-2026-10-19.md"
+      "target": "docs/propostas/contrato-email-verificacao-recuperacao-2026-10-19.md"
     },
     {
       "source": "docs/README.md",
       "target": "docs/propostas/contrato-m3-ausencias-2026-10-07.md"
+    },
+    {
+      "source": "docs/README.md",
+      "target": "docs/propostas/contrato-planos-contratacao-manual-2026-10-19.md"
     },
     {
       "source": "docs/README.md",

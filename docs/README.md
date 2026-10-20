@@ -196,6 +196,7 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ### operacao
 
+- [Migração Vercel → Railway](operacao/migracao-vercel-railway-2026-10-15.md) — imagem unificada em preparação; corte, domínio e retirada pendentes.
 - [Guarda Git Vercel main](operacao/vercel-main-git-deploy-guard-2026-10-14.md) — guarda de `main` integrada pela #76; conferir readback atual e limites de publicação no relatório do marco.
 - [ci-runner-self-hosted](operacao/ci-runner-self-hosted.md) — procedimento; ultima-verificacao-datada.
 - [demo-multicontexto-local](operacao/demo-multicontexto-local.md) — procedimento; ultima-verificacao-datada.
@@ -224,8 +225,9 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ### propostas
 
-- [Tela de planos e contratação manual v0.1](propostas/contrato-planos-contratacao-manual-2026-10-19.md) — proposta; proposto-sem-implementacao. Preços mensais aprovados (R$ 50 pessoal; R$ 150/300/500 empresa); contratação manual com ciclo registrado pelo administrador; gateway e upgrade/downgrade fora.
+- [E-mail real, verificação e recuperação de senha v0.1](propostas/contrato-email-verificacao-recuperacao-2026-10-19.md) — proposta; proposto-sem-implementacao. Gate de e-mail externo fechado; domínio próprio é pré-requisito bloqueante; provedor, retenção e categorias pendentes de decisão.
 - [contrato-m3-ausencias-2026-10-07](propostas/contrato-m3-ausencias-2026-10-07.md) — proposta; proposto-sem-implementacao.
+- [Tela de planos e contratação manual v0.1](propostas/contrato-planos-contratacao-manual-2026-10-19.md) — proposta; proposto-sem-implementacao. Preços mensais aprovados (R$ 50 pessoal; R$ 150/300/500 empresa); contratação manual com ciclo registrado pelo administrador; gateway e upgrade/downgrade fora.
 - [contrato-transferencia-propriedade-2026-10-07](propostas/contrato-transferencia-propriedade-2026-10-07.md) — proposta; proposto-sem-implementacao.
 - [decisoes-hospedagem-ia-2026-10-02](propostas/decisoes-hospedagem-ia-2026-10-02.md) — proposta; proposto-sem-implementacao.
 - [preparacao-f1-correcao-devolucao-f2-2026-10-07](propostas/preparacao-f1-correcao-devolucao-f2-2026-10-07.md) — proposta; proposto-sem-implementacao.

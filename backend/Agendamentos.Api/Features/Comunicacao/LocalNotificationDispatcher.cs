@@ -1,4 +1,5 @@
 using System.Data;
+using Agendamentos.Api.Configuration;
 using Agendamentos.Api.Contexts;
 using Agendamentos.Api.Data;
 using Microsoft.EntityFrameworkCore;
@@ -143,7 +144,8 @@ public sealed class LocalNotificationDispatcher(IDbContextFactory<AppDbContext> 
 }
 
 public sealed class LocalNotificationWorker(IServiceScopeFactory scopes,
-    TimeProvider clock, ILogger<LocalNotificationWorker> logger) : BackgroundService
+    TimeProvider clock, ILogger<LocalNotificationWorker> logger,
+    SyntheticStagingActivity? stagingActivity = null) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -151,6 +153,7 @@ public sealed class LocalNotificationWorker(IServiceScopeFactory scopes,
         {
             try
             {
+                if (stagingActivity is not null) await stagingActivity.WaitForActivityAsync(stoppingToken);
                 await using var scope = scopes.CreateAsyncScope();
                 await scope.ServiceProvider.GetRequiredService<LocalNotificationDispatcher>()
                     .ProcessDueAsync(50, stoppingToken);

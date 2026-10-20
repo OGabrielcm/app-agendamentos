@@ -122,9 +122,9 @@ export default function MyAccountPage({
           </button>
         </form>
       </div>
-      <PersonalDataExport key={user.id} api={api} />
+      <PersonalDataExport key={`export-${user.id}`} api={api} />
       <PrivacyInventoryPreview api={api} scope="conta" subjectId={user.id} />
-      <PersonalAudit key={user.id} api={api} />
+      <PersonalAudit key={`audit-${user.id}`} api={api} />
     </section>
   );
 }

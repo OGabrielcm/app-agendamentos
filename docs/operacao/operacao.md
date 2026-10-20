@@ -14,6 +14,10 @@ A base v2 `5614a97` foi publicada para teste interno em 28/09/2026. A implantaç
 
 O worker filtra pedidos com vínculo profissional ativo e sem pendências **antes** de limitar o lote a 100, para que pedidos bloqueados não impeçam os seguintes. Usa transação serializável, `FOR UPDATE OF r SKIP LOCKED`, revalidação e auditoria; conflito desfaz o lote e o próximo ciclo usa outro contexto. A política de saída protege reservas, séries e propostas no servidor. A migration de `SolicitacoesSaidaVinculo` bloqueia `Down` para preservar histórico; não iniciar esta API sobre banco sem a migration. Ver [contrato e limites](../contratos/empresas/sdd-v2-saida-vinculo.md). Nenhum serviço externo ou nova variável é exigido. Publicação está fora desta rodada; a escala anterior permanece com publicação pendente.
 
+## Migração de hospedagem em preparação
+
+O [procedimento Vercel → Railway de 15/10](migracao-vercel-railway-2026-10-15.md) prepara frontend e API numa imagem, preservando PostgreSQL privado. As instruções Vercel e os deployments abaixo conservam sua data: não comprovam que o corte já ocorreu. Configuração live, patch staged, domínio, compatibilidade de schema e links antigos precisam ser reconciliados antes da publicação.
+
 ## Configuração da API
 
 - ConnectionStrings__Default: conexão à rede privada do PostgreSQL.

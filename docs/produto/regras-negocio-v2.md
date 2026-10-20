@@ -21,6 +21,7 @@ Públicos principais incluem barbearias, salões, manicure, sobrancelhas e cíli
 
 - Pode manter atividade particular e vínculos com várias empresas, desde que os horários não conflitem.
 - O plano gratuito permite **30 agendamentos particulares por mês**.
+- O plano pessoal pago tem preço inicial de **R$ 50,00 por mês**, decisão de 19/10/2026 ([ADR-75](../../ADR.md#adr-75--planos-mensais-e-contratação-manual)).
 - Atendimentos feitos dentro de empresas não consomem essa cota.
 - O calendário unificado é gratuito e reúne os próprios compromissos particulares e empresariais.
 - O financeiro pessoal, relatórios e lançamentos de despesas são benefícios do plano pessoal pago.
@@ -29,7 +30,10 @@ Públicos principais incluem barbearias, salões, manicure, sobrancelhas e cíli
 ### 2.2 Empresa
 
 - A empresa sempre usa plano pago.
-- Faixas iniciais de capacidade: 5, 10 e 20 espaços físicos. Preços serão definidos depois.
+- Faixas iniciais de capacidade e preços mensais: **5 espaços físicos por R$ 150,00**, **10 por R$ 300,00** e **20 por R$ 500,00**, em BRL. Decisão de Gabriel em 19/10/2026 ([ADR-75](../../ADR.md#adr-75--planos-mensais-e-contratação-manual)).
+- Para planos pessoal pago e empresariais, a periodicidade inicial é somente mensal. A contratação é manual: pagamento fora do app e administrador global com `CanManageUsers` atual registra o ciclo. A liberação ocorre em **até 1 dia útil após o pagamento**.
+- A vigência mensal conta **um mês de calendário desde a liberação pelo administrador, ajustando ao último dia quando necessário**. O contrato técnico deve representar os instantes e a renovação com as garantias existentes; esta regra não é uma migration nem altera ciclos já registrados.
+- Texto da forma de pagamento (PIX e beneficiário) e upgrade/downgrade dentro do ciclo continuam em aberto. A [proposta de contratação](https://github.com/OGabrielcm/app-agendamentos/pull/97) permanece em revisão técnica.
 - Espaço significa cadeira, sala ou estação, e não quantidade de contas.
 - Uma cadeira usada por pessoas diferentes em turnos distintos continua contando como um espaço.
 - O plano empresarial inclui o financeiro pessoal do próprio empreendedor quando ele também atua como autônomo.
@@ -248,6 +252,8 @@ O horário passar não conclui automaticamente; profissional ou atendente autori
 
 ## 12. Assinaturas empresariais
 
+**Atualização de 19/10/2026:** upgrade/downgrade dentro do ciclo está em aberto ([ADR-75](../../ADR.md#adr-75--planos-mensais-e-contratação-manual)). Os itens abaixo sobre upgrade e proporcionalidade preservam a descoberta de 23/09; não autorizam implementar essa fatia na contratação manual atual. Os comportamentos já integrados de direitos e fim de ciclo conservam seus contratos.
+
 - Upgrade entra em vigor após pagamento aprovado.
 - Cobrar o valor proporcional do novo plano pelos dias restantes, abatendo o crédito já pago do plano atual pelo mesmo período.
 - Na renovação seguinte, cobrar o valor integral do novo plano.
@@ -264,7 +270,7 @@ Decisões de Gabriel em 15–17/10/2026, registradas em [ADR-70](../../ADR.md#ad
 - Somente administrador global com `CanManageUsers` atual registra pagamento empresarial já aprovado e administra sua correção. Propriedade e funções financeiras delegadas não concedem esse poder.
 - Ciclo errado, inclusive já encerrado, pode ser anulado por um novo fato com motivo obrigatório e substituído pelo registro correto dentro dos limites aprovados, preservando histórico, fatos originais e recebimentos. [ADR-73](../../ADR.md#adr-73--anulação-a2-inclui-ciclos-encerrados).
 - Limites iniciais: duração de 1 a 366 dias, início até 15 minutos no passado ou até 90 dias no futuro. Início futuro somente como renovação adjacente ao ciclo vigente, com início igual ao fim dele.
-- O administrador informa o período aprovado; nenhum preço ou período comercial padrão é presumido. As regras de upgrade/downgrade acima continuam aprovadas em seu próprio recorte.
+- O A2 integrado conserva o registro do período aprovado e seus limites. Para a nova contratação mensal, preços e vigência seguem a decisão de 19/10 na §2.2; upgrade/downgrade dentro do ciclo permanece em aberto, sem reescrever fatos A2 antigos.
 
 O contrato técnico de anulação, não sobreposição e direitos foi aprovado na [PR A2](https://github.com/OGabrielcm/app-agendamentos/pull/85#issuecomment-6235071864); implementação e seus gates continuam próprios. O contrato e [estado de execução](../../PROGRESS.md) distinguem produto, contrato, implementação e publicação.
 
