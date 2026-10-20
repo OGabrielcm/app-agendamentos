@@ -1,6 +1,6 @@
 # Cadastro aberto, entrada e "esqueci minha senha" — proposta de contrato v0.1
 
-19/10/2026. Maturidade: **rascunho para revisão, sem implementação**. Base consultada: main `f6b74e1`. Atende a [ADR-76](../../ADR.md#adr-76--registro-aberto-exige-contrato-próprio): Gabriel aprovou registro aberto para qualquer pessoa, com contrato próprio. Assunto de autenticação e privacidade: exige revisão e aprovação Codex antes do código ([ADR-72](../../ADR.md#adr-72--ritmo-de-entrega-proporcional-ao-risco)). O gate "e-mail externo" de [AGENTS](../../AGENTS.md#ritmo-de-entrega--decisão-de-17102026) continua fechado. Correções da revisão do orquestrador no SHA `3f80360` aplicadas nesta mesma versão. Este documento não cria rota, tabela, migration nem tela, e não muda a tela de login publicada.
+19/10/2026. Maturidade: **rascunho para revisão, sem implementação**. Base consultada: main `f6b74e1`. Atende a [ADR-76](../../ADR.md#adr-76--registro-aberto-exige-contrato-próprio): Gabriel aprovou registro aberto para qualquer pessoa, com contrato próprio. Assunto de autenticação e privacidade: exige revisão e aprovação Codex antes do código ([ADR-72](../../ADR.md#adr-72--ritmo-de-entrega-proporcional-ao-risco)). O gate "e-mail externo" de [AGENTS](../../AGENTS.md#ritmo-de-entrega--decisão-de-17102026) continua fechado. Correções das revisões do orquestrador nos SHAs `3f80360` e `a046d7f` e decisões D-C1 a D-C3 aplicadas nesta mesma versão. Este documento não cria rota, tabela, migration nem tela, e não muda a tela de login publicada.
 
 ## Ponto de partida
 
@@ -8,7 +8,7 @@
 - `Usuario` tem `Nome`, `AccessEnabled`, `CanManageUsers` e `PendingInvitation`, além dos campos do Identity. E-mail normalizado é único. `EmailConfirmed` é falso em todas as contas.
 - Links de conta seguem [contas e sessões](../contratos/contas-e-sessoes.md): segredo de 256 bits no fragmento da URL, hash SHA256 no banco, `SecurityStamp`, finalidade, validade e uso único sob Serializable. `ValidPurpose` recusa finalidade desconhecida.
 - A tela de login mostra e-mail, senha, "Entrar na agenda" e o texto "Precisa de acesso ou esqueceu a senha? Fale com o responsável pela sua conta."
-- A fila de mensagens de conta, as tentativas com cercamento, a captura local sem corpo e a recuperação self-service estão na proposta de [e-mail, verificação e recuperação (PR #96)](https://github.com/OGabrielcm/app-agendamentos/pull/96), ainda não aprovada. Este contrato depende dela e não a altera.
+- A fila de mensagens de conta, as tentativas com cercamento, a captura local sem corpo e a recuperação self-service está no contrato de [e-mail, verificação e recuperação](contrato-email-verificacao-recuperacao-2026-10-19.md) (PR #96), aprovado e integrado na main em `945cdd6`. Este contrato depende dele e não o altera: as guardas de `PendingSignup` nascem aqui.
 
 ## Escopo
 
@@ -59,7 +59,17 @@ Este contrato estende, sem regra concorrente, o modelo de [#96](https://github.c
 - A check constraint de `Kind` ganha os dois valores. A check de tentativa passa a exigir `AccountLinkId` nulo exatamente para `SenhaAlterada` e `AvisoCadastroExistente`.
 - Orçamento de 3 reservas por job, contagem no commit da reserva, `ORCAMENTO_ESGOTADO`, lease, cercamento do resultado e invalidação do link da tentativa substituída são os da #96, sem alteração.
 - Limite por conta igual ao da #96: 3 jobs por hora, 60 segundos de intervalo, no máximo um `Queued` por conta e `Kind`.
-- Conta `PendingSignup` só é ativada por link `cadastro`. Não recebe jobs `VerificacaoEmail` nem `RecuperacaoSenha` (a elegibilidade da #96 já exige conta não pendente e `EmailConfirmed=true`), e os links `verificacao`, `recuperacao`, `convite` e `empresa` não a ativam.
+- **Guarda `PendingSignup` (extensão desta proposta, não da #96).** A #96 não conhece `PendingSignup` e não exige `EmailConfirmed=true` para `VerificacaoEmail`. O campo e a guarda nascem juntos nesta proposta:
+  - A elegibilidade revalidada na reserva de `VerificacaoEmail` e de `RecuperacaoSenha` passa a exigir também `PendingSignup=false`. Job desses `Kind` para conta pendente é marcado `Cancelled` na reserva, sem criar tentativa nem link.
+  - O consumo de links `verificacao` (`verificar-email`) e `recuperacao` (`definir-senha`) passa a exigir `PendingSignup=false`, além das regras da #96 e do código atual. Para conta pendente, resposta genérica de link inválido, sem `UsedAt` nem alteração da conta.
+  - `SolicitarVerificacaoEmail` e `recuperar-senha` não criam job para conta pendente; `recuperar-senha` responde o mesmo `202`.
+  - Conta `PendingSignup` só é ativada por link `cadastro`. Links `convite` e `empresa` já exigem `PendingInvitation=true`, que é incompatível com `PendingSignup` pela check constraint.
+
+  | Para conta `PendingSignup` | Pedido / job | Link |
+  | --- | --- | --- |
+  | `VerificacaoEmail` | Pedido não cria job; job existente vira `Cancelled` na reserva, sem link. | `verificacao` não é emitido; se existir, não é aceito. |
+  | `RecuperacaoSenha` | Pedido responde `202` sem job; job existente vira `Cancelled` na reserva, sem link. | `recuperacao` não é emitido; se existir, não é aceito. |
+  | `ConfirmacaoCadastro` | Único `Kind` elegível. | `cadastro`, único que ativa. |
 
 ### Conta pendente de cadastro
 
@@ -70,11 +80,11 @@ Este contrato estende, sem regra concorrente, o modelo de [#96](https://github.c
 
 ### Limpeza de pendentes
 
-**D-C2 continua aberta:** este contrato não decide prazo, exclusão nem anonimização. Até a decisão, nenhuma rotina apaga conta pendente; os links dela simplesmente vencem e um pedido novo de cadastro reenvia a confirmação. O que fica definido são as condições de segurança que qualquer rotina futura precisa cumprir:
+**D-C2 decidida por Gabriel em 20/10/2026: 7 dias.** Cadastro nunca confirmado expira 7 dias depois de `SignupRequestedAtUtc`. Ao vencer, uma rotina diária expira o cadastro e remove somente o que pode ser apagado com segurança; convites, histórico empresarial, auditoria e FKs ficam preservados, e contas já ativadas ficam fora. A decisão não autoriza apagar história referenciada nem reescrever auditoria. As condições abaixo valem para cada execução:
 
-- **Conta com histórico não é apagada.** Conta pendente com qualquer convite empresarial como convidada (qualquer estado), qualquer evento de auditoria que a referencie como autor ou recurso, ou qualquer outra FK fora das tabelas de mensagens de conta fica fora da limpeza. Ela permanece `PendingSignup`, sem senha e sem acesso. As FKs não são relaxadas e nada empresarial é apagado. O destino desse estado depois de D-C2 exige revisão própria.
+- **Conta com histórico não é apagada.** Conta pendente com qualquer convite empresarial como convidada (qualquer estado), qualquer evento de auditoria que a referencie como autor ou recurso, ou qualquer outra FK fora das tabelas de mensagens de conta fica fora da limpeza. Ao vencer, só o cadastro expira: os links `cadastro` ainda válidos recebem `ExpiresAt = now` e jobs `Queued` de `ConfirmacaoCadastro` viram `Cancelled`; a conta permanece `PendingSignup`, sem senha e sem acesso, com nome e e-mail que as FKs referenciam. As FKs não são relaxadas, nada empresarial é apagado e a auditoria não é reescrita. Um pedido novo de cadastro para esse e-mail volta a enviar confirmação e renova `SignupRequestedAtUtc`.
 - **Só conta sem histórico é elegível**, e só com todos os jobs dela em estado final (`Sent`, `Captured`, `Failed`, `Cancelled`); job `Queued` ou `Sending`, com lease vencido ou não, bloqueia a limpeza naquele ciclo.
-- **Atomicidade:** uma transação Serializable trava a linha da conta (`FOR UPDATE`, sem `SKIP LOCKED`) e as linhas dos jobs dela, revalida `PendingSignup=true`, o prazo, a ausência de histórico e os jobs finais, e só então remove capturas, tentativas, jobs, links e a conta, nessa ordem. Conflito `40001`/`40P01` desfaz tudo e a conta é reavaliada no próximo ciclo.
+- **Atomicidade:** uma transação Serializable trava a linha da conta (`FOR UPDATE`, sem `SKIP LOCKED`) e as linhas dos jobs dela, revalida `PendingSignup=true`, o prazo de 7 dias, a ausência de histórico e os jobs finais, e só então remove capturas, tentativas, jobs, links e a conta, nessa ordem. Conflito `40001`/`40P01` desfaz tudo e a conta é reavaliada no próximo ciclo.
 - **Disputas**, todas resolvidas pela mesma transação:
   1. *Confirmação × limpeza:* o consumo do link atualiza a mesma linha da conta. Se a confirmação vence, a limpeza revalida e encontra `PendingSignup=false`: não apaga. Se a limpeza vence, o link não existe mais e a confirmação recebe a resposta genérica. Nunca há conta ativada apagada.
   2. *Novo convite empresarial × limpeza:* o convite insere linha com FK para a conta. Se o convite vence, a limpeza encontra histórico e não apaga. Se a limpeza vence, o convite revalida, não encontra conta e segue o fluxo já existente de e-mail sem conta.
@@ -94,7 +104,7 @@ Este contrato estende, sem regra concorrente, o modelo de [#96](https://github.c
 ## 3. Privacidade
 
 - **Dados coletados:** nome, e-mail, versão do aviso aceito (`PrivacyNoticeVersion`) e instante do aceite (`PrivacyAcceptedAtUtc`), gravados na conta. Nome final, versão e instante vêm do POST de confirmação. A senha só existe como hash do Identity, depois do link. IP, navegador e agente do usuário não são gravados.
-- **Antes da confirmação:** e-mail e nome provisório podem ser de terceiro, porque nada foi provado. Por isso a conta pendente não aparece em nenhuma tela pública, não recebe convite com link, não tem aceite gravado e o pedido de cadastro não gera auditoria. O destino dessas contas é D-C2 (seção 2).
+- **Antes da confirmação:** e-mail e nome provisório podem ser de terceiro, porque nada foi provado. Por isso a conta pendente não aparece em nenhuma tela pública, não recebe convite com link, não tem aceite gravado e o pedido de cadastro não gera auditoria. Depois de 7 dias sem confirmação, seguem a limpeza da seção 2.
 - **Auditoria:** somente `CadastroConcluido`, com `ResourceId` da conta e sem e-mail, nome, IP ou segredo. Pedido de cadastro não gera auditoria.
 - **Mensagens:** mesmas regras da #96: job, tentativa e captura não guardam destinatário, corpo nem segredo; `AvisoCadastroExistente` não tem link.
 - **Enumeração:** status, corpo, cabeçalhos e tempo de resposta do cadastro não dependem da existência da conta. O trabalho dependente do estado acontece na mesma transação curta para todos os casos; nenhum envio acontece na requisição.
@@ -107,8 +117,8 @@ Este contrato estende, sem regra concorrente, o modelo de [#96](https://github.c
 | --- | --- | --- |
 | Por IP, política `signup` | 5 pedidos por hora, sem fila; excesso `429 TENTATIVAS_EXCEDIDAS` com `Retry-After`. | Por instância, em memória, como na #96. Exige proxies confiáveis (`ForwardedHeaders`) antes de publicar. |
 | Por conta (e-mail) | 3 jobs por hora, 60 segundos de intervalo, um `Queued` por `Kind`; excesso responde o mesmo `202` sem job. | Global, contado no banco sob Serializable. |
-| Global de cadastros novos | 50 contas pendentes criadas por hora em toda a aplicação; excesso `503 CADASTRO_INDISPONIVEL`, igual para qualquer e-mail. | Global, contado no banco. Protege custo e reputação do remetente. Valor é D-C3. |
-| Conta pendente | Sem limpeza até D-C2; condições de segurança na seção 2. | — |
+| Global de cadastros novos | 50 contas pendentes novas por hora em toda a aplicação (D-C3, decidida por Gabriel em 20/10/2026); excesso `503 CADASTRO_INDISPONIVEL`, igual para qualquer e-mail. Separado dos limites por IP e por conta; não limita o login de contas existentes nem reenvios para pendentes já criadas. | Global, contado no banco. Protege custo e reputação do remetente. Revisão só por nova decisão, com uso ou abuso observado. |
+| Conta pendente | Expira 7 dias depois do último pedido (D-C2); remoção só sem histórico, conforme seção 2. | Rotina diária. |
 
 O limite global não revela nada sobre o e-mail, porque vale igualmente para todos. Este rascunho não inclui CAPTCHA, lista de domínios descartáveis nem campo-isca; se houver abuso observado, a escolha volta para revisão. A cota do plano gratuito (30 agendamentos particulares por mês) continua limitando o uso de cada conta.
 
@@ -147,7 +157,7 @@ Sem envio externo, nenhum link chega a ninguém. Pela [#96](https://github.com/O
 - `Signup__Enabled=false` e `Email__AccountMessages=false` são o padrão em todos os ambientes. Desligados, `POST /api/acesso/cadastro` e `POST /api/acesso/recuperar-senha` respondem `404` sem criar conta ou job, e `GET /api/acesso/recursos` devolve `false` para os dois.
 - A tela de login fica como está, inclusive no staging sintético usado pelos testadores.
 - Em desenvolvimento e CI, o cadastro pode ser ligado com transporte em memória para os testes de integração. No staging sintético, ligar só depois de decisão explícita de Gabriel; mesmo ligado, o ciclo não se completa manualmente porque o link não aparece na caixa local.
-- Em ambiente com dados reais, ligar exige: aprovação Codex deste contrato e da #96, D-1 a D-4 decididas, domínio próprio com SPF/DKIM/DMARC, gate de e-mail externo aberto, D-C2 a D-C4 decididas e proxies confiáveis configurados.
+- Em ambiente com dados reais, ligar exige: aprovação Codex deste contrato e da #96, D-1 a D-4 decididas, domínio próprio com SPF/DKIM/DMARC, gate de e-mail externo aberto, D-C4 decidida e proxies confiáveis configurados.
 
 ## 7. Critérios de aceite
 
@@ -158,9 +168,10 @@ Sem envio externo, nenhum link chega a ninguém. Pela [#96](https://github.com/O
 5. Convite empresarial para e-mail com cadastro pendente não emite link `empresa`.
 6. Limites por IP (por instância), por conta e global se comportam como a seção 4, inclusive sob concorrência real para os dois limites no banco.
 7. Nenhum IP, segredo, link ou corpo aparece em conta, jobs, tentativas, capturas, auditoria ou logs. Pedido de cadastro não gera auditoria.
-8. Qualquer rotina de limpeza, quando D-C2 for decidida, nunca apaga conta ativada nem conta com convite ou auditoria, e nenhum resultado de worker recria dados depois da remoção.
-9. Os `Kind` novos seguem orçamento, contagem na reserva e cercamento da #96, sem regra própria.
-10. Com as chaves no padrão, as rotas novas respondem 404, `recursos` devolve `false` e a tela de login renderiza igual à atual.
+8. A limpeza de 7 dias nunca apaga conta ativada nem conta com convite ou auditoria (que só tem o cadastro expirado), e nenhum resultado de worker recria dados depois da remoção.
+9. Conta `PendingSignup` não recebe nem consome `verificacao` ou `recuperacao`; jobs desses `Kind` para ela terminam `Cancelled` sem link.
+10. Os `Kind` novos seguem orçamento, contagem na reserva e cercamento da #96, sem regra própria.
+11. Com as chaves no padrão, as rotas novas respondem 404, `recursos` devolve `false` e a tela de login renderiza igual à atual.
 
 ## 8. Testes previstos
 
@@ -168,20 +179,21 @@ Sem envio externo, nenhum link chega a ninguém. Pela [#96](https://github.com/O
 - **Dados provisórios** (PostgreSQL e HTTP): pedido de terceiro com nome falso seguido de confirmação pelo titular com nome corrigido (fica o nome do POST de confirmação); repetição do pedido trocando o nome enquanto o titular usa link anterior (a consulta mostra o mais recente, o gravado é o enviado no consumo); mudança de versão do aviso entre pedido e consumo (`409 AVISO_DESATUALIZADO`, link intacto, depois sucesso com a versão nova); nenhum aceite gravado antes do consumo.
 - **Limpeza com barreiras** (PostgreSQL, duas conexões, condições da seção 2 com prazo de teste): confirmação × limpeza nas duas ordens; novo convite empresarial × limpeza nas duas ordens; reserva de despacho × limpeza nas duas ordens; resultado tardio de tentativa substituída depois da remoção. Em todos: nenhuma conta ativada apagada, nenhum convite ou auditoria perdido, nenhuma linha recriada. Conta com convite ou auditoria nunca é elegível.
 - **Alinhamento com a #96:** os testes de orçamento, quedas e cercamento da #96 rodam também para `ConfirmacaoCadastro`; `AvisoCadastroExistente` não cria link.
+- **Guarda `PendingSignup`** (PostgreSQL e HTTP): matriz negativa de job e link para `VerificacaoEmail`/`verificacao` e `RecuperacaoSenha`/`recuperacao` em conta pendente: pedido sem job; job inserido diretamente em `Queued` termina `Cancelled` na reserva, sem tentativa, sem `AccountLink` novo e sem chamada ao transporte; link `verificacao` ou `recuperacao` inserido diretamente para conta pendente recebe resposta genérica e fica sem `UsedAt`. Expiração aos 7 dias de conta com convite: links expirados, conta, convite e auditoria intactos.
 - **Frontend:** tela de login idêntica com recursos desligados (comparação do DOM ou captura); links novos só com `recursos` ligados; formulários de cadastro e de esqueci a senha com mensagem única e tratamento de `429` e `503`; página de definição de senha com as mensagens novas. Mocks, sem ler links reais.
 - **Gates:** `/security-review` antes de fechar a implementação; CI padrão; revisão Codex deste contrato e da #96.
 
 ## 9. Decisões abertas (Gabriel)
 
 - **D-C1 Verificação antes do uso:** decidida em 20/10/2026, caminho A (seção 1).
-- **D-C2 Destino da conta pendente:** prazo e se haverá exclusão ou anonimização, inclusive para contas pendentes com histórico empresarial. Até a decisão, nenhuma limpeza roda.
-- **D-C3 Limite global:** 50 cadastros pendentes por hora proposto, a revisar com o plano do provedor (D-1 da #96).
+- **D-C2 Prazo da conta pendente:** decidida em 20/10/2026, 7 dias; remoção só do que é seguro, histórico preservado (seção 2).
+- **D-C3 Limite global:** decidida em 20/10/2026, 50 novos cadastros pendentes por hora (seção 4).
 - **D-C4 Textos legais:** aviso de privacidade e termos de uso, com versão, antes de abrir para dados reais.
 
 ## 10. Ordem sugerida depois das aprovações
 
 1. Revisão Codex e aprovação da #96 e deste contrato.
 2. Implementação da #96 (fila, tentativas, transporte `local`).
-3. Cadastro com chave desligada: migration aditiva, rota, consulta e confirmação, `recursos`, telas escondidas, testes. Limpeza só depois de D-C2.
-4. Abertura do gate de e-mail externo e D-C2 a D-C4.
+3. Cadastro com chave desligada: migration aditiva, guarda `PendingSignup`, rota, consulta e confirmação, limpeza de 7 dias, `recursos`, telas escondidas, testes.
+4. Abertura do gate de e-mail externo e D-C4.
 5. Ligar recuperação e cadastro em ambiente de teste com provedor real e, depois, em produção, por decisão de Gabriel.
