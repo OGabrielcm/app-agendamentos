@@ -8,6 +8,8 @@
 
 ## Ainda não lançado
 
+- Backend de cadastro aberto sintético, desligado por padrão: senha e aceite só após link, cota global de 50 contas novas/hora e prazo de sete dias com limpeza que preserva histórico/FKs. Textos legais, dados reais e links na tela de login continuam bloqueados.
+
 - Verificação e recuperação self-service sintéticas, desligadas por padrão: finalidade exata, consumo/auditoria atômicos, revogação após troca de senha e aviso local; limite por IP com suporte a proxies explicitamente confiáveis. Recuperação administrativa e login publicados preservados; envio externo fechado.
 
 - Fila sintética de mensagens de conta: reserva serializável, orçamento de três tentativas, fencing e captura só de metadados. Transporte exclusivamente local, flags desligadas e sem endpoints novos nesta etapa; verificação, recuperação e cadastro seguem em PRs próprias.

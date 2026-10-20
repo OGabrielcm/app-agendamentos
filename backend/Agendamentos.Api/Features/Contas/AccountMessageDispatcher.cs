@@ -7,7 +7,8 @@ using Microsoft.Extensions.Options;
 namespace Agendamentos.Api.Accounts;
 
 public sealed class AccountMessageDispatcher(IDbContextFactory<AppDbContext> contexts,
-    IEmailTransport transport, IOptions<AccountEmailOptions> options, TimeProvider clock)
+    IEmailTransport transport, IOptions<AccountEmailOptions> options, TimeProvider clock,
+    ILogger<AccountMessageDispatcher>? logger = null)
 {
     private sealed record Reservation(Guid JobId, Guid AttemptId, EmailMessage Message);
 
@@ -134,7 +135,12 @@ public sealed class AccountMessageDispatcher(IDbContextFactory<AppDbContext> con
             AccountMessageKind.AvisoCadastroExistente => "Cadastro já existente",
             _ => "Senha alterada"
         };
-        var route = kind == AccountMessageKind.VerificacaoEmail ? "/#/verificar-email?token=" : "/#/ativar?token=";
+        var route = kind switch
+        {
+            AccountMessageKind.VerificacaoEmail => "/#/verificar-email?token=",
+            AccountMessageKind.ConfirmacaoCadastro => "/#/ativar?source=signup&token=",
+            _ => "/#/ativar?token="
+        };
         var body = kind == AccountMessageKind.AvisoCadastroExistente
             ? "Alguém tentou criar uma conta com este e-mail. Se foi você, entre ou use Esqueci minha senha."
             : secret is null ? "Sua senha foi alterada. Se não foi você, procure o responsável pela conta." :
@@ -149,7 +155,11 @@ public sealed class AccountMessageDispatcher(IDbContextFactory<AppDbContext> con
         await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"AccountMessageJobs\" WHERE \"Id\" = {reservation.JobId} FOR UPDATE", ct);
         var job = await db.Set<AccountMessageJob>().SingleOrDefaultAsync(x => x.Id == reservation.JobId, ct);
         var attempt = await db.Set<AccountMessageAttempt>().SingleOrDefaultAsync(x => x.Id == reservation.AttemptId && x.JobId == reservation.JobId, ct);
-        if (attempt is null) return;
+        if (attempt is null)
+        {
+            logger?.LogInformation("ACCOUNT_MESSAGE_ATTEMPT_MISSING");
+            return;
+        }
         var now = clock.GetUtcNow().UtcDateTime;
         var outcome = result.Outcome is AccountMessageOutcome.Aceita or AccountMessageOutcome.Capturada or AccountMessageOutcome.Falhou
             ? result.Outcome : AccountMessageOutcome.Ambigua;

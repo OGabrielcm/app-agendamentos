@@ -1,8 +1,7 @@
 using System.Data;
 using Agendamentos.Api.Data;
-using Agendamentos.Api.Models;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Options;
 using Npgsql;
 
@@ -90,74 +89,57 @@ public sealed class SignupCleanup(IDbContextFactory<AppDbContext> contexts,
         await db.AuditEvents.AnyAsync(audit =>
             audit.ActorId == userId || audit.ResourceId == userId, ct);
 
+    private sealed record ForeignReference(string Schema, string Table, string[] Columns,
+        string[] PrincipalColumns, string PrincipalSchema, string PrincipalTable);
+
     private static async Task<bool> HasForeignKeyHistoryAsync(AppDbContext db, Guid userId, CancellationToken ct)
     {
-        var model = db.Model;
-        var userEntity = model.FindEntityType(typeof(Usuario));
-        var userTableName = userEntity?.GetTableName();
-        if (userEntity is null || userTableName is null) return true;
-
-        var defaultSchema = model.GetDefaultSchema() ?? "public";
-        var userSchema = userEntity.GetSchema() ?? defaultSchema;
-        var userTable = StoreObjectIdentifier.Table(userTableName, userEntity.GetSchema());
-        var userIdProperty = userEntity.FindProperty(nameof(Usuario.Id));
-        var userIdColumn = userIdProperty?.GetColumnName(userTable);
-        if (userIdColumn is null) return true;
-
-        var excludedTables = new HashSet<(string Schema, string Name)>();
-        AddExcludedTable<AccountMessageJob>(model, defaultSchema, excludedTables);
-        AddExcludedTable<AccountMessageAttempt>(model, defaultSchema, excludedTables);
-        AddExcludedTable<AccountMessageCapture>(model, defaultSchema, excludedTables);
-        AddExcludedTable<AccountLink>(model, defaultSchema, excludedTables);
-
-        foreach (var foreignKey in model.GetEntityTypes().SelectMany(entity => entity.GetForeignKeys())
-                     .Where(foreignKey => foreignKey.PrincipalEntityType.ClrType == typeof(Usuario)))
+        var references = new List<ForeignReference>();
+        await using (var command = db.Database.GetDbConnection().CreateCommand())
         {
-            var dependentEntity = foreignKey.DeclaringEntityType;
-            var dependentTableName = dependentEntity.GetTableName();
-            if (dependentTableName is null) return true;
-
-            var dependentSchema = dependentEntity.GetSchema() ?? defaultSchema;
-            if (excludedTables.Contains((dependentSchema, dependentTableName))) continue;
-
-            var dependentTable = StoreObjectIdentifier.Table(dependentTableName, dependentEntity.GetSchema());
-            var dependentColumns = foreignKey.Properties
-                .Select(property => property.GetColumnName(dependentTable))
-                .ToArray();
-            var principalColumns = foreignKey.PrincipalKey.Properties
-                .Select(property => property.GetColumnName(userTable))
-                .ToArray();
-            if (dependentColumns.Length == 0 || dependentColumns.Length != principalColumns.Length ||
-                dependentColumns.Any(column => column is null) || principalColumns.Any(column => column is null))
-                return true;
-
-            var joins = Enumerable.Range(0, dependentColumns.Length)
-                .Select(index => $"d.{QuoteIdentifier(dependentColumns[index]!)} = u.{QuoteIdentifier(principalColumns[index]!)}");
+            command.Transaction = db.Database.CurrentTransaction!.GetDbTransaction();
+            command.CommandText = """
+                SELECT ns.nspname, relation.relname,
+                    array_agg(column_name.attname::text ORDER BY key.ordinality),
+                    array_agg(principal_column.attname::text ORDER BY key.ordinality),
+                    principal_ns.nspname, principal.relname
+                FROM pg_constraint AS constraint_row
+                JOIN pg_class AS relation ON relation.oid = constraint_row.conrelid
+                JOIN pg_namespace AS ns ON ns.oid = relation.relnamespace
+                JOIN pg_class AS principal ON principal.oid = constraint_row.confrelid
+                JOIN pg_namespace AS principal_ns ON principal_ns.oid = principal.relnamespace
+                JOIN LATERAL unnest(constraint_row.conkey, constraint_row.confkey)
+                    WITH ORDINALITY AS key(column_id, principal_column_id, ordinality) ON true
+                JOIN pg_attribute AS column_name ON column_name.attrelid = relation.oid AND column_name.attnum = key.column_id
+                JOIN pg_attribute AS principal_column ON principal_column.attrelid = principal.oid AND principal_column.attnum = key.principal_column_id
+                WHERE constraint_row.contype = 'f' AND constraint_row.confrelid = '"AspNetUsers"'::regclass
+                    AND constraint_row.conrelid NOT IN ('"AccountMessageJobs"'::regclass, '"AccountMessageAttempts"'::regclass,
+                        '"AccountMessageCaptures"'::regclass, '"AccountLinks"'::regclass)
+                GROUP BY constraint_row.oid, ns.nspname, relation.relname, principal_ns.nspname, principal.relname
+                ORDER BY ns.nspname, relation.relname, constraint_row.oid
+                """;
+            await using var reader = await command.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct))
+                references.Add(new(reader.GetString(0), reader.GetString(1), reader.GetFieldValue<string[]>(2),
+                    reader.GetFieldValue<string[]>(3), reader.GetString(4), reader.GetString(5)));
+        }
+        foreach (var reference in references)
+        {
+            if (reference.Columns.Length == 0 || reference.Columns.Length != reference.PrincipalColumns.Length) return true;
+            var joins = Enumerable.Range(0, reference.Columns.Length).Select(index =>
+                $"d.{QuoteIdentifier(reference.Columns[index])} = u.{QuoteIdentifier(reference.PrincipalColumns[index])}");
             var sql = $"""
                 SELECT EXISTS (
-                    SELECT 1
-                    FROM {QuoteIdentifier(dependentSchema)}.{QuoteIdentifier(dependentTableName)} AS d
-                    JOIN {QuoteIdentifier(userSchema)}.{QuoteIdentifier(userTableName)} AS u
-                      ON {string.Join(" AND ", joins)}
-                    WHERE u.{QuoteIdentifier(userIdColumn)} = @signupUserId
+                    SELECT 1 FROM {QuoteIdentifier(reference.Schema)}.{QuoteIdentifier(reference.Table)} AS d
+                    JOIN {QuoteIdentifier(reference.PrincipalSchema)}.{QuoteIdentifier(reference.PrincipalTable)} AS u
+                        ON {string.Join(" AND ", joins)}
+                    WHERE u."Id" = @signupUserId
                 ) AS "Value"
                 """;
-            var referenced = await db.Database.SqlQueryRaw<bool>(
-                    sql, new NpgsqlParameter("signupUserId", userId))
-                .SingleAsync(ct);
-            if (referenced) return true;
+            if (await db.Database.SqlQueryRaw<bool>(sql, new NpgsqlParameter("signupUserId", userId)).SingleAsync(ct))
+                return true;
         }
-
         return false;
-    }
-
-    private static void AddExcludedTable<TEntity>(IModel model, string defaultSchema,
-        HashSet<(string Schema, string Name)> excludedTables)
-    {
-        var entity = model.FindEntityType(typeof(TEntity));
-        var name = entity?.GetTableName();
-        if (name is not null)
-            excludedTables.Add((entity!.GetSchema() ?? defaultSchema, name));
     }
 
     private static async Task<bool> ExpireWithHistoryAsync(AppDbContext db, Guid userId, DateTime now,
@@ -260,7 +242,7 @@ public sealed class SignupCleanup(IDbContextFactory<AppDbContext> contexts,
             AccountMessageStatus.Failed or AccountMessageStatus.Cancelled;
 
     private static async Task<DateTime> DatabaseNowAsync(AppDbContext db, CancellationToken ct) =>
-        await db.Database.SqlQuery<DateTime>($"SELECT now() AS \"Value\"").SingleAsync(ct);
+        await db.Database.SqlQuery<DateTime>($"SELECT clock_timestamp() AS \"Value\"").SingleAsync(ct);
 
     private static bool MustRetryNextCycle(Exception error)
     {

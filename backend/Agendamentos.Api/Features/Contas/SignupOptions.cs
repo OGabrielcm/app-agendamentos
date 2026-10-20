@@ -42,12 +42,13 @@ public static class SignupRules
 
     public static void RequireNotice(string? version, SignupOptions options)
     {
+        if (string.IsNullOrWhiteSpace(version) || version.Length > 80) throw BusinessException.Invalid();
         if (version != options.PrivacyNoticeVersion)
             throw new BusinessException(409, "AVISO_DESATUALIZADO", "O aviso mudou. Leia e aceite a versão vigente.");
     }
 
     public static Task<DateTime> DatabaseNowAsync(AppDbContext db, CancellationToken ct) =>
-        db.Database.SqlQuery<DateTime>($"SELECT now() AS \"Value\"").SingleAsync(ct);
+        db.Database.SqlQuery<DateTime>($"SELECT clock_timestamp() AS \"Value\"").SingleAsync(ct);
 
     public static bool Eligible(Usuario user, DateTime now) => user is
     { PendingSignup: true, PendingInvitation: false, AccessEnabled: true, SignupRequestedAtUtc: { } requested } &&
