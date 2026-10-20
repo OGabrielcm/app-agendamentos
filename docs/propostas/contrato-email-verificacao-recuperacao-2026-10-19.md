@@ -62,7 +62,7 @@ Fica fora: registro aberto (self-signup), aprovado como produto por Gabriel em 1
 | `Id`, `UserId` | FK restritiva para a conta. |
 | `Kind` | `VerificacaoEmail`, `RecuperacaoSenha`, `SenhaAlterada`, com check constraint. |
 | `Status` | `Queued`, `Sending`, `Sent`, `Captured`, `Failed`, `Cancelled`, com check constraint e token de concorrência. |
-| `AttemptCount`, `NextAttemptAtUtc` | Contagem de tentativas e próxima execução. |
+| `AttemptCount`, `NextAttemptAtUtc` | Reservas já commitadas (orçamento de 3, check `AttemptCount BETWEEN 0 AND 3`) e próxima execução. |
 | `CurrentAttemptId`, `LeaseUntilUtc` | Tentativa vigente (FK para `AccountMessageAttempts`, nula fora de `Sending`) e fim da reserva. Check: `Status = 'Sending'` se e somente se os dois estão preenchidos. |
 | `FailureCode` | Código técnico seguro da última falha; nunca corpo, e-mail ou mensagem de exceção. |
 | `CreatedAtUtc`, `SentAtUtc` | `timestamp with time zone`. |
@@ -82,16 +82,16 @@ Nenhuma das duas tabelas guarda destinatário, assunto, corpo, IP nem segredo. O
 
 ### Despacho
 
-1. **Reserva:** transação Serializable com `FOR UPDATE SKIP LOCKED` pega um job `Queued` vencido **ou** um job `Sending` com `LeaseUntilUtc` vencido. Revalida a elegibilidade da seção 2 ou 1; se ela caiu, marca o job `Cancelled`, a tentativa anterior (se houver) `Substituida` e expira o link dela. Senão:
-   - se havia tentativa vigente com lease vencido, marca essa tentativa `Substituida` e expira o link dela (`ExpiresAt = now`);
-   - expira os demais links ainda válidos da mesma conta e finalidade;
-   - cria a tentativa nova (`Generation + 1`) e o `AccountLink` novo (somente hash), ligados por `AccountLinkId`;
-   - grava `CurrentAttemptId`, `Status = Sending` e `LeaseUntilUtc`, e faz commit.
+1. **Reserva:** transação Serializable com `FOR UPDATE SKIP LOCKED` pega um job `Queued` vencido **ou** um job `Sending` com `LeaseUntilUtc` vencido. Se havia tentativa vigente com lease vencido, marca essa tentativa `Substituida` e expira o link dela (`ExpiresAt = now`) antes de qualquer outra decisão. Depois:
+   - **Elegibilidade caiu** (seção 2 ou 1): marca o job `Cancelled`, limpa `CurrentAttemptId`/`LeaseUntilUtc` e faz commit.
+   - **Orçamento esgotado** (`AttemptCount = 3`): marca o job `Failed` com `FailureCode = ORCAMENTO_ESGOTADO`, limpa `CurrentAttemptId`/`LeaseUntilUtc` e faz commit. Não cria quarta geração nem link novo, e o transporte não é chamado.
+   - **Caso contrário:** expira os demais links ainda válidos da mesma conta e finalidade; cria a tentativa nova (`Generation = AttemptCount + 1`) e o `AccountLink` novo (somente hash), ligados por `AccountLinkId`; grava `AttemptCount = AttemptCount + 1`, `CurrentAttemptId`, `Status = Sending` e `LeaseUntilUtc`; faz commit.
+   - **Contagem:** a tentativa conta no commit da reserva, mesmo que o processo caia antes do envio ou do resultado. Conflito `40001`/`40P01` que desfaz a reserva não conta, porque nada foi commitado. O passo 3 nunca incrementa `AttemptCount`.
 2. **Envio:** fora de qualquer transação, o segredo existe somente em memória. O worker chama o transporte com `Id` da tentativa como chave de idempotência e com timeout menor que o lease (proposta: timeout de 30 s, lease de 2 min). O cancelamento por timeout reduz, mas não elimina, o retorno de uma tentativa depois do lease; o cercamento do passo 3 cobre o resto.
 3. **Resultado com cercamento (fencing):** nova transação Serializable atualiza o job somente com a condição `Id = @job AND CurrentAttemptId = @attempt AND Status = 'Sending'`.
-   - Uma linha afetada: grava o `Outcome` da tentativa e o estado do job (`Sent`, `Captured` ou nova tentativa agendada após 1 e 5 minutos; na terceira falha, `Failed`). Em falha, expira o link da própria tentativa.
+   - Uma linha afetada: grava o `Outcome` da tentativa e o estado do job: `Sent` ou `Captured` no sucesso. Em falha ou `Ambigua`, expira o link da própria tentativa e, se `AttemptCount < 3`, volta a `Queued` com `NextAttemptAtUtc` em 1 minuto (depois da primeira reserva) ou 5 minutos (depois da segunda); com `AttemptCount = 3`, `Failed`.
    - Zero linhas: a tentativa é antiga. O worker só grava o `Outcome` na própria linha de `AccountMessageAttempts`; não altera job, outra tentativa nem nenhum link. O link dela já foi expirado pela reserva que a substituiu, então um resultado atrasado nunca cancela nem substitui o link vigente.
-4. **Queda do processo:** coberta pelo passo 1: o lease vence e outra reserva assume com geração nova.
+4. **Queda do processo:** coberta pelo passo 1: o lease vence e a próxima reserva substitui a tentativa caída. Como cada reserva commitada já consumiu orçamento, três quedas seguidas levam o job a `Failed` na quarta reserva, sem quarta chamada ao transporte.
 
 Transação nunca fica aberta durante a chamada externa. Os conflitos `40001`/`40P01` seguem a regra do SDD de comunicação: desfazem e voltam no próximo ciclo, sem consumir tentativa.
 
@@ -99,10 +99,10 @@ Transação nunca fica aberta durante a chamada externa. Os conflitos `40001`/`4
 
 `SKIP LOCKED` e o lease impedem duas tentativas **vigentes** do mesmo job ao mesmo tempo. Eles não garantem envio único: o provedor pode aceitar a mensagem e a resposta ou o commit do passo 3 se perderem (timeout depois do envio, queda do processo, falha do banco). A garantia realista deste contrato é:
 
-- **Pelo menos uma vez por job, no máximo 3 tentativas.** Pessoa pode receber até 3 mensagens do mesmo pedido.
+- **Orçamento por job:** até 3 tentativas reservadas por job. Não há promessa de entrega: o resultado pode ser zero, uma ou até três mensagens aceitas pelo provedor para o mesmo pedido.
 - **No máximo um link válido por conta e finalidade**, sempre o da tentativa vigente. Mensagens de tentativas substituídas chegam com link que já não funciona e que leva à resposta genérica.
 - **Timeout, conexão interrompida ou erro sem código definitivo** contam como `Ambigua`: tratados como falha para backoff e contagem, sem nova chamada dentro da mesma tentativa. A chave de idempotência por tentativa evita duplicar somente repetições internas do adaptador; tentativa nova é mensagem nova.
-- **Teto por conta:** 3 jobs por hora × 3 tentativas = no máximo 9 mensagens `RecuperacaoSenha` por conta por hora no pior caso.
+- **Sem teto horário de despacho:** o limite por conta da seção 2 conta jobs criados, não mensagens despachadas. Backlog, backoff ou indisponibilidade podem deslocar tentativas antigas para a hora atual. Este contrato não promete teto de mensagens por hora; só o orçamento de 3 tentativas por job.
 
 ### Interface de transporte
 
@@ -139,7 +139,7 @@ Não há coluna de corpo, assunto, destinatário ou link. A tela de QA, restrita
 4. Verificação define `EmailConfirmed=true` sem revogar sessões, na mesma transação que consome o link. Segredos válidos de `convite`, `empresa` e `recuperacao` levados a `verificar-email` não confirmam e-mail e continuam sem uso; segredo `verificacao` levado a `definir-senha` não muda senha. Contas existentes ficam com falso depois da migration.
 5. Nenhum fluxo empresarial ou self-service gera link de senha para conta ativa que chegue a outra pessoa. Contas pendentes não usam recuperação.
 6. Nenhum segredo, link, corpo ou e-mail aparece em `AccountMessageJobs`, `AccountMessageAttempts`, captura de conta, auditoria ou logs. `NotificationJobs` e `LocalInboxEntries` não mudam. Com `Email__AccountMessages=false`, as rotas novas respondem 404 e não criam job.
-7. Nunca há duas tentativas vigentes do mesmo job. Resultado de tentativa substituída não altera job, outra tentativa nem link vigente. Aceitação ambígua conta como falha; falhas seguem 1 min, 5 min e `Failed`; cada tentativa gera link novo e só o da tentativa vigente funciona.
+7. Nunca há duas tentativas vigentes do mesmo job. Resultado de tentativa substituída não altera job, outra tentativa nem link vigente. Cada reserva commitada consome orçamento, mesmo sem resultado; nenhum job passa de 3 gerações nem de 3 chamadas ao transporte. Aceitação ambígua conta como falha; falhas seguem 1 min, 5 min e `Failed`; cada tentativa gera link novo e só o da tentativa vigente funciona.
 8. Com o transporte padrão, nada sai da aplicação. Nenhum custo novo antes de D-1 e D-2.
 
 ## 5. Testes previstos
@@ -153,6 +153,7 @@ Não há coluna de corpo, assunto, destinatário ou link. A tela de QA, restrita
 - Verificação: 24 horas, uso único, sessões preservadas, inválida após troca de senha. Matriz negativa: segredo de `convite`, `empresa`, `recuperacao` e finalidade desconhecida em `verificar-email`; link usado, vencido, de conta bloqueada, pendente ou com stamp antigo; falha forçada depois de marcar o link, verificando rollback de `UsedAt`, `EmailConfirmed` e auditoria.
 - Regressões: convite empresarial para conta ativa, conta pendente administrativa e conta pendente empresarial.
 - Despacho com duas conexões e transporte falso controlado por barreira: worker A reserva, lease vence, worker B assume; A retorna depois com sucesso e com falha, e nenhum dos dois casos altera job, tentativa de B ou link de B. Resposta perdida: transporte aceita e lança exceção antes do commit; o job vira `Ambigua`, segue backoff e só o link da tentativa nova funciona. Durante a chamada do transporte, `pg_stat_activity` não mostra a conexão do worker `idle in transaction`. Falhas, backoff e `Failed` na terceira.
+- Orçamento com quedas: três vezes seguidas o worker reserva e é encerrado antes do envio ou antes do resultado; a cada lease vencido a reserva seguinte assume. Depois da terceira queda, a quarta reserva marca `Failed` (`ORCAMENTO_ESGOTADO`), expira o link da terceira geração e não cria a quarta; o transporte falso registra no máximo 3 chamadas. Um resultado tardio da terceira tentativa, chegando depois do `Failed`, só grava a própria linha. Conflito forçado (`40001`) na reserva não incrementa `AttemptCount`.
 - Ausência de segredo: varredura das tabelas de jobs, tentativas, captura de conta, auditoria e do log de teste.
 - Limite por IP: 429 na sexta chamada em uma instância; teste documenta que duas instâncias não compartilham o contador.
 - Configuração: `provider` sem chave falha no startup; padrão `local`.
