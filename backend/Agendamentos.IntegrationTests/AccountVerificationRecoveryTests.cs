@@ -64,6 +64,7 @@ public sealed class AccountVerificationRecoveryTests(PostgresFixture fixture) : 
         Assert.Empty(transport.Messages);
         Assert.Equal(1, await db.AuditEvents.CountAsync(x => x.Action == "RecuperacaoSolicitada"));
         Assert.Equal(verified.Id, (await db.AuditEvents.SingleAsync(x => x.Action == "RecuperacaoSolicitada")).ResourceId);
+        Assert.Null((await db.AuditEvents.SingleAsync(x => x.Action == "RecuperacaoSolicitada")).ActorId);
     }
 
     [Fact]
