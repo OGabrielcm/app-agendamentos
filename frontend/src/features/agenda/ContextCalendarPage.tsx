@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { Api } from "../../shared/api";
 import { useQuery } from "../../shared/api";
-import { ErrorBox, Modal, Spinner } from "../../shared/components/UI";
+import { ErrorBox, Spinner } from "../../shared/components/UI";
 import CompanyBookingCreate from "./CompanyBookingCreate";
 import CompanyAgreementExceptionPreview from "./CompanyAgreementExceptionPreview";
 import PersonalBookingCreate from "./PersonalBookingCreate";
-import WeekGrid from "./WeekGrid";
 import BookingOutcome from "./BookingOutcome";
 import CustomerBookingShare from "../clientes/CustomerBookingShare";
 import BookingChangeProposalControl from "./BookingChangeProposalControl";
@@ -14,7 +13,6 @@ import SeriesProposalControl from "./SeriesProposalControl";
 import AgendaAssistant from "./AgendaAssistant";
 import BookingFinancialSnapshot from "../financeiro/BookingFinancialSnapshot";
 import { dateLabel, moveDay, officeStamp, today } from "../../shared/time";
-import { professionalMode } from "../../shared/mode";
 
 type Company = {
   id: string;
@@ -95,23 +93,6 @@ const bookingBasePath = (
     : "/api/v2/particular/agendamentos";
 };
 
-function bookingStart(zoneId: string, shown: string) {
-  const current = today(zoneId);
-  if (shown > current) return { date: shown };
-  const stamp = officeStamp(zoneId);
-  const minute =
-    Math.ceil(
-      (Number(stamp.slice(11, 13)) * 60 + Number(stamp.slice(14, 16)) + 1) / 15,
-    ) * 15;
-  return {
-    date: current,
-    time:
-      minute < 24 * 60
-        ? `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`
-        : undefined,
-  };
-}
-
 export default function ContextCalendarPage({
   api,
   actorId,
@@ -124,39 +105,16 @@ export default function ContextCalendarPage({
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const dateChosen = useRef(false);
   const [professionalId, setProfessionalId] = useState("");
-  const [selectedId, setSelectedId] = useState("");
-  const [newBooking, setNewBooking] = useState<{
-    date: string;
-    time?: string;
-    customerId?: string;
-  } | null>(null);
   const zone = useQuery<{ timeZoneId: string }>("v2-calendar-zone", (signal) =>
     api("/api/v2/fuso-horario", { signal }),
   );
   const zoneId = zone.data?.timeZoneId;
   useEffect(() => {
-    if (!professionalMode || !zoneId) return;
-    const open = () => {
-      const match = /[?&]cliente=([0-9a-fA-F-]{36})/.exec(window.location.hash);
-      if (!match) return;
-      window.history.replaceState(null, "", "#/agenda");
-      setNewBooking({
-        ...bookingStart(zoneId, today(zoneId)),
-        customerId: match[1],
-      });
-    };
-    open();
-    window.addEventListener("hashchange", open);
-    return () => window.removeEventListener("hashchange", open);
-  }, [zoneId]);
-  useEffect(() => {
     if (zoneId)
       setDate((current) => (dateChosen.current ? current : today(zoneId)));
   }, [zoneId]);
   const companies = useQuery<Company[]>("v2-calendar-companies", (signal) =>
-    professionalMode
-      ? Promise.resolve([])
-      : api("/api/v2/empresas", { signal }),
+    api("/api/v2/empresas", { signal }),
   );
   const weekStart = moveDay(
     date,
@@ -183,11 +141,7 @@ export default function ContextCalendarPage({
   );
   const selectedCompany = companies.data?.find((item) => item.id === contextId);
   const visible =
-    contextId === "mine"
-      ? professionalMode
-        ? own.data?.bookings.filter((item) => item.companyId === null)
-        : own.data?.bookings
-      : companyBookings.data;
+    contextId === "mine" ? own.data?.bookings : companyBookings.data;
   const professionals = Array.from(
     new Map(
       (companyBookings.data ?? []).map((item) => [
@@ -220,20 +174,18 @@ export default function ContextCalendarPage({
         <p>
           {item.serviceName} · {statusText[item.status] ?? item.status}
         </p>
-        {professionalMode ? null : (
-          <small>
-            {contextId === "mine"
-              ? ((item as OwnBooking).companyName ?? "Particular")
-              : `${(item as CompanyBooking).professionalName} · ${(item as CompanyBooking).spaceName}`}
-          </small>
-        )}
+        <small>
+          {contextId === "mine"
+            ? ((item as OwnBooking).companyName ?? "Particular")
+            : `${(item as CompanyBooking).professionalName} · ${(item as CompanyBooking).spaceName}`}
+        </small>
         {item.cancelledByCustomer ? (
           <p role="status">
             Cancelado pelo cliente
             {item.cancellationNote ? `: ${item.cancellationNote}` : "."}
           </p>
         ) : null}
-        {item.canReadFinancialSnapshot && !professionalMode ? (
+        {item.canReadFinancialSnapshot ? (
           <BookingFinancialSnapshot
             key={`snapshot:${contextId}:${item.id}`}
             api={api}
@@ -255,13 +207,11 @@ export default function ContextCalendarPage({
                 bookingId={item.id}
                 onChanged={reload}
               />
-              {professionalMode ? null : (
-                <SeriesProposalControl
-                  api={api}
-                  basePath={bookingBasePath(contextId, item)}
-                  bookingId={item.id}
-                />
-              )}
+              <SeriesProposalControl
+                api={api}
+                basePath={bookingBasePath(contextId, item)}
+                bookingId={item.id}
+              />
             </>
           ) : null}
           <CustomerBookingShare
@@ -335,190 +285,113 @@ export default function ContextCalendarPage({
     <section className="page">
       <header className="page-header">
         <div>
-          {professionalMode ? (
-            <>
-              <h1>Agenda</h1>
-              <p>Seus atendimentos marcados.</p>
-            </>
-          ) : (
-            <>
-              <p className="eyebrow">ATUAÇÃO V2</p>
-              <h1>Calendário de atendimentos</h1>
-              <p>
-                Seus compromissos e os horários de cada empresa, no contexto
-                certo.
-              </p>
-            </>
-          )}
+          <>
+            <p className="eyebrow">ATUAÇÃO V2</p>
+            <h1>Calendário de atendimentos</h1>
+            <p>
+              Seus compromissos e os horários de cada empresa, no contexto
+              certo.
+            </p>
+          </>
         </div>
       </header>
-      {contextId === "mine" && !professionalMode ? (
+      {contextId === "mine" ? (
         <AgendaAssistant api={api} from={from} to={to} />
       ) : null}
-      <div
-        className={
-          professionalMode
-            ? "panel access-panel agenda-week-panel"
-            : "panel access-panel"
-        }
-      >
-        {professionalMode ? (
-          <div className="agenda-week-toolbar">
-            <h2>
-              {dateLabel(from, { day: "numeric", month: "short" })} –{" "}
-              {dateLabel(to, {
-                day: "numeric",
-                month: "short",
-                year: "numeric",
-              })}
-            </h2>
-            <div className="agenda-week-toolbar-actions">
-              <button
-                className="button primary"
-                type="button"
-                disabled={!zoneId}
-                onClick={() => {
-                  if (zoneId) setNewBooking(bookingStart(zoneId, date));
+      <div className="panel access-panel">
+        <>
+          <div className="context-calendar-toolbar">
+            <label>
+              Agenda
+              <select
+                value={contextId}
+                onChange={(event) => {
+                  setContextId(event.target.value);
+                  setProfessionalId("");
                 }}
               >
-                Novo atendimento
+                <option value="mine">Minha agenda · todas as atuações</option>
+                {companies.data?.map((company) => (
+                  <option key={company.id} value={company.id}>
+                    {company.nome} · empresa
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div
+              className="view-switch"
+              role="group"
+              aria-label="Período do calendário"
+            >
+              <button
+                className="button secondary"
+                aria-pressed={view === "dia"}
+                onClick={() => setView("dia")}
+              >
+                Dia
               </button>
               <button
-                className="button"
-                type="button"
-                aria-label="Semana anterior"
-                onClick={() => {
-                  dateChosen.current = true;
-                  setDate((current) => moveDay(current, -7));
-                }}
+                className="button secondary"
+                aria-pressed={view === "semana"}
+                onClick={() => setView("semana")}
               >
-                ‹
-              </button>
-              <button
-                className="button"
-                type="button"
-                onClick={() => {
-                  dateChosen.current = true;
-                  if (zoneId) setDate(today(zoneId));
-                }}
-              >
-                Hoje
-              </button>
-              <button
-                className="button"
-                type="button"
-                aria-label="Próxima semana"
-                onClick={() => {
-                  dateChosen.current = true;
-                  setDate((current) => moveDay(current, 7));
-                }}
-              >
-                ›
-              </button>
-              <button className="button" type="button" onClick={reload}>
-                Atualizar
+                Semana
               </button>
             </div>
-          </div>
-        ) : (
-          <>
-            <div className="context-calendar-toolbar">
-              {professionalMode ? null : (
-                <label>
-                  Agenda
-                  <select
-                    value={contextId}
-                    onChange={(event) => {
-                      setContextId(event.target.value);
-                      setProfessionalId("");
-                    }}
-                  >
-                    <option value="mine">
-                      Minha agenda · todas as atuações
-                    </option>
-                    {companies.data?.map((company) => (
-                      <option key={company.id} value={company.id}>
-                        {company.nome} · empresa
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              <div
-                className="view-switch"
-                role="group"
-                aria-label="Período do calendário"
-              >
-                <button
-                  className="button secondary"
-                  aria-pressed={view === "dia"}
-                  onClick={() => setView("dia")}
-                >
-                  Dia
-                </button>
-                <button
-                  className="button secondary"
-                  aria-pressed={view === "semana"}
-                  onClick={() => setView("semana")}
-                >
-                  Semana
-                </button>
-              </div>
-              <label>
-                Data de referência
-                <input
-                  type="date"
-                  value={date}
-                  onFocus={() => {
+            <label>
+              Data de referência
+              <input
+                type="date"
+                value={date}
+                onFocus={() => {
+                  dateChosen.current = true;
+                }}
+                onInput={(event) => {
+                  if (event.currentTarget.value) {
                     dateChosen.current = true;
-                  }}
-                  onInput={(event) => {
-                    if (event.currentTarget.value) {
-                      dateChosen.current = true;
-                      setDate(event.currentTarget.value);
-                    }
-                  }}
-                  onChange={(event) => {
-                    if (event.target.value) {
-                      dateChosen.current = true;
-                      setDate(event.target.value);
-                    }
-                  }}
-                />
-              </label>
-              <button className="button" type="button" onClick={reload}>
-                Atualizar
-              </button>
-            </div>
-            <div className="context-calendar-navigation">
-              <button
-                className="button"
-                type="button"
-                onClick={() => {
-                  dateChosen.current = true;
-                  setDate(moveDay(date, view === "semana" ? -7 : -1));
+                    setDate(event.currentTarget.value);
+                  }
                 }}
-              >
-                Anterior
-              </button>
-              <strong>
-                {dateLabel(from)}
-                {from === to ? "" : ` a ${dateLabel(to)}`}
-              </strong>
-              <button
-                className="button"
-                type="button"
-                onClick={() => {
-                  dateChosen.current = true;
-                  setDate(moveDay(date, view === "semana" ? 7 : 1));
+                onChange={(event) => {
+                  if (event.target.value) {
+                    dateChosen.current = true;
+                    setDate(event.target.value);
+                  }
                 }}
-              >
-                Próximo
-              </button>
-            </div>
-          </>
-        )}
-        {professionalMode ? null : contextId === "mine" ? (
+              />
+            </label>
+            <button className="button" type="button" onClick={reload}>
+              Atualizar
+            </button>
+          </div>
+          <div className="context-calendar-navigation">
+            <button
+              className="button"
+              type="button"
+              onClick={() => {
+                dateChosen.current = true;
+                setDate(moveDay(date, view === "semana" ? -7 : -1));
+              }}
+            >
+              Anterior
+            </button>
+            <strong>
+              {dateLabel(from)}
+              {from === to ? "" : ` a ${dateLabel(to)}`}
+            </strong>
+            <button
+              className="button"
+              type="button"
+              onClick={() => {
+                dateChosen.current = true;
+                setDate(moveDay(date, view === "semana" ? 7 : 1));
+              }}
+            >
+              Próximo
+            </button>
+          </div>
+        </>
+        {contextId === "mine" ? (
           <p>
             Os períodos reservados nas empresas aparecem mesmo sem cliente
             marcado. Só você vê aqui os seus atendimentos particulares.
@@ -554,39 +427,7 @@ export default function ContextCalendarPage({
         ) : null}
         {loading ? <Spinner /> : null}
         {error ? <ErrorBox retry={reload}>{error}</ErrorBox> : null}
-        {!loading && !error && professionalMode ? (
-          <>
-            <WeekGrid
-              days={days}
-              bookings={shown ?? []}
-              blocks={own.data?.contractedBlocks ?? []}
-              today={zoneId ? today(zoneId) : undefined}
-              now={zoneId ? officeStamp(zoneId).slice(11, 16) : undefined}
-              selectedId={selectedId}
-              onSelect={setSelectedId}
-              onSlot={(slotDate, slotTime) =>
-                setNewBooking({ date: slotDate, time: slotTime })
-              }
-            />
-            {(() => {
-              const selected = (shown ?? []).find(
-                (item) => item.id === selectedId,
-              );
-              return selected ? (
-                <div className="agenda-week-detail">
-                  <h2>{dateLabel(selected.date, dayFormat)}</h2>
-                  {renderAppointment(selected)}
-                </div>
-              ) : (
-                <p className="context-calendar-empty">
-                  Clique em um horário vazio para marcar, ou em um atendimento
-                  para ver o link do cliente e propor outro horário.
-                </p>
-              );
-            })()}
-          </>
-        ) : null}
-        {!loading && !error && !professionalMode ? (
+        {!loading && !error ? (
           <div className="context-calendar-days">
             {days.map((day) => {
               const appointments = (shown ?? []).filter(
@@ -610,9 +451,7 @@ export default function ContextCalendarPage({
                         {time(block.startTime)}–{time(block.endTime)}
                       </strong>
                       <span>
-                        {professionalMode
-                          ? "Horário indisponível"
-                          : `Reservado · ${block.companyName} · ${block.spaceName}`}
+                        {`Reservado · ${block.companyName} · ${block.spaceName}`}
                       </span>
                     </div>
                   ))}
@@ -628,7 +467,7 @@ export default function ContextCalendarPage({
           </div>
         ) : null}
       </div>
-      {contextId === "mine" && zoneId && !professionalMode ? (
+      {contextId === "mine" && zoneId ? (
         <PersonalBookingCreate
           api={api}
           initialDate={date < today(zoneId) ? today(zoneId) : date}
@@ -638,28 +477,6 @@ export default function ContextCalendarPage({
             own.reload();
           }}
         />
-      ) : null}
-      {professionalMode && newBooking ? (
-        <Modal
-          title="Novo atendimento"
-          subtitle="Escolha o cliente, o serviço e o horário."
-          side
-          close={() => setNewBooking(null)}
-        >
-          <PersonalBookingCreate
-            api={api}
-            embedded
-            initialDate={newBooking.date}
-            initialTime={newBooking.time}
-            initialCustomerId={newBooking.customerId}
-            onCreated={(createdDate) => {
-              dateChosen.current = true;
-              setDate(createdDate);
-              own.reload();
-            }}
-            onDone={() => setNewBooking(null)}
-          />
-        </Modal>
       ) : null}
       {contextId !== "mine" && zoneId ? (
         <CompanyAgreementExceptionPreview

@@ -7,6 +7,7 @@ import CompaniesPage from "../features/empresas/CompaniesPage";
 import ContextWorkspacePage from "../features/clientes/ContextWorkspacePage";
 import ProfessionalClientsPage from "../features/clientes/ProfessionalClientsPage";
 import ContextCalendarPage from "../features/agenda/ContextCalendarPage";
+import ProfessionalAgendaPage from "../features/agenda/ProfessionalAgendaPage";
 import CustomerBookingPage from "../features/clientes/CustomerBookingPage";
 import CommunicationPage from "../features/comunicacao/CommunicationPage";
 import FinancePlansPage from "../features/financeiro/FinancePlansPage";
@@ -35,7 +36,7 @@ const professionalHidden = new Set<string>([
   "ciclos-pagos",
 ]);
 function currentRoute() {
-  const route = window.location.hash.replace("#/", "");
+  const route = window.location.hash.replace("#/", "").split("?")[0];
   return route === "agenda-v2" ? "agenda" : route || "agenda";
 }
 const publicApi = makeApi(null);
@@ -424,6 +425,8 @@ function Workspace({
             ) : (
               <ContextWorkspacePage api={api} />
             )
+          ) : professionalMode ? (
+            <ProfessionalAgendaPage api={api} />
           ) : (
             <ContextCalendarPage api={api} actorId={session.usuario.id} />
           )}
