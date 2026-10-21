@@ -16,6 +16,7 @@ import {
 } from "./recurrence";
 import { dateLabel, moveDay } from "../../shared/time";
 import { ErrorBox, Spinner } from "../../shared/components/UI";
+import { professionalMode } from "../../shared/mode";
 
 type Customer = { id: string; name: string; active: boolean };
 type Service = {
@@ -208,7 +209,11 @@ export default function PersonalBookingCreate({
           "/api/v2/particular/agendamentos",
           json("POST", { customerId, serviceId, date, startTime }),
         );
-        setNotice("Atendimento criado na sua agenda particular.");
+        setNotice(
+          professionalMode
+            ? "Atendimento criado."
+            : "Atendimento criado na sua agenda particular.",
+        );
       }
       setCustomerId("");
       setServiceId("");
@@ -227,11 +232,13 @@ export default function PersonalBookingCreate({
 
   return (
     <div className="panel access-panel">
-      <h2>Novo atendimento particular</h2>
+      <h2>
+        {professionalMode ? "Novo atendimento" : "Novo atendimento particular"}
+      </h2>
       <p>
-        Escolha um cliente e um serviço da sua atuação particular. O aplicativo
-        confere horário, vínculos com empresas e limite do plano antes de
-        salvar.
+        {professionalMode
+          ? "Escolha o cliente, o serviço e o horário."
+          : "Escolha um cliente e um serviço da sua atuação particular. O aplicativo confere horário, vínculos com empresas e limite do plano antes de salvar."}
       </p>
       {catalogs.loading ? <Spinner /> : null}
       {catalogs.error ? (
@@ -534,8 +541,9 @@ export default function PersonalBookingCreate({
       ) : null}
       {catalogs.data && (!activeCustomers.length || !activeServices.length) ? (
         <p>
-          Cadastre um cliente e um serviço particular na área Atuação para
-          começar.
+          {professionalMode
+            ? "Cadastre um cliente e um serviço em Clientes e serviços para começar."
+            : "Cadastre um cliente e um serviço particular na área Atuação para começar."}
         </p>
       ) : null}
       <ErrorBox>{error}</ErrorBox>
@@ -559,8 +567,9 @@ export default function PersonalBookingCreate({
       ) : null}
       {notice ? <p role="status">{notice}</p> : null}
       <p>
-        Os e-mails ao cliente ainda não estão ativos neste recorte. Avise o
-        cliente pelo seu canal habitual.
+        {professionalMode
+          ? "O app ainda não envia mensagens. Avise o cliente pelo WhatsApp ou envie o link do atendimento."
+          : "Os e-mails ao cliente ainda não estão ativos neste recorte. Avise o cliente pelo seu canal habitual."}
       </p>
     </div>
   );

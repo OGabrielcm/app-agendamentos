@@ -15,6 +15,7 @@ import type { FormEvent } from "react";
 import { makeApi, json, message } from "../shared/api";
 import type { Session } from "../shared/types";
 import { Brand, ErrorBox, Icon, Spinner } from "../shared/components/UI";
+import { professionalMode } from "../shared/mode";
 const navigation = [
   { id: "agenda", label: "Agenda", icon: "calendar" },
   { id: "atuacao", label: "Atuação", icon: "users" },
@@ -26,6 +27,12 @@ const navigation = [
   { id: "conta", label: "Minha conta", icon: "users" },
   { id: "operacao", label: "Operação", icon: "clock" },
 ] as const;
+const professionalHidden = new Set<string>([
+  "empresas",
+  "comunicacao",
+  "financeiro",
+  "ciclos-pagos",
+]);
 function currentRoute() {
   const route = window.location.hash.replace("#/", "");
   return route === "agenda-v2" ? "agenda" : route || "agenda";
@@ -267,7 +274,9 @@ function Login({
           </p>
         </div>
         <p className="login-footnote">
-          Sua agenda particular e suas empresas em uma conta.
+          {professionalMode
+            ? "Sua agenda de atendimentos em um só lugar."
+            : "Sua agenda particular e suas empresas em uma conta."}
         </p>
       </section>
     </main>
@@ -298,13 +307,20 @@ function Workspace({
     const timer = setTimeout(() => setToast(""), 5000);
     return () => clearTimeout(timer);
   }, [toast]);
-  const visibleNavigation = navigation.filter(
-    (item) =>
-      (item.id !== "contas" &&
-        item.id !== "operacao" &&
-        item.id !== "ciclos-pagos") ||
-      session.usuario.gerenciaContas === true,
-  );
+  const visibleNavigation = navigation
+    .filter(
+      (item) =>
+        (item.id !== "contas" &&
+          item.id !== "operacao" &&
+          item.id !== "ciclos-pagos") ||
+        session.usuario.gerenciaContas === true,
+    )
+    .filter((item) => !professionalMode || !professionalHidden.has(item.id))
+    .map((item) =>
+      professionalMode && item.id === "atuacao"
+        ? { ...item, label: "Clientes e serviços" }
+        : item,
+    );
   const active = visibleNavigation.some((item) => item.id === route)
     ? route
     : "agenda";
@@ -353,7 +369,9 @@ function Workspace({
             <small>
               {session.usuario.gerenciaContas
                 ? "Gestão de contas"
-                : "Minha atuação"}
+                : professionalMode
+                  ? "Profissional"
+                  : "Minha atuação"}
             </small>
           </div>
           <button
@@ -374,7 +392,11 @@ function Workspace({
             <span className="status-dot" />
             Organização que acompanha você
           </span>
-          <span className="topbar-account">Atuação particular e empresas</span>
+          <span className="topbar-account">
+            {professionalMode
+              ? "Minha agenda"
+              : "Atuação particular e empresas"}
+          </span>
         </header>
         <main id="main-content" tabIndex={-1}>
           {active === "ciclos-pagos" ? null : active === "operacao" ? (
@@ -394,7 +416,7 @@ function Workspace({
           ) : (
             <ContextCalendarPage api={api} actorId={session.usuario.id} />
           )}
-          {session.usuario.gerenciaContas === true ? (
+          {session.usuario.gerenciaContas === true && !professionalMode ? (
             <div hidden={active !== "ciclos-pagos"}>
               <CompanyPaidCyclesPage api={api} />
             </div>

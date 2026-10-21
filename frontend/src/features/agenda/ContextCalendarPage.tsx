@@ -13,6 +13,7 @@ import SeriesProposalControl from "./SeriesProposalControl";
 import AgendaAssistant from "./AgendaAssistant";
 import BookingFinancialSnapshot from "../financeiro/BookingFinancialSnapshot";
 import { dateLabel, moveDay, officeStamp, today } from "../../shared/time";
+import { professionalMode } from "../../shared/mode";
 
 type Company = {
   id: string;
@@ -114,7 +115,9 @@ export default function ContextCalendarPage({
       setDate((current) => (dateChosen.current ? current : today(zoneId)));
   }, [zoneId]);
   const companies = useQuery<Company[]>("v2-calendar-companies", (signal) =>
-    api("/api/v2/empresas", { signal }),
+    professionalMode
+      ? Promise.resolve([])
+      : api("/api/v2/empresas", { signal }),
   );
   const weekStart = moveDay(
     date,
@@ -141,7 +144,11 @@ export default function ContextCalendarPage({
   );
   const selectedCompany = companies.data?.find((item) => item.id === contextId);
   const visible =
-    contextId === "mine" ? own.data?.bookings : companyBookings.data;
+    contextId === "mine"
+      ? professionalMode
+        ? own.data?.bookings.filter((item) => item.companyId === null)
+        : own.data?.bookings
+      : companyBookings.data;
   const professionals = Array.from(
     new Map(
       (companyBookings.data ?? []).map((item) => [
@@ -168,35 +175,47 @@ export default function ContextCalendarPage({
     <section className="page">
       <header className="page-header">
         <div>
-          <p className="eyebrow">ATUAÇÃO V2</p>
-          <h1>Calendário de atendimentos</h1>
-          <p>
-            Seus compromissos e os horários de cada empresa, no contexto certo.
-          </p>
+          {professionalMode ? (
+            <>
+              <h1>Agenda</h1>
+              <p>Seus atendimentos marcados.</p>
+            </>
+          ) : (
+            <>
+              <p className="eyebrow">ATUAÇÃO V2</p>
+              <h1>Calendário de atendimentos</h1>
+              <p>
+                Seus compromissos e os horários de cada empresa, no contexto
+                certo.
+              </p>
+            </>
+          )}
         </div>
       </header>
-      {contextId === "mine" ? (
+      {contextId === "mine" && !professionalMode ? (
         <AgendaAssistant api={api} from={from} to={to} />
       ) : null}
       <div className="panel access-panel">
         <div className="context-calendar-toolbar">
-          <label>
-            Agenda
-            <select
-              value={contextId}
-              onChange={(event) => {
-                setContextId(event.target.value);
-                setProfessionalId("");
-              }}
-            >
-              <option value="mine">Minha agenda · todas as atuações</option>
-              {companies.data?.map((company) => (
-                <option key={company.id} value={company.id}>
-                  {company.nome} · empresa
-                </option>
-              ))}
-            </select>
-          </label>
+          {professionalMode ? null : (
+            <label>
+              Agenda
+              <select
+                value={contextId}
+                onChange={(event) => {
+                  setContextId(event.target.value);
+                  setProfessionalId("");
+                }}
+              >
+                <option value="mine">Minha agenda · todas as atuações</option>
+                {companies.data?.map((company) => (
+                  <option key={company.id} value={company.id}>
+                    {company.nome} · empresa
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <div
             className="view-switch"
             role="group"
@@ -269,7 +288,7 @@ export default function ContextCalendarPage({
             Próximo
           </button>
         </div>
-        {contextId === "mine" ? (
+        {professionalMode ? null : contextId === "mine" ? (
           <p>
             Os períodos reservados nas empresas aparecem mesmo sem cliente
             marcado. Só você vê aqui os seus atendimentos particulares.
@@ -329,7 +348,9 @@ export default function ContextCalendarPage({
                         {time(block.startTime)}–{time(block.endTime)}
                       </strong>
                       <span>
-                        Reservado · {block.companyName} · {block.spaceName}
+                        {professionalMode
+                          ? "Horário indisponível"
+                          : `Reservado · ${block.companyName} · ${block.spaceName}`}
                       </span>
                     </div>
                   ))}
@@ -347,11 +368,14 @@ export default function ContextCalendarPage({
                           {item.serviceName} ·{" "}
                           {statusText[item.status] ?? item.status}
                         </p>
-                        <small>
-                          {contextId === "mine"
-                            ? ((item as OwnBooking).companyName ?? "Particular")
-                            : `${(item as CompanyBooking).professionalName} · ${(item as CompanyBooking).spaceName}`}
-                        </small>
+                        {professionalMode ? null : (
+                          <small>
+                            {contextId === "mine"
+                              ? ((item as OwnBooking).companyName ??
+                                "Particular")
+                              : `${(item as CompanyBooking).professionalName} · ${(item as CompanyBooking).spaceName}`}
+                          </small>
+                        )}
                         {item.cancelledByCustomer ? (
                           <p role="status">
                             Cancelado pelo cliente
@@ -360,7 +384,7 @@ export default function ContextCalendarPage({
                               : "."}
                           </p>
                         ) : null}
-                        {item.canReadFinancialSnapshot ? (
+                        {item.canReadFinancialSnapshot && !professionalMode ? (
                           <BookingFinancialSnapshot
                             key={`snapshot:${contextId}:${item.id}`}
                             api={api}
@@ -383,11 +407,13 @@ export default function ContextCalendarPage({
                                 bookingId={item.id}
                                 onChanged={reload}
                               />
-                              <SeriesProposalControl
-                                api={api}
-                                basePath={bookingBasePath(contextId, item)}
-                                bookingId={item.id}
-                              />
+                              {professionalMode ? null : (
+                                <SeriesProposalControl
+                                  api={api}
+                                  basePath={bookingBasePath(contextId, item)}
+                                  bookingId={item.id}
+                                />
+                              )}
                             </>
                           ) : null}
                           <CustomerBookingShare
