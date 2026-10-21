@@ -107,74 +107,11 @@
       "status": "vigente"
     },
     {
-      "path": "docs/blueprint-cutover-v2.md",
-      "role": "compatibilidade",
-      "domain": "transicao-v1-v2",
-      "status": "atalho",
-      "canonical": "docs/historico/transicao-v1-v2/blueprint-cutover-v2.md"
-    },
-    {
-      "path": "docs/contrato-auditoria-particular-2026-10-05.md",
-      "role": "compatibilidade",
-      "domain": "auditoria",
-      "status": "atalho",
-      "canonical": "docs/contratos/auditoria/contrato-auditoria-particular-2026-10-05.md"
-    },
-    {
-      "path": "docs/contrato-auditoria-profissional-2026-10-07.md",
-      "role": "compatibilidade",
-      "domain": "auditoria",
-      "status": "atalho",
-      "canonical": "docs/contratos/auditoria/contrato-auditoria-profissional-2026-10-07.md"
-    },
-    {
-      "path": "docs/contrato-exportacao-empresarial-operacional-2026-10-05.md",
-      "role": "compatibilidade",
-      "domain": "privacidade",
-      "status": "atalho",
-      "canonical": "docs/contratos/privacidade/contrato-exportacao-empresarial-operacional-2026-10-05.md"
-    },
-    {
       "path": "docs/contrato-f1-recebimento-manual-2026-10-07.md",
       "role": "compatibilidade",
       "domain": "financeiro",
       "status": "atalho",
       "canonical": "docs/contratos/financeiro/contrato-f1-recebimento-manual-2026-10-07.md"
-    },
-    {
-      "path": "docs/contrato-m2-excecao-pontual-2026-10-07.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-07.md"
-    },
-    {
-      "path": "docs/contrato-paralelo-agenda-2026-10-05.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/contratos/agenda/contrato-paralelo-agenda-2026-10-05.md"
-    },
-    {
-      "path": "docs/contrato-paralelo-financeiro-planos-2026-10-05.md",
-      "role": "compatibilidade",
-      "domain": "financeiro",
-      "status": "atalho",
-      "canonical": "docs/contratos/financeiro/contrato-paralelo-financeiro-planos-2026-10-05.md"
-    },
-    {
-      "path": "docs/contrato-paralelo-privacidade-2026-10-05.md",
-      "role": "compatibilidade",
-      "domain": "privacidade",
-      "status": "atalho",
-      "canonical": "docs/contratos/privacidade/contrato-paralelo-privacidade-2026-10-05.md"
-    },
-    {
-      "path": "docs/contrato-termos-monetarios-snapshot-2026-10-05.md",
-      "role": "compatibilidade",
-      "domain": "financeiro",
-      "status": "atalho",
-      "canonical": "docs/contratos/financeiro/contrato-termos-monetarios-snapshot-2026-10-05.md"
     },
     {
       "path": "docs/contratos/agenda/contrato-agenda-g3-catalogo-2026-10-05.md",
@@ -499,41 +436,6 @@
       "role": "contrato",
       "domain": "privacidade",
       "status": "vigente"
-    },
-    {
-      "path": "docs/criterios-aceite-v2-fundacao.md",
-      "role": "compatibilidade",
-      "domain": "produto",
-      "status": "atalho",
-      "canonical": "docs/produto/criterios-aceite-v2-fundacao.md"
-    },
-    {
-      "path": "docs/entrega-assistente-agenda-local.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/evidencias/entrega-assistente-agenda-local.md"
-    },
-    {
-      "path": "docs/entrega-auditoria-particular-2026-10-05.md",
-      "role": "compatibilidade",
-      "domain": "auditoria",
-      "status": "atalho",
-      "canonical": "docs/evidencias/entrega-auditoria-particular-2026-10-05.md"
-    },
-    {
-      "path": "docs/entrega-exportacao-empresarial-operacional-2026-10-05.md",
-      "role": "compatibilidade",
-      "domain": "privacidade",
-      "status": "atalho",
-      "canonical": "docs/evidencias/entrega-exportacao-empresarial-operacional-2026-10-05.md"
-    },
-    {
-      "path": "docs/entrega-m2-excecao-pontual-2026-10-07.md",
-      "role": "compatibilidade",
-      "domain": "transversal",
-      "status": "atalho",
-      "canonical": "docs/evidencias/entrega-m2-excecao-pontual-2026-10-07.md"
     },
     {
       "path": "docs/evidencias/composicao-consumidor-f1-2026-10-15.md",
@@ -1232,13 +1134,6 @@
       "status": "historico"
     },
     {
-      "path": "docs/inventario-f1-recebimentos-manuais-2026-10-07.md",
-      "role": "compatibilidade",
-      "domain": "financeiro",
-      "status": "atalho",
-      "canonical": "docs/contratos/financeiro/inventario-f1-recebimentos-manuais-2026-10-07.md"
-    },
-    {
       "path": "docs/operacao/ci-runner-self-hosted.md",
       "role": "procedimento",
       "domain": "operacao",
@@ -1341,27 +1236,6 @@
       "status": "vigente"
     },
     {
-      "path": "docs/plano-g2-pendencias-clientes-2026-10-02.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/contratos/agenda/plano-g2-pendencias-clientes-2026-10-02.md"
-    },
-    {
-      "path": "docs/plano-implementacao-v2.md",
-      "role": "compatibilidade",
-      "domain": "transicao-v1-v2",
-      "status": "atalho",
-      "canonical": "docs/historico/transicao-v1-v2/plano-implementacao-v2.md"
-    },
-    {
-      "path": "docs/plano-retomada-cloud-2026-10-02.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/contratos/agenda/plano-retomada-cloud-2026-10-02.md"
-    },
-    {
       "path": "docs/produto/criterios-aceite-v2-fundacao.md",
       "role": "produto",
       "domain": "produto",
@@ -1462,160 +1336,6 @@
       "role": "qualidade",
       "domain": "transversal",
       "status": "vigente"
-    },
-    {
-      "path": "docs/sdd-v2-agenda-empresa.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/historico/v2/primeiros-recortes/sdd-v2-agenda-empresa.md"
-    },
-    {
-      "path": "docs/sdd-v2-agenda-particular.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/historico/v2/primeiros-recortes/sdd-v2-agenda-particular.md"
-    },
-    {
-      "path": "docs/sdd-v2-alteracao-acordo-horarios.md",
-      "role": "compatibilidade",
-      "domain": "empresas",
-      "status": "atalho",
-      "canonical": "docs/contratos/empresas/sdd-v2-alteracao-acordo-horarios.md"
-    },
-    {
-      "path": "docs/sdd-v2-assistente-agenda-local.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/contratos/agenda/sdd-v2-assistente-agenda-local.md"
-    },
-    {
-      "path": "docs/sdd-v2-cadastro-pelo-convite.md",
-      "role": "compatibilidade",
-      "domain": "empresas",
-      "status": "atalho",
-      "canonical": "docs/contratos/empresas/sdd-v2-cadastro-pelo-convite.md"
-    },
-    {
-      "path": "docs/sdd-v2-calendario.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/contratos/agenda/sdd-v2-calendario.md"
-    },
-    {
-      "path": "docs/sdd-v2-clientes-contextuais.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/contratos/agenda/sdd-v2-clientes-contextuais.md"
-    },
-    {
-      "path": "docs/sdd-v2-comunicacao-local.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/contratos/agenda/sdd-v2-comunicacao-local.md"
-    },
-    {
-      "path": "docs/sdd-v2-convites-horarios.md",
-      "role": "compatibilidade",
-      "domain": "empresas",
-      "status": "atalho",
-      "canonical": "docs/contratos/empresas/sdd-v2-convites-horarios.md"
-    },
-    {
-      "path": "docs/sdd-v2-fundacao.md",
-      "role": "compatibilidade",
-      "domain": "empresas",
-      "status": "atalho",
-      "canonical": "docs/contratos/empresas/sdd-v2-fundacao.md"
-    },
-    {
-      "path": "docs/sdd-v2-gestao-empresa.md",
-      "role": "compatibilidade",
-      "domain": "empresas",
-      "status": "atalho",
-      "canonical": "docs/contratos/empresas/sdd-v2-gestao-empresa.md"
-    },
-    {
-      "path": "docs/sdd-v2-link-cliente.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/contratos/agenda/sdd-v2-link-cliente.md"
-    },
-    {
-      "path": "docs/sdd-v2-marcacao-empresa.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/contratos/agenda/sdd-v2-marcacao-empresa.md"
-    },
-    {
-      "path": "docs/sdd-v2-opcoes-agenda-empresa.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/contratos/agenda/sdd-v2-opcoes-agenda-empresa.md"
-    },
-    {
-      "path": "docs/sdd-v2-operacao-particular.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/historico/v2/primeiros-recortes/sdd-v2-operacao-particular.md"
-    },
-    {
-      "path": "docs/sdd-v2-propostas-atendimento.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/contratos/agenda/sdd-v2-propostas-atendimento.md"
-    },
-    {
-      "path": "docs/sdd-v2-recorrencia-empresa.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/contratos/agenda/sdd-v2-recorrencia-empresa.md"
-    },
-    {
-      "path": "docs/sdd-v2-recorrencia-particular.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/contratos/agenda/sdd-v2-recorrencia-particular.md"
-    },
-    {
-      "path": "docs/sdd-v2-resultado-empresa.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/historico/v2/primeiros-recortes/sdd-v2-resultado-empresa.md"
-    },
-    {
-      "path": "docs/sdd-v2-saida-vinculo.md",
-      "role": "compatibilidade",
-      "domain": "empresas",
-      "status": "atalho",
-      "canonical": "docs/contratos/empresas/sdd-v2-saida-vinculo.md"
-    },
-    {
-      "path": "docs/sdd-v2-servicos-contextuais.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/contratos/agenda/sdd-v2-servicos-contextuais.md"
-    },
-    {
-      "path": "docs/sdd-v2-transferencia-atendimento.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/contratos/agenda/sdd-v2-transferencia-atendimento.md"
     },
     {
       "path": "padroes/INDEX.md",
@@ -2191,7 +1911,7 @@
     {
       "source": "docs/blueprint-cutover-v2.md",
       "target": "docs/historico/transicao-v1-v2/blueprint-cutover-v2.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/checkpoint-orquestracao-2026-10-05.md",
@@ -2226,17 +1946,17 @@
     {
       "source": "docs/contrato-auditoria-particular-2026-10-05.md",
       "target": "docs/contratos/auditoria/contrato-auditoria-particular-2026-10-05.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/contrato-auditoria-profissional-2026-10-07.md",
       "target": "docs/contratos/auditoria/contrato-auditoria-profissional-2026-10-07.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/contrato-exportacao-empresarial-operacional-2026-10-05.md",
       "target": "docs/contratos/privacidade/contrato-exportacao-empresarial-operacional-2026-10-05.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/contrato-f1-recebimento-manual-2026-10-07.md",
@@ -2246,7 +1966,7 @@
     {
       "source": "docs/contrato-m2-excecao-pontual-2026-10-07.md",
       "target": "docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-07.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/contrato-m3-ausencias-2026-10-07.md",
@@ -2256,22 +1976,22 @@
     {
       "source": "docs/contrato-paralelo-agenda-2026-10-05.md",
       "target": "docs/contratos/agenda/contrato-paralelo-agenda-2026-10-05.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/contrato-paralelo-financeiro-planos-2026-10-05.md",
       "target": "docs/contratos/financeiro/contrato-paralelo-financeiro-planos-2026-10-05.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/contrato-paralelo-privacidade-2026-10-05.md",
       "target": "docs/contratos/privacidade/contrato-paralelo-privacidade-2026-10-05.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/contrato-termos-monetarios-snapshot-2026-10-05.md",
       "target": "docs/contratos/financeiro/contrato-termos-monetarios-snapshot-2026-10-05.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/contrato-transferencia-propriedade-2026-10-07.md",
@@ -2291,7 +2011,7 @@
     {
       "source": "docs/criterios-aceite-v2-fundacao.md",
       "target": "docs/produto/criterios-aceite-v2-fundacao.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/criterios-aceite.md",
@@ -2346,7 +2066,7 @@
     {
       "source": "docs/entrega-assistente-agenda-local.md",
       "target": "docs/evidencias/entrega-assistente-agenda-local.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/entrega-auditoria-empresa.md",
@@ -2356,7 +2076,7 @@
     {
       "source": "docs/entrega-auditoria-particular-2026-10-05.md",
       "target": "docs/evidencias/entrega-auditoria-particular-2026-10-05.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/entrega-auditoria-profissional-2026-10-07.md",
@@ -2386,7 +2106,7 @@
     {
       "source": "docs/entrega-exportacao-empresarial-operacional-2026-10-05.md",
       "target": "docs/evidencias/entrega-exportacao-empresarial-operacional-2026-10-05.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/entrega-exportacao-pessoal.md",
@@ -2416,7 +2136,7 @@
     {
       "source": "docs/entrega-m2-excecao-pontual-2026-10-07.md",
       "target": "docs/evidencias/entrega-m2-excecao-pontual-2026-10-07.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/entrega-previa-fechamento-data.md",
@@ -2491,7 +2211,7 @@
     {
       "source": "docs/inventario-f1-recebimentos-manuais-2026-10-07.md",
       "target": "docs/contratos/financeiro/inventario-f1-recebimentos-manuais-2026-10-07.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/matriz-entrega-academica-v2.md",
@@ -2536,12 +2256,12 @@
     {
       "source": "docs/plano-g2-pendencias-clientes-2026-10-02.md",
       "target": "docs/contratos/agenda/plano-g2-pendencias-clientes-2026-10-02.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/plano-implementacao-v2.md",
       "target": "docs/historico/transicao-v1-v2/plano-implementacao-v2.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/plano-m4-fechamento-data-2026-10-01.md",
@@ -2551,7 +2271,7 @@
     {
       "source": "docs/plano-retomada-cloud-2026-10-02.md",
       "target": "docs/contratos/agenda/plano-retomada-cloud-2026-10-02.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/plano-rodada-noturna-2026-10-01.md",
@@ -2711,47 +2431,47 @@
     {
       "source": "docs/sdd-v2-agenda-empresa.md",
       "target": "docs/historico/v2/primeiros-recortes/sdd-v2-agenda-empresa.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-agenda-particular.md",
       "target": "docs/historico/v2/primeiros-recortes/sdd-v2-agenda-particular.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-alteracao-acordo-horarios.md",
       "target": "docs/contratos/empresas/sdd-v2-alteracao-acordo-horarios.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-assistente-agenda-local.md",
       "target": "docs/contratos/agenda/sdd-v2-assistente-agenda-local.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-cadastro-pelo-convite.md",
       "target": "docs/contratos/empresas/sdd-v2-cadastro-pelo-convite.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-calendario.md",
       "target": "docs/contratos/agenda/sdd-v2-calendario.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-clientes-contextuais.md",
       "target": "docs/contratos/agenda/sdd-v2-clientes-contextuais.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-comunicacao-local.md",
       "target": "docs/contratos/agenda/sdd-v2-comunicacao-local.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-convites-horarios.md",
       "target": "docs/contratos/empresas/sdd-v2-convites-horarios.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-exportacao-pessoal.md",
@@ -2761,32 +2481,32 @@
     {
       "source": "docs/sdd-v2-fundacao.md",
       "target": "docs/contratos/empresas/sdd-v2-fundacao.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-gestao-empresa.md",
       "target": "docs/contratos/empresas/sdd-v2-gestao-empresa.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-link-cliente.md",
       "target": "docs/contratos/agenda/sdd-v2-link-cliente.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-marcacao-empresa.md",
       "target": "docs/contratos/agenda/sdd-v2-marcacao-empresa.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-opcoes-agenda-empresa.md",
       "target": "docs/contratos/agenda/sdd-v2-opcoes-agenda-empresa.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-operacao-particular.md",
       "target": "docs/historico/v2/primeiros-recortes/sdd-v2-operacao-particular.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-piloto-empresarial.md",
@@ -2796,37 +2516,37 @@
     {
       "source": "docs/sdd-v2-propostas-atendimento.md",
       "target": "docs/contratos/agenda/sdd-v2-propostas-atendimento.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-recorrencia-empresa.md",
       "target": "docs/contratos/agenda/sdd-v2-recorrencia-empresa.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-recorrencia-particular.md",
       "target": "docs/contratos/agenda/sdd-v2-recorrencia-particular.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-resultado-empresa.md",
       "target": "docs/historico/v2/primeiros-recortes/sdd-v2-resultado-empresa.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-saida-vinculo.md",
       "target": "docs/contratos/empresas/sdd-v2-saida-vinculo.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-servicos-contextuais.md",
       "target": "docs/contratos/agenda/sdd-v2-servicos-contextuais.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-transferencia-atendimento.md",
       "target": "docs/contratos/agenda/sdd-v2-transferencia-atendimento.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/smoke-test.md",
