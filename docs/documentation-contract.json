@@ -1389,6 +1389,12 @@
       "status": "proposto-sem-implementacao"
     },
     {
+      "path": "docs/propostas/contrato-agenda-expediente-bloqueios-status-2026-10-21.md",
+      "role": "proposta",
+      "domain": "agenda",
+      "status": "proposto-sem-implementacao"
+    },
+    {
       "path": "docs/propostas/contrato-f1-forma-desconto-pix-resumo-2026-10-21.md",
       "role": "proposta",
       "domain": "financeiro",
@@ -1945,6 +1951,10 @@
     {
       "source": "docs/README.md",
       "target": "docs/propostas/contrato-email-verificacao-recuperacao-2026-10-19.md"
+    },
+    {
+      "source": "docs/README.md",
+      "target": "docs/propostas/contrato-agenda-expediente-bloqueios-status-2026-10-21.md"
     },
     {
       "source": "docs/README.md",

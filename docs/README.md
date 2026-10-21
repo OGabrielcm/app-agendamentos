@@ -225,6 +225,7 @@ As versões anteriores das entradas estão em [continuidade/2026-10-08](historic
 
 ### propostas
 
+- [Agenda do profissional v1.0: expediente, bloqueios, status e observação](propostas/contrato-agenda-expediente-bloqueios-status-2026-10-21.md) — proposta; proposto-sem-implementacao. Base da Agenda do modo profissional; revisão Codex.
 - [F1 v1.3: forma de pagamento, desconto, chave Pix e resumo](propostas/contrato-f1-forma-desconto-pix-resumo-2026-10-21.md) — proposta; proposto-sem-implementacao. Estende o F1 para a página Financeiro do modo profissional; revisão Codex.
 - [Cadastro aberto, entrada e esqueci minha senha v0.1](propostas/contrato-cadastro-aberto-2026-10-19.md) — proposta; proposto-sem-implementacao. Depende da #96 (integrada); gate de e-mail externo fechado; D-C1 a D-C3 decididas; D-C4 (textos legais) pendente.
 - [E-mail real, verificação e recuperação de senha v0.1](propostas/contrato-email-verificacao-recuperacao-2026-10-19.md) — proposta; proposto-sem-implementacao. Gate de e-mail externo fechado; domínio próprio é pré-requisito bloqueante; provedor, retenção e categorias pendentes de decisão.
