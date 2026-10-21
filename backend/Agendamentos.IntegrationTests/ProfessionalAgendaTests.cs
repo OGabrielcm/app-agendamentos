@@ -180,6 +180,7 @@ public sealed class ProfessionalAgendaTests(PostgresFixture fixture) : DatabaseT
         finally
         {
             gate.Release.TrySetResult();
+            await Task.WhenAny(Task.WhenAll(bookingTask, blockTask), Task.Delay(TimeSpan.FromSeconds(30)));
         }
         var responses = await Task.WhenAll(bookingTask, blockTask);
         Assert.Single(responses, x => x.StatusCode == HttpStatusCode.Created);
@@ -237,6 +238,7 @@ public sealed class ProfessionalAgendaTests(PostgresFixture fixture) : DatabaseT
         Assert.Equal(arrived.ArrivedAtUtc, (await Transition(scope, path, "chegou")).ArrivedAtUtc);
         data.AgendaTime.Now = new DateTimeOffset(scope.Date.AddDays(1).ToDateTime(new TimeOnly(9, 0), DateTimeKind.Utc));
         Assert.Equal(arrived.ArrivedAtUtc, (await Transition(scope, path, "chegou")).ArrivedAtUtc);
+        data.AgendaTime.Now = new DateTimeOffset(scope.Date.ToDateTime(new TimeOnly(9, 40), DateTimeKind.Utc));
         await AssertConflict(await scope.Owner.Client.PutAsync($"{path}/confirmar", null), "TRANSICAO_INVALIDA");
         await AssertConflict(await scope.Owner.Client.PutAsync($"{path}/nao-compareceu", null), "TRANSICAO_INVALIDA");
         var finished = await Transition(scope, path, "concluir");
