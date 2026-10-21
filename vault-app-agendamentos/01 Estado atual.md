@@ -5,7 +5,7 @@ atualizado_em: 2026-10-21
 
 # Estado atual
 
-Decisão de 21/10: foco no profissional autônomo, empresas e PRs #97/#103–#106 congeladas. Modo profissional por flag off por padrão, etapas #107/#108 com Claude. Checagem local proporcional registrada substitui CI verde no merge; workflows manuais, bateria completa antes de produção. [ADR-79](../ADR.md#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) e PROGRESS abaixo concentram regras e evidências. Staging sem Wait for CI; flag ligada somente depois de #107 integrada. Produção/e-mail externo/custos novos fechados.
+Decisão de 21/10: foco no profissional autônomo, empresas e PRs #97/#103–#106 congeladas. Modo profissional por flag off por padrão, etapas #107/#108 com Claude. Checagem local proporcional registrada substitui CI verde no merge; workflows manuais, bateria completa antes de produção. [ADR-79](../ADR.md#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) e PROGRESS abaixo concentram regras e evidências. Remoção do Wait for CI versionada pela #109, mas aplicação no painel pendente; seed autônomo integrado pela #111, publicação não confirmada. Flag somente após #107 integrada. Produção/e-mail externo/custos novos fechados.
 
 A situação corrente, fila, decisões pendentes e última evidência estão em **[PROGRESS](../PROGRESS.md)**. O relatório do marco, com integração, testes, estado da parada e pendências de produto, está [aqui](../docs/evidencias/relatorio-parada-obrigatoria-2026-10-17.md). Esta nota é um ponto de navegação e não mantém uma segunda síntese.
 
