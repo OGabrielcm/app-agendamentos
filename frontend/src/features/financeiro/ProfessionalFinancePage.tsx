@@ -157,6 +157,12 @@ export default function ProfessionalFinancePage({
   const [paying, setPaying] = useState<string | "next" | null>(null);
   const [notice, setNotice] = useState("");
   const pixKey = pix.data?.pixKey ?? null;
+  useEffect(() => {
+    const match = /[?&]pagar=([0-9a-fA-F-]{36})/.exec(window.location.hash);
+    if (!match) return;
+    window.history.replaceState(null, "", "#/financeiro");
+    setPaying(match[1]);
+  }, []);
 
   if (zone.loading || rights.loading) return <Spinner />;
   if (zone.error || rights.error)
@@ -532,7 +538,11 @@ export default function ProfessionalFinancePage({
           </section>
         </>
       ) : null}
-      {paying && data && payable.length ? (
+      {paying &&
+      data &&
+      (paying === "next"
+        ? payable.length
+        : payable.some((item) => item.bookingId === paying)) ? (
         <PaymentPanel
           api={api}
           actorId={actorId}

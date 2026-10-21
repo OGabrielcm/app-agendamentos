@@ -8,6 +8,7 @@ import PersonalDataExport from "../privacidade/PersonalDataExport";
 import PrivacyInventoryPreview from "../privacidade/PrivacyInventoryPreview";
 import PersonalAudit from "../privacidade/PersonalAudit";
 import PixKeySettings from "../financeiro/PixKeySettings";
+import WorkingHoursSettings from "../agenda/WorkingHoursSettings";
 import { professionalMode } from "../../shared/mode";
 export default function MyAccountPage({
   api,
@@ -124,6 +125,7 @@ export default function MyAccountPage({
           </button>
         </form>
       </div>
+      {professionalMode ? <WorkingHoursSettings api={api} /> : null}
       {professionalMode ? <PixKeySettings api={api} /> : null}
       <PersonalDataExport key={`export-${user.id}`} api={api} />
       <PrivacyInventoryPreview api={api} scope="conta" subjectId={user.id} />
