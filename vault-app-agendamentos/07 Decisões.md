@@ -53,3 +53,7 @@ Em 16/10, contratos M2 v0.4, F2 v0.3 e auditoria v0.2 já foram aprovados e inte
 Em 16/10, Gabriel aprovou anulação A2 por novo fato e registro correto, preservando histórico, e os limites iniciais de vigência. [ADR-71](../ADR.md#adr-71--correção-a2-conserva-histórico-e-limita-a-vigência-inicial) conserva a decisão; o contrato técnico ainda precisa fechar a composição de anulação/GiST/direitos e passar por aprovação explícita. [Estado e gates](../PROGRESS.md).
 
 Em 17/10, o [ritmo de entrega ADR-72](../ADR.md#adr-72--ritmo-de-entrega-proporcional-ao-risco) distribuiu revisão por risco e consolidou documentação por marco. [ADR-73](../ADR.md#adr-73--anulação-a2-inclui-ciclos-encerrados) permite anular também ciclos encerrados. A2 v0.2 recebeu aprovação técnica explícita na #85; implementação e publicação continuam gates distintos em [PROGRESS](../PROGRESS.md).
+
+## Foco no autônomo — 21/10/2026
+
+[ADR-79](../ADR.md#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge): modo profissional só na interface, empresas e PRs #97/#103–#106 congeladas; checagens locais registradas antes de merge, CI manual e bateria completa antes de produção. Staging segue main sem Wait for CI, com flag somente após #107; conta sintética sem vínculo. Regras anteriores permanecem preservadas; estado aplicado em [PROGRESS](../PROGRESS.md).

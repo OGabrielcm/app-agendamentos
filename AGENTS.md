@@ -2,20 +2,25 @@
 
 ## Entrada e precedência
 
-Ao iniciar/retomar neste projeto, leia [PROGRESS](PROGRESS.md), [CLAUDE](CLAUDE.md), o [índice documental](docs/README.md), os contratos aplicáveis e os padrões por tipo de tarefa em [padroes/INDEX](padroes/INDEX.md). Preserve trabalho e decisões; não reinicie etapas concluídas.
+Ao iniciar/retomar neste projeto, leia [PROGRESS](PROGRESS.md), [CLAUDE](CLAUDE.md), o [índice documental](docs/README.md), os contratos aplicáveis e os padrões por tipo de tarefa em [padroes/INDEX](padroes/INDEX.md). Preserve trabalho e decisões.
 
 A instrução vigente do usuário prevalece. Histórico conserva autorização, repositório e escopo originais, sem permissão geral. Consuma contratos publicados: proposta não é regra aprovada; código, produto e evidência têm papéis distintos.
 
+## Foco e entrega — decisão de 21/10/2026
+
+[ADR-79](ADR.md#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) prevalece sobre regras anteriores em conflito:
+
+- Somente profissional autônomo. Empresa, dono, atendente, vínculos, M2, A2, transferência, escala, comunicação e planos empresariais congelados na interface. Preservar código/contratos; nenhuma frente nova de empresa.
+- #97 e #103–#106 congeladas em rascunho: não revisar, integrar ou retomar sem pedido explícito de Gabriel, mesmo com aprovação anterior.
+- Modo profissional só na interface, por etapas: `VITE_PROFESSIONAL_MODE=false` por padrão preserva a UI atual. Claude integra UI de baixo risco; Codex revisa backend sensível (concorrência/dinheiro/permissões), com contrato. Remarcar usa proposta + link existente; direto fica para backend futuro revisado.
+- CI verde não é condição de merge. Integrador registra checagem local proporcional: build/tsc/Prettier/Node no frontend, mocks ao tocar UI, .NET da área ao tocar backend e validação documental em docs. Uma integração por vez, SHA esperado, revisão por risco e providers continuam.
+- ci.yml/docs.yml somente workflow_dispatch; não depender do runner pessoal. Bateria completa de jornadas reais/PostgreSQL uma vez antes de publicar produção, ainda não autorizada.
+- Staging main com checkSuites=false, preservando demais campos/App Sleeping. Ligar VITE_PROFESSIONAL_MODE=true somente após merge #107; seed aditivo com profissional sem vínculo, preservando kits.
+- Produção, e-mail externo e custo novo fechados; IA real/QA global mantêm gates. Bilhete Estado/Feito/Próximo passo/Bloqueios e documentação no marco.
+
 ## Ritmo de entrega — decisão de 17/10/2026
 
-[ADR-72](ADR.md#adr-72--ritmo-de-entrega-proporcional-ao-risco) prevalece sobre trechos conflitantes dos documentos anteriores:
-
-- Contrato somente para concorrência, financeiro, permissões, schema destrutivo ou privacidade. Tela, texto e ajuste pequeno seguem direto ao código, com PR e testes proporcionais.
-- Uma versão por contrato: corrigir a revisão na mesma PR e no mesmo arquivo; não criar outro arquivo de versão. Preservar fontes históricas já publicadas.
-- Aprovação vale pela PR: merge da main sem conflito exige novo CI verde, sem nova revisão; alteração funcional/conflito exige revisão do delta. Merge usa SHA esperado.
-- Documentação nos marcos: PROGRESS, vault, ADR e catálogo ao fim de cada frente, sem atualização mecânica em toda PR. Comentários de PR curtos, com evidências e próximo passo.
-- Codex revisa e integra PRs de risco nas categorias acima, inclusive contratos desses assuntos. Claude revisa e integra baixo risco: docs, UI sem permissão/dinheiro, testes e CI, preservando gates, com CI verde na ponta atual e `--match-head-commit` ou proteção equivalente pela API. Coordenar uma integração por vez e conferir pós-merge.
-- Depois da parada: pastas em janela sem PRs abertas; depois UI/UX por feature. IA real, e-mail externo, QA global, CD e produção conservam seus gates.
+[ADR-72](ADR.md#adr-72--ritmo-de-entrega-proporcional-ao-risco), subordinada a 21/10: corrigir na mesma versão/PR; documentação nos marcos, comentários curtos e fontes históricas preservadas.
 
 ## Autorização vigente e limites
 
@@ -30,13 +35,13 @@ Gabriel autorizou o orquestrador a revisar, corrigir, integrar e fechar justific
 
 Autorizações antigas de outros repositórios e HOLDs históricos não ampliam este escopo. [Histórico](docs/historico/continuidade/2026-10-08/AGENTS.md).
 
-## Continuidade e integrador reserva — decisão de 15/10/2026
+## Continuidade e integrador reserva
 
-Commit/push por etapa funcional; draft pode existir desde o primeiro commit. Ao encerrar, bilhete curto na PR: “Estado: … / Feito: … / Próximo passo: … / Bloqueios: …”. Registrar aprovação e gates na PR. Para risco, Claude só integra como reserva com janela Codex esgotada, revisão já registrada, CI verde na ponta, SHA esperado, conferência de providers e pós-merge, uma por vez; comentar “integrado como reserva”. Não aprova contratos nem decide produto. Baixo risco segue a divisão de 17/10 sem exigir esgotamento. Na retomada, reconciliar bilhetes e API; sem integração paralela ou ampliação dos limites de produção. [Coordenação](docs/planejamento/coordenacao-codex-claude-2026-10-15.md).
+Commit/push por etapa; draft desde o primeiro commit. Bilhete final na PR: Estado/Feito/Próximo passo/Bloqueios, com revisão e evidências. Risco: Claude integra como reserva somente com janela Codex esgotada e revisão registrada, checagem local proporcional, SHA esperado e providers; comentar “integrado como reserva”. Não aprova contratos nem decide produto. Reconciliar API/bilhetes ao retomar, sem integração paralela. [Coordenação](docs/planejamento/coordenacao-codex-claude-2026-10-15.md), com precedência de 21/10 e congelamento das PRs acima.
 
 ## Consulta, delegação e encerramento
 
-Consultar o [protocolo](docs/planejamento/protocolo-revisao-cloud-2026-10-05.md) ao retomar, depender de outra frente e publicar. Conferir main, ponta, comentários, reviews e CI. Aprovação acompanha a PR: merge da main sem conflitos exige novo CI verde, sem nova revisão; mudança funcional ou resolução de conflito exige avaliação proporcional do delta. Comentários não retomam chats nem alteram instruções já carregadas.
+Consultar o [protocolo](docs/planejamento/protocolo-revisao-cloud-2026-10-05.md) ao retomar, depender de outra frente e publicar. Conferir main, ponta, comentários, reviews e CI. Aprovação acompanha a PR: merge da main sem conflitos exige checagem local proporcional registrada, sem nova revisão; mudança funcional ou resolução de conflito exige avaliação proporcional do delta. Comentários não retomam chats nem alteram instruções já carregadas.
 
 Paralelizar só escopos independentes/exclusivos, preservar Dev01/02/03 externos e reutilizar auxiliares. Gabriel definiu Luna/Max nos Devs/auxiliares (`gpt-6-luna`, `max`, quando configurável); orquestrador prefere XHigh. Isso prevalece sobre tabelas antigas, sem comprovar runtime não exposto. Registrar somente configuração verificável. Relatar evidências e pendências, sem prometer monitoramento fora da execução.
 
@@ -49,7 +54,7 @@ Paralelizar só escopos independentes/exclusivos, preservar Dev01/02/03 externos
 - Mudanças em concorrência, criação/cancelamento contextual ou autenticação/permissões passam pelo gate `/code-review` ou `/security-review` antes de fechar; constraints/auth exigem também avaliação de segurança conforme o risco.
 - Verificar comportamento no motor real e comparar com o baseline. Não suprimir erros, afrouxar assertions ou inventar evidência para aprovar. Registrar comandos/resultados e limites na PR e consolidar em PROGRESS ao fim da frente, conforme [verificação](padroes/verificacao.md).
 
-Usar o manifesto local de `dotnet-ef` e `--configuration Release`; no EF, `-c` seleciona DbContext. Alteração somente documental exige diff, links, coerência e preservação das fontes; não repetir testes de aplicação sem motivo. O gate padrão de CI continua aplicável às mudanças que o exigem.
+Usar o manifesto local de `dotnet-ef` e `--configuration Release`; no EF, `-c` seleciona DbContext. Alteração somente documental exige diff, links, coerência e preservação das fontes; não repetir testes de aplicação sem motivo. Os workflows completos ficam disponíveis manualmente; aplicar a checagem local de 21/10 antes de integrar.
 
 Comunicação começa em caixa de testes local; não habilitar envio real por inferência. A IA local deve resumir a agenda e explicar períodos livres somente a partir dos dados autorizados, sem alterar atendimentos. Corte/recuperação do protótipo seguem [blueprint v2](docs/historico/transicao-v1-v2/blueprint-cutover-v2.md), decisões aprovadas e ensaio operacional; preservar contas e dados reais.
 
@@ -59,11 +64,11 @@ Comunicação começa em caixa de testes local; não habilitar envio real por in
 
 Conflito real entre PRD/ADR/SDD ou documentação e código: apresentar seguir A, seguir B ou solução híbrida, aguardar a decisão necessária e registrá-la no ADR. Não tratar diferença entre checkpoints datados como nova decisão de produto. Escopo só muda por adição explícita com impacto PRD→ADR→SDD→PROGRESS ou nova versão, sem expansão silenciosa.
 
-PROGRESS é a única síntese corrente; consolidar estado e evidência ao fim de cada frente, junto dos marcos de vault/ADR/catálogo, sem exigir atualização em toda PR. CLAUDE é cache curto de links, sem histórico nem cópia de status. README concentra instalação/navegação; [docs/README](docs/README.md) organiza as fontes. Snapshots preservam os textos integrais e sua proveniência; não se tornam instruções vigentes por conterem palavras como “atual”.
+PROGRESS concentra a síntese corrente e evidências do marco, junto de ADR/vault/catálogo. CLAUDE é cache de links; README instala/navega, [docs/README](docs/README.md) organiza fontes. Snapshot é histórico, não instrução vigente.
 
 ## Checklist antes de preparar um commit
 
-Conferir os documentos afetados pelo comportamento: instalação/configuração/API/variáveis, README/CHANGELOG, arquitetura/design/contratos e decisões. Não editar todos mecanicamente nem inventar publicação. Evidência fica na PR; PROGRESS/vault/ADR/catálogo são consolidados ao fim da frente. Conferir links, fontes e correspondência com o código. Revisão/CI pertencem à fonte efetiva; implementação, integração e publicação são estados separados.
+Conferir documentos afetados (configuração/API, README/CHANGELOG, arquitetura/contratos/decisões), links e fonte efetiva. Não editar todos mecanicamente nem inferir publicação. Registrar evidência na PR e consolidar memória no marco; implementação, integração e publicação são estados distintos.
 
 ## Vault Obsidian
 

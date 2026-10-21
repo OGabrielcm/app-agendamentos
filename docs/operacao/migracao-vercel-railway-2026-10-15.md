@@ -1,5 +1,8 @@
 # Migração da interface Vercel para Railway — 15/10/2026
 
+> Atualização de 21/10: [ADR-79](../../ADR.md#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) substitui Wait for CI somente no staging por source.checkSuites=false e checagens locais registradas. Ligar VITE_PROFESSIONAL_MODE=true apenas depois do merge da #107. Produção e seu patch continuam intocados; registros datados abaixo conservam os valores históricos.
+
+
 **Estado:** implementação em branch própria, sem integração ou publicação. Gabriel solicitou a migração completa. Este procedimento prepara o corte; CI, revisão e janela de produção continuam necessários conforme [AGENTS](../../AGENTS.md). A fila funcional dos três Devs permanece preservada em [PROGRESS](../../PROGRESS.md).
 
 ## Destino e escopo
