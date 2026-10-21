@@ -77,6 +77,8 @@ builder.Services.AddScoped<FinancialTermsService>();
 builder.Services.AddScoped<BookingFinancialSnapshotService>();
 builder.Services.AddScoped<ManualBookingReceiptService>();
 builder.Services.AddScoped<PersonalExpenseService>();
+builder.Services.AddScoped<ProfessionalFinanceSummaryService>();
+builder.Services.AddScoped<ProfessionalPaymentSettingsService>();
 builder.Services.AddScoped<CompanyPaidCycleService>();
 builder.Services.AddScoped<CompanyOperationalDataExportService>();
 builder.Services.AddScoped<CompanyPilotAdministration>();
