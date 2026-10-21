@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Api } from "../../shared/api";
 import { useQuery } from "../../shared/api";
-import { ErrorBox, Spinner } from "../../shared/components/UI";
+import { ErrorBox, Modal, Spinner } from "../../shared/components/UI";
 import CompanyBookingCreate from "./CompanyBookingCreate";
 import CompanyAgreementExceptionPreview from "./CompanyAgreementExceptionPreview";
 import PersonalBookingCreate from "./PersonalBookingCreate";
@@ -108,6 +108,10 @@ export default function ContextCalendarPage({
   const dateChosen = useRef(false);
   const [professionalId, setProfessionalId] = useState("");
   const [selectedId, setSelectedId] = useState("");
+  const [newBooking, setNewBooking] = useState<{
+    date: string;
+    time?: string;
+  } | null>(null);
   const zone = useQuery<{ timeZoneId: string }>("v2-calendar-zone", (signal) =>
     api("/api/v2/fuso-horario", { signal }),
   );
@@ -337,6 +341,34 @@ export default function ContextCalendarPage({
             </h2>
             <div className="agenda-week-toolbar-actions">
               <button
+                className="button primary"
+                type="button"
+                disabled={!zoneId}
+                onClick={() => {
+                  if (!zoneId) return;
+                  const current = today(zoneId);
+                  const stamp = officeStamp(zoneId);
+                  const minute =
+                    Math.ceil(
+                      (Number(stamp.slice(11, 13)) * 60 +
+                        Number(stamp.slice(14, 16)) +
+                        1) /
+                        15,
+                    ) * 15;
+                  const nextSlot =
+                    minute < 24 * 60
+                      ? `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`
+                      : undefined;
+                  setNewBooking(
+                    date <= current
+                      ? { date: current, time: nextSlot }
+                      : { date },
+                  );
+                }}
+              >
+                Novo atendimento
+              </button>
+              <button
                 className="button"
                 type="button"
                 aria-label="Semana anterior"
@@ -517,6 +549,9 @@ export default function ContextCalendarPage({
               now={zoneId ? officeStamp(zoneId).slice(11, 16) : undefined}
               selectedId={selectedId}
               onSelect={setSelectedId}
+              onSlot={(slotDate, slotTime) =>
+                setNewBooking({ date: slotDate, time: slotTime })
+              }
             />
             {(() => {
               const selected = (shown ?? []).find(
@@ -529,8 +564,8 @@ export default function ContextCalendarPage({
                 </div>
               ) : (
                 <p className="context-calendar-empty">
-                  Clique em um atendimento para ver o link do cliente, propor
-                  outro horário ou registrar o resultado.
+                  Clique em um horário vazio para marcar, ou em um atendimento
+                  para ver o link do cliente e propor outro horário.
                 </p>
               );
             })()}
@@ -578,7 +613,7 @@ export default function ContextCalendarPage({
           </div>
         ) : null}
       </div>
-      {contextId === "mine" && zoneId ? (
+      {contextId === "mine" && zoneId && !professionalMode ? (
         <PersonalBookingCreate
           api={api}
           initialDate={date < today(zoneId) ? today(zoneId) : date}
@@ -588,6 +623,27 @@ export default function ContextCalendarPage({
             own.reload();
           }}
         />
+      ) : null}
+      {professionalMode && newBooking ? (
+        <Modal
+          title="Novo atendimento"
+          subtitle="Escolha o cliente, o serviço e o horário."
+          wide
+          close={() => setNewBooking(null)}
+        >
+          <PersonalBookingCreate
+            api={api}
+            embedded
+            initialDate={newBooking.date}
+            initialTime={newBooking.time}
+            onCreated={(createdDate) => {
+              dateChosen.current = true;
+              setDate(createdDate);
+              own.reload();
+            }}
+            onDone={() => setNewBooking(null)}
+          />
+        </Modal>
       ) : null}
       {contextId !== "mine" && zoneId ? (
         <CompanyAgreementExceptionPreview
