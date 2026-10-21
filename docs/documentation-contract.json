@@ -1853,39 +1853,11 @@
     },
     {
       "source": "docs/README.md",
-      "target": "docs/historico/v1/PROGRESS-historico-2026-09-08.md"
-    },
-    {
-      "source": "docs/README.md",
       "target": "docs/historico/v1/REQUISITOS.md"
     },
     {
       "source": "docs/README.md",
-      "target": "docs/historico/v1/RoadMap-historico-2026-09-01.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/v1/RoadMap.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/v1/SDD.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/v1/agendamentos.md"
-    },
-    {
-      "source": "docs/README.md",
       "target": "docs/contratos/api.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/transicao-v1-v2/arquitetura-historica-v1.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/v1/assistente-ia.md"
     },
     {
       "source": "docs/README.md",
@@ -1898,14 +1870,6 @@
     {
       "source": "docs/README.md",
       "target": "docs/planejamento/checkpoint-orquestracao-2026-10-05.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/composicao-financeiro-exportacao-operacional-2026-10-05.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/composicao-termos-monetarios-fundacao-2026-10-05.md"
     },
     {
       "source": "docs/README.md",
@@ -1985,19 +1949,7 @@
     },
     {
       "source": "docs/README.md",
-      "target": "docs/evidencias/correcao-entrada-monetaria-pr44-2026-10-05.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/correcao-fixtures-exportacao-financeiro-2026-10-05.md"
-    },
-    {
-      "source": "docs/README.md",
       "target": "docs/produto/criterios-aceite-v2-fundacao.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/v1/criterios-aceite.md"
     },
     {
       "source": "docs/README.md",
@@ -2006,146 +1958,6 @@
     {
       "source": "docs/README.md",
       "target": "docs/operacao/demo-multicontexto-local.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/v1/e1-validacao.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/v1/e2-validacao.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/v1/e3-validacao.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/ensaio-restauracao-v2-atual.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-agenda-g22-2026-10-05.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-agenda-g3-catalogo-2026-10-05.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-alerta-duplicidades-visiveis.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-assistente-agenda-local.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-auditoria-empresa.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-auditoria-particular-2026-10-05.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-auditoria-profissional-2026-10-07.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-cadastro-pelo-convite.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-cancelamento-series.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-comunicacao-local.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/v1/entrega-evolucao.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-exportacao-empresarial-operacional-2026-10-05.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-exportacao-pessoal.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-f1-recebimento-manual-2026-10-07.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/v1/entrega-final.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-financeiro-planos-fundacao-2026-10-05.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-gestao-empresarial.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-m2-excecao-pontual-2026-10-07.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-previa-fechamento-data.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-privacidade-inventario-2026-10-05.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-propostas-atendimento.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-retomada-cloud-2026-10-02.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-termos-monetarios-snapshot-2026-10-05.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-transferencia-atendimento.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-v2-interna.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/v1/evolucao-e2-especificacao.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/v1/fase-2-validacao.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/v1/fase-3-validacao.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/v1/fase-4-validacao.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/fechamento-rodada-noturna-2026-10-01.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/v1/fluxo-telas.md"
     },
     {
       "source": "docs/README.md",
@@ -2181,19 +1993,11 @@
     },
     {
       "source": "docs/README.md",
-      "target": "docs/historico/v1/plano-evolucao.md"
-    },
-    {
-      "source": "docs/README.md",
       "target": "docs/contratos/agenda/plano-g1-cancelamento-serie-2026-10-01.md"
     },
     {
       "source": "docs/README.md",
       "target": "docs/contratos/agenda/plano-g2-pendencias-clientes-2026-10-02.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/transicao-v1-v2/plano-implementacao-v2.md"
     },
     {
       "source": "docs/README.md",
@@ -2233,87 +2037,7 @@
     },
     {
       "source": "docs/README.md",
-      "target": "docs/evidencias/rascunho-pr-rodada-noturna-2026-10-01.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/recuperacao-docker-2026-10-01.md"
-    },
-    {
-      "source": "docs/README.md",
       "target": "docs/produto/regras-negocio-v2.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/reinicio-docker-autorizado-2026-10-01.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/relatorio-consolidado-rodada-noturna-2026-10-01.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/relatorio-manha-2026-10-01.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/retomada-rodada-noturna-2026-10-01.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/revisao-concorrencia-notificacoes-2026-10-05.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/revisao-estado-inativo-empresa-2026-10-05.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/revisao-final-regras-v2.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/transicao-v1-v2/revisao-integracao-v2.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/revisao-mocks-direitos-plano-2026-10-05.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/revisao-pr35-2026-10-01.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/revisao-pr36-2026-10-05.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/revisao-pr42-2026-10-05.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/revisao-pr44-2026-10-05.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/revisao-pr49-orquestrador-2026-10-07.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/revisao-pr50-orquestrador-2026-10-07.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/revisao-pr51-orquestrador-2026-10-07.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/revisao-rodada-noturna-2026-10-01.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/revisao-saida-vinculo.md"
     },
     {
       "source": "docs/README.md",
@@ -2326,14 +2050,6 @@
     {
       "source": "docs/README.md",
       "target": "docs/qualidade/roteiro-demo-academica-v2.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/v2/primeiros-recortes/sdd-v2-agenda-empresa.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/v2/primeiros-recortes/sdd-v2-agenda-particular.md"
     },
     {
       "source": "docs/README.md",
@@ -2389,10 +2105,6 @@
     },
     {
       "source": "docs/README.md",
-      "target": "docs/historico/v2/primeiros-recortes/sdd-v2-operacao-particular.md"
-    },
-    {
-      "source": "docs/README.md",
       "target": "docs/contratos/empresas/sdd-v2-piloto-empresarial.md"
     },
     {
@@ -2409,10 +2121,6 @@
     },
     {
       "source": "docs/README.md",
-      "target": "docs/historico/v2/primeiros-recortes/sdd-v2-resultado-empresa.md"
-    },
-    {
-      "source": "docs/README.md",
       "target": "docs/contratos/empresas/sdd-v2-saida-vinculo.md"
     },
     {
@@ -2422,14 +2130,6 @@
     {
       "source": "docs/README.md",
       "target": "docs/contratos/agenda/sdd-v2-transferencia-atendimento.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/v1/smoke-test.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/validacao-retomada-docker-2026-10-01.md"
     }
   ],
   "moves": [
