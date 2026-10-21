@@ -145,6 +145,7 @@ Todos com status historico.
 
 ### propostas
 
+- [Agenda do profissional v1.0: expediente, bloqueios, status e observação](propostas/contrato-agenda-expediente-bloqueios-status-2026-10-21.md) — proposta. Base da Agenda do modo profissional; revisão Codex.
 - [F1 v1.3: forma de pagamento, desconto, chave Pix e resumo](propostas/contrato-f1-forma-desconto-pix-resumo-2026-10-21.md) — proposta. Estende o F1 para a página Financeiro do modo profissional; revisão Codex.
 - [Correção/devolução F1 v0.2](propostas/contrato-f1-correcao-devolucao-2026-10-08.md) — proposta. Direitos, reconfirmação e parcialidade pendentes.
 - [preparacao-f1-correcao-devolucao-f2-2026-10-07](propostas/preparacao-f1-correcao-devolucao-f2-2026-10-07.md) — proposta.

@@ -130,6 +130,8 @@ public sealed class BookingChangeProposalService(AppDbContext db, CompanyService
                 booking.ProfessionalId = proposal.ProfessionalId;
                 booking.SpaceId = proposal.SpaceId;
                 booking.CustomerLinkHash = null;
+                booking.ConfirmedAtUtc = null;
+                booking.ArrivedAtUtc = null;
                 proposal.Status = BookingProposalStatus.Accepted;
                 db.AuditEvents.Add(new AuditEvent
                 {

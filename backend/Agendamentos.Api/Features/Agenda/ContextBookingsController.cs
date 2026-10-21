@@ -58,6 +58,12 @@ public sealed class PersonalBookingsController(ContextBookingService bookings, S
     public Task<SeriesCancellationResult> CancelSeries(Guid id, SeriesCancellationInput input, CancellationToken ct) =>
         series.CancelAsync(Actor, null, id, input, ct);
 
+    [HttpPut("{id:guid}/confirmar")]
+    public Task<ContextBookingDto> Confirm(Guid id, CancellationToken ct) => bookings.PersonalConfirmAsync(Actor, id, ct);
+
+    [HttpPut("{id:guid}/chegou")]
+    public Task<ContextBookingDto> Arrive(Guid id, CancellationToken ct) => bookings.PersonalArriveAsync(Actor, id, ct);
+
     [HttpPut("{id:guid}/concluir")]
     public Task<ContextBookingDto> Complete(Guid id, CancellationToken ct) =>
         bookings.PersonalFinishAsync(Actor, id, ContextBookingStatus.Concluido, ct);
