@@ -1,42 +1,6 @@
 name: Backend CI
 on:
-  push:
-    branches: ['main', 'staging', 'feat/**']
-    paths:
-      - '.github/workflows/**'
-      - 'backend/**'
-      - 'frontend/**'
-      - 'vercel.json'
-      - 'scripts/**'
-      - 'Dockerfile'
-      - '.dockerignore'
-      - '.railway/**'
-      - 'global.json'
-      - 'Directory.Build.props'
-      - 'Agendamentos.slnx'
-      - 'dotnet-tools.json'
-      - 'docker-compose.yml'
-      - 'infra/**'
-      - 'package*.json'
-      - '.editorconfig'
-  pull_request:
-    paths:
-      - '.github/workflows/**'
-      - 'backend/**'
-      - 'frontend/**'
-      - 'vercel.json'
-      - 'scripts/**'
-      - 'Dockerfile'
-      - '.dockerignore'
-      - '.railway/**'
-      - 'global.json'
-      - 'Directory.Build.props'
-      - 'Agendamentos.slnx'
-      - 'dotnet-tools.json'
-      - 'docker-compose.yml'
-      - 'infra/**'
-      - 'package*.json'
-      - '.editorconfig'
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:

@@ -1,11 +1,11 @@
 ---
 tags: [agenda, estado]
-atualizado_em: 2026-10-19
+atualizado_em: 2026-10-21
 ---
 
 # Estado atual
 
-Retomada de 19/10: staging sintético separado com custo Hobby/CD autorizado (ADR-77) e validação humana por Emmanuel/Marcela antes de publicação; #77 e #98 incorporadas à main pela #100, com pós-merge aprovado e staging sintético publicado; smoke público bloqueado pela rede cloud e validação humana pendente; contratos #96/#97 têm mudanças solicitadas e decisões comerciais no ADR. Fontes e gates correntes ficam em PROGRESS abaixo; e-mail externo e produção permanecem fechados.
+Decisão de 21/10: foco no profissional autônomo, empresas e PRs #97/#103–#106 congeladas. Modo profissional por flag off por padrão, etapas #107/#108 com Claude. Checagem local proporcional registrada substitui CI verde no merge; workflows manuais, bateria completa antes de produção. [ADR-79](../ADR.md#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) e PROGRESS abaixo concentram regras e evidências. Staging sem Wait for CI; flag ligada somente depois de #107 integrada. Produção/e-mail externo/custos novos fechados.
 
 A situação corrente, fila, decisões pendentes e última evidência estão em **[PROGRESS](../PROGRESS.md)**. O relatório do marco, com integração, testes, estado da parada e pendências de produto, está [aqui](../docs/evidencias/relatorio-parada-obrigatoria-2026-10-17.md). Esta nota é um ponto de navegação e não mantém uma segunda síntese.
 

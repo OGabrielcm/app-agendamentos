@@ -4,6 +4,12 @@
 
 Fechamento aprovado em 23/09/2026; análise da implementação e ordem de trabalho em [../evidencias/revisao-final-regras-v2.md](../evidencias/revisao-final-regras-v2.md).
 
+## Nota de escopo — 21/10/2026
+
+Decisão de Gabriel em [ADR-79](../../ADR.md#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge): foco atual somente no profissional autônomo. Empresa, dono, atendente, vínculos, M2, A2, transferência, escala, comunicação e planos empresariais ficam congelados na interface, sem abrir novas frentes. As regras e contratos abaixo são preservados; esta nota não apaga nem muda a autorização, os bloqueios ou os dados existentes do backend.
+
+Modo profissional é aplicado por etapas apenas na interface, com `VITE_PROFESSIONAL_MODE=false` por padrão; false mantém a interface atual. Remarcar usa proposta e link do cliente já existentes. Remarcar direto fica para mudança futura de backend revisada por Codex. PRs #97 e #103–#106 ficam congeladas até pedido explícito. Implementação, integração e publicação somente conforme [PROGRESS](../../PROGRESS.md); produção e e-mail externo continuam fechados.
+
 ## 1. Visão do produto
 
 O produto atende dois contextos sem exigir identidades separadas:
