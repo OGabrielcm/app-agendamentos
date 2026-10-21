@@ -324,7 +324,7 @@ public sealed class ManualBookingReceiptService(IDbContextFactory<AppDbContext> 
         var receipt = await db.Set<ManualBookingReceipt>().AsNoTracking()
             .SingleOrDefaultAsync(x => x.BookingId == bookingId, ct);
         if (receipt is null) return false;
-        if (receipt.ActorId == actor || receipt.FinancialOwnerUserId == actor) return true;
+        if (receipt.FinancialOwnerUserId == actor) return true;
         if (receipt.ReceiverKind != ManualReceiptReceiverKind.CompanyCash ||
             data.Booking.CompanyId is not Guid company || receipt.CompanyId != company) return false;
         return await IsOwnerAsync(db, actor, company, ct) ||

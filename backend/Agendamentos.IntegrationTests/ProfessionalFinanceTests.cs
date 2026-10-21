@@ -102,6 +102,48 @@ public sealed class ProfessionalFinanceTests(PostgresFixture fixture) : Database
     }
 
     [Fact]
+    public async Task CompanyCashAuthorLosesPreviewDetailsWhenFinancialPermissionIsRevokedButKeepsOwnCommandResult()
+    {
+        var data = new ManualReceiptTestData(Fixture);
+        await using var api = data.Api();
+        using var scope = await data.Company(api);
+        var professional = scope.Professional;
+        await data.Grant(scope, professional, Agendamentos.Api.Companies.FuncoesEmpresa.FinanceiroPagamentosConfirmar, true);
+        await data.Paid(null, scope.CompanyId);
+        var booking = await data.Book(scope);
+        var preview = await ManualReceiptTestData.Preview(professional, booking);
+        var input = ManualReceiptTestData.Input(preview, professional, "CompanyCash") with
+        { PaymentMethod = "Pix", DiscountCents = 501 };
+        var confirmed = await ManualReceiptTestData.Confirm(professional, booking, input);
+        Assert.Equal("Pix", confirmed.PaymentMethod);
+        Assert.Equal(501L, confirmed.DiscountCents);
+        Assert.Equal(6500L, confirmed.ReceivedCents);
+
+        await data.Grant(scope, professional, Agendamentos.Api.Companies.FuncoesEmpresa.FinanceiroPagamentosConfirmar, false);
+        var previewAfterRevocation = await ManualReceiptTestData.Preview(professional, booking);
+        var previewReceipt = previewAfterRevocation.Receipt!;
+        Assert.Equal(7001L, previewReceipt.PriceCents);
+        Assert.Null(previewReceipt.PaymentMethod);
+        Assert.Null(previewReceipt.DiscountCents);
+        Assert.Null(previewReceipt.ReceivedCents);
+
+        var page = await professional.Client.GetFromJsonAsync<ManualBookingReceiptPageDto>(
+            ManualReceiptTestData.ListPath() + "&limit=20");
+        var listReceipt = page!.Items.Single(x => x.BookingId == booking).Receipt!;
+        Assert.Equal(7001L, listReceipt.PriceCents);
+        Assert.Null(listReceipt.PaymentMethod);
+        Assert.Null(listReceipt.DiscountCents);
+        Assert.Null(listReceipt.ReceivedCents);
+
+        var command = await professional.Client.GetFromJsonAsync<ManualBookingReceiptCommandDto>(
+            ManualReceiptTestData.CommandPath(input.CommandId!.Value));
+        Assert.Equal("Confirmed", command!.State);
+        Assert.Equal("Pix", command.Receipt!.PaymentMethod);
+        Assert.Equal(501L, command.Receipt.DiscountCents);
+        Assert.Equal(6500L, command.Receipt.ReceivedCents);
+    }
+
+    [Fact]
     public async Task ProfessionalDirectFinancialDetailsAreHiddenFromCompanyReaders()
     {
         var data = new ManualReceiptTestData(Fixture);
