@@ -1,5 +1,8 @@
 # Migração da interface Vercel para Railway — 15/10/2026
 
+> Atualização de 21/10: [ADR-79](../../ADR.md#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) substitui Wait for CI somente no staging por source.checkSuites=false e checagens locais registradas. Ligar VITE_PROFESSIONAL_MODE=true apenas depois do merge da #107. Produção e seu patch continuam intocados; registros datados abaixo conservam os valores históricos.
+
+
 **Estado:** implementação em branch própria, sem integração ou publicação. Gabriel solicitou a migração completa. Este procedimento prepara o corte; CI, revisão e janela de produção continuam necessários conforme [AGENTS](../../AGENTS.md). A fila funcional dos três Devs permanece preservada em [PROGRESS](../../PROGRESS.md).
 
 ## Destino e escopo
@@ -78,6 +81,8 @@ Configuração exclusiva do staging:
 - Conexão e `SyntheticStaging__DatabaseHost` referenciam o mesmo `Postgres.PGHOST` deste projeto. Usar também PGPORT, PGDATABASE, PGUSER e PGPASSWORD desse PostgreSQL, com TLS. Nunca copiar a conexão de produção.
 - JWT tem chave, emissor e audiência próprios; CORS e AllowedHosts incluem somente esta origem/healthcheck/loopback. Cookie Secure permanece ligado. As quatro senhas estão em variáveis privadas `SyntheticStaging__ManagerPassword`, `ProfessionalPassword`, `TesterOnePassword` e `TesterTwoPassword` (cada uma com o prefixo `SyntheticStaging__`). O Kit B, com empresa própria para um segundo testador, usa mais três: `KitBManagerPassword`, `KitBProfessionalPassword` e `KitBGuestPassword`, com o mesmo prefixo; sem elas o seed recusa a publicação e o staging anterior continua no ar. Não colocá-las em Git, relatórios, comandos literais ou logs.
 - Pre-deploy somente do staging: `sh -c 'dotnet Agendamentos.Api.dll validate-staging --confirm-staging-synthetic && dotnet Agendamentos.Api.dll migrate && dotnet Agendamentos.Api.dll seed-staging --confirm-staging-synthetic'`. Falha interrompe a publicação. Start normal permanece `dotnet Agendamentos.Api.dll`; não inserir migrations no CMD de produção.
+
+Adição autorizada em 21/10: `seed-staging` provisiona também `staging.independent.professional@synthetic.invalid`, sem CanManageUsers e sem qualquer vínculo, convite, propriedade ou período empresarial. A senha exige `SyntheticStaging__IndependentProfessionalPassword` privada, fora do Git; ausência/valor inválido bloqueia essa etapa. Marcador próprio torna a adição idempotente após os kits antigos; repetição preserva edições. Não remover o acordo 08h–18h da conta Kit B para liberar sua agenda. O autônomo é uma conta separada para testar o modo profissional.
 
 O preflight `validate-staging` exige confirmação, ambiente Staging, IDs Railway exatos, habilitação explícita, IA desligada e o host privado fixo `postgres.railway.internal` correspondente ao pin; recusa outros destinos sem conectar ao banco, antes de iniciar migrations. O seed repete essas guardas antes de escrever e recusa contas preexistentes com privilégio global. Provisiona quatro contas `.synthetic.invalid` sem CanManageUsers, empresa piloto sintética, profissional vinculado, clientes/serviços e exemplos de atendimentos. Senhas são entregues ao Gabriel por arquivo privado, nunca no corpo da PR. A execução usa lock no PostgreSQL e não apaga dados. O seed concluído não deve reescrever o trabalho posterior dos testadores.
 

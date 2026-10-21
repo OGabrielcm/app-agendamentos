@@ -406,6 +406,8 @@ public sealed class CompanyBookingExceptionSchemaTests(PostgresFixture fixture) 
         Assert.Equal(PostgresErrorCodes.RaiseException, Provider(error).SqlState);
         Assert.Equal(proposal.FactsDigest, await db.CompanyBookingExceptionProposals.Select(x => x.FactsDigest).SingleAsync());
         Assert.Single(await db.CompanyBookingExceptionDecisions.ToArrayAsync());
+        Assert.Equal(["20261021142353_AddReceiptPaymentDetailsAndPixKey"], await db.Database.GetPendingMigrationsAsync());
+        await db.Database.MigrateAsync();
         Assert.Empty(await db.Database.GetPendingMigrationsAsync());
     }
 
@@ -478,7 +480,7 @@ public sealed class CompanyBookingExceptionSchemaTests(PostgresFixture fixture) 
         EqualValues(paymentValues, Values(migrated, await migrated.Set<PersonalExpensePayment>().SingleAsync()));
         await migrated.GetService<IMigrator>().MigrateAsync(previous);
         Assert.Single(await migrated.ContextBookings.ToArrayAsync());
-        Assert.Single(await migrated.Set<ManualBookingReceipt>().ToArrayAsync());
+        Assert.Single(await migrated.Set<ManualBookingReceipt>().Select(x => x.Id).ToArrayAsync());
         EqualValues(expenseValues, Values(migrated, await migrated.Set<PersonalExpense>().SingleAsync()));
         EqualValues(paymentValues, Values(migrated, await migrated.Set<PersonalExpensePayment>().SingleAsync()));
         await migrated.Database.MigrateAsync();

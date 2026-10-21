@@ -1711,6 +1711,11 @@ namespace Agendamentos.Api.Data.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)");
 
+                    b.Property<long>("DiscountCents")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L);
+
                     b.Property<Guid?>("FinancialOwnerUserId")
                         .HasColumnType("uuid");
 
@@ -1719,6 +1724,10 @@ namespace Agendamentos.Api.Data.Migrations
 
                     b.Property<Guid>("OriginalProfessionalId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("PaymentMethod")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<Guid?>("PersonalOwnerId")
                         .HasColumnType("uuid");
@@ -1780,6 +1789,8 @@ namespace Agendamentos.Api.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_ManualReceipt_Context", "num_nonnulls(\"PersonalOwnerId\", \"CompanyId\") = 1");
 
+                            t.HasCheckConstraint("CK_ManualReceipt_Discount", "\"DiscountCents\" >= 0 AND \"DiscountCents\" < \"PriceCents\"");
+
                             t.HasCheckConstraint("CK_ManualReceipt_Identity", "\"Id\" <> '00000000-0000-0000-0000-000000000000'::uuid AND \"CommandId\" <> '00000000-0000-0000-0000-000000000000'::uuid");
 
                             t.HasCheckConstraint("CK_ManualReceipt_KnownVersion", "\"SnapshotState\" <> 'Known' OR \"FinancialTermsVersionId\" IS NOT NULL");
@@ -1787,6 +1798,8 @@ namespace Agendamentos.Api.Data.Migrations
                             t.HasCheckConstraint("CK_ManualReceipt_Mode", "(\"ReceiverKind\" = 'Personal' AND \"CompanyId\" IS NULL AND \"PersonalOwnerId\" = \"ActorId\" AND \"OriginalProfessionalId\" = \"ActorId\" AND \"FinancialOwnerUserId\" = \"ActorId\" AND \"FinancialOwnerUserId\" IS NOT NULL AND \"SnapshotState\" = 'Personal' AND \"FinancialTermsVersionId\" IS NULL) OR (\"ReceiverKind\" = 'ProfessionalDirect' AND \"CompanyId\" IS NOT NULL AND \"PersonalOwnerId\" IS NULL AND \"OriginalProfessionalId\" = \"ActorId\" AND \"FinancialOwnerUserId\" = \"ActorId\" AND \"FinancialOwnerUserId\" IS NOT NULL AND \"SnapshotState\" IN ('Known', 'Unknown')) OR (\"ReceiverKind\" = 'CompanyCash' AND \"CompanyId\" IS NOT NULL AND \"PersonalOwnerId\" IS NULL AND \"FinancialOwnerUserId\" IS NULL AND \"SnapshotState\" IN ('Known', 'Unknown'))");
 
                             t.HasCheckConstraint("CK_ManualReceipt_Names", "length(btrim(\"CustomerName\")) > 0 AND length(btrim(\"ServiceName\")) > 0 AND length(btrim(\"ReceiverName\")) > 0");
+
+                            t.HasCheckConstraint("CK_ManualReceipt_PaymentMethod", "\"PaymentMethod\" IS NULL OR \"PaymentMethod\" IN ('Pix', 'Credito', 'Debito', 'Dinheiro')");
 
                             t.HasCheckConstraint("CK_ManualReceipt_Price", "\"PriceCents\" BETWEEN 1 AND 999999999999 AND \"Currency\" = 'BRL'");
 
@@ -1894,6 +1907,26 @@ namespace Agendamentos.Api.Data.Migrations
                             t.HasCheckConstraint("CK_PersonalExpensePayment_Author", "\"PaidById\" = \"PersonalOwnerId\"");
 
                             t.HasCheckConstraint("CK_PersonalExpensePayment_Identity", "\"Id\" <> '00000000-0000-0000-0000-000000000000'::uuid AND \"CommandId\" <> '00000000-0000-0000-0000-000000000000'::uuid AND \"ExpenseId\" <> '00000000-0000-0000-0000-000000000000'::uuid AND \"PersonalOwnerId\" <> '00000000-0000-0000-0000-000000000000'::uuid");
+                        });
+                });
+
+            modelBuilder.Entity("Agendamentos.Api.Finance.ProfessionalPaymentSettings", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PixKey")
+                        .HasMaxLength(77)
+                        .HasColumnType("character varying(77)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("ProfessionalPaymentSettings", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PaymentSettings_PixKey", "\"PixKey\" IS NULL OR (length(\"PixKey\") BETWEEN 1 AND 77 AND \"PixKey\" = btrim(\"PixKey\"))");
                         });
                 });
 
@@ -3004,6 +3037,15 @@ namespace Agendamentos.Api.Data.Migrations
                         .WithMany()
                         .HasForeignKey("ExpenseId", "PersonalOwnerId")
                         .HasPrincipalKey("Id", "PersonalOwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Agendamentos.Api.Finance.ProfessionalPaymentSettings", b =>
+                {
+                    b.HasOne("Agendamentos.Api.Models.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

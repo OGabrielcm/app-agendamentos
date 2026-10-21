@@ -105,6 +105,7 @@ public sealed class ManualBookingReceiptService(IDbContextFactory<AppDbContext> 
         Guid bookingId, ConfirmManualBookingReceiptInput input, CancellationToken ct)
     {
         var kind = ValidateInput(input);
+        var payment = ValidatePayment(input);
         await using var db = await contexts.CreateDbContextAsync(ct);
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         try
@@ -114,7 +115,7 @@ public sealed class ManualBookingReceiptService(IDbContextFactory<AppDbContext> 
             var existing = await OwnCommandAsync(db, credential.Actor, input.CommandId!.Value, ct);
             if (existing is not null)
             {
-                EnsureSameCommand(existing, bookingId, input, kind);
+                EnsureSameCommand(existing, bookingId, input, kind, payment);
                 await using var replayCheck = await contexts.CreateDbContextAsync(ct);
                 await credential.VerifyAsync(replayCheck, clock, ct);
                 await transaction.CommitAsync(ct);
@@ -170,7 +171,9 @@ public sealed class ManualBookingReceiptService(IDbContextFactory<AppDbContext> 
                 PriceCents = snapshot.PriceCents,
                 SnapshotState = snapshot.State,
                 FinancialTermsVersionId = snapshot.FinancialTermsVersionId,
-                ConfirmedAtUtc = confirmedAt
+                ConfirmedAtUtc = confirmedAt,
+                PaymentMethod = payment.Method,
+                DiscountCents = payment.Discount
             };
             db.Set<ManualBookingReceipt>().Add(receipt);
             db.AuditEvents.Add(new AuditEvent
@@ -193,7 +196,7 @@ public sealed class ManualBookingReceiptService(IDbContextFactory<AppDbContext> 
             var existing = await OwnCommandAsync(reconcile, credential.Actor, input.CommandId!.Value, ct);
             if (existing is not null)
             {
-                EnsureSameCommand(existing, bookingId, input, kind);
+                EnsureSameCommand(existing, bookingId, input, kind, payment);
                 await using var check = await contexts.CreateDbContextAsync(ct);
                 await credential.VerifyAsync(check, clock, ct);
                 return Map(existing);
@@ -392,13 +395,29 @@ public sealed class ManualBookingReceiptService(IDbContextFactory<AppDbContext> 
             throw Conflict("RECEIPT_EXPECTATION_MISMATCH", "Os dados mudaram. Consulte a prévia e confirme novamente.");
     }
 
+    private static (ManualReceiptPaymentMethod? Method, long Discount) ValidatePayment(ConfirmManualBookingReceiptInput input)
+    {
+        ManualReceiptPaymentMethod? method = null;
+        if (input.PaymentMethod is not null)
+        {
+            if (!Enum.TryParse<ManualReceiptPaymentMethod>(input.PaymentMethod, out var parsed) || !Enum.IsDefined(parsed) ||
+                input.PaymentMethod != parsed.ToString()) throw BusinessException.Invalid();
+            method = parsed;
+        }
+        var discount = input.DiscountCents ?? 0;
+        if (discount < 0 || discount > 0 && discount >= input.ExpectedPriceCents) throw BusinessException.Invalid();
+        return (method, discount);
+    }
+
     private static void EnsureSameCommand(ManualBookingReceipt receipt, Guid bookingId,
-        ConfirmManualBookingReceiptInput input, ManualReceiptReceiverKind kind)
+        ConfirmManualBookingReceiptInput input, ManualReceiptReceiverKind kind,
+        (ManualReceiptPaymentMethod? Method, long Discount) payment)
     {
         if (receipt.BookingId != bookingId || receipt.ReceiverKind != kind || receipt.ReceiverUserId != input.ReceiverUserId ||
             receipt.PriceCents != input.ExpectedPriceCents || receipt.CustomerId != input.ExpectedCustomerId ||
             receipt.CustomerName != input.ExpectedCustomerName || receipt.ServiceId != input.ExpectedServiceId ||
-            receipt.ServiceName != input.ExpectedServiceName)
+            receipt.ServiceName != input.ExpectedServiceName || receipt.PaymentMethod != payment.Method ||
+            receipt.DiscountCents != payment.Discount)
             throw Conflict("RECEIPT_COMMAND_MISMATCH", "A chave já foi usada com dados diferentes.");
     }
 
@@ -408,7 +427,8 @@ public sealed class ManualBookingReceiptService(IDbContextFactory<AppDbContext> 
 
     private static ManualBookingReceiptDto Map(ManualBookingReceipt receipt) => new(receipt.Id, receipt.BookingId,
         receipt.ReceiverKind.ToString(), receipt.ReceiverUserId, receipt.ReceiverName,
-        receipt.PriceCents, receipt.Currency, receipt.ConfirmedAtUtc);
+        receipt.PriceCents, receipt.Currency, receipt.ConfirmedAtUtc, receipt.PaymentMethod?.ToString(),
+        receipt.DiscountCents, receipt.PriceCents - receipt.DiscountCents);
 
     private static string EncodeCursor(Guid actor, string context, Guid? company, DateOnly date, Guid booking) =>
         WebEncoders.Base64UrlEncode(Encoding.ASCII.GetBytes(

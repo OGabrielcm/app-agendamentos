@@ -2,13 +2,15 @@ namespace Agendamentos.Api.Finance;
 
 public sealed record ConfirmManualBookingReceiptInput(Guid? CommandId, string? ReceiverKind,
     Guid? ReceiverUserId, long? ExpectedPriceCents, Guid? ExpectedCustomerId,
-    string? ExpectedCustomerName, Guid? ExpectedServiceId, string? ExpectedServiceName);
+    string? ExpectedCustomerName, Guid? ExpectedServiceId, string? ExpectedServiceName,
+    string? PaymentMethod = null, long? DiscountCents = null);
 
 public sealed record ReceiptReceiverDto(string ReceiverKind, Guid ReceiverUserId, string ReceiverName,
     bool CanConfirm, IReadOnlyList<string> BlockingReasons);
 
 public sealed record ManualBookingReceiptDto(Guid Id, Guid BookingId, string ReceiverKind,
-    Guid ReceiverUserId, string ReceiverName, long PriceCents, string Currency, DateTime ConfirmedAtUtc);
+    Guid ReceiverUserId, string ReceiverName, long PriceCents, string Currency, DateTime ConfirmedAtUtc,
+    string? PaymentMethod = null, long DiscountCents = 0, long ReceivedCents = 0);
 
 public sealed record ManualBookingReceiptPreviewDto(Guid BookingId, Guid? CompanyId,
     Guid? PersonalOwnerId, string Status, Guid CustomerId, string CustomerName, Guid ServiceId,
