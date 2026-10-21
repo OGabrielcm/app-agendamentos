@@ -1395,6 +1395,12 @@
       "status": "proposto-sem-implementacao"
     },
     {
+      "path": "docs/propostas/contrato-planos-contratacao-manual-2026-10-19.md",
+      "role": "proposta",
+      "domain": "financeiro",
+      "status": "proposto-sem-implementacao"
+    },
+    {
       "path": "docs/propostas/contrato-transferencia-propriedade-2026-10-07.md",
       "role": "proposta",
       "domain": "empresas",
@@ -1943,6 +1949,10 @@
     {
       "source": "docs/README.md",
       "target": "docs/propostas/contrato-m3-ausencias-2026-10-07.md"
+    },
+    {
+      "source": "docs/README.md",
+      "target": "docs/propostas/contrato-planos-contratacao-manual-2026-10-19.md"
     },
     {
       "source": "docs/README.md",
