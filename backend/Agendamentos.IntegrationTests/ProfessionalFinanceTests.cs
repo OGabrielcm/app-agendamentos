@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Agendamentos.Api.Contexts;
 using Agendamentos.Api.Data;
 using Agendamentos.Api.Finance;
 using Agendamentos.Api.Models;
@@ -46,6 +47,112 @@ public sealed class ProfessionalFinanceTests(PostgresFixture fixture) : Database
         Assert.Equal(1001L, stored.DiscountCents);
         stored.DiscountCents = 0;
         await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync());
+    }
+
+    [Fact]
+    public async Task CompanyCashFinancialDetailsAreVisibleOnlyToCompanyFinancialReaders()
+    {
+        var data = new ManualReceiptTestData(Fixture);
+        await using var api = data.Api();
+        using var scope = await data.Company(api);
+        await data.Paid(null, scope.CompanyId);
+        var booking = await data.Book(scope);
+        var preview = await ManualReceiptTestData.Preview(scope.Owner, booking);
+        var input = ManualReceiptTestData.Input(preview, scope.Owner, "CompanyCash") with
+        { PaymentMethod = "Pix", DiscountCents = 501 };
+        var confirmed = await ManualReceiptTestData.Confirm(scope.Owner, booking, input);
+        Assert.Equal("Pix", confirmed.PaymentMethod);
+        Assert.Equal(501L, confirmed.DiscountCents);
+        Assert.Equal(6500L, confirmed.ReceivedCents);
+        var command = await scope.Owner.Client.GetFromJsonAsync<ManualBookingReceiptCommandDto>(
+            ManualReceiptTestData.CommandPath(input.CommandId!.Value));
+        Assert.Equal("Confirmed", command!.State);
+        Assert.Equal("Pix", command.Receipt!.PaymentMethod);
+        Assert.Equal(501L, command.Receipt.DiscountCents);
+        Assert.Equal(6500L, command.Receipt.ReceivedCents);
+
+        var ownerReceipt = (await ManualReceiptTestData.Preview(scope.Owner, booking)).Receipt!;
+        Assert.Equal("Pix", ownerReceipt.PaymentMethod);
+        Assert.Equal(501L, ownerReceipt.DiscountCents);
+        Assert.Equal(6500L, ownerReceipt.ReceivedCents);
+
+        var professionalReceipt = (await ManualReceiptTestData.Preview(scope.Professional, booking)).Receipt!;
+        Assert.Equal(7001L, professionalReceipt.PriceCents);
+        Assert.Null(professionalReceipt.PaymentMethod);
+        Assert.Null(professionalReceipt.DiscountCents);
+        Assert.Null(professionalReceipt.ReceivedCents);
+        var professionalList = await scope.Professional.Client.GetFromJsonAsync<ManualBookingReceiptPageDto>(
+            ManualReceiptTestData.ListPath() + "&limit=20");
+        var professionalListReceipt = professionalList!.Items.Single(x => x.BookingId == booking).Receipt!;
+        Assert.Null(professionalListReceipt.PaymentMethod);
+        Assert.Null(professionalListReceipt.DiscountCents);
+        Assert.Null(professionalListReceipt.ReceivedCents);
+
+        using var attendant = await data.Attendant(api, scope);
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await attendant.Client.GetAsync(ManualReceiptTestData.ReceiptPath(booking))).StatusCode);
+        await data.Grant(scope, attendant, Agendamentos.Api.Companies.FuncoesEmpresa.FinanceiroDashboardLer, true);
+        var employeeReceipt = (await ManualReceiptTestData.Preview(attendant, booking)).Receipt!;
+        Assert.Equal("Pix", employeeReceipt.PaymentMethod);
+        Assert.Equal(501L, employeeReceipt.DiscountCents);
+        Assert.Equal(6500L, employeeReceipt.ReceivedCents);
+        var employeeList = await attendant.Client.GetFromJsonAsync<ManualBookingReceiptPageDto>(
+            ManualReceiptTestData.ListPath(scope.CompanyId) + "&limit=20");
+        Assert.Equal("Pix", employeeList!.Items.Single(x => x.BookingId == booking).Receipt!.PaymentMethod);
+    }
+
+    [Fact]
+    public async Task ProfessionalDirectFinancialDetailsAreHiddenFromCompanyReaders()
+    {
+        var data = new ManualReceiptTestData(Fixture);
+        await using var api = data.Api();
+        using var scope = await data.Company(api);
+        await data.Paid(scope.Professional.Id, null);
+        var booking = await data.Book(scope);
+        var preview = await ManualReceiptTestData.Preview(scope.Professional, booking);
+        var input = ManualReceiptTestData.Input(preview, scope.Professional, "ProfessionalDirect") with
+        { PaymentMethod = "Debito", DiscountCents = 1001 };
+        var confirmed = await ManualReceiptTestData.Confirm(scope.Professional, booking, input);
+        Assert.Equal("Debito", confirmed.PaymentMethod);
+        Assert.Equal(1001L, confirmed.DiscountCents);
+        Assert.Equal(6000L, confirmed.ReceivedCents);
+        var command = await scope.Professional.Client.GetFromJsonAsync<ManualBookingReceiptCommandDto>(
+            ManualReceiptTestData.CommandPath(input.CommandId!.Value));
+        Assert.Equal("Confirmed", command!.State);
+        Assert.Equal("Debito", command.Receipt!.PaymentMethod);
+        Assert.Equal(1001L, command.Receipt.DiscountCents);
+        Assert.Equal(6000L, command.Receipt.ReceivedCents);
+
+        var professionalReceipt = (await ManualReceiptTestData.Preview(scope.Professional, booking)).Receipt!;
+        Assert.Equal("Debito", professionalReceipt.PaymentMethod);
+        Assert.Equal(1001L, professionalReceipt.DiscountCents);
+        Assert.Equal(6000L, professionalReceipt.ReceivedCents);
+
+        var ownerReceipt = (await ManualReceiptTestData.Preview(scope.Owner, booking)).Receipt!;
+        Assert.Equal(7001L, ownerReceipt.PriceCents);
+        Assert.Null(ownerReceipt.PaymentMethod);
+        Assert.Null(ownerReceipt.DiscountCents);
+        Assert.Null(ownerReceipt.ReceivedCents);
+        var ownerList = await scope.Owner.Client.GetFromJsonAsync<ManualBookingReceiptPageDto>(
+            ManualReceiptTestData.ListPath(scope.CompanyId) + "&limit=20");
+        var ownerListReceipt = ownerList!.Items.Single(x => x.BookingId == booking).Receipt!;
+        Assert.Null(ownerListReceipt.PaymentMethod);
+        Assert.Null(ownerListReceipt.DiscountCents);
+        Assert.Null(ownerListReceipt.ReceivedCents);
+
+        using var attendant = await data.Attendant(api, scope);
+        await data.Grant(scope, attendant, Agendamentos.Api.Companies.FuncoesEmpresa.FinanceiroDashboardLer, true);
+        var employeeReceipt = (await ManualReceiptTestData.Preview(attendant, booking)).Receipt!;
+        Assert.Equal(7001L, employeeReceipt.PriceCents);
+        Assert.Null(employeeReceipt.PaymentMethod);
+        Assert.Null(employeeReceipt.DiscountCents);
+        Assert.Null(employeeReceipt.ReceivedCents);
+        var employeeList = await attendant.Client.GetFromJsonAsync<ManualBookingReceiptPageDto>(
+            ManualReceiptTestData.ListPath(scope.CompanyId) + "&limit=20");
+        var employeeListReceipt = employeeList!.Items.Single(x => x.BookingId == booking).Receipt!;
+        Assert.Null(employeeListReceipt.PaymentMethod);
+        Assert.Null(employeeListReceipt.DiscountCents);
+        Assert.Null(employeeListReceipt.ReceivedCents);
     }
 
     [Theory]
@@ -161,6 +268,69 @@ public sealed class ProfessionalFinanceTests(PostgresFixture fixture) : Database
                      $"?from={today:yyyy-MM-dd}&to={today.AddDays(31):yyyy-MM-dd}" })
             Assert.Equal(HttpStatusCode.BadRequest,
                 (await scope.Owner.Client.GetAsync($"/api/v2/financeiro/resumo{query}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task SummaryReturnsEveryReceivableWhenThereAreMoreThanTwoHundred()
+    {
+        var data = new ManualReceiptTestData(Fixture);
+        await using var api = data.Api();
+        using var scope = await data.Personal(api);
+        var booking = await data.Book(scope);
+        await using (var db = Fixture.CreateContext())
+        {
+            var source = await db.ContextBookings.AsNoTracking().SingleAsync(x => x.Id == booking);
+            var evidence = await db.Set<BookingFinancialSnapshot>().AsNoTracking()
+                .SingleAsync(x => x.BookingId == booking);
+            var addedBookings = new List<ContextBooking>();
+            var addedEvidence = new List<BookingFinancialSnapshot>();
+            for (var i = 1; i <= 205; i++)
+            {
+                var date = source.Date.AddDays(i);
+                var id = Guid.NewGuid();
+                addedBookings.Add(new ContextBooking
+                {
+                    Id = id,
+                    PersonalOwnerId = source.PersonalOwnerId,
+                    ProfessionalId = source.ProfessionalId,
+                    CustomerId = source.CustomerId,
+                    IdentityCustomerId = source.IdentityCustomerId,
+                    ServiceId = source.ServiceId,
+                    ServiceName = source.ServiceName,
+                    DurationMinutes = source.DurationMinutes,
+                    Price = source.Price,
+                    Date = date,
+                    StartTime = source.StartTime,
+                    EndTime = source.EndTime,
+                    StartsAtUtc = DateTime.SpecifyKind(date.ToDateTime(source.StartTime), DateTimeKind.Utc),
+                    EndsAtUtc = DateTime.SpecifyKind(date.ToDateTime(source.EndTime), DateTimeKind.Utc),
+                    Status = ContextBookingStatus.Concluido,
+                    CreatedAtUtc = source.CreatedAtUtc
+                });
+                addedEvidence.Add(new BookingFinancialSnapshot
+                {
+                    BookingId = id,
+                    State = evidence.State,
+                    OriginalServiceDate = date,
+                    PriceCents = evidence.PriceCents,
+                    PersonalOwnerId = evidence.PersonalOwnerId,
+                    OriginalProfessionalId = evidence.OriginalProfessionalId,
+                    CapturedById = evidence.CapturedById,
+                    CapturedAtUtc = evidence.CapturedAtUtc
+                });
+            }
+            db.ContextBookings.AddRange(addedBookings);
+            db.Set<BookingFinancialSnapshot>().AddRange(addedEvidence);
+            await db.SaveChangesAsync();
+        }
+
+        var today = DateOnly.FromDateTime(data.Clock.Now.UtcDateTime);
+        var response = await scope.Owner.Client.GetFromJsonAsync<FinanceSummaryDto>(
+            $"/api/v2/financeiro/resumo?from={today:yyyy-MM-dd}&to={scope.Date:yyyy-MM-dd}");
+        Assert.NotNull(response);
+        Assert.Equal(new FinanceAmountDto(206L * 7001, 206), response!.Receivable);
+        Assert.Equal(206, response.Receivables.Count);
+        Assert.Equal(206, response.Movements.Count(x => x.Status == "AReceber"));
     }
 
     [Fact]
