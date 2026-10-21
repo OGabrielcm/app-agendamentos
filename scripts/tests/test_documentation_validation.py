@@ -305,6 +305,19 @@ class DocumentationValidationTests(unittest.TestCase):
         self.write('README.md', '# Entrada\n[Guia](docs/guide.md)\n')
         self.assert_valid(self.validate(contract))
 
+    def test_document_status_must_be_listed_when_the_contract_declares_statuses(self):
+        contract = self.contract(statuses=['vigente'])
+        self.assert_finding(self.validate(contract), 'current')
+        contract = self.contract(statuses=['vigente', 'current'])
+        self.assert_valid(self.validate(contract))
+
+    def test_invalid_status_list_is_a_configuration_error(self):
+        for statuses in [[], 'current', ['current', 'current'], ['']]:
+            with self.subTest(statuses=statuses):
+                contract = self.contract(statuses=statuses)
+                with self.assertRaises(validator.ConfigurationError):
+                    self.validate(contract)
+
     def test_canonical_cycles_are_rejected(self):
         self.write('docs/a.md', '# A\n[B](b.md)\n')
         self.write('docs/b.md', '# B\n[A](a.md)\n')

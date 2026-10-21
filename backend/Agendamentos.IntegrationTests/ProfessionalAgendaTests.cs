@@ -1,11 +1,14 @@
+using System.Data;
 using System.Net;
 using System.Net.Http.Json;
 using Agendamentos.Api.Contexts;
 using Agendamentos.Api.Data;
 using Agendamentos.Api.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 
 namespace Agendamentos.IntegrationTests;
@@ -156,27 +159,40 @@ public sealed class ProfessionalAgendaTests(PostgresFixture fixture) : DatabaseT
     public async Task ConcurrentBookingAndBlockForTheSameSlotKeepOnlyOne()
     {
         var data = new ManualReceiptTestData(Fixture);
-        await using var api = data.Api();
+        var gate = new AgendaSlotRaceGate();
+        await using var api = data.Api(gate);
         using var scope = await data.Personal(api);
         await data.Paid(scope.Owner.Id, null);
         data.AgendaTime.Now = data.Clock.Now;
-        for (var hour = 8; hour < 18; hour++)
+        gate.Enabled = true;
+        var bookingTask = scope.Owner.Client.PostAsJsonAsync(scope.BookingsPath,
+            new { customerId = scope.CustomerId, serviceId = scope.ServiceId, date = scope.Date, startTime = "10:00" });
+        var blockTask = CreateBlock(scope, "10:00", "10:30");
+        try
         {
-            var start = $"{hour:00}:00";
-            var bookingTask = scope.Owner.Client.PostAsJsonAsync(scope.BookingsPath,
-                new { customerId = scope.CustomerId, serviceId = scope.ServiceId, date = scope.Date, startTime = start });
-            var blockTask = CreateBlock(scope, start, $"{hour:00}:30");
-            var responses = await Task.WhenAll(bookingTask, blockTask);
-            Assert.Single(responses, x => x.StatusCode == HttpStatusCode.Created);
-            Assert.Single(responses, x => x.StatusCode == HttpStatusCode.Conflict);
+            await gate.BothReached.Task.WaitAsync(TimeSpan.FromSeconds(30));
+            var arrivals = gate.Arrivals;
+            Assert.Equal(["block", "booking"], arrivals.Select(x => x.Kind).Order());
+            Assert.Equal(2, arrivals.Select(x => x.Context).Distinct().Count());
+            Assert.Equal(2, arrivals.Select(x => x.Pid).Distinct().Count());
+            Assert.All(arrivals, x => Assert.Equal(IsolationLevel.Serializable, x.Isolation));
         }
+        finally
+        {
+            gate.Release.TrySetResult();
+        }
+        var responses = await Task.WhenAll(bookingTask, blockTask);
+        Assert.Single(responses, x => x.StatusCode == HttpStatusCode.Created);
+        await AssertConflict(Assert.Single(responses, x => x.StatusCode == HttpStatusCode.Conflict), "CONCORRENCIA_REPETIR");
+
         await using var db = Fixture.CreateContext();
         var bookings = await db.ContextBookings.Where(x => x.PersonalOwnerId == scope.Owner.Id)
-            .Select(x => new { x.StartsAtUtc, x.EndsAtUtc }).ToListAsync();
+            .Select(x => x.Id).ToListAsync();
         var blocks = await db.Set<PersonalTimeBlock>().Where(x => x.OwnerId == scope.Owner.Id)
-            .Select(x => new { x.StartsAtUtc, x.EndsAtUtc }).ToListAsync();
-        Assert.Equal(10, bookings.Count + blocks.Count);
-        Assert.DoesNotContain(bookings, b => blocks.Any(x => x.StartsAtUtc < b.EndsAtUtc && x.EndsAtUtc > b.StartsAtUtc));
+            .Select(x => x.Id).ToListAsync();
+        Assert.Single(bookings.Concat(blocks));
+        Assert.Equal(1, await db.AuditEvents.CountAsync(x => x.ActorId == scope.Owner.Id &&
+            (x.Action == "AgendamentoContextual.Criado" || x.Action == "BloqueioHorario.Criado")));
     }
 
     [Fact]
@@ -218,6 +234,9 @@ public sealed class ProfessionalAgendaTests(PostgresFixture fixture) : DatabaseT
         data.AgendaTime.Now = new DateTimeOffset(scope.Date.ToDateTime(new TimeOnly(9, 40), DateTimeKind.Utc));
         var arrived = await Transition(scope, path, "chegou");
         Assert.NotNull(arrived.ArrivedAtUtc);
+        Assert.Equal(arrived.ArrivedAtUtc, (await Transition(scope, path, "chegou")).ArrivedAtUtc);
+        data.AgendaTime.Now = new DateTimeOffset(scope.Date.AddDays(1).ToDateTime(new TimeOnly(9, 0), DateTimeKind.Utc));
+        Assert.Equal(arrived.ArrivedAtUtc, (await Transition(scope, path, "chegou")).ArrivedAtUtc);
         await AssertConflict(await scope.Owner.Client.PutAsync($"{path}/confirmar", null), "TRANSICAO_INVALIDA");
         await AssertConflict(await scope.Owner.Client.PutAsync($"{path}/nao-compareceu", null), "TRANSICAO_INVALIDA");
         var finished = await Transition(scope, path, "concluir");
@@ -302,5 +321,39 @@ public sealed class ProfessionalAgendaTests(PostgresFixture fixture) : DatabaseT
     {
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         Assert.Contains(code, await response.Content.ReadAsStringAsync());
+    }
+
+    private sealed class AgendaSlotRaceGate : SaveChangesInterceptor
+    {
+        private readonly List<(Guid Context, int Pid, IsolationLevel? Isolation, string Kind)> arrivals = [];
+        public bool Enabled { get; set; }
+        public TaskCompletionSource BothReached { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public IReadOnlyList<(Guid Context, int Pid, IsolationLevel? Isolation, string Kind)> Arrivals
+        {
+            get { lock (arrivals) return arrivals.ToArray(); }
+        }
+
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData,
+            InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (!Enabled) return result;
+            var context = eventData.Context!;
+            var kind = context.ChangeTracker.Entries<ContextBooking>().Any(x => x.State == EntityState.Added) ? "booking"
+                : context.ChangeTracker.Entries<PersonalTimeBlock>().Any(x => x.State == EntityState.Added) ? "block"
+                : null;
+            if (kind is null) return result;
+            int count;
+            lock (arrivals)
+            {
+                if (arrivals.Any(x => x.Context == context.ContextId.InstanceId)) return result;
+                arrivals.Add((context.ContextId.InstanceId, ((NpgsqlConnection)context.Database.GetDbConnection()).ProcessID,
+                    context.Database.CurrentTransaction?.GetDbTransaction().IsolationLevel, kind));
+                count = arrivals.Count;
+            }
+            if (count == 2) BothReached.TrySetResult();
+            await Release.Task.WaitAsync(TimeSpan.FromSeconds(30), cancellationToken);
+            return result;
+        }
     }
 }
