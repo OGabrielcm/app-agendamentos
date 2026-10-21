@@ -15,7 +15,9 @@ export function Icon({
     | "exit"
     | "check"
     | "search"
-    | "close";
+    | "close"
+    | "edit"
+    | "chat";
   size?: number;
 }) {
   const paths = {
@@ -32,6 +34,8 @@ export function Icon({
     check: "m5 12 4 4L19 6",
     search: "m21 21-5-5m2-6a8 8 0 1 1-16 0 8 8 0 0 1 16 0",
     close: "m6 6 12 12M6 18 18 6",
+    edit: "M4 20h4L19 9l-4-4L4 16z",
+    chat: "M4 20l1.3-3.9A8 8 0 1 1 8 19.1z",
   };
   return (
     <svg
@@ -115,6 +119,7 @@ export function Modal({
   close,
   busy = false,
   wide = false,
+  side = false,
 }: {
   title: string;
   subtitle?: string;
@@ -122,6 +127,7 @@ export function Modal({
   close: () => void;
   busy?: boolean;
   wide?: boolean;
+  side?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
@@ -138,7 +144,7 @@ export function Modal({
   return (
     <dialog
       ref={ref}
-      className={wide ? "modal wide" : "modal"}
+      className={side ? "modal side" : wide ? "modal wide" : "modal"}
       aria-labelledby={id}
       onCancel={(event) => {
         event.preventDefault();
