@@ -42,11 +42,17 @@ const weekdayNames = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 export default function PersonalBookingCreate({
   api,
   initialDate,
+  initialTime,
+  embedded = false,
   onCreated,
+  onDone,
 }: {
   api: Api;
   initialDate: string;
+  initialTime?: string;
+  embedded?: boolean;
   onCreated: (date: string) => void;
+  onDone?: () => void;
 }) {
   const catalogs = useQuery<{ customers: Customer[]; services: Service[] }>(
     "v2-personal-booking-catalogs",
@@ -61,7 +67,7 @@ export default function PersonalBookingCreate({
   const [customerId, setCustomerId] = useState("");
   const [serviceId, setServiceId] = useState("");
   const [date, setDate] = useState(initialDate);
-  const [startTime, setStartTime] = useState("09:00");
+  const [startTime, setStartTime] = useState(initialTime ?? "09:00");
   const [repeat, setRepeat] = useState(false);
   const [frequency, setFrequency] = useState<RecurrenceFrequency>("weekly");
   const [countInput, setCountInput] = useState("4");
@@ -79,6 +85,9 @@ export default function PersonalBookingCreate({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   useEffect(() => setDate(initialDate), [initialDate]);
+  useEffect(() => {
+    if (initialTime) setStartTime(initialTime);
+  }, [initialTime]);
   useEffect(() => {
     setOccurrences([]);
     setPreview(null);
@@ -218,6 +227,7 @@ export default function PersonalBookingCreate({
       setCustomerId("");
       setServiceId("");
       onCreated(date);
+      onDone?.();
     } catch (cause) {
       const uncertain = cause instanceof ApiError && cause.uncertain;
       setUnknown(uncertain);
@@ -231,15 +241,21 @@ export default function PersonalBookingCreate({
   }
 
   return (
-    <div className="panel access-panel">
-      <h2>
-        {professionalMode ? "Novo atendimento" : "Novo atendimento particular"}
-      </h2>
-      <p>
-        {professionalMode
-          ? "Escolha o cliente, o serviço e o horário."
-          : "Escolha um cliente e um serviço da sua atuação particular. O aplicativo confere horário, vínculos com empresas e limite do plano antes de salvar."}
-      </p>
+    <div className={embedded ? "modal-body" : "panel access-panel"}>
+      {embedded ? null : (
+        <>
+          <h2>
+            {professionalMode
+              ? "Novo atendimento"
+              : "Novo atendimento particular"}
+          </h2>
+          <p>
+            {professionalMode
+              ? "Escolha o cliente, o serviço e o horário."
+              : "Escolha um cliente e um serviço da sua atuação particular. O aplicativo confere horário, vínculos com empresas e limite do plano antes de salvar."}
+          </p>
+        </>
+      )}
       {catalogs.loading ? <Spinner /> : null}
       {catalogs.error ? (
         <ErrorBox retry={catalogs.reload}>{catalogs.error}</ErrorBox>

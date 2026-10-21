@@ -37,6 +37,7 @@ export default function WeekGrid({
   now,
   selectedId,
   onSelect,
+  onSlot,
 }: {
   days: string[];
   bookings: WeekGridBooking[];
@@ -45,6 +46,7 @@ export default function WeekGrid({
   now?: string;
   selectedId: string;
   onSelect: (id: string) => void;
+  onSlot?: (date: string, time: string) => void;
 }) {
   const times = [...bookings, ...blocks];
   const startHour = Math.min(
@@ -101,6 +103,16 @@ export default function WeekGrid({
             className={
               day === today ? "agenda-week-column today" : "agenda-week-column"
             }
+            onClick={(event) => {
+              if (!onSlot || event.target !== event.currentTarget) return;
+              const slot =
+                startHour * 60 +
+                Math.floor((event.nativeEvent.offsetY * 60) / hourHeight / 15) *
+                  15;
+              const time = `${String(Math.floor(slot / 60)).padStart(2, "0")}:${String(slot % 60).padStart(2, "0")}`;
+              if (today && now && `${day}T${time}` < `${today}T${now}`) return;
+              onSlot(day, time);
+            }}
           >
             {blocks
               .filter((block) => block.date === day)
