@@ -10,6 +10,7 @@ import ContextCalendarPage from "../features/agenda/ContextCalendarPage";
 import CustomerBookingPage from "../features/clientes/CustomerBookingPage";
 import CommunicationPage from "../features/comunicacao/CommunicationPage";
 import FinancePlansPage from "../features/financeiro/FinancePlansPage";
+import ProfessionalFinancePage from "../features/financeiro/ProfessionalFinancePage";
 import CompanyPaidCyclesPage from "../features/admin/CompanyPaidCyclesPage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -31,7 +32,6 @@ const navigation = [
 const professionalHidden = new Set<string>([
   "empresas",
   "comunicacao",
-  "financeiro",
   "ciclos-pagos",
 ]);
 function currentRoute() {
@@ -320,7 +320,9 @@ function Workspace({
     .map((item) =>
       professionalMode && item.id === "atuacao"
         ? { ...item, label: "Clientes e serviços" }
-        : item,
+        : professionalMode && item.id === "financeiro"
+          ? { ...item, label: "Financeiro" }
+          : item,
     );
   const active = visibleNavigation.some((item) => item.id === route)
     ? route
@@ -405,7 +407,11 @@ function Workspace({
           ) : active === "comunicacao" ? (
             <CommunicationPage api={api} />
           ) : active === "financeiro" ? (
-            <FinancePlansPage api={api} actorId={session.usuario.id} />
+            professionalMode ? (
+              <ProfessionalFinancePage api={api} actorId={session.usuario.id} />
+            ) : (
+              <FinancePlansPage api={api} actorId={session.usuario.id} />
+            )
           ) : active === "contas" ? (
             <AccountsPage api={api} />
           ) : active === "conta" ? (
