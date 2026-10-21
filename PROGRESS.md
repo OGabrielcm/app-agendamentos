@@ -1,6 +1,6 @@
 # Continuidade do app-agendamentos
 
-O estado de execução, as revisões, os SHAs, os testes e os bilhetes de passagem ficam nas PRs. Este arquivo aponta para as fontes, conforme a etapa 0 confirmada por Gabriel em 21/10/2026 na [PR de documentação #121](https://github.com/OGabrielcm/app-agendamentos/pull/121).
+O estado de execução, as revisões, os SHAs, os testes e os bilhetes de passagem ficam nas PRs. Este arquivo aponta para as fontes, conforme a etapa 0 confirmada por Gabriel em 21/10/2026 no chat; registro na [PR de documentação #121](https://github.com/OGabrielcm/app-agendamentos/pull/121).
 
 ## Foco atual
 
