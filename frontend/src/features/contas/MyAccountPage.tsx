@@ -7,6 +7,8 @@ import { ErrorBox } from "../../shared/components/UI";
 import PersonalDataExport from "../privacidade/PersonalDataExport";
 import PrivacyInventoryPreview from "../privacidade/PrivacyInventoryPreview";
 import PersonalAudit from "../privacidade/PersonalAudit";
+import PixKeySettings from "../financeiro/PixKeySettings";
+import { professionalMode } from "../../shared/mode";
 export default function MyAccountPage({
   api,
   user,
@@ -122,6 +124,7 @@ export default function MyAccountPage({
           </button>
         </form>
       </div>
+      {professionalMode ? <PixKeySettings api={api} /> : null}
       <PersonalDataExport key={`export-${user.id}`} api={api} />
       <PrivacyInventoryPreview api={api} scope="conta" subjectId={user.id} />
       <PersonalAudit key={`audit-${user.id}`} api={api} />
