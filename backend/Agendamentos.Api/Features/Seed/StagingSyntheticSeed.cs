@@ -98,6 +98,8 @@ public sealed class StagingSyntheticSeed(AppDbContext db, UserManager<Usuario> u
     private const string PilotReason = "Seed sintético autorizado para teste interno em staging.";
     private static readonly Guid CompletionMarkerId = Guid.Parse("80000000-0000-4000-8000-000000000001");
     private static readonly Guid KitBCompletionMarkerId = Guid.Parse("80000000-0000-4000-8000-000000000002");
+    private static readonly Guid IndependentProfessionalCompletionMarkerId =
+        Guid.Parse("80000000-0000-4000-8000-000000000003");
 
     private static readonly AccountDefinition Manager = new(
         Guid.Parse("10000000-0000-4000-8000-000000000001"), "staging.manager@synthetic.invalid",
@@ -120,6 +122,9 @@ public sealed class StagingSyntheticSeed(AppDbContext db, UserManager<Usuario> u
     private static readonly AccountDefinition KitBGuest = new(
         Guid.Parse("10000000-0000-4000-8000-000000000007"), "staging.kitb.guest@synthetic.invalid",
         "QA SINTÉTICO Kit B Convidado", "SyntheticStaging:KitBGuestPassword");
+    private static readonly AccountDefinition IndependentProfessional = new(
+        Guid.Parse("10000000-0000-4000-8000-000000000008"), "staging.independent.professional@synthetic.invalid",
+        "QA SINTÉTICO Staging Profissional Autônomo", "SyntheticStaging:IndependentProfessionalPassword");
 
     private static readonly Guid CompanyId = Guid.Parse("20000000-0000-4000-8000-000000000001");
     private static readonly Guid SpaceId = Guid.Parse("30000000-0000-4000-8000-000000000001");
@@ -213,6 +218,14 @@ public sealed class StagingSyntheticSeed(AppDbContext db, UserManager<Usuario> u
                 await MarkCompletedAsync(KitBCompletionMarkerId, "Staging.KitBConcluido", KitBManager.Id, KitBCompanyId,
                     "Kit B sintético aplicado.", ct);
             }
+
+            if (!await IsIndependentProfessionalCompletedAsync(ct))
+            {
+                var password = ReadIndependentProfessionalPassword(configuration);
+                await EnsureAccountAsync(IndependentProfessional, password, ct);
+                await EnsureIndependentProfessionalHasNoCompanyAssociationAsync(ct);
+                await MarkIndependentProfessionalCompletedAsync(ct);
+            }
         }
         finally
         {
@@ -250,6 +263,41 @@ public sealed class StagingSyntheticSeed(AppDbContext db, UserManager<Usuario> u
         await db.SaveChangesAsync(ct);
     }
 
+    private async Task<bool> IsIndependentProfessionalCompletedAsync(CancellationToken ct)
+    {
+        var marker = await db.AuditEvents.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.Id == IndependentProfessionalCompletionMarkerId, ct);
+        if (marker is null) return false;
+        if (marker.Action != "Staging.ProfissionalAutonomoConcluido" || marker.EmpresaId is not null ||
+            marker.ActorId is not null || marker.ResourceId != IndependentProfessional.Id)
+            throw new InvalidOperationException("O marcador append-only do profissional autônomo diverge.");
+        return true;
+    }
+
+    private async Task MarkIndependentProfessionalCompletedAsync(CancellationToken ct)
+    {
+        db.AuditEvents.Add(new AuditEvent
+        {
+            Id = IndependentProfessionalCompletionMarkerId,
+            Action = "Staging.ProfissionalAutonomoConcluido",
+            ResourceId = IndependentProfessional.Id,
+            OccurredAt = clock.GetUtcNow().UtcDateTime
+        });
+        await db.SaveChangesAsync(ct);
+    }
+
+    private async Task EnsureIndependentProfessionalHasNoCompanyAssociationAsync(CancellationToken ct)
+    {
+        var userId = IndependentProfessional.Id;
+        var user = await db.Users.SingleAsync(x => x.Id == userId, ct);
+        if (user.PendingInvitation || await db.Empresas.AnyAsync(x => x.ProprietarioId == userId, ct) ||
+            await db.CompanyInvitations.AnyAsync(x => x.InviteeId == userId, ct) ||
+            await db.VinculosEmpresa.AnyAsync(x => x.UsuarioId == userId, ct) ||
+            await db.ContractedPeriods.AnyAsync(x => x.Invitation.InviteeId == userId, ct))
+            throw new InvalidOperationException(
+                "A conta profissional autônoma possui vínculo empresarial; nenhuma alteração foi aplicada.");
+    }
+
     private static KitBPasswordSet ReadKitBPasswords(IConfiguration configuration)
     {
         var values = new[]
@@ -272,6 +320,15 @@ public sealed class StagingSyntheticSeed(AppDbContext db, UserManager<Usuario> u
         if (values.Any(x => !IsAcceptablePassword(x)))
             throw new InvalidOperationException("As quatro senhas sintéticas precisam estar configuradas em variáveis privadas.");
         return new(values[0]!, values[1]!, values[2]!, values[3]!);
+    }
+
+    private static string ReadIndependentProfessionalPassword(IConfiguration configuration)
+    {
+        var password = configuration[IndependentProfessional.PasswordKey];
+        if (!IsAcceptablePassword(password))
+            throw new InvalidOperationException(
+                "A senha sintética do profissional autônomo precisa estar configurada em variável privada.");
+        return password!;
     }
 
     private static bool IsAcceptablePassword(string? password) => password is { Length: >= 12 } &&
