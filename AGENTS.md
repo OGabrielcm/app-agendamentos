@@ -8,15 +8,7 @@ A instrução vigente do usuário prevalece. Histórico conserva autorização, 
 
 ## Foco e entrega — decisão de 21/10/2026
 
-[ADR-79](ADR.md#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) prevalece sobre regras anteriores em conflito:
-
-- Somente profissional autônomo. Empresa, dono, atendente, vínculos, M2, A2, transferência, escala, comunicação e planos empresariais congelados na interface. Preservar código/contratos; nenhuma frente nova de empresa.
-- #97 e #103–#106 congeladas em rascunho: não revisar, integrar ou retomar sem pedido explícito de Gabriel, mesmo com aprovação anterior.
-- Modo profissional só na interface, por etapas: `VITE_PROFESSIONAL_MODE=false` por padrão preserva a UI atual. Claude integra UI de baixo risco; Codex revisa backend sensível (concorrência/dinheiro/permissões), com contrato. Remarcar usa proposta + link existente; direto fica para backend futuro revisado.
-- CI verde não é condição de merge. Integrador registra checagem local proporcional: build/tsc/Prettier/Node no frontend, mocks ao tocar UI, .NET da área ao tocar backend e validação documental em docs. Uma integração por vez, SHA esperado, revisão por risco e providers continuam.
-- ci.yml/docs.yml somente workflow_dispatch; não depender do runner pessoal. Bateria completa de jornadas reais/PostgreSQL uma vez antes de publicar produção, ainda não autorizada.
-- Staging main com checkSuites=false, preservando demais campos/App Sleeping. Ligar VITE_PROFESSIONAL_MODE=true somente após merge #107; seed aditivo com profissional sem vínculo, preservando kits.
-- Produção, e-mail externo e custo novo fechados; IA real/QA global mantêm gates. Bilhete Estado/Feito/Próximo passo/Bloqueios e documentação no marco.
+O [ADR-79](ADR.md#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) rege foco no autônomo, congelamento de empresas e das PRs #97/#103–#106, modo profissional por flag, checagem local antes do merge, workflows manuais e staging. Leia-o antes de revisar ou integrar. Ele prevalece sobre as seções abaixo e sobre regras anteriores em conflito.
 
 ## Ritmo de entrega — decisão de 17/10/2026
 
