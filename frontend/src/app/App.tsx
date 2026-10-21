@@ -5,6 +5,7 @@ import AccountsPage from "../features/admin/AccountsPage";
 import MyAccountPage from "../features/contas/MyAccountPage";
 import CompaniesPage from "../features/empresas/CompaniesPage";
 import ContextWorkspacePage from "../features/clientes/ContextWorkspacePage";
+import ProfessionalClientsPage from "../features/clientes/ProfessionalClientsPage";
 import ContextCalendarPage from "../features/agenda/ContextCalendarPage";
 import CustomerBookingPage from "../features/clientes/CustomerBookingPage";
 import CommunicationPage from "../features/comunicacao/CommunicationPage";
@@ -412,7 +413,11 @@ function Workspace({
           ) : active === "empresas" ? (
             <CompaniesPage api={api} userId={session.usuario.id} />
           ) : active === "atuacao" ? (
-            <ContextWorkspacePage api={api} />
+            professionalMode ? (
+              <ProfessionalClientsPage api={api} />
+            ) : (
+              <ContextWorkspacePage api={api} />
+            )
           ) : (
             <ContextCalendarPage api={api} actorId={session.usuario.id} />
           )}

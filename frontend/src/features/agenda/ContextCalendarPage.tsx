@@ -95,6 +95,23 @@ const bookingBasePath = (
     : "/api/v2/particular/agendamentos";
 };
 
+function bookingStart(zoneId: string, shown: string) {
+  const current = today(zoneId);
+  if (shown > current) return { date: shown };
+  const stamp = officeStamp(zoneId);
+  const minute =
+    Math.ceil(
+      (Number(stamp.slice(11, 13)) * 60 + Number(stamp.slice(14, 16)) + 1) / 15,
+    ) * 15;
+  return {
+    date: current,
+    time:
+      minute < 24 * 60
+        ? `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`
+        : undefined,
+  };
+}
+
 export default function ContextCalendarPage({
   api,
   actorId,
@@ -111,11 +128,27 @@ export default function ContextCalendarPage({
   const [newBooking, setNewBooking] = useState<{
     date: string;
     time?: string;
+    customerId?: string;
   } | null>(null);
   const zone = useQuery<{ timeZoneId: string }>("v2-calendar-zone", (signal) =>
     api("/api/v2/fuso-horario", { signal }),
   );
   const zoneId = zone.data?.timeZoneId;
+  useEffect(() => {
+    if (!professionalMode || !zoneId) return;
+    const open = () => {
+      const match = /[?&]cliente=([0-9a-fA-F-]{36})/.exec(window.location.hash);
+      if (!match) return;
+      window.history.replaceState(null, "", "#/agenda");
+      setNewBooking({
+        ...bookingStart(zoneId, today(zoneId)),
+        customerId: match[1],
+      });
+    };
+    open();
+    window.addEventListener("hashchange", open);
+    return () => window.removeEventListener("hashchange", open);
+  }, [zoneId]);
   useEffect(() => {
     if (zoneId)
       setDate((current) => (dateChosen.current ? current : today(zoneId)));
@@ -345,25 +378,7 @@ export default function ContextCalendarPage({
                 type="button"
                 disabled={!zoneId}
                 onClick={() => {
-                  if (!zoneId) return;
-                  const current = today(zoneId);
-                  const stamp = officeStamp(zoneId);
-                  const minute =
-                    Math.ceil(
-                      (Number(stamp.slice(11, 13)) * 60 +
-                        Number(stamp.slice(14, 16)) +
-                        1) /
-                        15,
-                    ) * 15;
-                  const nextSlot =
-                    minute < 24 * 60
-                      ? `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`
-                      : undefined;
-                  setNewBooking(
-                    date <= current
-                      ? { date: current, time: nextSlot }
-                      : { date },
-                  );
+                  if (zoneId) setNewBooking(bookingStart(zoneId, date));
                 }}
               >
                 Novo atendimento
@@ -628,7 +643,7 @@ export default function ContextCalendarPage({
         <Modal
           title="Novo atendimento"
           subtitle="Escolha o cliente, o serviço e o horário."
-          wide
+          side
           close={() => setNewBooking(null)}
         >
           <PersonalBookingCreate
@@ -636,6 +651,7 @@ export default function ContextCalendarPage({
             embedded
             initialDate={newBooking.date}
             initialTime={newBooking.time}
+            initialCustomerId={newBooking.customerId}
             onCreated={(createdDate) => {
               dateChosen.current = true;
               setDate(createdDate);

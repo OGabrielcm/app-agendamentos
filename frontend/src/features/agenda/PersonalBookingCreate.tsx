@@ -43,6 +43,7 @@ export default function PersonalBookingCreate({
   api,
   initialDate,
   initialTime,
+  initialCustomerId,
   embedded = false,
   onCreated,
   onDone,
@@ -50,6 +51,7 @@ export default function PersonalBookingCreate({
   api: Api;
   initialDate: string;
   initialTime?: string;
+  initialCustomerId?: string;
   embedded?: boolean;
   onCreated: (date: string) => void;
   onDone?: () => void;
@@ -64,7 +66,7 @@ export default function PersonalBookingCreate({
       return { customers, services };
     },
   );
-  const [customerId, setCustomerId] = useState("");
+  const [customerId, setCustomerId] = useState(initialCustomerId ?? "");
   const [serviceId, setServiceId] = useState("");
   const [date, setDate] = useState(initialDate);
   const [startTime, setStartTime] = useState(initialTime ?? "09:00");
