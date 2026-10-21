@@ -19,8 +19,8 @@ API: main **685a85949611bb8091084a692981afa66c593d36**; contratos #96 e #102 int
 | #105 cadastro; #106 telas | Congeladas em rascunho, 3aa563a e 7107d65; sem retomada. D-C4 e envio externo continuam fechados. |
 | #107 etapa 0 | Rascunho 00f98a9, menu/contexto/textos por flag; UI de baixo risco, Claude integra com checagem local registrada. Depois do merge, ligar VITE_PROFESSIONAL_MODE=true apenas no staging. |
 | #108 etapa 1 | Rascunho 1a2efc3, Semana com grade, empilhada sobre #107; Claude compõe após integração da base e registra checagem proporcional. |
-| Política e workflows | Preparação nesta branch: ADR-79, AGENTS, regras e vault; ci.yml/docs.yml apenas workflow_dispatch. Nenhuma dependência do runner pessoal como gate de merge. |
-| Staging e seed | checkSuites=false preparado em .railway/staging.ts; aplicação/readback pendentes. Conta autônoma sintética sem vínculos em preparação aditiva, sem alterar kits anteriores. Flag só após #107 integrada. |
+| Política e workflows | Integrada #109 em 417d825 com SHA esperado: ADR-79, AGENTS, regras/vault e ci.yml/docs.yml apenas workflow_dispatch. Docs0erros/42testes e YAML com jobs preservados; checagem local substitui runner pessoal como gate. |
+| Staging e seed | checkSuites=false versionado pela #109; provedor ainda true, aplicação pendente (MCP sem campo/CLI sem autenticação). Seed autônomo aditivo implementado em c05a5c5 com 5 PostgreSQL/9 guardas unitárias e formatter aprovados; senha privada configurada somente no staging com skipDeploys. Flag só após #107 integrada. |
 
 Evidência local de Claude registrada nas #107/#108: Prettier, tsc/build com flag off/on, 38 testes Node, 184 mocks com flag desligada e QA local isolado com flag ligada. São relatos das PRs, não execução/revisão nova do orquestrador. A ausência de CI verde deixa de bloquear merge, mas a checagem proporcional deve constar da PR do integrador. Jornadas reais/PostgreSQL completos continuam disponíveis manualmente e obrigatórios uma vez antes de qualquer publicação de produção.
 

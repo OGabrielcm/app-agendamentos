@@ -15,6 +15,7 @@ public sealed class StagingSyntheticSeedTests(PostgresFixture fixture) : Databas
 {
     private static readonly Guid ManagerId = Guid.Parse("10000000-0000-4000-8000-000000000001");
     private static readonly Guid TesterOneId = Guid.Parse("10000000-0000-4000-8000-000000000003");
+    private static readonly Guid IndependentProfessionalId = Guid.Parse("10000000-0000-4000-8000-000000000008");
     private static readonly Guid CompanyId = Guid.Parse("20000000-0000-4000-8000-000000000001");
     private static readonly Guid SpaceId = Guid.Parse("30000000-0000-4000-8000-000000000001");
     private static readonly Guid CompanyCustomerId = Guid.Parse("50000000-0000-4000-8000-000000000001");
@@ -24,6 +25,9 @@ public sealed class StagingSyntheticSeedTests(PostgresFixture fixture) : Databas
     private static readonly Guid KitBManagerId = Guid.Parse("10000000-0000-4000-8000-000000000005");
     private static readonly Guid KitBProfessionalId = Guid.Parse("10000000-0000-4000-8000-000000000006");
     private static readonly Guid KitBCompletionMarkerId = Guid.Parse("80000000-0000-4000-8000-000000000002");
+    private static readonly Guid IndependentProfessionalCompletionMarkerId =
+        Guid.Parse("80000000-0000-4000-8000-000000000003");
+    private const string IndependentProfessionalPasswordKey = "IndependentProfessionalPassword";
     private static readonly string[] KitAPasswordKeys =
         ["ManagerPassword", "ProfessionalPassword", "TesterOnePassword", "TesterTwoPassword"];
     private static readonly string[] KitBPasswordKeys =
@@ -72,7 +76,7 @@ public sealed class StagingSyntheticSeedTests(PostgresFixture fixture) : Databas
         await using (var db = Fixture.CreateContext())
         {
             firstCounts = await CountsAsync(db);
-            Assert.Equal(7, firstCounts.Users);
+            Assert.Equal(8, firstCounts.Users);
             Assert.Equal(2, firstCounts.Companies);
             Assert.Equal(2, firstCounts.Spaces);
             Assert.Equal(2, firstCounts.Memberships);
@@ -85,7 +89,9 @@ public sealed class StagingSyntheticSeedTests(PostgresFixture fixture) : Databas
             Assert.True(firstCounts.NotificationJobs > 0);
             Assert.Equal(1, await db.AuditEvents.CountAsync(x => x.Id == CompletionMarkerId));
             Assert.Equal(1, await db.AuditEvents.CountAsync(x => x.Id == KitBCompletionMarkerId));
+            Assert.Equal(1, await db.AuditEvents.CountAsync(x => x.Id == IndependentProfessionalCompletionMarkerId));
             await AssertKitBIsolatedAsync(db);
+            await AssertIndependentProfessionalIsolatedAsync(db);
             var pilotAudit = await db.AuditEvents.SingleAsync(x => x.Action == "Empresa.PilotoAtivado" &&
                 x.EmpresaId == CompanyId);
             Assert.Null(pilotAudit.ActorId);
@@ -155,6 +161,136 @@ public sealed class StagingSyntheticSeedTests(PostgresFixture fixture) : Databas
                 x.Action == "Staging.SeedConcluido"));
             Assert.True(await db.AuditEvents.AnyAsync(x => x.Id == KitBCompletionMarkerId &&
                 x.Action == "Staging.KitBConcluido"));
+            Assert.True(await db.AuditEvents.AnyAsync(x => x.Id == IndependentProfessionalCompletionMarkerId &&
+                x.Action == "Staging.ProfissionalAutonomoConcluido"));
+            await AssertIndependentProfessionalIsolatedAsync(db);
+        }
+    }
+
+    [Fact]
+    public async Task Independent_professional_is_added_after_legacy_markers_without_changing_existing_seed_data()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString,
+            services => services.AddScoped<StagingSyntheticSeed>());
+        var legacyPasswordKeys = KitAPasswordKeys.Concat(KitBPasswordKeys).ToArray();
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            RunSeedAsync(api, SeedConfiguration(legacyPasswordKeys)));
+
+        SeedCounts legacyCounts;
+        await using (var db = Fixture.CreateContext())
+        {
+            Assert.True(await db.AuditEvents.AnyAsync(x => x.Id == CompletionMarkerId));
+            Assert.True(await db.AuditEvents.AnyAsync(x => x.Id == KitBCompletionMarkerId));
+            Assert.False(await db.AuditEvents.AnyAsync(x => x.Id == IndependentProfessionalCompletionMarkerId));
+            var manager = await db.Users.SingleAsync(x => x.Id == ManagerId);
+            manager.Nome = "Gestor preservado durante a adição";
+            var company = await db.Empresas.SingleAsync(x => x.Id == CompanyId);
+            company.Nome = "Empresa preservada durante a adição";
+            await db.SaveChangesAsync();
+            legacyCounts = await CountsAsync(db);
+            Assert.Equal(7, legacyCounts.Users);
+        }
+
+        await RunSeedAsync(api, SeedConfiguration(IndependentProfessionalPasswordKey));
+
+        SeedCounts expandedCounts;
+        await using (var db = Fixture.CreateContext())
+        {
+            expandedCounts = await CountsAsync(db);
+            Assert.Equal(legacyCounts with
+            {
+                Users = legacyCounts.Users + 1,
+                AuditEvents = legacyCounts.AuditEvents + 1
+            }, expandedCounts);
+            Assert.Equal("Gestor preservado durante a adição",
+                (await db.Users.SingleAsync(x => x.Id == ManagerId)).Nome);
+            Assert.Equal("Empresa preservada durante a adição",
+                (await db.Empresas.SingleAsync(x => x.Id == CompanyId)).Nome);
+            await AssertIndependentProfessionalIsolatedAsync(db);
+        }
+
+        await RunSeedAsync(api, new ConfigurationBuilder().Build());
+
+        await using (var db = Fixture.CreateContext())
+        {
+            Assert.Equal(expandedCounts, await CountsAsync(db));
+            Assert.Equal(1, await db.AuditEvents.CountAsync(x => x.Id == IndependentProfessionalCompletionMarkerId));
+            await AssertIndependentProfessionalIsolatedAsync(db);
+        }
+    }
+
+    [Fact]
+    public async Task Independent_professional_seed_refuses_an_existing_company_invitation()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString,
+            services => services.AddScoped<StagingSyntheticSeed>());
+        var legacyPasswordKeys = KitAPasswordKeys.Concat(KitBPasswordKeys).ToArray();
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            RunSeedAsync(api, SeedConfiguration(legacyPasswordKeys)));
+
+        var now = DateTime.UtcNow;
+        string passwordHash;
+        await using (var scope = api.Services.CreateAsyncScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<Usuario>>();
+            var user = new Usuario
+            {
+                Id = IndependentProfessionalId,
+                UserName = "staging.independent.professional@synthetic.invalid",
+                Email = "staging.independent.professional@synthetic.invalid",
+                Nome = "Profissional autônomo preservado",
+                AccessEnabled = true
+            };
+            var created = await users.CreateAsync(user, TestPassword());
+            Assert.True(created.Succeeded);
+            passwordHash = user.PasswordHash!;
+        }
+
+        var invitation = new CompanyInvitation
+        {
+            Id = Guid.NewGuid(),
+            CompanyId = CompanyId,
+            InviteeId = IndependentProfessionalId,
+            Role = PapelVinculo.Profissional,
+            Status = InvitationStatus.Accepted,
+            CreatedAtUtc = now.AddDays(-1),
+            ExpiresAtUtc = now.AddDays(6),
+            ResolvedAtUtc = now
+        };
+        var membership = new VinculoEmpresa
+        {
+            Id = Guid.NewGuid(),
+            EmpresaId = CompanyId,
+            UsuarioId = IndependentProfessionalId,
+            Papel = PapelVinculo.Profissional,
+            Estado = EstadoVinculo.Ativo,
+            AcceptedInvitationId = invitation.Id
+        };
+        await using (var db = Fixture.CreateContext())
+        {
+            db.CompanyInvitations.Add(invitation);
+            db.VinculosEmpresa.Add(membership);
+            await db.SaveChangesAsync();
+        }
+
+        SeedCounts beforeRejectedRun;
+        await using (var db = Fixture.CreateContext())
+            beforeRejectedRun = await CountsAsync(db);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            RunSeedAsync(api, SeedConfiguration(IndependentProfessionalPasswordKey)));
+        Assert.Contains("vínculo empresarial", error.Message, StringComparison.OrdinalIgnoreCase);
+
+        await using (var db = Fixture.CreateContext())
+        {
+            var user = await db.Users.SingleAsync(x => x.Id == IndependentProfessionalId);
+            Assert.Equal("Profissional autônomo preservado", user.Nome);
+            Assert.False(user.CanManageUsers);
+            Assert.Equal(passwordHash, user.PasswordHash);
+            Assert.Equal(invitation.Id, (await db.CompanyInvitations.SingleAsync(x => x.InviteeId == user.Id)).Id);
+            Assert.Equal(membership.Id, (await db.VinculosEmpresa.SingleAsync(x => x.UsuarioId == user.Id)).Id);
+            Assert.False(await db.AuditEvents.AnyAsync(x => x.Id == IndependentProfessionalCompletionMarkerId));
+            Assert.Equal(beforeRejectedRun, await CountsAsync(db));
         }
     }
 
@@ -176,11 +312,12 @@ public sealed class StagingSyntheticSeedTests(PostgresFixture fixture) : Databas
             kitAAudit = await db.AuditEvents.CountAsync(x => x.EmpresaId == CompanyId);
         }
 
-        await RunSeedAsync(api, SeedConfiguration(KitBPasswordKeys));
+        await RunSeedAsync(api,
+            SeedConfiguration(KitBPasswordKeys.Concat([IndependentProfessionalPasswordKey]).ToArray()));
 
         await using (var db = Fixture.CreateContext())
         {
-            Assert.Equal(7, await db.Users.CountAsync());
+            Assert.Equal(8, await db.Users.CountAsync());
             Assert.Equal(2, await db.Empresas.CountAsync());
             Assert.Equal(kitAAudit, await db.AuditEvents.CountAsync(x => x.EmpresaId == CompanyId));
             Assert.Equal(1, await db.AuditEvents.CountAsync(x => x.Id == KitBCompletionMarkerId &&
@@ -190,7 +327,7 @@ public sealed class StagingSyntheticSeedTests(PostgresFixture fixture) : Databas
 
         await RunSeedAsync(api, new ConfigurationBuilder().Build());
         await using (var db = Fixture.CreateContext())
-            Assert.Equal(7, await db.Users.CountAsync());
+            Assert.Equal(8, await db.Users.CountAsync());
     }
 
     private static async Task AssertKitBIsolatedAsync(AppDbContext db)
@@ -206,6 +343,25 @@ public sealed class StagingSyntheticSeedTests(PostgresFixture fixture) : Databas
         Assert.False(await db.Users.AnyAsync(x => x.CanManageUsers));
     }
 
+    private static async Task AssertIndependentProfessionalIsolatedAsync(AppDbContext db)
+    {
+        var user = await db.Users.SingleAsync(x => x.Id == IndependentProfessionalId);
+        Assert.Equal("staging.independent.professional@synthetic.invalid", user.Email);
+        Assert.Equal("staging.independent.professional@synthetic.invalid", user.UserName);
+        Assert.True(user.AccessEnabled);
+        Assert.False(user.CanManageUsers);
+        Assert.False(user.PendingInvitation);
+        Assert.False(await db.Empresas.AnyAsync(x => x.ProprietarioId == IndependentProfessionalId));
+        Assert.False(await db.CompanyInvitations.AnyAsync(x => x.InviteeId == IndependentProfessionalId));
+        Assert.False(await db.VinculosEmpresa.AnyAsync(x => x.UsuarioId == IndependentProfessionalId));
+        Assert.False(await db.ContractedPeriods.AnyAsync(x => x.Invitation.InviteeId == IndependentProfessionalId));
+        var marker = await db.AuditEvents.SingleAsync(x => x.Id == IndependentProfessionalCompletionMarkerId);
+        Assert.Null(marker.ActorId);
+        Assert.Null(marker.EmpresaId);
+        Assert.Equal(IndependentProfessionalId, marker.ResourceId);
+        Assert.Equal("Staging.ProfissionalAutonomoConcluido", marker.Action);
+    }
+
     private static async Task RunSeedAsync(TestApi api, IConfiguration configuration)
     {
         await using var scope = api.Services.CreateAsyncScope();
@@ -216,10 +372,14 @@ public sealed class StagingSyntheticSeedTests(PostgresFixture fixture) : Databas
     private static IConfiguration SeedConfiguration(params string[] keys)
     {
         static string Password() => "T!a9" + Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
-        var selected = keys.Length == 0 ? KitAPasswordKeys.Concat(KitBPasswordKeys) : keys;
+        var selected = keys.Length == 0
+            ? KitAPasswordKeys.Concat(KitBPasswordKeys).Concat([IndependentProfessionalPasswordKey])
+            : keys;
         return new ConfigurationBuilder().AddInMemoryCollection(
             selected.Select(key => new KeyValuePair<string, string?>("SyntheticStaging:" + key, Password()))).Build();
     }
+
+    private static string TestPassword() => "T!a9" + Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
 
     private static async Task<SeedCounts> CountsAsync(AppDbContext db) => new(
         await db.Users.CountAsync(),
