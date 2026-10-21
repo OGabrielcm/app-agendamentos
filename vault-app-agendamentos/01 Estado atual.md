@@ -5,9 +5,10 @@ atualizado_em: 2026-10-21
 
 # Estado atual
 
-- [PROGRESS — estado corrente, merges, checagens, fila e bloqueios](../PROGRESS.md)
-- [AGENTS — escopo, congelamentos e regras de contribuição](../AGENTS.md)
-- [ADR — decisões preservadas](../ADR.md)
+- [PRs abertas — estado de execução, revisões e bilhetes](https://github.com/OGabrielcm/app-agendamentos/pulls?q=is%3Apr+is%3Aopen)
+- [PROGRESS — foco, fila, bloqueios e fontes](../PROGRESS.md)
+- [AGENTS — escopo e regras de contribuição](../AGENTS.md)
+- [ADR — índice de decisões](../ADR.md#índice-de-decisões)
 - [Índice documental — contratos e evidências](../docs/README.md)
 - [Operação — ambientes, publicação e recuperação](../docs/operacao/operacao.md)
 - [Relatório do marco M2/F2/A2](../docs/evidencias/relatorio-parada-obrigatoria-2026-10-17.md)
