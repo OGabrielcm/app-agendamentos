@@ -4,89 +4,93 @@
 
 ## Índice de decisões
 
-A situação descreve a decisão no seu escopo, não sua implementação ou publicação. Superações parciais preservam as demais regras da entrada. Empresa e autenticação nova continuam congeladas pela [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge); decisões preservadas não autorizam retomar essas frentes. O número ADR-78 está reservado e não tem entrada integrada.
+Estados: **vigente**; **parcial** (parte particular vigente, parte empresarial congelada na interface); **congelado pelo ADR-79**; **substituído pelo ADR-N**. O estado descreve o escopo da decisão, não comprova implementação, teste ou publicação. Congelar a interface não desliga workers, remove regras de disponibilidade, revoga segurança ou apaga código e contratos do backend. O modo profissional continua sendo uma flag de interface.
+
+Substituições de trechos específicos são indicadas na própria linha e preservam as demais regras. As [ADR-51](#adr-51--revisão-de-contato-coincidente-preserva-cadastros-e-decisão-explícita), [ADR-52](#adr-52--prévia-de-unificação-mantém-a-decisão-e-as-associações-intactas) e [ADR-76](#adr-76--registro-aberto-exige-contrato-próprio) ficam sem nova classificação (—), aguardando decisão de Gabriel; isso não desliga a detecção de duplicados existente nem reabre as PRs de autenticação congeladas.
+
+A tabela segue a ordem histórica das entradas: ADR-65–67 aparecem depois da ADR-69. O número ADR-78 está reservado e não tem entrada integrada.
 
 | ADR | Título curto | Situação |
 | --- | --- | --- |
-| [ADR-01](#adr-01--backend-em-c--net-8-com-arquitetura-em-camadas-versão-do-net-corrigida-ver-adr-09) | Backend .NET em camadas | Vigente; runtime superado pela [ADR-09](#adr-09--correção-net-8--net-10) |
-| [ADR-02](#adr-02--entity-framework-core-como-orm) | Entity Framework Core | Vigente |
-| [ADR-03](#adr-03--hospedagem-railway-backend--postgres--vercel-frontend) | Railway e Vercel | Vigente; migração preparada na [ADR-74](#adr-74--preparar-frontend-e-api-na-mesma-imagem-railway) |
-| [ADR-04](#adr-04--concorrência-via-constraint-de-exclusão-no-postgres-exclude-using-gist) | Exclusões de concorrência no PostgreSQL | Vigente; schema v1 encerrado pela [ADR-36](#adr-36--v2-assume-o-domínio-e-encerra-o-protótipo-v1) |
-| [ADR-05](#adr-05--autenticação-jwt-próprio-via-aspnet-core-identity) | JWT com Identity | Vigente |
-| [ADR-06](#adr-06--monorepo) | Monorepo | Vigente |
-| [ADR-07](#adr-07--vínculo-opcional-entre-usuário-e-prestador) | Vínculo de usuário com prestador v1 | Superada pela [ADR-36](#adr-36--v2-assume-o-domínio-e-encerra-o-protótipo-v1) |
-| [ADR-08](#adr-08--estratégia-de-branches-main--staging-bancada-de-teste--feat-por-tarefa) | Branches por tarefa | Vigente conforme [AGENTS](AGENTS.md) |
-| [ADR-09](#adr-09--correção-net-8--net-10) | Runtime .NET 10 | Vigente |
-| [ADR-10](#adr-10--regras-operacionais-aprovadas-na-revisão-do-mvp) | Regras operacionais do MVP | Parcialmente superada pelas [ADR-18](#adr-18--evolução-autorizada-e-assistente-de-ia-sem-escrita) e [ADR-80](#adr-80--agenda-profissional-expediente-fatos-de-presença-e-bloqueios-pessoais) |
-| [ADR-11](#adr-11--detalhamento-técnico-dos-contratos-e-consistência-das-escritas) | Contratos e escritas consistentes | Vigente |
-| [ADR-12](#adr-12--roteiro-por-entregas-e-autorização-entre-fases) | Entregas e autorização entre fases | Vigente; pausas entre fases superadas pela [ADR-16](#adr-16--interface-reactvite-e-sessão-em-memória) |
-| [ADR-13](#adr-13--base-executável-da-fase-2) | Base executável da fase 2 | Vigente |
-| [ADR-14](#adr-14--autenticação-cadastros-e-fronteira-transacional-da-fase-3) | Autenticação e transações da fase 3 | Vigente |
-| [ADR-15](#adr-15--núcleo-de-agendamento-e-garantia-de-overlap) | Agendamento e overlap | Vigente; schema v1 encerrado pela [ADR-36](#adr-36--v2-assume-o-domínio-e-encerra-o-protótipo-v1) |
-| [ADR-16](#adr-16--interface-reactvite-e-sessão-em-memória) | React/Vite e sessão em memória | Vigente |
-| [ADR-17](#adr-17--publicação-e-respostas-seguras-atrás-do-proxy) | Publicação e proxy | Vigente; migração preparada na [ADR-74](#adr-74--preparar-frontend-e-api-na-mesma-imagem-railway) |
-| [ADR-18](#adr-18--evolução-autorizada-e-assistente-de-ia-sem-escrita) | Evolução e IA sem escrita | Parcialmente superada pelas [ADR-36](#adr-36--v2-assume-o-domínio-e-encerra-o-protótipo-v1) e [ADR-48](#adr-48--primeira-fase-da-ia-ordena-fatos-de-leitura-autorizados) |
-| [ADR-19](#adr-19--gestão-de-contas-e-sessão-revogável-do-navegador) | Contas e sessão revogável | Vigente; identidade v1 superada pela [ADR-36](#adr-36--v2-assume-o-domínio-e-encerra-o-protótipo-v1) |
-| [ADR-20](#adr-20--operação-local-e-auditoria-transacional) | Operação local e auditoria | Vigente |
-| [ADR-21](#adr-21--nome-models-para-classes-de-domínio) | Classes de domínio em Models | Vigente |
-| [ADR-22](#adr-22--evolução-para-múltiplos-contextos-por-etapas) | Evolução para múltiplos contextos | Vigente; transição v1 encerrada pela [ADR-36](#adr-36--v2-assume-o-domínio-e-encerra-o-protótipo-v1) |
-| [ADR-23](#adr-23--clientes-v2-com-propriedade-explícita-sem-atribuição-automática-dos-legados) | Clientes v2 com proprietário explícito | Vigente; transição v1 encerrada pela [ADR-36](#adr-36--v2-assume-o-domínio-e-encerra-o-protótipo-v1) |
-| [ADR-24](#adr-24--catálogo-v2-isolado-e-modelo-empresarial-explícito) | Catálogo v2 por contexto | Vigente; transição v1 encerrada pela [ADR-36](#adr-36--v2-assume-o-domínio-e-encerra-o-protótipo-v1) |
-| [ADR-25](#adr-25--agenda-particular-v2-aditiva-antes-do-vínculo-empresarial) | Agenda particular v2 | Vigente; transição v1 encerrada pela [ADR-36](#adr-36--v2-assume-o-domínio-e-encerra-o-protótipo-v1) |
-| [ADR-26](#adr-26--convite-como-proposta-e-origem-dos-períodos-contratados) | Convite e períodos contratados | Vigente |
-| [ADR-27](#adr-27--agendamento-empresarial-restrito-ao-acordo-aceito) | Agenda empresarial pelo acordo | Vigente |
-| [ADR-28](#adr-28--calendário-pessoal-agregado-sem-ampliar-escopo-empresarial) | Calendário pessoal agregado | Vigente |
-| [ADR-29](#adr-29--escrita-particular-inicial-sem-antecipar-comunicação-ao-cliente) | Escrita particular inicial | Vigente |
-| [ADR-30](#adr-30--opções-empresariais-derivadas-do-acordo-vigente) | Opções empresariais pelo acordo | Vigente |
-| [ADR-31](#adr-31--marcação-empresarial-guiada-pelo-acordo-com-confirmação-da-exceção) | Marcação empresarial guiada | Vigente |
-| [ADR-32](#adr-32--ação-empresarial-por-atendimento-visível) | Ações por atendimento empresarial | Vigente |
-| [ADR-33](#adr-33--prévia-revisável-e-gravação-atômica-de-série-particular) | Série particular atômica | Vigente |
-| [ADR-34](#adr-34--série-empresarial-usa-o-acordo-vigente-por-ocorrência) | Série empresarial por ocorrência | Vigente |
-| [ADR-35](#adr-35--link-do-cliente-como-segredo-individual-e-revogável) | Link individual do cliente | Vigente |
-| [ADR-36](#adr-36--v2-assume-o-domínio-e-encerra-o-protótipo-v1) | Corte da v1 para a v2 | Vigente |
-| [ADR-37](#adr-37--corte-sem-reversão-por-down-e-backups-por-versão) | Backup e correção sem Down | Vigente |
-| [ADR-38](#adr-38--piloto-interno-não-representa-assinatura-paga) | Piloto e assinatura paga | Vigente |
-| [ADR-39](#adr-39--vault-obsidian-vivo-e-portátil) | Vault Obsidian | Vigente |
-| [ADR-40](#adr-40--proprietário-atende-mediante-acordo-explícito-e-espaço-preserva-compromissos) | Acordo do proprietário e espaços | Vigente |
-| [ADR-41](#adr-41--convite-empresarial-não-redefine-senha-de-conta-existente) | Convite sem redefinir senha existente | Vigente |
-| [ADR-42](#adr-42--comunicação-começa-em-fila-durável-e-caixa-de-testes-local) | Comunicação em caixa local | Vigente |
-| [ADR-43](#adr-43--proposta-conserva-o-atendimento-e-reserva-a-alternativa-separadamente) | Proposta e reserva alternativa | Vigente |
-| [ADR-44](#adr-44--transferência-registra-origem-e-exige-serviço-compatível) | Transferência com origem | Vigente |
-| [ADR-45](#adr-45--acordo-semanal-muda-por-proposta-versionada-sem-perder-reservas) | Alteração versionada do acordo | Vigente |
-| [ADR-46](#adr-46--saída-aprovada-bloqueia-reservas-e-só-conclui-sem-pendências) | Saída com pendências resolvidas | Vigente; gatilho confirmado pela [ADR-47](#adr-47--conclusão-automática-da-saída-exige-resolução-explícita) |
-| [ADR-47](#adr-47--conclusão-automática-da-saída-exige-resolução-explícita) | Gatilho da conclusão de saída | Vigente |
-| [ADR-48](#adr-48--primeira-fase-da-ia-ordena-fatos-de-leitura-autorizados) | IA local com leitura autorizada | Vigente |
-| [ADR-49](#adr-49--exportação-pessoal-básica-usa-snapshot-e-projeção-explícita) | Exportação pessoal por projeção | Vigente |
-| [ADR-50](#adr-50--propostas-futuras-de-série-preservam-decisão-individual) | Propostas futuras de série | Vigente |
-| [ADR-51](#adr-51--revisão-de-contato-coincidente-preserva-cadastros-e-decisão-explícita) | Revisão de contato coincidente | Vigente |
-| [ADR-52](#adr-52--prévia-de-unificação-mantém-a-decisão-e-as-associações-intactas) | Prévia de unificação | Vigente |
-| [ADR-53](#adr-53--inventário-readonly-não-concede-elegibilidade-de-exclusão-ou-encerramento) | Inventário sem execução destrutiva | Vigente |
-| [ADR-54](#adr-54--auditoria-particular-associa-ação-e-recurso-ao-titular) | Auditoria particular por recurso | Vigente |
-| [ADR-55](#adr-55--direitos-pagos-e-condições-futuras-com-origem-verificável) | Direitos pagos e origem financeira | Vigente; preços definidos na [ADR-75](#adr-75--planos-mensais-e-contratação-manual) |
-| [ADR-56](#adr-56--exportação-empresarial-operacional-básica-separa-o-recorte-financeiro) | Exportação empresarial operacional | Vigente |
-| [ADR-57](#adr-57--termos-completos-e-captura-financeira-preservam-origem) | Termos e captura financeira | Vigente |
-| [ADR-58](#adr-58--consulta-profissional-usa-prova-da-raiz-atual-e-declara-cobertura-parcial) | Auditoria profissional com prova temporal | Vigente |
-| [ADR-59](#adr-59--declaração-manual-de-recebimento-conserva-captura-e-autoria) | Recebimento manual | Vigente |
-| [ADR-60](#adr-60--prévia-m2-isola-a-consulta-fora-do-acordo) | Prévia M2 fora do acordo | Vigente |
-| [ADR-61](#adr-61--identidade-corrente-preserva-referências-históricas-e-resposta-persistida) | Identidade corrente e fatos históricos | Vigente |
-| [ADR-62](#adr-62--exceção-m2-depende-de-dois-aceites-atuais-e-não-retém-o-horário) | M2 com dois aceites e sem hold | Vigente |
-| [ADR-63](#adr-63--f2-começa-pela-despesa-única-pessoal-do-titular) | Despesa pessoal única F2 | Vigente |
-| [ADR-64](#adr-64--ci-usa-runner-self-hosted-enquanto-a-franquia-actions-estiver-bloqueada) | Runner self-hosted | Vigente; gate remoto superado pela [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) |
-| [ADR-65](#adr-65--prova-de-consentimento-m2-conserva-fatos-e-identidade-histórica) | Consentimento e identidade M2 | Vigente |
-| [ADR-66](#adr-66--f2-protege-dois-fatos-financeiros-e-sua-visibilidade-pessoal) | Despesa e pagamento F2 | Vigente |
-| [ADR-67](#adr-67--auditoria-m2f2-usa-prova-nominal-do-produtor-e-raiz-corrente) | Auditoria nominal M2/F2 | Vigente |
-| [ADR-68](#adr-68--separar-integração-da-main-e-publicação-git-do-frontend) | Guarda Git do frontend | Vigente; aplicação precisada pela [ADR-69](#adr-69--guarda-vercel-acompanha-o-root-directory-efetivo) |
-| [ADR-69](#adr-69--guarda-vercel-acompanha-o-root-directory-efetivo) | Guarda Vercel na raiz efetiva | Vigente |
-| [ADR-70](#adr-70--registro-de-ciclo-pago-empresarial-exige-administrador-global) | Ciclo pago por administrador global | Vigente; exclusividade de integração superada pela [ADR-72](#adr-72--ritmo-de-entrega-proporcional-ao-risco) |
-| [ADR-71](#adr-71--correção-a2-conserva-histórico-e-limita-a-vigência-inicial) | Correção e limites iniciais A2 | Vigente; prazo mensal definido na [ADR-75](#adr-75--planos-mensais-e-contratação-manual) |
-| [ADR-72](#adr-72--ritmo-de-entrega-proporcional-ao-risco) | Entrega proporcional ao risco | Vigente; gate remoto superado pela [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) |
-| [ADR-73](#adr-73--anulação-a2-inclui-ciclos-encerrados) | Anulação de ciclo encerrado | Vigente |
-| [ADR-74](#adr-74--preparar-frontend-e-api-na-mesma-imagem-railway) | Frontend e API na imagem Railway | Vigente |
-| [ADR-75](#adr-75--planos-mensais-e-contratação-manual) | Planos mensais e contratação manual | Vigente |
-| [ADR-76](#adr-76--registro-aberto-exige-contrato-próprio) | Cadastro aberto com contrato próprio | Vigente; implementação congelada pela [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) |
-| [ADR-77](#adr-77--staging-sintético-isolado-no-railway) | Staging sintético isolado | Vigente; espera por CI superada pela [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) |
-| [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) | Foco no autônomo e verificação local | Vigente |
-| [ADR-80](#adr-80--agenda-profissional-expediente-fatos-de-presença-e-bloqueios-pessoais) | Expediente, presença e bloqueios pessoais | Vigente |
+| [ADR-01](#adr-01--backend-em-c--net-8-com-arquitetura-em-camadas-versão-do-net-corrigida-ver-adr-09) | Backend .NET em camadas | vigente; runtime superado pela [ADR-09](#adr-09--correção-net-8--net-10) |
+| [ADR-02](#adr-02--entity-framework-core-como-orm) | Entity Framework Core | vigente |
+| [ADR-03](#adr-03--hospedagem-railway-backend--postgres--vercel-frontend) | Railway e Vercel | vigente; migração preparada na [ADR-74](#adr-74--preparar-frontend-e-api-na-mesma-imagem-railway) |
+| [ADR-04](#adr-04--concorrência-via-constraint-de-exclusão-no-postgres-exclude-using-gist) | Exclusões de concorrência no PostgreSQL | vigente; schema v1 encerrado pela [ADR-36](#adr-36--v2-assume-o-domínio-e-encerra-o-protótipo-v1) |
+| [ADR-05](#adr-05--autenticação-jwt-próprio-via-aspnet-core-identity) | JWT com Identity | vigente |
+| [ADR-06](#adr-06--monorepo) | Monorepo | vigente |
+| [ADR-07](#adr-07--vínculo-opcional-entre-usuário-e-prestador) | Vínculo de usuário com prestador v1 | substituído pelo [ADR-36](#adr-36--v2-assume-o-domínio-e-encerra-o-protótipo-v1) (vínculo de identidade v1) |
+| [ADR-08](#adr-08--estratégia-de-branches-main--staging-bancada-de-teste--feat-por-tarefa) | Branches por tarefa | vigente conforme [AGENTS](AGENTS.md) |
+| [ADR-09](#adr-09--correção-net-8--net-10) | Runtime .NET 10 | vigente |
+| [ADR-10](#adr-10--regras-operacionais-aprovadas-na-revisão-do-mvp) | Regras operacionais do MVP | vigente; regras do MVP atualizadas pelas [ADR-18](#adr-18--evolução-autorizada-e-assistente-de-ia-sem-escrita), [ADR-36](#adr-36--v2-assume-o-domínio-e-encerra-o-protótipo-v1) e [ADR-80](#adr-80--agenda-profissional-expediente-fatos-de-presença-e-bloqueios-pessoais) |
+| [ADR-11](#adr-11--detalhamento-técnico-dos-contratos-e-consistência-das-escritas) | Contratos e escritas consistentes | vigente; fundamentos transacionais preservados, código v1 retirado pela [ADR-36](#adr-36--v2-assume-o-domínio-e-encerra-o-protótipo-v1) |
+| [ADR-12](#adr-12--roteiro-por-entregas-e-autorização-entre-fases) | Entregas e autorização entre fases | vigente; pausas entre fases superadas pela [ADR-16](#adr-16--interface-reactvite-e-sessão-em-memória) |
+| [ADR-13](#adr-13--base-executável-da-fase-2) | Base executável da fase 2 | vigente |
+| [ADR-14](#adr-14--autenticação-cadastros-e-fronteira-transacional-da-fase-3) | Autenticação e transações da fase 3 | vigente; Identity e segurança preservados pela [ADR-36](#adr-36--v2-assume-o-domínio-e-encerra-o-protótipo-v1), negócio v1 retirado |
+| [ADR-15](#adr-15--núcleo-de-agendamento-e-garantia-de-overlap) | Agendamento e overlap | substituído pelo [ADR-36](#adr-36--v2-assume-o-domínio-e-encerra-o-protótipo-v1) no núcleo v1; garantias de concorrência preservadas nas [ADR-25](#adr-25--agenda-particular-v2-aditiva-antes-do-vínculo-empresarial) e [ADR-27](#adr-27--agendamento-empresarial-restrito-ao-acordo-aceito) |
+| [ADR-16](#adr-16--interface-reactvite-e-sessão-em-memória) | React/Vite e sessão em memória | vigente |
+| [ADR-17](#adr-17--publicação-e-respostas-seguras-atrás-do-proxy) | Publicação e proxy | vigente; migração preparada na [ADR-74](#adr-74--preparar-frontend-e-api-na-mesma-imagem-railway) |
+| [ADR-18](#adr-18--evolução-autorizada-e-assistente-de-ia-sem-escrita) | Evolução e IA sem escrita | vigente; parcialmente substituída pelas [ADR-36](#adr-36--v2-assume-o-domínio-e-encerra-o-protótipo-v1) e [ADR-48](#adr-48--primeira-fase-da-ia-ordena-fatos-de-leitura-autorizados) |
+| [ADR-19](#adr-19--gestão-de-contas-e-sessão-revogável-do-navegador) | Contas e sessão revogável | parcial; sessão e administração global preservadas, papéis empresariais congelados pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) |
+| [ADR-20](#adr-20--operação-local-e-auditoria-transacional) | Operação local e auditoria | vigente |
+| [ADR-21](#adr-21--nome-models-para-classes-de-domínio) | Classes de domínio em Models | vigente |
+| [ADR-22](#adr-22--evolução-para-múltiplos-contextos-por-etapas) | Evolução para múltiplos contextos | parcial; atuação particular vigente, empresa congelada pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge); transição v1 encerrada pela [ADR-36](#adr-36--v2-assume-o-domínio-e-encerra-o-protótipo-v1) |
+| [ADR-23](#adr-23--clientes-v2-com-propriedade-explícita-sem-atribuição-automática-dos-legados) | Clientes v2 com proprietário explícito | parcial; clientes particulares vigentes, empresa congelada pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge); transição v1 encerrada pela [ADR-36](#adr-36--v2-assume-o-domínio-e-encerra-o-protótipo-v1) |
+| [ADR-24](#adr-24--catálogo-v2-isolado-e-modelo-empresarial-explícito) | Catálogo v2 por contexto | parcial; catálogo particular vigente, empresa congelada pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge); transição v1 encerrada pela [ADR-36](#adr-36--v2-assume-o-domínio-e-encerra-o-protótipo-v1) |
+| [ADR-25](#adr-25--agenda-particular-v2-aditiva-antes-do-vínculo-empresarial) | Agenda particular v2 | vigente; transição v1 encerrada pela [ADR-36](#adr-36--v2-assume-o-domínio-e-encerra-o-protótipo-v1) |
+| [ADR-26](#adr-26--convite-como-proposta-e-origem-dos-períodos-contratados) | Convite e períodos contratados | congelado pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) na interface |
+| [ADR-27](#adr-27--agendamento-empresarial-restrito-ao-acordo-aceito) | Agenda empresarial pelo acordo | congelado pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) na interface |
+| [ADR-28](#adr-28--calendário-pessoal-agregado-sem-ampliar-escopo-empresarial) | Calendário pessoal agregado | parcial; calendário particular vigente, interface empresarial congelada pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge); bloqueios contratuais existentes preservados |
+| [ADR-29](#adr-29--escrita-particular-inicial-sem-antecipar-comunicação-ao-cliente) | Escrita particular inicial | vigente |
+| [ADR-30](#adr-30--opções-empresariais-derivadas-do-acordo-vigente) | Opções empresariais pelo acordo | congelado pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) na interface |
+| [ADR-31](#adr-31--marcação-empresarial-guiada-pelo-acordo-com-confirmação-da-exceção) | Marcação empresarial guiada | congelado pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) na interface |
+| [ADR-32](#adr-32--ação-empresarial-por-atendimento-visível) | Ações por atendimento empresarial | congelado pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) na interface |
+| [ADR-33](#adr-33--prévia-revisável-e-gravação-atômica-de-série-particular) | Série particular atômica | vigente; backend e criação de série presentes no código da interface profissional |
+| [ADR-34](#adr-34--série-empresarial-usa-o-acordo-vigente-por-ocorrência) | Série empresarial por ocorrência | congelado pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) na interface |
+| [ADR-35](#adr-35--link-do-cliente-como-segredo-individual-e-revogável) | Link individual do cliente | vigente |
+| [ADR-36](#adr-36--v2-assume-o-domínio-e-encerra-o-protótipo-v1) | Corte da v1 para a v2 | vigente |
+| [ADR-37](#adr-37--corte-sem-reversão-por-down-e-backups-por-versão) | Backup e correção sem Down | vigente |
+| [ADR-38](#adr-38--piloto-interno-não-representa-assinatura-paga) | Piloto e assinatura paga | congelado pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) na interface |
+| [ADR-39](#adr-39--vault-obsidian-vivo-e-portátil) | Vault Obsidian | vigente |
+| [ADR-40](#adr-40--proprietário-atende-mediante-acordo-explícito-e-espaço-preserva-compromissos) | Acordo do proprietário e espaços | congelado pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) na interface |
+| [ADR-41](#adr-41--convite-empresarial-não-redefine-senha-de-conta-existente) | Convite sem redefinir senha existente | congelado pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) na interface |
+| [ADR-42](#adr-42--comunicação-começa-em-fila-durável-e-caixa-de-testes-local) | Comunicação em caixa local | congelado pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) na interface; fila de captura local do backend preservada, inclusive no particular |
+| [ADR-43](#adr-43--proposta-conserva-o-atendimento-e-reserva-a-alternativa-separadamente) | Proposta e reserva alternativa | parcial; proposta particular vigente, interface empresarial congelada pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) |
+| [ADR-44](#adr-44--transferência-registra-origem-e-exige-serviço-compatível) | Transferência com origem | congelado pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) na interface |
+| [ADR-45](#adr-45--acordo-semanal-muda-por-proposta-versionada-sem-perder-reservas) | Alteração versionada do acordo | congelado pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) na interface |
+| [ADR-46](#adr-46--saída-aprovada-bloqueia-reservas-e-só-conclui-sem-pendências) | Saída com pendências resolvidas | congelado pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) na interface |
+| [ADR-47](#adr-47--conclusão-automática-da-saída-exige-resolução-explícita) | Gatilho da conclusão de saída | congelado pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) na interface |
+| [ADR-48](#adr-48--primeira-fase-da-ia-ordena-fatos-de-leitura-autorizados) | IA local com leitura autorizada | vigente |
+| [ADR-49](#adr-49--exportação-pessoal-básica-usa-snapshot-e-projeção-explícita) | Exportação pessoal por projeção | vigente |
+| [ADR-50](#adr-50--propostas-futuras-de-série-preservam-decisão-individual) | Propostas futuras de série | parcial; backend particular vigente e interface empresarial congelada pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge); propostas em lote ocultas no modo profissional |
+| [ADR-51](#adr-51--revisão-de-contato-coincidente-preserva-cadastros-e-decisão-explícita) | Revisão de contato coincidente | — |
+| [ADR-52](#adr-52--prévia-de-unificação-mantém-a-decisão-e-as-associações-intactas) | Prévia de unificação | — |
+| [ADR-53](#adr-53--inventário-readonly-não-concede-elegibilidade-de-exclusão-ou-encerramento) | Inventário sem execução destrutiva | parcial; inventário pessoal vigente, encerramento empresarial congelado pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge); execução destrutiva continua bloqueada |
+| [ADR-54](#adr-54--auditoria-particular-associa-ação-e-recurso-ao-titular) | Auditoria particular por recurso | vigente |
+| [ADR-55](#adr-55--direitos-pagos-e-condições-futuras-com-origem-verificável) | Direitos pagos e origem financeira | parcial; direito pago particular vigente, capacidade e planos empresariais congelados pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) |
+| [ADR-56](#adr-56--exportação-empresarial-operacional-básica-separa-o-recorte-financeiro) | Exportação empresarial operacional | congelado pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) na interface |
+| [ADR-57](#adr-57--termos-completos-e-captura-financeira-preservam-origem) | Termos e captura financeira | parcial; captura de preço particular vigente, termos de acordo empresariais congelados pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) |
+| [ADR-58](#adr-58--consulta-profissional-usa-prova-da-raiz-atual-e-declara-cobertura-parcial) | Auditoria profissional com prova temporal | congelado pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) na interface |
+| [ADR-59](#adr-59--declaração-manual-de-recebimento-conserva-captura-e-autoria) | Recebimento manual | parcial; recebimento particular vigente, modalidades empresariais congeladas na interface pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) |
+| [ADR-60](#adr-60--prévia-m2-isola-a-consulta-fora-do-acordo) | Prévia M2 fora do acordo | congelado pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) na interface |
+| [ADR-61](#adr-61--identidade-corrente-preserva-referências-históricas-e-resposta-persistida) | Identidade corrente e fatos históricos | parcial; identidade particular e referências históricas preservadas, interface empresarial congelada pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge); sem novo congelamento da unificação particular |
+| [ADR-62](#adr-62--exceção-m2-depende-de-dois-aceites-atuais-e-não-retém-o-horário) | M2 com dois aceites e sem hold | congelado pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) na interface |
+| [ADR-63](#adr-63--f2-começa-pela-despesa-única-pessoal-do-titular) | Despesa pessoal única F2 | vigente |
+| [ADR-64](#adr-64--ci-usa-runner-self-hosted-enquanto-a-franquia-actions-estiver-bloqueada) | Runner self-hosted | substituído pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) como política obrigatória de CI; executor self-hosted dos workflows manuais preservado |
+| [ADR-68](#adr-68--separar-integração-da-main-e-publicação-git-do-frontend) | Guarda Git do frontend | vigente; guarda Vercel preservada pela [ADR-74](#adr-74--preparar-frontend-e-api-na-mesma-imagem-railway), gates de CI conforme [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) |
+| [ADR-69](#adr-69--guarda-vercel-acompanha-o-root-directory-efetivo) | Guarda Vercel na raiz efetiva | vigente; guarda Vercel preservada pela [ADR-74](#adr-74--preparar-frontend-e-api-na-mesma-imagem-railway), gates de CI conforme [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) |
+| [ADR-65](#adr-65--prova-de-consentimento-m2-conserva-fatos-e-identidade-histórica) | Consentimento e identidade M2 | congelado pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) na interface |
+| [ADR-66](#adr-66--f2-protege-dois-fatos-financeiros-e-sua-visibilidade-pessoal) | Despesa e pagamento F2 | vigente |
+| [ADR-67](#adr-67--auditoria-m2f2-usa-prova-nominal-do-produtor-e-raiz-corrente) | Auditoria nominal M2/F2 | parcial; F2 pessoal vigente, M2 empresarial congelada na interface pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) |
+| [ADR-70](#adr-70--registro-de-ciclo-pago-empresarial-exige-administrador-global) | Ciclo pago por administrador global | congelado pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) na interface |
+| [ADR-71](#adr-71--correção-a2-conserva-histórico-e-limita-a-vigência-inicial) | Correção e limites iniciais A2 | congelado pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) na interface; vigência mensal definida na [ADR-75](#adr-75--planos-mensais-e-contratação-manual) |
+| [ADR-72](#adr-72--ritmo-de-entrega-proporcional-ao-risco) | Entrega proporcional ao risco | vigente; requisitos de CI substituídos pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) |
+| [ADR-73](#adr-73--anulação-a2-inclui-ciclos-encerrados) | Anulação de ciclo encerrado | congelado pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) na interface |
+| [ADR-74](#adr-74--preparar-frontend-e-api-na-mesma-imagem-railway) | Frontend e API na imagem Railway | vigente |
+| [ADR-75](#adr-75--planos-mensais-e-contratação-manual) | Planos mensais e contratação manual | parcial; plano pessoal preservado, planos empresariais congelados pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge); PR #97 continua congelada |
+| [ADR-76](#adr-76--registro-aberto-exige-contrato-próprio) | Cadastro aberto com contrato próprio | — |
+| [ADR-77](#adr-77--staging-sintético-isolado-no-railway) | Staging sintético isolado | vigente; Wait for CI substituído pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge), que define flag profissional e seed sem vínculo |
+| [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) | Foco no autônomo e verificação local | vigente |
+| [ADR-80](#adr-80--agenda-profissional-expediente-fatos-de-presença-e-bloqueios-pessoais) | Expediente, presença e bloqueios pessoais | vigente |
 
 ---
 
