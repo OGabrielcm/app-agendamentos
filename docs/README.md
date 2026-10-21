@@ -29,7 +29,7 @@ Cada Markdown tem um status do [contrato documental](documentation-contract.json
 | evidencia-datada | Resultado de uma fonte, data e ambiente. Não prova outro SHA. |
 | atalho | Caminho antigo que só aponta para o destino canônico. |
 
-[Política de manutenção](qualidade/manutencao-documental.md) e [scripts](../scripts/README.md) explicam o gate e os consumidores. As versões anteriores das entradas estão em [continuidade/2026-10-08](historico/continuidade/2026-10-08): cópias integrais verificadas contra o caminho/SHA original, cujos links pertencem ao commit de origem. Resta um atalho em caminho antigo, [contrato-f1-recebimento-manual-2026-10-07](contrato-f1-recebimento-manual-2026-10-07.md), porque o KNOWLEDGE linka esse caminho; o campo `moves` do contrato documental registra cada par de caminho antigo e destino.
+[Política de manutenção](qualidade/manutencao-documental.md) e [scripts](../scripts/README.md) explicam o gate e os consumidores. As versões anteriores das entradas estão em [continuidade/2026-10-08](historico/continuidade/2026-10-08): cópias integrais verificadas contra o caminho/SHA original, cujos links pertencem ao commit de origem. Não restam atalhos em caminhos antigos; o campo `moves` do contrato documental registra cada par de caminho antigo e destino.
 
 ## Catálogo por finalidade e domínio
 

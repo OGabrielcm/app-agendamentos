@@ -107,13 +107,6 @@
       "status": "vigente"
     },
     {
-      "path": "docs/contrato-f1-recebimento-manual-2026-10-07.md",
-      "role": "compatibilidade",
-      "domain": "financeiro",
-      "status": "atalho",
-      "canonical": "docs/contratos/financeiro/contrato-f1-recebimento-manual-2026-10-07.md"
-    },
-    {
       "path": "docs/contratos/agenda/contrato-agenda-g3-catalogo-2026-10-05.md",
       "role": "contrato",
       "domain": "agenda",
@@ -1961,7 +1954,7 @@
     {
       "source": "docs/contrato-f1-recebimento-manual-2026-10-07.md",
       "target": "docs/contratos/financeiro/contrato-f1-recebimento-manual-2026-10-07.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/contrato-m2-excecao-pontual-2026-10-07.md",
