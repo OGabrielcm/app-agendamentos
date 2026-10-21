@@ -23,7 +23,6 @@ public sealed record FinanceSummaryDto(DateOnly From, DateOnly To, string TimeZo
 public sealed class ProfessionalFinanceSummaryService(IDbContextFactory<AppDbContext> contexts, TimeProvider clock,
     IOptions<AgendaOptions> options)
 {
-    private const int ReceivableLimit = 200;
     private static readonly string[] Methods = ["Pix", "Credito", "Debito", "Dinheiro", "NaoInformado"];
 
     public async Task<FinanceSummaryDto> SummaryAsync(PersonalExportCredential credential, DateOnly? from,
@@ -102,7 +101,7 @@ public sealed class ProfessionalFinanceSummaryService(IDbContextFactory<AppDbCon
                 return new FinanceDayDto(day, paid.Where(x => LocalDay(x.PaidAtUtc!.Value) == day)
                     .Sum(x => x.AmountCents ?? 0));
             }).ToList(),
-            receivable.Take(ReceivableLimit).ToList(),
+            receivable,
             items.Where(x => x.Status == "AReceber" || x.Date >= start && x.Date <= end ||
                     x.PaidAtUtc is DateTime at && at >= startUtc && at < endUtc)
                 .OrderByDescending(x => x.Date).ThenByDescending(x => x.StartTime).ToList());

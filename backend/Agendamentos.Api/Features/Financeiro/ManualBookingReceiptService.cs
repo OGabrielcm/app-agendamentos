@@ -34,7 +34,11 @@ public sealed class ManualBookingReceiptService(IDbContextFactory<AppDbContext> 
         }
         await using var check = await contexts.CreateDbContextAsync(ct);
         await credential.VerifyAsync(check, clock, ct);
-        await EnsureVisibleAsync(check, credential.Actor, await ReadBookingAsync(check, credential.Actor, bookingId, ct), ct);
+        var current = await ReadBookingAsync(check, credential.Actor, bookingId, ct);
+        await EnsureVisibleAsync(check, credential.Actor, current, ct);
+        if (result.Receipt is { } receipt && HasFinancialDetails(receipt) &&
+            !await CanSeeFinancialDetailsAsync(check, credential.Actor, current, receipt.BookingId, ct))
+            result = result with { Receipt = RedactFinancialDetails(receipt) };
         ct.ThrowIfCancellationRequested();
         return result;
     }
@@ -82,8 +86,17 @@ public sealed class ManualBookingReceiptService(IDbContextFactory<AppDbContext> 
         await using var check = await contexts.CreateDbContextAsync(ct);
         await credential.VerifyAsync(check, clock, ct);
         if (companyId is Guid currentCompany) await EnsureCompanyListAsync(check, credential.Actor, currentCompany, ct);
-        foreach (var item in result.Items)
-            await EnsureVisibleAsync(check, credential.Actor, await ReadBookingAsync(check, credential.Actor, item.BookingId, ct), ct);
+        var checkedItems = result.Items.ToArray();
+        for (var i = 0; i < checkedItems.Length; i++)
+        {
+            var item = checkedItems[i];
+            var current = await ReadBookingAsync(check, credential.Actor, item.BookingId, ct);
+            await EnsureVisibleAsync(check, credential.Actor, current, ct);
+            if (item.Receipt is { } receipt && HasFinancialDetails(receipt) &&
+                !await CanSeeFinancialDetailsAsync(check, credential.Actor, current, receipt.BookingId, ct))
+                checkedItems[i] = item with { Receipt = RedactFinancialDetails(receipt) };
+        }
+        result = result with { Items = checkedItems };
         ct.ThrowIfCancellationRequested();
         return result;
     }
@@ -271,11 +284,13 @@ public sealed class ManualBookingReceiptService(IDbContextFactory<AppDbContext> 
                 reasons.Add(kind == ManualReceiptReceiverKind.CompanyCash ? "COMPANY_PAID_CYCLE_REQUIRED" : "PERSONAL_FINANCIAL_RIGHT_REQUIRED");
             receivers.Add(new(kind.ToString(), actor, actorName, reasons.Count == 0, reasons));
         }
+        var mappedReceipt = receipt is null ? null : Map(receipt,
+            await CanSeeFinancialDetailsAsync(db, actor, data, receipt.BookingId, ct));
         return new(booking.Id, booking.CompanyId, booking.PersonalOwnerId, receipt is null ? "Pending" : "Confirmed",
             booking.CustomerId, booking.Customer.Name, booking.ServiceId, booking.ServiceName,
             booking.ProfessionalId, booking.Professional.Nome, snapshot?.PriceCents, "BRL",
             snapshot?.State.ToString() ?? "LegacyUnknown", data.Evidence.AttributionNeedsReview,
-            receivers, receipt is null ? null : Map(receipt), blockers);
+            receivers, mappedReceipt, blockers);
     }
 
     private static async Task EnsureReceiverAsync(AppDbContext db, Guid actor, BookingData data,
@@ -302,6 +317,20 @@ public sealed class ManualBookingReceiptService(IDbContextFactory<AppDbContext> 
     private static Task<bool> PermissionAsync(AppDbContext db, Guid actor, Guid company, string permission,
         CancellationToken ct) => db.PermissoesVinculo.AsNoTracking().AnyAsync(x => x.Funcao == permission && x.Permitida &&
             x.Vinculo.EmpresaId == company && x.Vinculo.UsuarioId == actor && x.Vinculo.Estado == EstadoVinculo.Ativo, ct);
+
+    private static async Task<bool> CanSeeFinancialDetailsAsync(AppDbContext db, Guid actor, BookingData data,
+        Guid bookingId, CancellationToken ct)
+    {
+        var receipt = await db.Set<ManualBookingReceipt>().AsNoTracking()
+            .SingleOrDefaultAsync(x => x.BookingId == bookingId, ct);
+        if (receipt is null) return false;
+        if (receipt.FinancialOwnerUserId == actor) return true;
+        if (receipt.ReceiverKind != ManualReceiptReceiverKind.CompanyCash ||
+            data.Booking.CompanyId is not Guid company || receipt.CompanyId != company) return false;
+        return await IsOwnerAsync(db, actor, company, ct) ||
+            await PermissionAsync(db, actor, company, FuncoesEmpresa.FinanceiroDashboardLer, ct) ||
+            await PermissionAsync(db, actor, company, FuncoesEmpresa.FinanceiroPagamentosConfirmar, ct);
+    }
 
     internal static async Task<PaidProof?> SelectPaidProofAsync(AppDbContext db, Guid actor, Guid? company,
         ManualReceiptReceiverKind kind, DateTime now, CancellationToken ct)
@@ -425,10 +454,22 @@ public sealed class ManualBookingReceiptService(IDbContextFactory<AppDbContext> 
         CancellationToken ct) => db.Set<ManualBookingReceipt>().AsNoTracking()
         .SingleOrDefaultAsync(x => x.ActorId == actor && x.CommandId == command, ct);
 
-    private static ManualBookingReceiptDto Map(ManualBookingReceipt receipt) => new(receipt.Id, receipt.BookingId,
+    private static ManualBookingReceiptDto Map(ManualBookingReceipt receipt, bool includeFinancialDetails = true) => new(receipt.Id, receipt.BookingId,
         receipt.ReceiverKind.ToString(), receipt.ReceiverUserId, receipt.ReceiverName,
-        receipt.PriceCents, receipt.Currency, receipt.ConfirmedAtUtc, receipt.PaymentMethod?.ToString(),
-        receipt.DiscountCents, receipt.PriceCents - receipt.DiscountCents);
+        receipt.PriceCents, receipt.Currency, receipt.ConfirmedAtUtc,
+        includeFinancialDetails ? receipt.PaymentMethod?.ToString() : null,
+        includeFinancialDetails ? receipt.DiscountCents : null,
+        includeFinancialDetails ? receipt.PriceCents - receipt.DiscountCents : null);
+
+    private static bool HasFinancialDetails(ManualBookingReceiptDto receipt) =>
+        receipt.PaymentMethod is not null || receipt.DiscountCents is not null || receipt.ReceivedCents is not null;
+
+    private static ManualBookingReceiptDto RedactFinancialDetails(ManualBookingReceiptDto receipt) => receipt with
+    {
+        PaymentMethod = null,
+        DiscountCents = null,
+        ReceivedCents = null
+    };
 
     private static string EncodeCursor(Guid actor, string context, Guid? company, DateOnly date, Guid booking) =>
         WebEncoders.Base64UrlEncode(Encoding.ASCII.GetBytes(
