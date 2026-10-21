@@ -10,7 +10,7 @@ public sealed record ReceiptReceiverDto(string ReceiverKind, Guid ReceiverUserId
 
 public sealed record ManualBookingReceiptDto(Guid Id, Guid BookingId, string ReceiverKind,
     Guid ReceiverUserId, string ReceiverName, long PriceCents, string Currency, DateTime ConfirmedAtUtc,
-    string? PaymentMethod = null, long DiscountCents = 0, long ReceivedCents = 0);
+    string? PaymentMethod = null, long? DiscountCents = null, long? ReceivedCents = null);
 
 public sealed record ManualBookingReceiptPreviewDto(Guid BookingId, Guid? CompanyId,
     Guid? PersonalOwnerId, string Status, Guid CustomerId, string CustomerName, Guid ServiceId,
