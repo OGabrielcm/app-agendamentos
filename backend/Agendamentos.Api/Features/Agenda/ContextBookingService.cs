@@ -355,7 +355,7 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
                 throw new BusinessException(409, "TRANSICAO_INVALIDA", "O cliente já chegou para este atendimento.");
             if (booking.ConfirmedAtUtc is null)
             {
-                booking.ConfirmedAtUtc = time.GetUtcNow().UtcDateTime;
+                booking.ConfirmedAtUtc = Truncate(time.GetUtcNow());
                 Audit(actor, "AgendamentoContextual.Confirmado", id);
                 await SaveTransition(ct);
             }
@@ -366,11 +366,11 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
         => RunCancellationAsync(db, async () =>
         {
             var booking = await PersonalScheduled(actor, id, ct);
-            if (booking.Date != DateOnly.FromDateTime(agendaClock.LocalNow))
-                throw new BusinessException(409, "CHEGADA_FORA_DO_DIA", "A chegada só pode ser marcada no dia do atendimento.");
             if (booking.ArrivedAtUtc is null)
             {
-                booking.ArrivedAtUtc = time.GetUtcNow().UtcDateTime;
+                if (booking.Date != DateOnly.FromDateTime(agendaClock.LocalNow))
+                    throw new BusinessException(409, "CHEGADA_FORA_DO_DIA", "A chegada só pode ser marcada no dia do atendimento.");
+                booking.ArrivedAtUtc = Truncate(time.GetUtcNow());
                 Audit(actor, "AgendamentoContextual.ClienteChegou", id);
                 await SaveTransition(ct);
             }
@@ -473,6 +473,9 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
         }
         return null;
     }
+
+    private static DateTime Truncate(DateTimeOffset instant) =>
+        new(instant.UtcTicks - instant.UtcTicks % 10, DateTimeKind.Utc);
 
     private static ContextBookingDto Map(ContextBooking booking, string customerName) =>
         new(booking.Id, booking.CustomerId, customerName, booking.ServiceId, booking.ServiceName,
