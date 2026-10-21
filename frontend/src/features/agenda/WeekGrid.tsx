@@ -2,7 +2,7 @@ import { dateLabel } from "../../shared/time";
 import type { Booking, TimeBlock, WorkingHours } from "./agendaModel";
 import { hhmm, minutes, openSpans, shown, shownLabel } from "./agendaModel";
 
-const hourHeight = 48;
+const hourHeight = 64;
 
 export default function WeekGrid({
   days,
@@ -142,7 +142,7 @@ export default function WeekGrid({
                     <button
                       type="button"
                       key={block.id}
-                      className={`agenda-week-block${end - start < 45 ? " compact" : ""}`}
+                      className={`agenda-week-block${end - start < 50 ? " compact" : ""}`}
                       style={{ top: top(start), height: height(start, end) }}
                       onClick={() => onBlock(block.id)}
                     >
@@ -159,7 +159,7 @@ export default function WeekGrid({
                   const start = minutes(booking.startTime);
                   const end = minutes(booking.endTime);
                   const state = shown(booking);
-                  const compact = end - start < 45;
+                  const compact = end - start < 50;
                   return (
                     <button
                       type="button"

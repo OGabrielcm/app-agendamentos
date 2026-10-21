@@ -2761,8 +2761,8 @@ svg {
     linear-gradient(to bottom, var(--line) 1px, transparent 1px),
     linear-gradient(to bottom, #f0f2ec 1px, transparent 1px);
   background-size:
-    100% 48px,
-    100% 12px;
+    100% 64px,
+    100% 16px;
 }
 .agenda-week-column.today {
   background-color: #f6f9f0;
@@ -3965,7 +3965,7 @@ a.pro-phone:hover {
 }
 .ag-row {
   display: grid;
-  grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+  grid-template-columns: 4.25rem minmax(0, 1fr) auto;
   gap: 0.75rem;
   align-items: center;
   width: 100%;
@@ -3991,6 +3991,7 @@ a.pro-phone:hover {
   font-size: 0.8rem;
 }
 .ag-row-time {
+  white-space: nowrap;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -4470,4 +4471,8 @@ button.ag-month-cell:hover {
   .ag-form-row {
     grid-template-columns: 1fr;
   }
+}
+.agenda-week-booking.compact,
+.agenda-week-block.compact {
+  justify-content: flex-start;
 }

@@ -269,7 +269,10 @@ export default function ProfessionalAgendaPage({ api }: { api: Api }) {
           c.toUpperCase(),
         )
       : active === "semana"
-        ? `Semana de ${dateLabel(week[0], { day: "numeric", month: "short" })} a ${dateLabel(week[week.length - 1], { day: "numeric", month: "short" })}`
+        ? `Semana de ${dateLabel(week[0], { day: "numeric", month: "short" })} a ${dateLabel(week[week.length - 1], { day: "numeric", month: "short" })}`.replace(
+            /\./g,
+            "",
+          )
         : `${longDay(date)}${date === current ? " · hoje" : ""}`;
 
   const grid = (days: string[]) => (
