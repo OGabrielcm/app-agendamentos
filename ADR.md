@@ -272,7 +272,7 @@ Em 09/09/2026, Gabriel solicitou e confirmou a troca de `Entities` por `Models`,
 
 **Decisão:** seguir a opção C da revisão final: adicionar empresa, espaços, vínculos e permissões por empresa, preservando os endpoints e dados legados até migração ensaiada. Toda autorização nova usa contexto e recurso no servidor. Funções financeiras estão desligadas para atendentes por padrão; transferência, encerramento definitivo e assinatura nunca são delegáveis. Empresa recém-criada fica em rascunho com assinatura inativa até existir fluxo de plano pago. Este recorte não atribui automaticamente dados antigos a uma empresa.
 
-**Consequências:** permissões novas não substituem ainda as políticas globais de endpoints antigos; os dois caminhos devem permanecer separados até a migração de clientes e reservas. A coluna empresarial de auditoria é opcional nos eventos históricos. Novas restrições de profissional/espaço só entram quando a reserva tiver contexto e espaço, com teste concorrente no PostgreSQL antes de retirar a proteção anterior. O [SDD da fundação](docs/sdd-v2-fundacao.md) especifica o recorte; [plano](docs/plano-implementacao-v2.md) e [aceite](docs/criterios-aceite-v2-fundacao.md) governam as etapas seguintes.
+**Consequências:** permissões novas não substituem ainda as políticas globais de endpoints antigos; os dois caminhos devem permanecer separados até a migração de clientes e reservas. A coluna empresarial de auditoria é opcional nos eventos históricos. Novas restrições de profissional/espaço só entram quando a reserva tiver contexto e espaço, com teste concorrente no PostgreSQL antes de retirar a proteção anterior. O [SDD da fundação](docs/contratos/empresas/sdd-v2-fundacao.md) especifica o recorte; [plano](docs/historico/transicao-v1-v2/plano-implementacao-v2.md) e [aceite](docs/produto/criterios-aceite-v2-fundacao.md) governam as etapas seguintes.
 
 ## ADR-23 · Clientes v2 com propriedade explícita, sem atribuição automática dos legados
 
@@ -280,7 +280,7 @@ Em 09/09/2026, Gabriel solicitou e confirmou a troca de `Entities` por `Models`,
 
 O cadastro antigo não possui e-mail nem vínculo confiável com empresa ou usuário. Atribuí-lo ao primeiro proprietário seria uma inferência de propriedade e poderia expor dados. O primeiro recorte 1B cria `ClientesContextuais` com exatamente um dono, pessoal ou empresarial, mantendo `Clientes` e as reservas antigas no caminho do MVP. A API v2 sempre filtra por contexto e recurso; IDs alheios retornam 404. A aplicação não copia automaticamente registros antigos.
 
-Essa separação evita vazamento durante a transição, mas exige uma reconciliação explícita antes de desativar o catálogo anterior. O acesso inicial do profissional a clientes empresariais usa os cadastros que ele criou; quando houver reservas v2, deve ser ampliado para os clientes de seus próprios atendimentos. O [SDD deste recorte](docs/sdd-v2-clientes-contextuais.md) define contratos e limites.
+Essa separação evita vazamento durante a transição, mas exige uma reconciliação explícita antes de desativar o catálogo anterior. O acesso inicial do profissional a clientes empresariais usa os cadastros que ele criou; quando houver reservas v2, deve ser ampliado para os clientes de seus próprios atendimentos. O [SDD deste recorte](docs/contratos/agenda/sdd-v2-clientes-contextuais.md) define contratos e limites.
 
 ## ADR-24 · Catálogo v2 isolado e modelo empresarial explícito
 
@@ -288,7 +288,7 @@ Essa separação evita vazamento durante a transição, mas exige uma reconcilia
 
 O serviço antigo não identifica proprietário pessoal ou empresa. Criar `ServicosContextuais` evita que um serviço do MVP apareça indevidamente em outro contexto. A empresa escolhe `Centralizado` ou `PorProfissional` antes de cadastrar serviços; a troca posterior fica bloqueada até existir um fluxo de migração guiada. No catálogo individual, cada serviço aponta o profissional dono. `CatalogoGerir` é função delegável pelo proprietário; os demais membros só editam os próprios serviços quando o modelo for por profissional. Todos os acessos são verificados no servidor, e as mudanças ficam auditadas.
 
-Consequência: o catálogo v2 ainda não é utilizável pela agenda antiga. A nova migração apenas adiciona tabela e coluna, sem copiar dados legados. Preço e duração serão registrados como histórico imutável quando a reserva v2 existir. Ver [SDD dos serviços](docs/sdd-v2-servicos-contextuais.md).
+Consequência: o catálogo v2 ainda não é utilizável pela agenda antiga. A nova migração apenas adiciona tabela e coluna, sem copiar dados legados. Preço e duração serão registrados como histórico imutável quando a reserva v2 existir. Ver [SDD dos serviços](docs/contratos/agenda/sdd-v2-servicos-contextuais.md).
 
 ## ADR-25 · Agenda particular v2 aditiva antes do vínculo empresarial
 
@@ -296,7 +296,7 @@ Consequência: o catálogo v2 ainda não é utilizável pela agenda antiga. A no
 
 A agenda do MVP não identifica inequivocamente uma atuação particular nem cobre a futura reserva de espaço. Adicionar `AgendamentosContextuais` com dono explícito, referência ao profissional e ao espaço, snapshot de serviço e intervalo UTC calculado permite construir a agenda v2 sem reatribuir registros antigos. A primeira API escreve somente atendimentos particulares de contas não ligadas a um `PrestadorId` legado. O atendimento empresarial espera vínculo, horários contratados e convites; a interface de agendamento v2 espera comunicação ao cliente. Esta separação evita afirmar que o fluxo completo já está pronto.
 
-Exclusões GiST na nova tabela impedem colisão de profissional e espaço entre reservas contextuais; transação serializável protege a cota de 30 por mês. As exclusões da tabela antiga permanecem. O risco remanescente é a coexistência entre agenda legada e contextual, além dos futuros bloqueios contratuais: antes da migração/publicação é obrigatório ensaiar a ponte de dados e comprovar conflito entre todos os contextos. Ver [SDD da agenda particular](docs/sdd-v2-agenda-particular.md).
+Exclusões GiST na nova tabela impedem colisão de profissional e espaço entre reservas contextuais; transação serializável protege a cota de 30 por mês. As exclusões da tabela antiga permanecem. O risco remanescente é a coexistência entre agenda legada e contextual, além dos futuros bloqueios contratuais: antes da migração/publicação é obrigatório ensaiar a ponte de dados e comprovar conflito entre todos os contextos. Ver [SDD da agenda particular](docs/historico/v2/primeiros-recortes/sdd-v2-agenda-particular.md).
 
 ## ADR-26 · Convite como proposta e origem dos períodos contratados
 
@@ -304,7 +304,7 @@ Exclusões GiST na nova tabela impedem colisão de profissional e espaço entre 
 
 O convite guarda a proposta semanal e o aceite explícito. Enquanto pendente e vigente, seus períodos reservam somente o espaço; após o aceite, o vínculo ativo referencia o convite aceito e os períodos também bloqueiam a agenda particular do profissional. A referência no vínculo impede que períodos de um vínculo encerrado voltem a bloquear após eventual novo convite. Criação e aceite revalidam conflitos em transações serializáveis; os atendimentos já marcados não são alterados automaticamente.
 
-Este recorte aceita apenas conta existente e mostra o convite na área autenticada. E-mail, ingresso de pessoa ainda sem conta, termos financeiros, mudanças de acordo, encerramento e agenda empresarial aguardam recortes específicos. Não interpretar a API inicial como conclusão do fluxo de comunicação aprovado. Ver [SDD de convites](docs/sdd-v2-convites-horarios.md).
+Este recorte aceita apenas conta existente e mostra o convite na área autenticada. E-mail, ingresso de pessoa ainda sem conta, termos financeiros, mudanças de acordo, encerramento e agenda empresarial aguardam recortes específicos. Não interpretar a API inicial como conclusão do fluxo de comunicação aprovado. Ver [SDD de convites](docs/contratos/empresas/sdd-v2-convites-horarios.md).
 
 ## ADR-27 · Agendamento empresarial restrito ao acordo aceito
 
@@ -312,13 +312,13 @@ Este recorte aceita apenas conta existente e mostra o convite na área autentica
 
 O primeiro caminho de escrita empresarial exige vínculo profissional ativo, espaço ativo e intervalo integralmente coberto por período semanal de convite aceito. Atendimento avulso fora do acordo exigirá fluxo próprio de aprovação bilateral; não é aceito silenciosamente pela mesma rota. A tabela contextual é compartilhada com a agenda particular para aplicar as exclusões de profissional e espaço entre os dois contextos.
 
-Na mesma empresa, o cliente não pode ocupar intervalos sobrepostos por padrão. A exceção aprovada em D1 requer configuração do proprietário e confirmação do operador, auditada por atendimento. Uma exclusão GiST protege a regra padrão mesmo sob concorrência, e transações serializáveis protegem a confirmação da exceção. O prazo empresarial de cancelamento é configurável sem impedir a ação; a reserva mantém preço e duração originais. A API de base não envia comunicação ao cliente nem substitui a agenda legada antes da reconciliação. Ver [SDD da agenda empresarial](docs/sdd-v2-agenda-empresa.md).
+Na mesma empresa, o cliente não pode ocupar intervalos sobrepostos por padrão. A exceção aprovada em D1 requer configuração do proprietário e confirmação do operador, auditada por atendimento. Uma exclusão GiST protege a regra padrão mesmo sob concorrência, e transações serializáveis protegem a confirmação da exceção. O prazo empresarial de cancelamento é configurável sem impedir a ação; a reserva mantém preço e duração originais. A API de base não envia comunicação ao cliente nem substitui a agenda legada antes da reconciliação. Ver [SDD da agenda empresarial](docs/historico/v2/primeiros-recortes/sdd-v2-agenda-empresa.md).
 
 ## ADR-28 · Calendário pessoal agregado sem ampliar escopo empresarial
 
 **Data:** 2026-09-23. **Estado:** recorte de leitura em branch empilhada para revisão.
 
-A pessoa precisa enxergar compromissos particulares e empresariais em um só lugar, inclusive tempo de cadeira reservado sem cliente. A consulta agregada recebe apenas a identidade da sessão, não um ID arbitrário de profissional; lista os próprios atendimentos e somente acordos de vínculos ativos cujo convite aceito ainda é o vigente. Ao encerrar o vínculo, o calendário pessoal perde esses itens, enquanto o histórico autorizado permanece no contexto empresarial. A agenda da empresa continua com autorização própria e pode mostrar todos os atendimentos apenas para quem recebeu essa função. A interface v2 não depende da leitura da agenda legada para iniciar. Ver [SDD do calendário](docs/sdd-v2-calendario.md).
+A pessoa precisa enxergar compromissos particulares e empresariais em um só lugar, inclusive tempo de cadeira reservado sem cliente. A consulta agregada recebe apenas a identidade da sessão, não um ID arbitrário de profissional; lista os próprios atendimentos e somente acordos de vínculos ativos cujo convite aceito ainda é o vigente. Ao encerrar o vínculo, o calendário pessoal perde esses itens, enquanto o histórico autorizado permanece no contexto empresarial. A agenda da empresa continua com autorização própria e pode mostrar todos os atendimentos apenas para quem recebeu essa função. A interface v2 não depende da leitura da agenda legada para iniciar. Ver [SDD do calendário](docs/contratos/agenda/sdd-v2-calendario.md).
 
 ## ADR-29 · Escrita particular inicial sem antecipar comunicação ao cliente
 
@@ -326,7 +326,7 @@ A pessoa precisa enxergar compromissos particulares e empresariais em um só lug
 
 O calendário v2 passa a permitir a criação de atendimento particular com cliente e serviço do mesmo contexto. A API mantém a validação final de bloqueios, cota e conflito, enquanto a interface mostra preço/duração e evita repetir uma escrita de resultado incerto sem conferência. Conclusão e falta exigem confirmação explícita; pagamento não é inferido do resultado do atendimento.
 
-Remarcação e cancelamento por iniciativa da equipe ainda não aparecem nessa interface, pois a comunicação automática ao cliente e o fluxo de proposta seguem pendentes. A tela informa essa limitação para a criação. Nada é publicado nem conciliado com a agenda do MVP neste recorte. Ver [SDD da operação particular](docs/sdd-v2-operacao-particular.md).
+Remarcação e cancelamento por iniciativa da equipe ainda não aparecem nessa interface, pois a comunicação automática ao cliente e o fluxo de proposta seguem pendentes. A tela informa essa limitação para a criação. Nada é publicado nem conciliado com a agenda do MVP neste recorte. Ver [SDD da operação particular](docs/historico/v2/primeiros-recortes/sdd-v2-operacao-particular.md).
 
 ## ADR-30 · Opções empresariais derivadas do acordo vigente
 
@@ -334,7 +334,7 @@ Remarcação e cancelamento por iniciativa da equipe ainda não aparecem nessa i
 
 A tela empresarial precisa apresentar nomes, espaços e janelas contratadas sem usar a lista administrativa de vínculos, que é exclusiva do proprietário, nem expor agendas de colegas ao profissional comum. Uma consulta específica recebe a data e deriva opções do vínculo profissional ativo e do convite aceito atualmente; a função `AgendaGerir` amplia a escolha para os profissionais da empresa. A assinatura inativa impede novas marcações.
 
-A consulta não promete disponibilidade: a operação de escrita mantém toda a validação transacional. A resposta não inclui clientes ou compromissos particulares. Ver [SDD das opções empresariais](docs/sdd-v2-opcoes-agenda-empresa.md).
+A consulta não promete disponibilidade: a operação de escrita mantém toda a validação transacional. A resposta não inclui clientes ou compromissos particulares. Ver [SDD das opções empresariais](docs/contratos/agenda/sdd-v2-opcoes-agenda-empresa.md).
 
 ## ADR-31 · Marcação empresarial guiada pelo acordo, com confirmação da exceção
 
@@ -342,13 +342,13 @@ A consulta não promete disponibilidade: a operação de escrita mantém toda a 
 
 O formulário empresarial usa o acordo vigente para orientar profissional, espaço e período, e o catálogo/cliente do mesmo contexto. A janela contratada não equivale a disponibilidade livre: a escrita no servidor decide e devolve o conflito específico. Se o cliente já tiver compromisso simultâneo e a empresa permitir a exceção, a pessoa que agenda precisa confirmá-la explicitamente antes de repetir a operação; conflitos de profissional ou espaço nunca recebem essa opção.
 
-Sem comunicação automática ao cliente, a interface informa a obrigação de avisá-lo pelo canal habitual. Remarcação e cancelamento ficam fora deste recorte. Ver [SDD da marcação empresarial](docs/sdd-v2-marcacao-empresa.md).
+Sem comunicação automática ao cliente, a interface informa a obrigação de avisá-lo pelo canal habitual. Remarcação e cancelamento ficam fora deste recorte. Ver [SDD da marcação empresarial](docs/contratos/agenda/sdd-v2-marcacao-empresa.md).
 
 ## ADR-32 · Ação empresarial por atendimento visível
 
 **Data:** 2026-09-24. **Estado:** implementação em branch empilhada para revisão.
 
-Ler toda a agenda de uma empresa não implica poder concluir ou registrar falta nos atendimentos de colegas. A API passa a informar `canManage` por atendimento, calculado para a pessoa autenticada com base em `AgendaGerir` ou na autoria profissional. A interface usa esse indicador para mostrar a ação, mas a escrita continua verificando a permissão atual no servidor; revogação não depende da atualização da tela. O componente de confirmação é compartilhado entre particular e empresa, com mensagem adequada ao contexto e sem misturar pagamento ao resultado. Ver [SDD do resultado empresarial](docs/sdd-v2-resultado-empresa.md).
+Ler toda a agenda de uma empresa não implica poder concluir ou registrar falta nos atendimentos de colegas. A API passa a informar `canManage` por atendimento, calculado para a pessoa autenticada com base em `AgendaGerir` ou na autoria profissional. A interface usa esse indicador para mostrar a ação, mas a escrita continua verificando a permissão atual no servidor; revogação não depende da atualização da tela. O componente de confirmação é compartilhado entre particular e empresa, com mensagem adequada ao contexto e sem misturar pagamento ao resultado. Ver [SDD do resultado empresarial](docs/historico/v2/primeiros-recortes/sdd-v2-resultado-empresa.md).
 
 ## ADR-33 · Prévia revisável e gravação atômica de série particular
 
@@ -356,7 +356,7 @@ Ler toda a agenda de uma empresa não implica poder concluir ou registrar falta 
 
 A recorrência aprovada exige que a pessoa veja todas as datas antes de assumir os compromissos. O navegador gera as frequências escolhidas, mas envia ao servidor a lista explícita depois de ajustes, retiradas e reposições. A prévia verifica conflitos e cota sem reservar horários. A confirmação revalida a lista inteira em transação serializável e grava todas as ocorrências ou nenhuma; a interface não trata uma prévia favorável como garantia de disponibilidade. Isso preserva a decisão de não completar uma série parcialmente em silêncio.
 
-`SeriesId` e `SeriesIndex` opcionais identificam uma sequência sem alterar reservas antigas. Cada ocorrência segue independente para estado, preço, cancelamento e pagamento futuro. Edição em lote da sequência e comunicação agregada ao cliente dependem dos recortes seguintes. Ver [SDD da série particular](docs/sdd-v2-recorrencia-particular.md).
+`SeriesId` e `SeriesIndex` opcionais identificam uma sequência sem alterar reservas antigas. Cada ocorrência segue independente para estado, preço, cancelamento e pagamento futuro. Edição em lote da sequência e comunicação agregada ao cliente dependem dos recortes seguintes. Ver [SDD da série particular](docs/contratos/agenda/sdd-v2-recorrencia-particular.md).
 
 ## ADR-34 · Série empresarial usa o acordo vigente por ocorrência
 
@@ -364,7 +364,7 @@ A recorrência aprovada exige que a pessoa veja todas as datas antes de assumir 
 
 A criação empresarial reutiliza a identificação de série da tabela contextual, mas não presume que o período escolhido para a primeira data se repita em todos os dias. Cada ocorrência precisa estar integralmente coberta pelo vínculo e espaço aceitos. A prévia verifica profissional, espaço e cliente sem mostrar detalhes da agenda particular ou de outra empresa; a criação revalida em transação serializável e grava todas as datas ou nenhuma.
 
-A exceção de simultaneidade do cliente continua limitada à política da empresa e à confirmação explícita **por data**. Colisões de profissional ou espaço não admitem essa exceção. A lista de datas é decidida pelo operador, com aviso de conflitos e confirmação da redução; prévia não é reserva. Não há nova migração, envio automático ou mudança do acordo neste recorte. Ver [SDD da série empresarial](docs/sdd-v2-recorrencia-empresa.md).
+A exceção de simultaneidade do cliente continua limitada à política da empresa e à confirmação explícita **por data**. Colisões de profissional ou espaço não admitem essa exceção. A lista de datas é decidida pelo operador, com aviso de conflitos e confirmação da redução; prévia não é reserva. Não há nova migração, envio automático ou mudança do acordo neste recorte. Ver [SDD da série empresarial](docs/contratos/agenda/sdd-v2-recorrencia-empresa.md).
 
 ## ADR-35 · Link do cliente como segredo individual e revogável
 
@@ -372,7 +372,7 @@ A exceção de simultaneidade do cliente continua limitada à política da empre
 
 O cliente não possui conta. Um segredo aleatório por atendimento autoriza somente a consulta resumida e o cancelamento daquele atendimento; o banco guarda apenas o hash. Emitir novo link revoga o anterior, e o atendimento deixa de ser consultável após seu término. O segredo fica no fragmento da URL do navegador e é transmitido à API no corpo do POST, para não aparecer no caminho das requisições. A página não lista outros atendimentos, clientes ou dados financeiros.
 
-O cancelamento admite mensagem opcional e continua possível após o prazo da política, enquanto o atendimento não começou. A política classifica tardio sem criar cobrança. A trilha de auditoria registra a ação sem atribuir ao cliente uma identidade de usuário inexistente. A agenda autorizada mostra a origem e a mensagem. E-mail automático, central de notificações, proposta de troca e tratamento de fechamento permanecem necessários na fase 4. Ver [SDD do link](docs/sdd-v2-link-cliente.md).
+O cancelamento admite mensagem opcional e continua possível após o prazo da política, enquanto o atendimento não começou. A política classifica tardio sem criar cobrança. A trilha de auditoria registra a ação sem atribuir ao cliente uma identidade de usuário inexistente. A agenda autorizada mostra a origem e a mensagem. E-mail automático, central de notificações, proposta de troca e tratamento de fechamento permanecem necessários na fase 4. Ver [SDD do link](docs/contratos/agenda/sdd-v2-link-cliente.md).
 
 ## ADR-36 · V2 assume o domínio e encerra o protótipo v1
 
@@ -382,7 +382,7 @@ As decisões aditivas anteriores protegeram dados legados enquanto sua natureza 
 
 Retirar do código ativo os controladores, serviços, telas, modelos e rotas de negócio da v1. Uma nova migration remove suas tabelas e os campos de conta que prendem a identidade ao prestador/papel global antigo. Preservar ASP.NET Identity, contas, sessões, links de acesso, auditoria, saúde e operação; a pessoa continua identificada por uma conta, enquanto a autorização empresarial vem do vínculo e função atuais. Conservar as migrations históricas no repositório para que bancos vazios possam ser criados pela cadeia completa.
 
-A migration de remoção destrói as linhas fictícias antigas. Ela não é instrução para apagar contas nem substitui a exigência de backup e ensaio antes de aplicar no serviço hospedado. O _pre-deploy_ atual do Railway migra antes de trocar a instância; a publicação precisa parar a aplicação antiga antes de alterar o schema. Ver [blueprint do corte](docs/blueprint-cutover-v2.md). Uma nova função de IA para a v2 e a política de ativação empresarial aguardam definição de produto; não manter o fluxo de IA antigo apenas para aparentar que a nova função existe.
+A migration de remoção destrói as linhas fictícias antigas. Ela não é instrução para apagar contas nem substitui a exigência de backup e ensaio antes de aplicar no serviço hospedado. O _pre-deploy_ atual do Railway migra antes de trocar a instância; a publicação precisa parar a aplicação antiga antes de alterar o schema. Ver [blueprint do corte](docs/historico/transicao-v1-v2/blueprint-cutover-v2.md). Uma nova função de IA para a v2 e a política de ativação empresarial aguardam definição de produto; não manter o fluxo de IA antigo apenas para aparentar que a nova função existe.
 
 ## ADR-37 · Corte sem reversão por Down e backups por versão
 
@@ -412,7 +412,7 @@ Em vez de aguardar o fim de todas as funcionalidades, manter `vault-app-agendame
 
 Propriedade da empresa não cria automaticamente um vínculo profissional: o dono propõe períodos em rota que fixa sua identidade e o papel no servidor, depois aceita o próprio acordo pelo fluxo comum. O aceite revalida espaços e conflitos pessoais; o vínculo aceito torna o dono candidato a atendimentos, mantendo a empresa única na lista e sua atuação particular separada. A rota comum continua recusando convite para si mesmo.
 
-Espaço pode ser renomeado, ativado ou desativado por quem possui `EspacosGerir`. Ativação respeita capacidade; desativação não apaga nem cancela e é bloqueada por atendimento futuro, convite vigente ou período aceito com vínculo ativo. A transação serializável torna a decisão compatível com criações concorrentes. A interface usa permissões recebidas para mostrar ações, e o serviço revalida cada escrita. Ver [contrato do recorte](docs/sdd-v2-gestao-empresa.md).
+Espaço pode ser renomeado, ativado ou desativado por quem possui `EspacosGerir`. Ativação respeita capacidade; desativação não apaga nem cancela e é bloqueada por atendimento futuro, convite vigente ou período aceito com vínculo ativo. A transação serializável torna a decisão compatível com criações concorrentes. A interface usa permissões recebidas para mostrar ações, e o serviço revalida cada escrita. Ver [contrato do recorte](docs/contratos/empresas/sdd-v2-gestao-empresa.md).
 
 ## ADR-41 · Convite empresarial não redefine senha de conta existente
 
@@ -420,7 +420,7 @@ Espaço pode ser renomeado, ativado ou desativado por quem possui `EspacosGerir`
 
 Permitir que pessoa sem conta entre por convite empresarial, com link compartilhado manualmente. Criar conta pendente, convite e link na mesma transação; `AccountLinks.CompanyInvitationId` liga o segredo somente à proposta correspondente. O link usa hash e finalidade `empresa`, e sua consulta pública apresenta o acordo antes da criação de senha. A senha ativa a conta, mas não aceita o vínculo: a pessoa entra e decide explicitamente, com revalidação de conflitos.
 
-Conta existente ativa continua recebendo apenas convite comum, sem link de senha. Conta pendente de administrador/outra empresa não pode ser tomada por um proprietário. Revogação, expiração e reemissão invalidam ou revalidam o link conforme o estado do convite, sem apagar histórico. A coluna nova é opcional para preservar os links administrativos anteriores. Ver [SDD do cadastro pelo convite](docs/sdd-v2-cadastro-pelo-convite.md).
+Conta existente ativa continua recebendo apenas convite comum, sem link de senha. Conta pendente de administrador/outra empresa não pode ser tomada por um proprietário. Revogação, expiração e reemissão invalidam ou revalidam o link conforme o estado do convite, sem apagar histórico. A coluna nova é opcional para preservar os links administrativos anteriores. Ver [SDD do cadastro pelo convite](docs/contratos/empresas/sdd-v2-cadastro-pelo-convite.md).
 
 Depois que um link empresarial for emitido, voltar à API anterior seria inseguro: ela não conhece a finalidade e não verificaria revogação do convite ao definir a senha. Por isso, o `Down` da migration de vínculo é bloqueado, e a publicação deve retirar todas as instâncias antigas antes de liberar o formulário novo. Falhas posteriores exigem correção para frente ou recuperação controlada por backup validado.
 
@@ -432,7 +432,7 @@ Sem provedor de e-mail nesta etapa, o link compartilhado manualmente prova somen
 
 Gabriel optou por validar comunicação sem serviço novo. Confirmações, lembretes e avisos de alteração/cancelamento nascem na mesma unidade de trabalho da agenda contextual. Um processador em segundo plano revalida o atendimento e captura a mensagem em caixa persistida, sem transporte externo; a interface nunca afirma que houve entrega por e-mail. Falhas de captura usam tentativas limitadas e pendência auditável, sem desfazer a reserva. A mesma fila poderá receber eventos dos próximos fluxos de mudança quando existirem, sem simulá-los agora.
 
-Cada job pertence a uma atuação e cliente; leitura e reenvio exigem direito de gerir agenda, e corrigir endereço exige também direito de gerir clientes na empresa. Conteúdo mínimo evita links individuais, celular, preços e segredos. Estado concorrente, bloqueio de linha e chave única impedem captura dupla. A migration é aditiva; seu `Down` é bloqueado porque apagaria fila e histórico. Publicação requer ensaio em backup restaurado, API antiga retirada antes da migração, smoke e backup posterior. Ver [SDD](docs/sdd-v2-comunicacao-local.md).
+Cada job pertence a uma atuação e cliente; leitura e reenvio exigem direito de gerir agenda, e corrigir endereço exige também direito de gerir clientes na empresa. Conteúdo mínimo evita links individuais, celular, preços e segredos. Estado concorrente, bloqueio de linha e chave única impedem captura dupla. A migration é aditiva; seu `Down` é bloqueado porque apagaria fila e histórico. Publicação requer ensaio em backup restaurado, API antiga retirada antes da migração, smoke e backup posterior. Ver [SDD](docs/contratos/agenda/sdd-v2-comunicacao-local.md).
 
 ## ADR-43 · Proposta conserva o atendimento e reserva a alternativa separadamente
 
@@ -440,7 +440,7 @@ Cada job pertence a uma atuação e cliente; leitura e reenvio exigem direito de
 
 O atendimento confirmado mantém seu ID, status e horário enquanto o cliente decide. `BookingChangeProposal` é uma linha distinta com contexto, cliente, intervalo alternativo, expiração e decisão auditada. A proposta pendente reserva temporariamente a alternativa, mas não aparece como atendimento confirmado nem consome cota. Índice único parcial impede duas propostas pendentes para o mesmo atendimento; três exclusões GiST parciais protegem profissional, espaço e cliente empresarial entre propostas. As migrations são aditivas e bloqueiam `Down` para não apagar decisões ou o vínculo com avisos.
 
-Reservas normais e propostas leem a outra tabela em transações serializáveis antes da escrita. Uma disputa detectada pelo PostgreSQL retorna 409; testes reais de duas conexões são obrigatórios porque as exclusões de uma tabela não cobrem a outra. O worker encerra prazos vencidos e cada escrita relevante invalida a proposta do atendimento original. Aceite revalida regras atuais antes de mover a mesma reserva; recusa/revogação/expiração não a alteram. [Contrato e limites](docs/sdd-v2-propostas-atendimento.md).
+Reservas normais e propostas leem a outra tabela em transações serializáveis antes da escrita. Uma disputa detectada pelo PostgreSQL retorna 409; testes reais de duas conexões são obrigatórios porque as exclusões de uma tabela não cobrem a outra. O worker encerra prazos vencidos e cada escrita relevante invalida a proposta do atendimento original. Aceite revalida regras atuais antes de mover a mesma reserva; recusa/revogação/expiração não a alteram. [Contrato e limites](docs/contratos/agenda/sdd-v2-propostas-atendimento.md).
 
 O contrato antigo `PUT .../reagendar` responde 409 `PROPOSTA_OBRIGATORIA`, sem escrita: uma mudança de horário confirmado exige aceite do cliente. O aviso da proposta entra apenas na caixa local e é ligado à proposta para interromper capturas obsoletas; não há envio externo nem token no texto. Clientes da API que usam a rota antiga precisam migrar para proposta e aceite.
 
@@ -450,19 +450,19 @@ O contrato antigo `PUT .../reagendar` responde 409 `PROPOSTA_OBRIGATORIA`, sem e
 
 Estender a proposta existente para reservar profissional/espaço de destino sem alterar o atendimento original antes do aceite. Guardar `OriginalProfessionalId/OriginalSpaceId` na proposta: depois que o mesmo atendimento muda de destino, os IDs de origem continuam auditáveis. A migration aditiva preenche propostas anteriores com seus campos de destino, que até aqui eram iguais à origem, cria as FKs/check e bloqueia `Down` para preservar o histórico. Aceite revalida vínculo e período do destino, espaço, operação, serviço e conflitos; recusa/expiração mantêm o original.
 
-Trocar profissional exige autorização empresarial `AgendaGerir` e serviço ativo do catálogo centralizado, mantendo preço e duração já combinados. No catálogo por profissional, novo prestador pode exigir outro serviço/preço: não presumir equivalência. Mudar apenas espaço para o mesmo profissional continua possível se houver acordo aceito para ele. O cliente compara nomes/horários de origem e destino pelo link; aviso local identifica o destino sem incluir segredo. Ver [SDD](docs/sdd-v2-transferencia-atendimento.md).
+Trocar profissional exige autorização empresarial `AgendaGerir` e serviço ativo do catálogo centralizado, mantendo preço e duração já combinados. No catálogo por profissional, novo prestador pode exigir outro serviço/preço: não presumir equivalência. Mudar apenas espaço para o mesmo profissional continua possível se houver acordo aceito para ele. O cliente compara nomes/horários de origem e destino pelo link; aviso local identifica o destino sem incluir segredo. Ver [SDD](docs/contratos/agenda/sdd-v2-transferencia-atendimento.md).
 
 ## ADR-45 · Acordo semanal muda por proposta versionada, sem perder reservas
 
 **Data:** 2026-09-29. **Estado:** integrado na `main c4f7328`; publicação pendente após pausa de deploys do Railway. O banco ativo ainda está no esquema anterior.
 
-Reutilizar convites e períodos como versões imutáveis dos horários do vínculo. Uma proposta aponta para o convite aceito que pretende substituir; o acordo atual só é marcado como substituído quando o profissional aceita e o vínculo troca de versão na mesma transação. Atendimentos futuros fora da nova escala impedem o aceite até resolução explícita pelo fluxo de cliente, sem cancelamento ou transferência automática. A alteração preserva papel e permissões; termos financeiros serão modelados com o pacote financeiro, quando houver condições aprovadas. [Contrato](docs/sdd-v2-alteracao-acordo-horarios.md).
+Reutilizar convites e períodos como versões imutáveis dos horários do vínculo. Uma proposta aponta para o convite aceito que pretende substituir; o acordo atual só é marcado como substituído quando o profissional aceita e o vínculo troca de versão na mesma transação. Atendimentos futuros fora da nova escala impedem o aceite até resolução explícita pelo fluxo de cliente, sem cancelamento ou transferência automática. A alteração preserva papel e permissões; termos financeiros serão modelados com o pacote financeiro, quando houver condições aprovadas. [Contrato](docs/contratos/empresas/sdd-v2-alteracao-acordo-horarios.md).
 
 ## ADR-46 · Saída aprovada bloqueia reservas e só conclui sem pendências
 
 **Data:** 2026-09-29. **Estado:** implementação em `feature/company-membership-exit`, não integrada/publicada. O gatilho final automático é a recomendação assumida na ausência de outra preferência; Gabriel pode ajustá-la antes da integração.
 
-Registrar pedido, data desejada e decisão em linha histórica própria. Um pedido sem resposta há sete dias não produz saída automática. A aprovação não remove o vínculo nem cancela atendimentos: somente bloqueia novas reservas na empresa a partir da data aprovada, invalida alternativas temporárias impossíveis e mantém consulta/cancelamento dos confirmados. O worker da API conclui automaticamente **após** a data e **somente** quando não há atendimento futuro ativo afetado, usando transação serializável e bloqueio de linha; encerra o vínculo e libera os períodos sem apagar histórico. A atuação particular continua independente. [Contrato](docs/sdd-v2-saida-vinculo.md).
+Registrar pedido, data desejada e decisão em linha histórica própria. Um pedido sem resposta há sete dias não produz saída automática. A aprovação não remove o vínculo nem cancela atendimentos: somente bloqueia novas reservas na empresa a partir da data aprovada, invalida alternativas temporárias impossíveis e mantém consulta/cancelamento dos confirmados. O worker da API conclui automaticamente **após** a data e **somente** quando não há atendimento futuro ativo afetado, usando transação serializável e bloqueio de linha; encerra o vínculo e libera os períodos sem apagar histórico. A atuação particular continua independente. [Contrato](docs/contratos/empresas/sdd-v2-saida-vinculo.md).
 
 ## ADR-47 · Conclusão automática da saída exige resolução explícita
 
@@ -470,7 +470,7 @@ Registrar pedido, data desejada e decisão em linha histórica própria. Um pedi
 
 Gabriel aprovou a conclusão automática do vínculo na data aprovada ou depois, somente quando todos os atendimentos afetados estiverem explicitamente resolvidos, sem novo clique do proprietário. Um atendimento ainda `Agendado` a partir da data aprovada continua pendente mesmo depois de seu horário terminar. Cancelamento, conclusão/falta explícitas ou remarcação/transferência aceita para destino compatível resolvem o impacto; uma proposta pendente não o resolve.
 
-O worker deve filtrar elegibilidade antes do limite do lote para não deixar pedidos bloqueados impedirem os seguintes, preservar a transação serializável e concluir pedido/vínculo/auditoria atomicamente. Dois workers e repetições não podem produzir conclusão duplicada. Gabriel autorizou correções, verificações e merge somente após PR revisada; publicação permanece fora desta rodada. [Contrato](docs/sdd-v2-saida-vinculo.md).
+O worker deve filtrar elegibilidade antes do limite do lote para não deixar pedidos bloqueados impedirem os seguintes, preservar a transação serializável e concluir pedido/vínculo/auditoria atomicamente. Dois workers e repetições não podem produzir conclusão duplicada. Gabriel autorizou correções, verificações e merge somente após PR revisada; publicação permanece fora desta rodada. [Contrato](docs/contratos/empresas/sdd-v2-saida-vinculo.md).
 
 ## ADR-48 — Primeira fase da IA ordena fatos de leitura autorizados
 
@@ -478,7 +478,7 @@ O worker deve filtrar elegibilidade antes do limite do lote para não deixar ped
 
 Começar pela própria agenda e lacunas particulares em janela diária explícita, calculadas deterministicamente com reservas, propostas vigentes e acordos aceitos. Projeções mínimas evitam enviar nomes, contatos, notas, preços e identificadores de domínio. O modelo local Ollama organiza referências dos fatos; cada referência e classificação é validada exatamente uma vez e o texto apresentado é produzido pela aplicação. O papel limitado do modelo evita publicar afirmações novas, mas sua utilidade precisa ser demonstrada e avaliada antes de marcar IA concluída.
 
-O snapshot de leitura PostgreSQL é coerente e termina antes do HTTP. Antes de apresentar a resposta, reconsultar os fatos e a credencial original (conta/stamp/função, sessão revogada/expirada e validade JWT): acesso inválido retorna 401; agenda ou acesso contextual alterado retorna 409. Sem escritas ou migrations. Loopback sem proxy/redirecionamento, limites de tempo/tamanho/concurrência e feature desabilitada por padrão. `qwen3:4b` reutiliza o nome técnico histórico, sem afirmar licença, digest, instalação ou capacidade verificados neste Windows. Consulta empresarial, inferência real, benchmark e aceite humano seguem abertos. [SDD](docs/sdd-v2-assistente-agenda-local.md) e [limites/evidências](docs/entrega-assistente-agenda-local.md).
+O snapshot de leitura PostgreSQL é coerente e termina antes do HTTP. Antes de apresentar a resposta, reconsultar os fatos e a credencial original (conta/stamp/função, sessão revogada/expirada e validade JWT): acesso inválido retorna 401; agenda ou acesso contextual alterado retorna 409. Sem escritas ou migrations. Loopback sem proxy/redirecionamento, limites de tempo/tamanho/concurrência e feature desabilitada por padrão. `qwen3:4b` reutiliza o nome técnico histórico, sem afirmar licença, digest, instalação ou capacidade verificados neste Windows. Consulta empresarial, inferência real, benchmark e aceite humano seguem abertos. [SDD](docs/contratos/agenda/sdd-v2-assistente-agenda-local.md) e [limites/evidências](docs/evidencias/entrega-assistente-agenda-local.md).
 
 ## ADR-49 — Exportação pessoal básica usa snapshot e projeção explícita
 
@@ -490,7 +490,7 @@ A UI baixa Blob somente por ação explícita, conserva a senha disponível dura
 
 ## ADR-50 — Propostas futuras de série preservam decisão individual
 
-**Data:** 02/10/2026. **Estado:** implementação da branch de continuidade, sem merge/publicação. [Contrato anterior ao código](docs/plano-retomada-cloud-2026-10-02.md).
+**Data:** 02/10/2026. **Estado:** implementação da branch de continuidade, sem merge/publicação. [Contrato anterior ao código](docs/contratos/agenda/plano-retomada-cloud-2026-10-02.md).
 
 Reutilizar a seleção autorizada de G1.1 e exigir escolha explícita de cada ocorrência. Prévia é somente leitura; confirmação reconsulta escolhas, conjunto e fatos relevantes em uma transação serializável. Fingerprint não depende do instante móvel de agora, mas prazo e disponibilidade são revalidados ao criar/confirmar. Cada proposta usa o aceite individual já existente; não há aceite automático da série, deslocamento implícito ou alteração do original ao criar.
 
@@ -498,7 +498,7 @@ Disputas com cancelamento individual exigem que suas leituras e invalidação da
 
 ## ADR-51 — Revisão de contato coincidente preserva cadastros e decisão explícita
 
-**Data:** 02/10/2026. **Estado:** implementação da branch de continuidade, sem merge/publicação. [Contrato G2.1](docs/plano-g2-pendencias-clientes-2026-10-02.md), fundamentado nas regras v2 §6.1.
+**Data:** 02/10/2026. **Estado:** implementação da branch de continuidade, sem merge/publicação. [Contrato G2.1](docs/contratos/agenda/plano-g2-pendencias-clientes-2026-10-02.md), fundamentado nas regras v2 §6.1.
 
 Detectar pares canônicos do mesmo contexto na transação serializável de criar/editar cliente. Coincidência usa a normalização de e-mail/celular existente, inclui inativos e não prova identidade. Registrar flags, referências, contexto, autor/instante e estado; nunca copiar contatos no registro, transferir associações ou bloquear cadastro urgente. Par único e decisão Different persistem quando contatos mudam; não há backfill nem reabertura automática.
 
@@ -510,11 +510,11 @@ Somente titular particular ou proprietário/ClientesGerir empresarial lista e de
 
 Contato coincidente não comprova identidade. G2.2 começa por prévia somente leitura de um par Pending: sobrevivente e fonte por campo obrigatórios, autorização contextual de gestão e inventário consistente das referências reais sem exposição de agenda/financeiro. A transação PostgreSQL é RepeatableRead/READ ONLY; ausência de escrita mantém registros, links, propostas, snapshots, avisos e histórico intactos. Reconsulta de autorização após o snapshot impede devolver o inventário a quem perdeu a gestão durante a consulta.
 
-O fingerprint v0.1 resume as escolhas/contagens/conflitos para a consulta; não autoriza confirmação nem detecta toda mudança de fatos com mesma contagem. Confirmação exige contrato durável, revalidação completa/versionada, concorrência/rollback e preservação das referências financeiras reais da frente 2. Different não reabre automaticamente; backfill/reabertura exigem contrato próprio. [Contrato, critérios e dependências](docs/contrato-paralelo-agenda-2026-10-05.md).
+O fingerprint v0.1 resume as escolhas/contagens/conflitos para a consulta; não autoriza confirmação nem detecta toda mudança de fatos com mesma contagem. Confirmação exige contrato durável, revalidação completa/versionada, concorrência/rollback e preservação das referências financeiras reais da frente 2. Different não reabre automaticamente; backfill/reabertura exigem contrato próprio. [Contrato, critérios e dependências](docs/contratos/agenda/contrato-paralelo-agenda-2026-10-05.md).
 
 ## ADR-53 — Inventário readonly não concede elegibilidade de exclusão ou encerramento
 
-**Data:** 05/10/2026. **Estado:** implementado na PR #37 em rascunho, em validação/revisão, sem merge/publicação. [Contrato schema 1](docs/contrato-paralelo-privacidade-2026-10-05.md), regras v2 §14 e primeira fatia autorizada por Gabriel.
+**Data:** 05/10/2026. **Estado:** implementado na PR #37 em rascunho, em validação/revisão, sem merge/publicação. [Contrato schema 1](docs/contratos/privacidade/contrato-paralelo-privacidade-2026-10-05.md), regras v2 §14 e primeira fatia autorizada por Gabriel.
 
 Exclusão da conta e encerramento definitivo empresarial são fluxos distintos. Antes de execução, expor inventário agregado das entidades existentes, pendências por estado e referências mínimas próprias; nunca transformar ausência de integração financeira em dívida zero ou inventar prazo/obrigação de retenção. Prévias sempre indeterminadas e não executáveis até financeiro, resolução de compromissos e política/estratégia de backups estarem compostos. Backups externos ficam como dependência sem contagem operacional verificada.
 
@@ -522,15 +522,15 @@ Reutilizar exportação pessoal schema 2 e auditoria do proprietário sem amplia
 
 ## ADR-54 — Auditoria particular associa ação e recurso ao titular
 
-**Data:** 05/10/2026. **Estado:** implementado/testado localmente e revisão independente aprovada; CI/composição pendentes, sem integração/publicação. [Contrato V1.3](docs/contrato-auditoria-particular-2026-10-05.md), regras aprovadas §14.1. ADR-53 pertence ao inventário readonly em PR separada; a composição documental será coordenada.
+**Data:** 05/10/2026. **Estado:** implementado/testado localmente e revisão independente aprovada; CI/composição pendentes, sem integração/publicação. [Contrato V1.3](docs/contratos/auditoria/contrato-auditoria-particular-2026-10-05.md), regras aprovadas §14.1. ADR-53 pertence ao inventário readonly em PR separada; a composição documental será coordenada.
 
 ActorId indica autoria, não a pessoa afetada. A leitura particular combina uma allowlist exata com ResourceId associado ao tipo de recurso particular próprio e EmpresaId nulo. Validar também reservas/propostas/séries/revisões/comunicações e suas referências antes de paginar; contexto contaminado ou autor externo associado a recurso próprio recebe 409 sem página. Não inferir associação de ações globais/desconhecidas nem projetar Identity, contatos, motivo livre ou corpo de avisos. Eventos de cliente sem usuário e processamento automático conservam autorId nulo com identificação específica; invalidação sem autor registrado não inventa atribuição.
 
-Snapshot PostgreSQL RepeatableRead/READ ONLY, DTO explícito e cursor por titular/contexto/instante/ID mantêm leitura paginada sem escrita. Verificação de credencial previamente existente na exportação pessoal passa ao seu record compartilhado, sem mudar fatos, claims, esquema ou resposta da exportação 2; nova conexão revalida a credencial após leitura. Nenhuma migration ou nova permissão empresarial. Auditoria profissional com reservas transferidas exige associação temporal própria; preservação mínima não concede acesso empresarial após saída. [Evidências e limites](docs/entrega-auditoria-particular-2026-10-05.md).
+Snapshot PostgreSQL RepeatableRead/READ ONLY, DTO explícito e cursor por titular/contexto/instante/ID mantêm leitura paginada sem escrita. Verificação de credencial previamente existente na exportação pessoal passa ao seu record compartilhado, sem mudar fatos, claims, esquema ou resposta da exportação 2; nova conexão revalida a credencial após leitura. Nenhuma migration ou nova permissão empresarial. Auditoria profissional com reservas transferidas exige associação temporal própria; preservação mínima não concede acesso empresarial após saída. [Evidências e limites](docs/evidencias/entrega-auditoria-particular-2026-10-05.md).
 
 ## ADR-55 — Direitos pagos e condições futuras com origem verificável
 
-**Data:** 05/10/2026. **Estado:** primeira fundação financeira verificada localmente, sem integração/publicação. [Contrato da frente](docs/contrato-paralelo-financeiro-planos-2026-10-05.md).
+**Data:** 05/10/2026. **Estado:** primeira fundação financeira verificada localmente, sem integração/publicação. [Contrato da frente](docs/contratos/financeiro/contrato-paralelo-financeiro-planos-2026-10-05.md).
 
 Ciclo pago pertence ao titular particular ou à empresa, usa intervalo UTC semiaberto, origem/evidência explícitas e capacidade empresarial de 5/10/20. Piloto e flag legada não comprovam pagamento; flag sem ciclo/piloto não habilita novas reservas. PostgreSQL rejeita períodos sobrepostos no mesmo contexto; fatos registrados são imutáveis na aplicação. Benefício financeiro do proprietário reconsulta propriedade atual e não remove a cota particular. Consulta/exportação e resolução de reservas existentes permanecem após expiração; excesso de espaços bloqueia operações novas sem desativação automática. Dívida desconhecida não é ausência de débito.
 
@@ -546,11 +546,11 @@ O proprietário atual pode obter cópia da operação empresarial mesmo após in
 
 Decisão: formato empresarial próprio schema 1 com whitelist explícita de cadastros, agenda, acordos e metadados de comunicação. Contatos de clientes empresariais fazem parte do cadastro autorizado; contatos de login e dados particulares são excluídos. Snapshot PostgreSQL readonly e nova verificação da credencial/propriedade precedem a entrega; referências contaminadas ou limites integrais geram erro sem attachment. Cache é impedido antes da autenticação, conforme correção já integrada em #37/#39.
 
-Consequências: preços armazenados são snapshots operacionais, sem cálculo financeiro. Exclusões são declaradas no envelope. Não há schema/migration, escrita, relatório financeiro ou permissão para membro após saída. Auditoria profissional depende de associações temporais próprias e retenção/exclusão executável continuam bloqueadas. [Contrato](docs/contrato-exportacao-empresarial-operacional-2026-10-05.md), [evidências/SHAs](docs/entrega-exportacao-empresarial-operacional-2026-10-05.md). Número novo sujeito à composição de outras PRs pelo orquestrador, sem reescrever ADRs históricos.
+Consequências: preços armazenados são snapshots operacionais, sem cálculo financeiro. Exclusões são declaradas no envelope. Não há schema/migration, escrita, relatório financeiro ou permissão para membro após saída. Auditoria profissional depende de associações temporais próprias e retenção/exclusão executável continuam bloqueadas. [Contrato](docs/contratos/privacidade/contrato-exportacao-empresarial-operacional-2026-10-05.md), [evidências/SHAs](docs/evidencias/entrega-exportacao-empresarial-operacional-2026-10-05.md). Número novo sujeito à composição de outras PRs pelo orquestrador, sem reescrever ADRs históricos.
 
 ## ADR-57 — Termos completos e captura financeira preservam origem
 
-**Data:** 05/10/2026. **Estado:** implementado/verificado localmente no código `96c0c2e` da fatia dependente #44; revisão/CI remotos e integração pendentes. [Contrato](docs/contrato-termos-monetarios-snapshot-2026-10-05.md), dependência v0.2 no SHA `468651a` da #42 em MERGE HOLD.
+**Data:** 05/10/2026. **Estado:** implementado/verificado localmente no código `96c0c2e` da fatia dependente #44; revisão/CI remotos e integração pendentes. [Contrato](docs/contratos/financeiro/contrato-termos-monetarios-snapshot-2026-10-05.md), dependência v0.2 no SHA `468651a` da #42 em MERGE HOLD.
 
 Agregar valores opcionais explícitos às versões já aceitas, com pares completos aluguel/período e comissão/base, sem converter ausência em zero ou apagar valores conhecidos por omissão. BRL/centavos, precisão e seleção temporal já aprovados no ADR-55; cortes de calendário permanecem pendentes, sem geração de acertos.
 
@@ -560,11 +560,11 @@ Capturar preço/contexto/data/profissional/raiz/versão/valores na transação d
 
 07/10/2026. Implementação em revisão na PR #51, sem integração/publicação. A regra v2 §14.1 autoriza ações que afetam a própria agenda; §5.1 retira acesso empresarial após saída. ActorId, profissional atual da reserva e vínculo reutilizado na reentrada não comprovam associação histórica.
 
-A primeira consulta usa somente convite/alteração ligado à raiz atual e criação com snapshot original imutável. Exclui classes sem prova suficiente, especialmente transferências e A→B→A; nenhuma interpolação/backfill. Papel atual Ativo/Profissional, cadeia validada e revalidação final em nova conexão preservam a autorização. Metadados novos exigem contrato próprio revisado. Snapshot financeiro é utilizado como fonte de associação sem selecionar valores; seu GET mínimo após saída não autoriza lista empresarial. Sem schema novo. [Contrato](docs/contrato-auditoria-profissional-2026-10-07.md). Numeração sujeita à composição pelo orquestrador.
+A primeira consulta usa somente convite/alteração ligado à raiz atual e criação com snapshot original imutável. Exclui classes sem prova suficiente, especialmente transferências e A→B→A; nenhuma interpolação/backfill. Papel atual Ativo/Profissional, cadeia validada e revalidação final em nova conexão preservam a autorização. Metadados novos exigem contrato próprio revisado. Snapshot financeiro é utilizado como fonte de associação sem selecionar valores; seu GET mínimo após saída não autoriza lista empresarial. Sem schema novo. [Contrato](docs/contratos/auditoria/contrato-auditoria-profissional-2026-10-07.md). Numeração sujeita à composição pelo orquestrador.
 
 ## ADR-59 — Declaração manual de recebimento conserva captura e autoria
 
-**Data:** 07/10/2026. **Estado:** implementada na branch F1/PR #50, gates locais aprovados em `5817b7c`; CI remota/integração como estados próprios, sem publicação de produção. Base efetiva `f56c94dafd2b0c6ad6466cf32d6d6f5c2df5e8b8`, com #42/#44 integradas. [Contrato v1.2](docs/contrato-f1-recebimento-manual-2026-10-07.md), [inventário consumidor](docs/inventario-f1-recebimentos-manuais-2026-10-07.md). Numeração reconciliada pelo orquestrador após integração da auditoria como ADR-58.
+**Data:** 07/10/2026. **Estado:** implementada na branch F1/PR #50, gates locais aprovados em `5817b7c`; CI remota/integração como estados próprios, sem publicação de produção. Base efetiva `f56c94dafd2b0c6ad6466cf32d6d6f5c2df5e8b8`, com #42/#44 integradas. [Contrato v1.2](docs/contratos/financeiro/contrato-f1-recebimento-manual-2026-10-07.md), [inventário consumidor](docs/contratos/financeiro/inventario-f1-recebimentos-manuais-2026-10-07.md). Numeração reconciliada pelo orquestrador após integração da auditoria como ADR-58.
 
 Primeira confirmação integral positiva somente após Concluido, com cliente/serviço/valor/recebedor apresentados e expectativas verificadas, sem alterar o atendimento nem recalcular catálogo/termos. Quem recebeu declara por modalidade explícita. Gabriel aprovou direito financeiro pessoal pago/benefício próprio para ProfessionalDirect empresarial; caixa exige proprietário atual ou grant exato FinanceiroPagamentosConfirmar e ciclo empresarial pago. Unknown com preço comprovado não impede confirmação; LegacyUnknown, origem inconsistente e qualquer transferência profissional aceita permanecem fora desta primeira escrita. Preço zero aguarda decisão específica.
 
@@ -574,7 +574,7 @@ Resposta incerta exige consulta pela chave antes de nova declaração. Pendênci
 
 ## ADR-60 — Prévia M2 isola a consulta fora do acordo
 
-**Data:** 07/10/2026. **Estado:** implementado e verificado localmente na PR #49; decisão técnica do recorte readonly autorizado. [Contrato v0.1](docs/contrato-m2-excecao-pontual-2026-10-07.md), [evidências/limites](docs/entrega-m2-excecao-pontual-2026-10-07.md). Número sujeito à composição pelo orquestrador, sem reescrever decisões anteriores.
+**Data:** 07/10/2026. **Estado:** implementado e verificado localmente na PR #49; decisão técnica do recorte readonly autorizado. [Contrato v0.1](docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-07.md), [evidências/limites](docs/evidencias/entrega-m2-excecao-pontual-2026-10-07.md). Número sujeito à composição pelo orquestrador, sem reescrever decisões anteriores.
 
 Validadores de criação/alteração comuns encerram a avaliação fora do acordo. A prévia M2 precisa mostrar todos os impedimentos sem alterar aqueles fluxos. Usar serviço/controlador/DTO/painel próprios, opções independentes do dia contratado, snapshot PostgreSQL readonly e contexto novo para revalidar identidade, autoridade e fatos. Reusar resolvedor financeiro integrado para raiz e presença de valores por data, sem dar `AgendaGerir` acesso aos valores/versão/condição de ausência. Períodos atuais mostram o acordo real; convites pendentes guardam somente espaço conforme regra existente.
 
