@@ -30,6 +30,7 @@ public sealed class StagingSyntheticSeedTests(PostgresFixture fixture) : Databas
         Guid.Parse("80000000-0000-4000-8000-000000000003");
     private static readonly Guid IndependentProfessionalPaidCycleId =
         Guid.Parse("90000000-0000-4000-8000-000000000001");
+    private static readonly Guid ManagerPaidCycleId = Guid.Parse("90000000-0000-4000-8000-000000000002");
     private const string IndependentProfessionalPasswordKey = "IndependentProfessionalPassword";
     private static readonly string[] KitAPasswordKeys =
         ["ManagerPassword", "ProfessionalPassword", "TesterOnePassword", "TesterTwoPassword"];
@@ -223,7 +224,7 @@ public sealed class StagingSyntheticSeedTests(PostgresFixture fixture) : Databas
     }
 
     [Fact]
-    public async Task Independent_professional_gets_one_synthetic_paid_cycle_once()
+    public async Task Manager_and_independent_professional_get_one_synthetic_paid_cycle_each_once()
     {
         await using var api = new TestApi(Fixture.ConnectionString,
             services => services.AddScoped<StagingSyntheticSeed>());
@@ -231,21 +232,26 @@ public sealed class StagingSyntheticSeedTests(PostgresFixture fixture) : Databas
 
         await using (var db = Fixture.CreateContext())
         {
-            var cycle = await db.Set<SubscriptionPaidCycle>().SingleAsync();
-            Assert.Equal(IndependentProfessionalPaidCycleId, cycle.Id);
-            Assert.Equal(IndependentProfessionalId, cycle.PersonalOwnerId);
-            Assert.Null(cycle.CompanyId);
-            Assert.Null(cycle.SpaceLimit);
-            Assert.Equal(PaidCycleOrigin.SyntheticTest, cycle.Origin);
-            Assert.Equal("staging-sintetico-profissional-autonomo", cycle.EvidenceReference);
-            Assert.Equal(TimeSpan.FromDays(365), cycle.EndsAtUtc - cycle.StartsAtUtc);
-            Assert.True(await PlanEntitlementPolicy.HasPersonalPaidCycleAsync(db, IndependentProfessionalId,
-                DateTime.UtcNow, default));
+            var cycles = await db.Set<SubscriptionPaidCycle>().OrderBy(x => x.Id).ToArrayAsync();
+            Assert.Equal([IndependentProfessionalPaidCycleId, ManagerPaidCycleId], cycles.Select(x => x.Id));
+            Assert.Equal([IndependentProfessionalId, ManagerId], cycles.Select(x => x.PersonalOwnerId!.Value));
+            Assert.Equal(["staging-sintetico-profissional-autonomo", "staging-sintetico-gestor"],
+                cycles.Select(x => x.EvidenceReference));
+            Assert.All(cycles, cycle =>
+            {
+                Assert.Null(cycle.CompanyId);
+                Assert.Null(cycle.SpaceLimit);
+                Assert.Equal(PaidCycleOrigin.SyntheticTest, cycle.Origin);
+                Assert.Equal(TimeSpan.FromDays(365), cycle.EndsAtUtc - cycle.StartsAtUtc);
+            });
+            foreach (var owner in new[] { IndependentProfessionalId, ManagerId })
+                Assert.True(await PlanEntitlementPolicy.HasPersonalPaidCycleAsync(db, owner, DateTime.UtcNow, default));
+            Assert.False(await PlanEntitlementPolicy.HasPersonalPaidCycleAsync(db, TesterOneId, DateTime.UtcNow, default));
         }
 
         await RunSeedAsync(api, new ConfigurationBuilder().Build());
         await using (var db = Fixture.CreateContext())
-            Assert.Equal(1, await db.Set<SubscriptionPaidCycle>().IgnoreQueryFilters().CountAsync());
+            Assert.Equal(2, await db.Set<SubscriptionPaidCycle>().IgnoreQueryFilters().CountAsync());
     }
 
     [Fact]
@@ -284,7 +290,8 @@ public sealed class StagingSyntheticSeedTests(PostgresFixture fixture) : Databas
         await Assert.ThrowsAsync<InvalidOperationException>(() => RunSeedAsync(api, SeedConfiguration()));
         await using (var db = Fixture.CreateContext())
         {
-            var cycle = await db.Set<SubscriptionPaidCycle>().IgnoreQueryFilters().SingleAsync();
+            var cycle = await db.Set<SubscriptionPaidCycle>().IgnoreQueryFilters()
+                .SingleAsync(x => x.Id == IndependentProfessionalPaidCycleId);
             Assert.Equal("divergente", cycle.EvidenceReference);
         }
     }
