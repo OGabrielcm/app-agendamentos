@@ -10,7 +10,7 @@ import {
 } from "../../shared/api";
 import { ErrorBox, Spinner } from "../../shared/components/UI";
 import type { WorkingHours } from "./agendaModel";
-import { workingHoursPath } from "./agendaModel";
+import { quarterSteps as steps, workingHoursPath } from "./agendaModel";
 
 type Interval = { startTime: string; endTime: string };
 
@@ -24,10 +24,6 @@ const dayNames = [
   "Sábado",
 ];
 const order = [1, 2, 3, 4, 5, 6, 0];
-const steps = Array.from({ length: 96 }, (_, index) => {
-  const minutes = index * 15;
-  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
-});
 const hhmm = (value: string) => value.slice(0, 5);
 
 function problem(days: Interval[][]) {
@@ -110,8 +106,9 @@ export default function WorkingHoursSettings({ api }: { api: Api }) {
     <div className="panel access-panel">
       <h2>Horário de atendimento</h2>
       <p>
-        Define os horários livres, a ocupação e os avisos da agenda. Mudar o
-        horário não move nem cancela atendimentos já marcados.
+        Vale para todas as semanas, sem precisar preencher de novo. Define os
+        horários livres, a ocupação e os avisos da agenda. Mudar o horário não
+        move nem cancela atendimentos já marcados.
       </p>
       {stored.loading ? <Spinner /> : null}
       {stored.error ? (

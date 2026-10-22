@@ -64,6 +64,16 @@ const shortDay = (date: string) =>
     /\./g,
     "",
   );
+function relativeDay(date: string, current: string) {
+  const days = Math.round(
+    (Date.parse(date + "T12:00:00Z") - Date.parse(current + "T12:00:00Z")) /
+      86400000,
+  );
+  if (!days) return "hoje";
+  if (days === 1) return "amanhã";
+  if (days === -1) return "ontem";
+  return days > 0 ? `em ${days} dias` : `há ${-days} dias`;
+}
 const plural = (count: number, one: string, many: string) =>
   `${count} ${count === 1 ? one : many}`;
 
@@ -273,7 +283,7 @@ export default function ProfessionalAgendaPage({ api }: { api: Api }) {
             /\./g,
             "",
           )
-        : `${longDay(date)}${date === current ? " · hoje" : ""}`;
+        : `${longDay(date)} · ${relativeDay(date, current)}`;
 
   const grid = (days: string[]) => (
     <div className="ag-grid-card">

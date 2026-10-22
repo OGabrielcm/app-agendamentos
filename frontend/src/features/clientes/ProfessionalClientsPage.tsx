@@ -536,15 +536,19 @@ function ServiceForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [nameError, setNameError] = useState(false);
-  const options = durations.includes(duration)
-    ? durations
-    : [...durations, duration].sort((left, right) => left - right);
+  const [durationError, setDurationError] = useState(false);
+  const options =
+    !duration || durations.includes(duration)
+      ? durations
+      : [...durations, duration].sort((left, right) => left - right);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     const missingName = !name.trim();
+    const badDuration = duration < 1 || duration > 1439;
     setNameError(missingName);
-    if (missingName) return;
+    setDurationError(badDuration);
+    if (missingName || badDuration) return;
     setBusy(true);
     setError("");
     try {
@@ -606,6 +610,26 @@ function ServiceForm({
               </button>
             ))}
           </div>
+          <label className="pro-duration-custom">
+            Ou digite em minutos
+            <input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={1439}
+              value={duration || ""}
+              onChange={(event) =>
+                setDuration(
+                  Math.min(1439, Math.max(0, Number(event.target.value) || 0)),
+                )
+              }
+            />
+          </label>
+          {durationError ? (
+            <span className="pro-error">
+              Informe uma duração entre 1 e 1439 minutos.
+            </span>
+          ) : null}
         </fieldset>
         <label className="pro-field">
           Preço

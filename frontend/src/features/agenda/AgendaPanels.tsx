@@ -27,6 +27,7 @@ import {
   minutes,
   money,
   openSpans,
+  quarterSteps,
   shown,
   shownLabel,
   whatsappLink,
@@ -193,7 +194,7 @@ export function BookingPanel({
   return (
     <Modal side title="Novo agendamento" close={close} busy={busy}>
       <form
-        className="ag-form"
+        className="modal-body ag-form"
         onSubmit={(event) => void save(event)}
         noValidate
       >
@@ -241,12 +242,15 @@ export function BookingPanel({
           </label>
           <label>
             Horário
-            <input
-              type="time"
-              step={900}
+            <select
               value={time}
               onChange={(event) => setTime(event.target.value)}
-            />
+            >
+              <option value="">Escolha o horário</option>
+              {quarterSteps.map((step) => (
+                <option key={step}>{step}</option>
+              ))}
+            </select>
           </label>
         </div>
         <CheckBox check={check} />
@@ -399,7 +403,7 @@ export function BookingDetail({
 
   return (
     <Modal side title={booking.customerName} close={close} busy={busy}>
-      <div className="ag-detail">
+      <div className="modal-body ag-detail">
         <span className={`ag-chip s-${state}`}>{shownLabel[state]}</span>
         <dl className="ag-kv">
           <div>
@@ -575,7 +579,7 @@ export function BlockPanel({
   return (
     <Modal side title="Bloquear horário" close={close} busy={busy}>
       <form
-        className="ag-form"
+        className="modal-body ag-form"
         onSubmit={(event) => void save(event)}
         noValidate
       >
@@ -591,21 +595,25 @@ export function BlockPanel({
         <div className="ag-form-row">
           <label>
             Início
-            <input
-              type="time"
-              step={900}
+            <select
               value={start}
               onChange={(event) => setStart(event.target.value)}
-            />
+            >
+              {quarterSteps.map((step) => (
+                <option key={step}>{step}</option>
+              ))}
+            </select>
           </label>
           <label>
             Fim
-            <input
-              type="time"
-              step={900}
+            <select
               value={end}
               onChange={(event) => setEnd(event.target.value)}
-            />
+            >
+              {quarterSteps.map((step) => (
+                <option key={step}>{step}</option>
+              ))}
+            </select>
           </label>
         </div>
         <label>
@@ -669,7 +677,7 @@ export function BlockDetail({
   }
   return (
     <Modal side title={block.reason} close={close} busy={busy}>
-      <div className="ag-detail">
+      <div className="modal-body ag-detail">
         <dl className="ag-kv">
           <div>
             <dt>Dia</dt>

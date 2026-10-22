@@ -110,9 +110,19 @@ function range(period: Period, current: string) {
   return { from, to: moveDay(next.toISOString().slice(0, 10), -1) };
 }
 
-function chargeMessage(item: Item, pixKey: string) {
+function chargeMessage(item: Item, pixKey: string | null) {
   const first = item.customerName.trim().split(/\s+/)[0];
-  return `Olá, ${first}! Segue a chave Pix para o pagamento de ${item.serviceName} (${shortDay(item.date)}): ${pixKey}. Valor: ${money(item.amountCents ?? 0)}. Obrigado!`;
+  const amount = money(item.amountCents ?? 0);
+  return pixKey
+    ? `Olá, ${first}! Segue a chave Pix para o pagamento de ${item.serviceName} (${shortDay(item.date)}): ${pixKey}. Valor: ${amount}. Obrigado!`
+    : `Olá, ${first}! Passando para lembrar do pagamento de ${item.serviceName} (${shortDay(item.date)}). Valor: ${amount}. Obrigado!`;
+}
+
+function whatsappLink(mobile: string, text: string) {
+  const phone = digits(mobile);
+  const number =
+    phone.length === 10 || phone.length === 11 ? `55${phone}` : phone;
+  return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
 }
 
 async function copyText(text: string) {
@@ -233,18 +243,16 @@ export default function ProfessionalFinancePage({
   );
   const visible = showAll ? shown : shown.slice(0, 10);
 
-  async function charge(item: Item) {
-    if (!pixKey) {
-      setNotice(
-        "Cadastre sua chave Pix em Minha conta para cobrar pelo WhatsApp.",
-      );
-      return;
-    }
-    const text = chargeMessage(item, pixKey);
+  function charge(item: Item) {
+    window.open(
+      whatsappLink(item.customerMobile, chargeMessage(item, pixKey)),
+      "_blank",
+      "noopener",
+    );
     setNotice(
-      (await copyText(text))
-        ? `Mensagem copiada. Cole no WhatsApp de ${item.customerName.split(" ")[0]}.`
-        : `Não deu para copiar. Mensagem: ${text}`,
+      pixKey
+        ? `Abrimos o WhatsApp de ${item.customerName.split(" ")[0]} com a mensagem pronta. Confira e envie.`
+        : "Abrimos o WhatsApp com a mensagem pronta. Cadastre sua chave Pix em Minha conta para enviá-la junto.",
     );
   }
 
@@ -397,7 +405,7 @@ export default function ProfessionalFinancePage({
                         <button
                           className="button secondary fin-icon-button"
                           type="button"
-                          onClick={() => void charge(item)}
+                          onClick={() => charge(item)}
                         >
                           <Icon name="chat" size={15} />
                           Cobrar no WhatsApp
@@ -445,83 +453,83 @@ export default function ProfessionalFinancePage({
                 </button>
               ))}
             </div>
-            <div className="fin-table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Data</th>
-                    <th>Cliente</th>
-                    <th>Serviço</th>
-                    <th>Forma</th>
-                    <th>Status</th>
-                    <th className="fin-right">Valor</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {visible.map((item) => (
-                    <tr key={item.bookingId}>
-                      <td className="fin-muted">
-                        {shortDay(item.date)}
-                        <small>{item.startTime}</small>
-                      </td>
-                      <td>{item.customerName}</td>
-                      <td>
-                        {item.serviceName}
-                        {item.discountCents ? (
-                          <small>desconto de {money(item.discountCents)}</small>
-                        ) : null}
-                      </td>
-                      <td>
-                        {item.paymentMethod ? (
-                          <span className="fin-method">
-                            <i
-                              style={{
-                                background: methods.find(
-                                  (method) => method.key === item.paymentMethod,
-                                )?.color,
-                              }}
-                            />
-                            {methodLabel(item.paymentMethod)}
-                          </span>
-                        ) : item.status === "AReceber" ? (
-                          <button
-                            className="button secondary"
-                            type="button"
-                            onClick={() => {
-                              setNotice("");
-                              setPaying(item.bookingId);
-                            }}
-                          >
-                            Registrar
-                          </button>
-                        ) : (
-                          <span className="fin-muted">—</span>
-                        )}
-                      </td>
-                      <td>
-                        <span
-                          className={`fin-status ${item.status.toLowerCase()}`}
-                        >
-                          {statusLabel[item.status]}
-                        </span>
-                      </td>
-                      <td className="fin-right fin-value">
-                        {item.amountCents === null
-                          ? "—"
-                          : money(item.amountCents)}
-                      </td>
-                    </tr>
-                  ))}
-                  {!visible.length ? (
+            {!visible.length ? (
+              <p className="fin-empty">Nada neste filtro.</p>
+            ) : (
+              <div className="fin-table-wrap">
+                <table>
+                  <thead>
                     <tr>
-                      <td colSpan={6} className="fin-empty">
-                        Nada neste filtro.
-                      </td>
+                      <th>Data</th>
+                      <th>Cliente</th>
+                      <th>Serviço</th>
+                      <th>Forma</th>
+                      <th>Status</th>
+                      <th className="fin-right">Valor</th>
                     </tr>
-                  ) : null}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {visible.map((item) => (
+                      <tr key={item.bookingId}>
+                        <td className="fin-muted">
+                          {shortDay(item.date)}
+                          <small>{item.startTime}</small>
+                        </td>
+                        <td>{item.customerName}</td>
+                        <td>
+                          {item.serviceName}
+                          {item.discountCents ? (
+                            <small>
+                              desconto de {money(item.discountCents)}
+                            </small>
+                          ) : null}
+                        </td>
+                        <td>
+                          {item.paymentMethod ? (
+                            <span className="fin-method">
+                              <i
+                                style={{
+                                  background: methods.find(
+                                    (method) =>
+                                      method.key === item.paymentMethod,
+                                  )?.color,
+                                }}
+                              />
+                              {methodLabel(item.paymentMethod)}
+                            </span>
+                          ) : item.status === "AReceber" ? (
+                            <button
+                              className="button secondary"
+                              type="button"
+                              onClick={() => {
+                                setNotice("");
+                                setPaying(item.bookingId);
+                              }}
+                            >
+                              Registrar
+                            </button>
+                          ) : (
+                            <span className="fin-muted">—</span>
+                          )}
+                        </td>
+                        <td>
+                          <span
+                            className={`fin-status ${item.status.toLowerCase()}`}
+                          >
+                            {statusLabel[item.status]}
+                          </span>
+                        </td>
+                        <td className="fin-right fin-value">
+                          {item.amountCents === null
+                            ? "—"
+                            : money(item.amountCents)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
             {shown.length > 10 ? (
               <div className="fin-more">
                 <button
@@ -675,7 +683,9 @@ function DaysCard({
               period === "semana" ||
               index === 0 ||
               index === days.length - 1 ||
-              Number(day.date.slice(8)) % 5 === 0 ? (
+              (Number(day.date.slice(8)) % 5 === 0 &&
+                index >= 2 &&
+                days.length - 1 - index >= 3) ? (
                 <span
                   key={day.date}
                   style={{ left: `${((index + 0.5) / days.length) * 100}%` }}

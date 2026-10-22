@@ -4476,3 +4476,201 @@ button.ag-month-cell:hover {
 .agenda-week-block.compact {
   justify-content: flex-start;
 }
+.audit-list {
+  margin: 0.75rem 0 1.25rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: #fbfbf8;
+  scrollbar-gutter: stable;
+}
+.pro-duration-custom {
+  display: grid;
+  gap: 0.3rem;
+  margin-top: 0.6rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.pro-duration-custom input {
+  max-width: 9rem;
+}
+.privacy-section > p {
+  margin-bottom: 0.5rem;
+}
+.privacy-section .panel,
+.privacy-block {
+  margin: 0;
+  padding: 1.1rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.privacy-section .panel h2 {
+  font-size: 1.15rem;
+}
+.privacy-block h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1.15rem;
+}
+.privacy-block h4 {
+  margin: 1.1rem 0 0.4rem;
+}
+.privacy-print-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.privacy-kv {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+}
+.privacy-kv div {
+  display: flex;
+  gap: 0.75rem;
+}
+.privacy-kv dt {
+  min-width: 5rem;
+  color: var(--muted);
+}
+.privacy-kv dd {
+  margin: 0;
+}
+.privacy-items {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.privacy-items li {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.privacy-items span {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.bottom-nav {
+  display: none;
+}
+@media (max-width: 850px) {
+  .app-shell.professional .sidebar nav {
+    display: none;
+  }
+  .app-shell.professional .sidebar {
+    padding-bottom: 18px;
+  }
+  .app-shell.professional main {
+    padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+  }
+  .bottom-nav {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    padding: 0.35rem 0.5rem calc(0.35rem + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    background: var(--forest);
+  }
+  .bottom-nav a {
+    display: grid;
+    justify-items: center;
+    gap: 0.2rem;
+    padding: 0.4rem 0.25rem;
+    border-radius: 0.6rem;
+    color: #c7d8cf;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-decoration: none;
+    background: none;
+  }
+  .bottom-nav a svg {
+    width: 20px;
+    height: 20px;
+  }
+  .bottom-nav a.selected {
+    background: var(--lime);
+    color: var(--forest);
+  }
+  .app-shell.professional .ag-toast,
+  .app-shell.professional .toast {
+    bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (max-width: 760px) {
+  .pro-headrow {
+    display: none;
+  }
+  .pro-crow {
+    grid-template-areas:
+      "who actions"
+      "phone actions";
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.35rem 0.75rem;
+  }
+  .pro-crow .pro-who {
+    grid-area: who;
+  }
+  .pro-crow .pro-phone {
+    grid-area: phone;
+    padding-left: 3.15rem;
+  }
+  .pro-crow .pro-actions {
+    grid-area: actions;
+    flex-direction: column;
+  }
+  .pro-srow {
+    grid-template-areas:
+      "name name"
+      "pill price"
+      "toggle edit";
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.5rem 0.75rem;
+  }
+  .pro-srow > strong {
+    grid-area: name;
+  }
+  .pro-srow .pro-pill {
+    grid-area: pill;
+    justify-self: start;
+  }
+  .pro-srow .pro-price {
+    grid-area: price;
+    justify-self: end;
+  }
+  .pro-srow .pro-toggle {
+    grid-area: toggle;
+    justify-self: start;
+  }
+  .pro-srow .pro-edit {
+    grid-area: edit;
+  }
+}
+@media print {
+  body.printing-data * {
+    visibility: hidden;
+  }
+  body.printing-data .privacy-print,
+  body.printing-data .privacy-print * {
+    visibility: visible;
+  }
+  body.printing-data .privacy-print {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    border: 0;
+  }
+  body.printing-data .privacy-print button {
+    display: none;
+  }
+}
