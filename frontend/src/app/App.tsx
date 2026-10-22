@@ -277,7 +277,7 @@ function Login({
         </div>
         <p className="login-footnote">
           {professionalMode
-            ? "Sua agenda de atendimentos em um só lugar."
+            ? "Agenda · cada atendimento no seu lugar."
             : "Sua agenda particular e suas empresas em uma conta."}
         </p>
       </section>
@@ -329,7 +329,7 @@ function Workspace({
     ? route
     : "agenda";
   return (
-    <div className="app-shell">
+    <div className={professionalMode ? "app-shell professional" : "app-shell"}>
       <a
         className="skip-link"
         href="#main-content"
@@ -391,17 +391,17 @@ function Workspace({
         </div>
       </aside>
       <div className="main-area">
-        <header className="topbar">
-          <span>
-            <span className="status-dot" />
-            Organização que acompanha você
-          </span>
-          <span className="topbar-account">
-            {professionalMode
-              ? "Minha agenda"
-              : "Atuação particular e empresas"}
-          </span>
-        </header>
+        {professionalMode ? null : (
+          <header className="topbar">
+            <span>
+              <span className="status-dot" />
+              Organização que acompanha você
+            </span>
+            <span className="topbar-account">
+              Atuação particular e empresas
+            </span>
+          </header>
+        )}
         <main id="main-content" tabIndex={-1}>
           {active === "ciclos-pagos" ? null : active === "operacao" ? (
             <OperationsPage api={api} />
@@ -436,11 +436,34 @@ function Workspace({
             </div>
           ) : null}
         </main>
-        <footer className="app-footer">
-          <span>Agenda · cada atendimento no seu lugar.</span>
-          <span>Sua sessão dura até quatro horas. Use Sair para encerrar.</span>
-        </footer>
+        {professionalMode ? null : (
+          <footer className="app-footer">
+            <span>Agenda · cada atendimento no seu lugar.</span>
+            <span>
+              Sua sessão dura até quatro horas. Use Sair para encerrar.
+            </span>
+          </footer>
+        )}
       </div>
+      {professionalMode ? (
+        <nav className="bottom-nav" aria-label="Navegação no celular">
+          {visibleNavigation.map((item) => (
+            <a
+              key={item.id}
+              className={active === item.id ? "selected" : undefined}
+              href={`#/${item.id}`}
+              aria-current={active === item.id ? "page" : undefined}
+            >
+              <Icon name={item.icon} />
+              {item.id === "atuacao"
+                ? "Clientes"
+                : item.id === "conta"
+                  ? "Conta"
+                  : item.label}
+            </a>
+          ))}
+        </nav>
+      ) : null}
       {toast ? (
         <div className="toast" role="status">
           <Icon name="check" />

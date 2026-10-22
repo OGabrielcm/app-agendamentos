@@ -148,6 +148,9 @@ export function freeSpans(open: Span[], busy: Span[], from: number) {
   return free;
 }
 
+export const quarterSteps = Array.from({ length: 96 }, (_, index) =>
+  hhmm(index * 15),
+);
 export const nextQuarter = (value: number) => Math.ceil(value / 15) * 15;
 
 export function weekStart(date: string) {

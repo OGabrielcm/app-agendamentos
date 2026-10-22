@@ -12,6 +12,18 @@ import { ErrorBox, Spinner } from "../../shared/components/UI";
 
 export const pixKeyPath = "/api/v2/financeiro/chave-pix";
 
+export function pixKeyProblem(key: string) {
+  const numbers = key.replace(/\D/g, "");
+  const onlyDigits = /^[\d.\-/()\s+]+$/.test(key);
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(key)) return "";
+  if (
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(key)
+  )
+    return "";
+  if (onlyDigits && [10, 11, 12, 13, 14].includes(numbers.length)) return "";
+  return "Use um CPF, CNPJ, e-mail, celular com DDD ou chave aleatória.";
+}
+
 export default function PixKeySettings({ api }: { api: Api }) {
   const stored = useQuery<{ pixKey: string | null }>("pix-key", (signal) =>
     api(pixKeyPath, { signal }),
@@ -27,8 +39,18 @@ export default function PixKeySettings({ api }: { api: Api }) {
   async function save(event: FormEvent) {
     event.preventDefault();
     const key = value.trim();
+    setNotice("");
+    if (!key && !stored.data?.pixKey) {
+      setError("Digite sua chave Pix para salvar.");
+      return;
+    }
     if (key.length > 77) {
       setError("A chave Pix pode ter até 77 caracteres.");
+      return;
+    }
+    const invalid = key ? pixKeyProblem(key) : "";
+    if (invalid) {
+      setError(invalid);
       return;
     }
     setBusy(true);
