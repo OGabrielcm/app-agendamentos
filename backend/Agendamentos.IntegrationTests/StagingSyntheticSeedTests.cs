@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using Agendamentos.Api.Companies;
 using Agendamentos.Api.Contexts;
 using Agendamentos.Api.Data;
+using Agendamentos.Api.Finance;
 using Agendamentos.Api.Models;
 using Agendamentos.Api.Seed;
 using Microsoft.AspNetCore.Identity;
@@ -27,6 +28,8 @@ public sealed class StagingSyntheticSeedTests(PostgresFixture fixture) : Databas
     private static readonly Guid KitBCompletionMarkerId = Guid.Parse("80000000-0000-4000-8000-000000000002");
     private static readonly Guid IndependentProfessionalCompletionMarkerId =
         Guid.Parse("80000000-0000-4000-8000-000000000003");
+    private static readonly Guid IndependentProfessionalPaidCycleId =
+        Guid.Parse("90000000-0000-4000-8000-000000000001");
     private const string IndependentProfessionalPasswordKey = "IndependentProfessionalPassword";
     private static readonly string[] KitAPasswordKeys =
         ["ManagerPassword", "ProfessionalPassword", "TesterOnePassword", "TesterTwoPassword"];
@@ -216,6 +219,73 @@ public sealed class StagingSyntheticSeedTests(PostgresFixture fixture) : Databas
             Assert.Equal(expandedCounts, await CountsAsync(db));
             Assert.Equal(1, await db.AuditEvents.CountAsync(x => x.Id == IndependentProfessionalCompletionMarkerId));
             await AssertIndependentProfessionalIsolatedAsync(db);
+        }
+    }
+
+    [Fact]
+    public async Task Independent_professional_gets_one_synthetic_paid_cycle_once()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString,
+            services => services.AddScoped<StagingSyntheticSeed>());
+        await RunSeedAsync(api, SeedConfiguration());
+
+        await using (var db = Fixture.CreateContext())
+        {
+            var cycle = await db.Set<SubscriptionPaidCycle>().SingleAsync();
+            Assert.Equal(IndependentProfessionalPaidCycleId, cycle.Id);
+            Assert.Equal(IndependentProfessionalId, cycle.PersonalOwnerId);
+            Assert.Null(cycle.CompanyId);
+            Assert.Null(cycle.SpaceLimit);
+            Assert.Equal(PaidCycleOrigin.SyntheticTest, cycle.Origin);
+            Assert.Equal("staging-sintetico-profissional-autonomo", cycle.EvidenceReference);
+            Assert.Equal(TimeSpan.FromDays(365), cycle.EndsAtUtc - cycle.StartsAtUtc);
+            Assert.True(await PlanEntitlementPolicy.HasPersonalPaidCycleAsync(db, IndependentProfessionalId,
+                DateTime.UtcNow, default));
+        }
+
+        await RunSeedAsync(api, new ConfigurationBuilder().Build());
+        await using (var db = Fixture.CreateContext())
+            Assert.Equal(1, await db.Set<SubscriptionPaidCycle>().IgnoreQueryFilters().CountAsync());
+    }
+
+    [Fact]
+    public async Task Divergent_synthetic_paid_cycle_stops_the_seed_without_changes()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString,
+            services => services.AddScoped<StagingSyntheticSeed>());
+        await using (var scope = api.Services.CreateAsyncScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<Usuario>>();
+            Assert.True((await users.CreateAsync(new Usuario
+            {
+                Id = IndependentProfessionalId,
+                UserName = "staging.independent.professional@synthetic.invalid",
+                Email = "staging.independent.professional@synthetic.invalid",
+                Nome = "QA SINTÉTICO Staging Profissional Autônomo",
+                AccessEnabled = true
+            }, TestPassword())).Succeeded);
+        }
+        await using (var db = Fixture.CreateContext())
+        {
+            var now = DateTime.UtcNow;
+            db.Set<SubscriptionPaidCycle>().Add(new SubscriptionPaidCycle
+            {
+                Id = IndependentProfessionalPaidCycleId,
+                PersonalOwnerId = IndependentProfessionalId,
+                StartsAtUtc = now,
+                EndsAtUtc = now.AddDays(30),
+                RecordedAtUtc = now,
+                Origin = PaidCycleOrigin.SyntheticTest,
+                EvidenceReference = "divergente"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => RunSeedAsync(api, SeedConfiguration()));
+        await using (var db = Fixture.CreateContext())
+        {
+            var cycle = await db.Set<SubscriptionPaidCycle>().IgnoreQueryFilters().SingleAsync();
+            Assert.Equal("divergente", cycle.EvidenceReference);
         }
     }
 

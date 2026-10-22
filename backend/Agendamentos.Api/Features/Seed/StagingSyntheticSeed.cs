@@ -100,6 +100,9 @@ public sealed class StagingSyntheticSeed(AppDbContext db, UserManager<Usuario> u
     private static readonly Guid KitBCompletionMarkerId = Guid.Parse("80000000-0000-4000-8000-000000000002");
     private static readonly Guid IndependentProfessionalCompletionMarkerId =
         Guid.Parse("80000000-0000-4000-8000-000000000003");
+    private static readonly Guid IndependentProfessionalPaidCycleId =
+        Guid.Parse("90000000-0000-4000-8000-000000000001");
+    private const string IndependentProfessionalPaidCycleEvidence = "staging-sintetico-profissional-autonomo";
 
     private static readonly AccountDefinition Manager = new(
         Guid.Parse("10000000-0000-4000-8000-000000000001"), "staging.manager@synthetic.invalid",
@@ -226,6 +229,8 @@ public sealed class StagingSyntheticSeed(AppDbContext db, UserManager<Usuario> u
                 await EnsureIndependentProfessionalHasNoCompanyAssociationAsync(ct);
                 await MarkIndependentProfessionalCompletedAsync(ct);
             }
+
+            await EnsureIndependentProfessionalPaidCycleAsync(ct);
         }
         finally
         {
@@ -296,6 +301,36 @@ public sealed class StagingSyntheticSeed(AppDbContext db, UserManager<Usuario> u
             await db.ContractedPeriods.AnyAsync(x => x.Invitation.InviteeId == userId, ct))
             throw new InvalidOperationException(
                 "A conta profissional autônoma possui vínculo empresarial; nenhuma alteração foi aplicada.");
+    }
+
+    private async Task EnsureIndependentProfessionalPaidCycleAsync(CancellationToken ct)
+    {
+        var cycles = db.Set<SubscriptionPaidCycle>().IgnoreQueryFilters();
+        var existing = await cycles.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.Id == IndependentProfessionalPaidCycleId, ct);
+        if (existing is not null)
+        {
+            if (existing.PersonalOwnerId != IndependentProfessional.Id || existing.CompanyId is not null ||
+                existing.Origin != PaidCycleOrigin.SyntheticTest ||
+                existing.EvidenceReference != IndependentProfessionalPaidCycleEvidence)
+                throw new InvalidOperationException("O ciclo pago sintético existente diverge; nenhuma alteração foi aplicada.");
+            return;
+        }
+        if (await cycles.AnyAsync(x => x.Origin == PaidCycleOrigin.SyntheticTest &&
+            x.EvidenceReference == IndependentProfessionalPaidCycleEvidence, ct))
+            throw new InvalidOperationException("Existe um ciclo pago sintético fora do ID fixo.");
+        var now = clock.GetUtcNow().UtcDateTime;
+        db.Set<SubscriptionPaidCycle>().Add(new SubscriptionPaidCycle
+        {
+            Id = IndependentProfessionalPaidCycleId,
+            PersonalOwnerId = IndependentProfessional.Id,
+            StartsAtUtc = now,
+            EndsAtUtc = now.AddDays(365),
+            RecordedAtUtc = now,
+            Origin = PaidCycleOrigin.SyntheticTest,
+            EvidenceReference = IndependentProfessionalPaidCycleEvidence
+        });
+        await db.SaveChangesAsync(ct);
     }
 
     private static KitBPasswordSet ReadKitBPasswords(IConfiguration configuration)
