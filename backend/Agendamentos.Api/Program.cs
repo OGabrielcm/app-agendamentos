@@ -79,6 +79,7 @@ builder.Services.AddScoped<ManualBookingReceiptService>();
 builder.Services.AddScoped<PersonalExpenseService>();
 builder.Services.AddScoped<ProfessionalFinanceSummaryService>();
 builder.Services.AddScoped<ProfessionalPaymentSettingsService>();
+builder.Services.AddScoped<ProfessionalProfileService>();
 builder.Services.AddScoped<WorkingHoursService>();
 builder.Services.AddScoped<PersonalTimeBlockService>();
 builder.Services.AddScoped<CompanyPaidCycleService>();

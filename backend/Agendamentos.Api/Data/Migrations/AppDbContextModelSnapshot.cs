@@ -146,6 +146,26 @@ namespace Agendamentos.Api.Data.Migrations
                     b.ToTable("BrowserSessions");
                 });
 
+            modelBuilder.Entity("Agendamentos.Api.Accounts.ProfessionalProfile", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Profession")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("PerfisProfissionais", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PerfilProfissional_Profissao", "\"Profession\" IS NULL OR (length(\"Profession\") BETWEEN 1 AND 60 AND \"Profession\" = btrim(\"Profession\"))");
+                        });
+                });
+
             modelBuilder.Entity("Agendamentos.Api.Communications.LocalInboxEntry", b =>
                 {
                     b.Property<Guid>("JobId")
@@ -2355,6 +2375,15 @@ namespace Agendamentos.Api.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Agendamentos.Api.Accounts.ProfessionalProfile", b =>
+                {
+                    b.HasOne("Agendamentos.Api.Models.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Agendamentos.Api.Communications.LocalInboxEntry", b =>
