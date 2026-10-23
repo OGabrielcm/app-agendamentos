@@ -1265,6 +1265,12 @@
       "status": "congelado"
     },
     {
+      "path": "docs/propostas/contrato-perfil-profissional-2026-10-23.md",
+      "role": "proposta",
+      "domain": "contas",
+      "status": "proposta"
+    },
+    {
       "path": "docs/propostas/contrato-agenda-expediente-bloqueios-status-2026-10-21.md",
       "role": "proposta",
       "domain": "agenda",
@@ -1637,6 +1643,10 @@
     {
       "source": "docs/README.md",
       "target": "docs/propostas/contrato-email-verificacao-recuperacao-2026-10-19.md"
+    },
+    {
+      "source": "docs/README.md",
+      "target": "docs/propostas/contrato-perfil-profissional-2026-10-23.md"
     },
     {
       "source": "docs/README.md",
