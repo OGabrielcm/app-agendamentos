@@ -188,8 +188,13 @@ export default function ProfessionalPrivacyData({
       </p>
       <MyData key={`data-${userId}`} api={api} />
       <PersonalDataExport key={`export-${userId}`} api={api} professional />
-      <PrivacyInventoryPreview api={api} scope="conta" subjectId={userId} />
-      <PersonalAudit key={`audit-${userId}`} api={api} />
+      <details className="privacy-advanced">
+        <summary>
+          Avançado: prévia de exclusão e histórico de alterações
+        </summary>
+        <PrivacyInventoryPreview api={api} scope="conta" subjectId={userId} />
+        <PersonalAudit key={`audit-${userId}`} api={api} />
+      </details>
     </section>
   );
 }

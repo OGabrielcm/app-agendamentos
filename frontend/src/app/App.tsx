@@ -135,6 +135,13 @@ export default function App() {
       key={session.accessToken}
       session={session}
       expire={expire}
+      renamed={(nome) =>
+        setSession((current) =>
+          current
+            ? { ...current, usuario: { ...current.usuario, nome } }
+            : current,
+        )
+      }
       logout={async () => {
         loggingOut.current = true;
         try {
@@ -288,10 +295,12 @@ function Workspace({
   session,
   expire,
   logout,
+  renamed,
 }: {
   session: Session;
   expire: () => void;
   logout: () => Promise<void>;
+  renamed: (name: string) => void;
 }) {
   const api = useMemo(
     () => makeApi(session.accessToken, expire),
@@ -416,7 +425,12 @@ function Workspace({
           ) : active === "contas" ? (
             <AccountsPage api={api} />
           ) : active === "conta" ? (
-            <MyAccountPage api={api} user={session.usuario} logout={logout} />
+            <MyAccountPage
+              api={api}
+              user={session.usuario}
+              logout={logout}
+              renamed={renamed}
+            />
           ) : active === "empresas" ? (
             <CompaniesPage api={api} userId={session.usuario.id} />
           ) : active === "atuacao" ? (
