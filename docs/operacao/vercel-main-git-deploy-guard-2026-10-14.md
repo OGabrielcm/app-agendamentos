@@ -1,5 +1,7 @@
 # Guarda do deploy Git da main na Vercel — 14/10/2026
 
+> **Histórico desde 23/10/2026:** o projeto Vercel foi apagado e o `vercel.json` da raiz saiu do repositório. A guarda deixou de ser necessária.
+
 **Estado em 15/10:** ajuste corrigido para o Root Directory `/` mostrado por Gabriel; revisão/CI/integração pendentes. Não comprova pausa aplicada no provedor nem versão/schema de produção. Escopo: impedir publicação automática de frontend pela main enquanto integração de código e publicação de API/schema seguem gates separados de AGENTS.
 
 ## Campos observados nesta retomada

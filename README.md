@@ -110,7 +110,7 @@ O bootstrap usa banco, contas e atendimentos sintéticos isolados. Somente no QA
 
 ## Operação e instalações existentes
 
-Endereços documentados: [Agenda](https://app-agendamentos-alpha.vercel.app) e [saúde da API](https://api-production-ef992.up.railway.app/health/ready). A existência destes links não é uma nova inspeção de disponibilidade. Credenciais são entregues separadamente ao responsável, nunca no Git. Consulte [operação](docs/operacao/operacao.md) e as evidências indicadas em PROGRESS para versão, schema, backup e janela autorizada.
+Endereços documentados: [staging sintético](https://app-agendamento-staging.up.railway.app), com interface e API na mesma imagem Railway, e [saúde da API de produção](https://api-production-ef992.up.railway.app/health/ready). A antiga interface na Vercel foi retirada em 23/10/2026; a produção volta a ter interface quando o corte para a imagem única for autorizado. A existência destes links não é uma nova inspeção de disponibilidade. Credenciais são entregues separadamente ao responsável, nunca no Git. Consulte [operação](docs/operacao/operacao.md) e as evidências indicadas em PROGRESS para versão, schema, backup e janela autorizada.
 
 Em banco local descartável, a cadeia de migrations cria o esquema anterior e o retira, deixando a v2. `RetireLegacyPrototype` elimina cadastros/reservas fictícios do protótipo e preserva contas/sessões. Antes de aplicá-la fora de QA, siga o ensaio e a janela de manutenção em operação; executar `database update` automaticamente na publicação antiga não é seguro.
 
