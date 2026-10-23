@@ -14,7 +14,7 @@ A tabela segue a ordem histórica das entradas: ADR-65–67 aparecem depois da A
 | --- | --- | --- |
 | [ADR-01](#adr-01--backend-em-c--net-8-com-arquitetura-em-camadas-versão-do-net-corrigida-ver-adr-09) | Backend .NET em camadas | vigente; runtime superado pela [ADR-09](#adr-09--correção-net-8--net-10) |
 | [ADR-02](#adr-02--entity-framework-core-como-orm) | Entity Framework Core | vigente |
-| [ADR-03](#adr-03--hospedagem-railway-backend--postgres--vercel-frontend) | Railway e Vercel | vigente; migração preparada na [ADR-74](#adr-74--preparar-frontend-e-api-na-mesma-imagem-railway) |
+| [ADR-03](#adr-03--hospedagem-railway-backend--postgres--vercel-frontend) | Railway e Vercel | substituído pela [ADR-81](#adr-81--retirada-da-vercel-e-centralização-da-hospedagem-no-railway) quanto à Vercel; produção aguarda corte |
 | [ADR-04](#adr-04--concorrência-via-constraint-de-exclusão-no-postgres-exclude-using-gist) | Exclusões de concorrência no PostgreSQL | vigente; schema v1 encerrado pela [ADR-36](#adr-36--v2-assume-o-domínio-e-encerra-o-protótipo-v1) |
 | [ADR-05](#adr-05--autenticação-jwt-próprio-via-aspnet-core-identity) | JWT com Identity | vigente |
 | [ADR-06](#adr-06--monorepo) | Monorepo | vigente |
@@ -76,8 +76,8 @@ A tabela segue a ordem histórica das entradas: ADR-65–67 aparecem depois da A
 | [ADR-62](#adr-62--exceção-m2-depende-de-dois-aceites-atuais-e-não-retém-o-horário) | M2 com dois aceites e sem hold | congelado pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) na interface |
 | [ADR-63](#adr-63--f2-começa-pela-despesa-única-pessoal-do-titular) | Despesa pessoal única F2 | vigente |
 | [ADR-64](#adr-64--ci-usa-runner-self-hosted-enquanto-a-franquia-actions-estiver-bloqueada) | Runner self-hosted | substituído pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) como política obrigatória de CI; executor self-hosted dos workflows manuais preservado |
-| [ADR-68](#adr-68--separar-integração-da-main-e-publicação-git-do-frontend) | Guarda Git do frontend | vigente; guarda Vercel preservada pela [ADR-74](#adr-74--preparar-frontend-e-api-na-mesma-imagem-railway), verificação local conforme [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) |
-| [ADR-69](#adr-69--guarda-vercel-acompanha-o-root-directory-efetivo) | Guarda Vercel na raiz efetiva | vigente; guarda Vercel preservada pela [ADR-74](#adr-74--preparar-frontend-e-api-na-mesma-imagem-railway), verificação local conforme [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) |
+| [ADR-68](#adr-68--separar-integração-da-main-e-publicação-git-do-frontend) | Guarda Git do frontend | substituído pela [ADR-81](#adr-81--retirada-da-vercel-e-centralização-da-hospedagem-no-railway) quanto à guarda Vercel; limite de produção preservado |
+| [ADR-69](#adr-69--guarda-vercel-acompanha-o-root-directory-efetivo) | Guarda Vercel na raiz efetiva | substituído pela [ADR-81](#adr-81--retirada-da-vercel-e-centralização-da-hospedagem-no-railway) |
 | [ADR-65](#adr-65--prova-de-consentimento-m2-conserva-fatos-e-identidade-histórica) | Consentimento e identidade M2 | congelado pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) na interface |
 | [ADR-66](#adr-66--f2-protege-dois-fatos-financeiros-e-sua-visibilidade-pessoal) | Despesa e pagamento F2 | vigente |
 | [ADR-67](#adr-67--auditoria-m2f2-usa-prova-nominal-do-produtor-e-raiz-corrente) | Auditoria nominal M2/F2 | parcial; F2 pessoal vigente, M2 empresarial congelada na interface pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) |
@@ -91,6 +91,7 @@ A tabela segue a ordem histórica das entradas: ADR-65–67 aparecem depois da A
 | [ADR-77](#adr-77--staging-sintético-isolado-no-railway) | Staging sintético isolado | vigente; Wait for CI substituído pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge), que define flag profissional e seed sem vínculo |
 | [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) | Foco no autônomo e verificação local | vigente |
 | [ADR-80](#adr-80--agenda-profissional-expediente-fatos-de-presença-e-bloqueios-pessoais) | Expediente, presença e bloqueios pessoais | vigente |
+| [ADR-81](#adr-81--retirada-da-vercel-e-centralização-da-hospedagem-no-railway) | Retirada da Vercel e hospedagem Railway | vigente; corte de produção continua fechado |
 
 ---
 
@@ -823,3 +824,14 @@ Staging sintético separado segue main com checkSuites=false, sem esperar CI; pr
 Expediente particular tem até dois intervalos por dia, padrão segunda a sábado09h–19h e domingo fechado até salvar. Salvar muda somente o expediente; não cancela/move atendimento e fora do expediente apenas avisa. Confirmado e Em atendimento são fatos com datas(ConfirmedAtUtc/ArrivedAtUtc) no atendimento Agendado, sem ampliar o enum. Concluir antes do início exige chegada registrada; falta após chegada é recusada. Remarcar segue proposta e aceite do cliente, limpando confirmação/chegada no novo horário. Bloqueio é pessoal, sem conceder poder sobre contexto empresarial; código empresarial continua preservado/congelado conforme ADR-79.
 
 Para atendimento×bloqueio, Serializable/SSI é tecnicamente aceitável em vez de pg_advisory_xact_lock se todos os caminhos leem/verificam e gravam nessa mesma garantia, com falhas40001/40P01 convertidas em409. A aceitação dessa estratégia não aprova a implementação sem teste de disputa determinístico, isolamento provado e ausência de fatos parciais. O contrato mantém endpoints, schema e critérios detalhados na mesma versão; o ADR conserva escolhas de produto/arquitetura entre as PRs de backend e interface. Ponta atual, achados e evidências ficam em [PROGRESS](PROGRESS.md).
+
+
+## ADR-81 — Retirada da Vercel e centralização da hospedagem no Railway
+
+**Data:** 23/10/2026. **Estado:** decisão direta de Gabriel, vigente. Complementa ADR-74/77/79 e substitui o uso da Vercel na ADR-03 e as guardas específicas da Vercel nas ADR-68/69, sem reescrever seus registros históricos.
+
+Gabriel apagou o projeto Vercel e decidiu centralizar telas e API no Railway. A [PR #129](https://github.com/OGabrielcm/app-agendamentos/pull/129) removeu `vercel.json`, `frontend/vercel.json` e `frontend/.vercelignore` e tornou opcional a checagem `frontendUrl` do monitor local. Os cabeçalhos CSP, HSTS, X-Frame-Options, nosniff, Referrer-Policy e Permissions-Policy são responsabilidade da própria API, conforme a operação documentada.
+
+O staging sintético separado usa a imagem única com telas e API em `https://app-agendamento-staging.up.railway.app`; `AllowedHosts` e `Cors__AllowedOrigins__0` acompanham essa origem no provedor. A produção Railway em `api-production-ef992.up.railway.app` permanece somente com a API e sem interface até o corte explicitamente autorizado para a imagem única. A retirada da Vercel não autoriza esse corte, deploy ou migration de produção, aplicação do patch 62fc9e15, envio externo de e-mail, IA real, QA global ou custo novo; os limites da ADR-79 permanecem.
+
+Execução, evidências e bilhetes ficam nas PRs, com navegação em [PROGRESS](PROGRESS.md) e no [procedimento de migração](docs/operacao/migracao-vercel-railway-2026-10-15.md). A decisão não transforma integração em prova de publicação.

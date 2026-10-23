@@ -19,11 +19,15 @@ Frentes congeladas pela [ADR-79](ADR.md#adr-79--foco-no-autônomo-e-verificaçã
 ## Bloqueios e limites
 
 - Agenda: pendências e critérios de integração na [revisão da #116](https://github.com/OGabrielcm/app-agendamentos/pull/116#pullrequestreview-5604411655); ordem #116 → #117.
-- Publicação do staging: acompanhar o [bilhete da #107](https://github.com/OGabrielcm/app-agendamentos/pull/107#issuecomment-6323872327); configuração não comprova deployment ou seed publicados.
+- Staging sintético: [abrir ambiente](https://app-agendamento-staging.up.railway.app). Publicação: acompanhar o [bilhete da #107](https://github.com/OGabrielcm/app-agendamentos/pull/107#issuecomment-6323872327); configuração não comprova deployment ou seed publicados.
 - Produção, patch de produção, e-mail externo, IA real, QA global e custo novo continuam fechados conforme [AGENTS](AGENTS.md), [ADR-79](ADR.md#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) e [operação](docs/operacao/operacao.md).
 - Decisões de produto e dependências preservadas no [roadmap](docs/planejamento/roadmap-execucao-v2.md) e no [relatório da parada](docs/evidencias/relatorio-parada-obrigatoria-2026-10-17.md).
 
 ## Marcos e histórico
+
+- [QA móvel do modo profissional — PR #125](https://github.com/OGabrielcm/app-agendamentos/pull/125).
+- [Ciclo pago sintético do autônomo — PR #126](https://github.com/OGabrielcm/app-agendamentos/pull/126), [ciclo sintético do gestor — PR #127](https://github.com/OGabrielcm/app-agendamentos/pull/127) e [demonstração congelada do gestor — PR #128](https://github.com/OGabrielcm/app-agendamentos/pull/128). Gabriel dispensou a revisão Codex dessas três PRs; evidências e bilhetes permanecem nas fontes.
+- [Retirada da Vercel e novo domínio do staging — PR #129](https://github.com/OGabrielcm/app-agendamentos/pull/129); [decisão de hospedagem e limite do corte — ADR-81](ADR.md#adr-81--retirada-da-vercel-e-centralização-da-hospedagem-no-railway).
 
 - [Documentação dos merges de interface, dispensa pontual da revisão #114 e ADR-80 — PR #118](https://github.com/OGabrielcm/app-agendamentos/pull/118).
 - [Correção pós-merge do Financeiro e evidências — PR #119](https://github.com/OGabrielcm/app-agendamentos/pull/119).
