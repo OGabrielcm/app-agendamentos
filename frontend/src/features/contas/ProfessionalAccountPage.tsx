@@ -439,7 +439,13 @@ export default function ProfessionalAccountPage({
             aria-selected={tab === item.id}
             onClick={() => choose(item.id)}
           >
-            {item.label}
+            {item.id === "seguranca" ? (
+              <>
+                Segurança<span className="acc-tab-extra"> e dados</span>
+              </>
+            ) : (
+              item.label
+            )}
           </button>
         ))}
       </div>

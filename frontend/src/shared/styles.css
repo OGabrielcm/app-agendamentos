@@ -4858,4 +4858,13 @@ button.ag-month-cell:hover {
   .pro-tabs button {
     white-space: nowrap;
   }
+  .acc-tab-extra {
+    display: none;
+  }
+  .acc-page .pro-tabs {
+    gap: 0;
+  }
+  .acc-page .pro-tabs button {
+    padding-inline: 0.45rem;
+  }
 }
