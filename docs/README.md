@@ -124,7 +124,7 @@ Todos com status historico.
 
 - [operacao](operacao/operacao.md) — vigente. Publicação e recuperação.
 - [Migração Vercel → Railway](operacao/migracao-vercel-railway-2026-10-15.md) — vigente. Imagem unificada em preparação; corte, domínio e retirada pendentes.
-- [Guarda Git Vercel main](operacao/vercel-main-git-deploy-guard-2026-10-14.md) — vigente. Conferir readback atual antes de publicar.
+- [Guarda Git Vercel main](operacao/vercel-main-git-deploy-guard-2026-10-14.md) — histórico. Projeto Vercel apagado em 23/10/2026.
 - [ci-runner-self-hosted](operacao/ci-runner-self-hosted.md) — vigente. Última verificação datada.
 - [demo-multicontexto-local](operacao/demo-multicontexto-local.md) — vigente.
 - [operacao-automatizada](operacao/operacao-automatizada.md) — vigente.

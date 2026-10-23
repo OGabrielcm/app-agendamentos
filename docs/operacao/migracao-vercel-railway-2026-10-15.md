@@ -1,5 +1,7 @@
 # Migração da interface Vercel para Railway — 15/10/2026
 
+> Atualização de 23/10: o projeto Vercel foi apagado por Gabriel e `vercel.json`, `frontend/vercel.json` e `frontend/.vercelignore` saíram do repositório. O staging usa `https://app-agendamento-staging.up.railway.app` (renomeado de `api-production-fdeca`), com `AllowedHosts` e `Cors__AllowedOrigins__0` ajustados. A produção da Railway segue só com a API até o corte autorizado.
+
 > Atualização de 21/10: [ADR-79](../../ADR.md#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) substitui Wait for CI somente no staging por source.checkSuites=false e checagens locais registradas. Ligar VITE_PROFESSIONAL_MODE=true apenas depois do merge da #107. Produção e seu patch continuam intocados; registros datados abaixo conservam os valores históricos.
 
 
@@ -69,7 +71,7 @@ A tentativa de obter a imagem oficial do SDK no Docker local retornou `Forbidden
 
 ## Staging sintético — autorização de 19/10
 
-Esta autorização posterior é exclusiva do projeto `app-agendamentos-staging` (`aaa85d4b-ac94-409f-a4e9-d33d550f1fe9`). Seu ambiente padrão chama-se `production` (`aaaf302f-0be4-40c0-a56c-47df4449b394`), mas não é a produção do aplicativo. API `24084704-4808-4ffb-9acc-3b7774a3da5e`, PostgreSQL próprio `f396c9fb-3271-4cc9-9ba2-b0bb82d492eb` e origem `https://api-production-fdeca.up.railway.app`. Não usar o preview Vercel, que encaminha `/api` à produção.
+Esta autorização posterior é exclusiva do projeto `app-agendamentos-staging` (`aaa85d4b-ac94-409f-a4e9-d33d550f1fe9`). Seu ambiente padrão chama-se `production` (`aaaf302f-0be4-40c0-a56c-47df4449b394`), mas não é a produção do aplicativo. API `24084704-4808-4ffb-9acc-3b7774a3da5e`, PostgreSQL próprio `f396c9fb-3271-4cc9-9ba2-b0bb82d492eb` e origem `https://api-production-fdeca.up.railway.app` (renomeada em 23/10 para `https://app-agendamento-staging.up.railway.app`).
 
 A configuração proposta está em `.railway/staging.ts`, com guarda de projeto/ambiente e parcial somente da API; não gerencia o banco ou o volume. Preservar `.railway/railway.ts`, scripts e domínio de produção. `source.checkSuites=true` é o Wait for CI; é preciso conferir o valor aplicado no provedor, não apenas o arquivo. A fonte deve acompanhar `main`, sem pin de commit após configurar o gate, e a publicação inicial exige CI verde da main efetiva, incluindo #98 e a correção da fixture M2.
 

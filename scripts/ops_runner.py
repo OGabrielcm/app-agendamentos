@@ -70,7 +70,7 @@ def execute(config, *, force_backup=False):
         state = json.loads(state_path.read_text()) if state_path.exists() else {'backups': [], 'issues': []}
         previous = state.get('issues', [])
         issues = []
-        checks = {name: probe(config[name]) for name in ['frontendUrl', 'healthUrl']}
+        checks = {name: probe(config[name]) for name in ['frontendUrl', 'healthUrl'] if config.get(name)}
         for name, result in checks.items():
             if not result['ok']:
                 issues.append(name + ': indisponível')
