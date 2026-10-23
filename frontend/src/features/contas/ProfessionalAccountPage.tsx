@@ -1,0 +1,501 @@
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
+import type { Api } from "../../shared/api";
+import {
+  ApiError,
+  json,
+  message,
+  uncertainMessage,
+  useQuery,
+} from "../../shared/api";
+import { ErrorBox, Spinner } from "../../shared/components/UI";
+import { dateLabel, today } from "../../shared/time";
+import type { User } from "../../shared/types";
+import PasswordChange from "./PasswordChange";
+import PixKeySettings from "../financeiro/PixKeySettings";
+import WorkingHoursSettings from "../agenda/WorkingHoursSettings";
+import ProfessionalPrivacyData from "../privacidade/ProfessionalPrivacyData";
+import type { WorkingHours } from "../agenda/agendaModel";
+import {
+  bookingsPath,
+  monthRange,
+  workingHoursPath,
+} from "../agenda/agendaModel";
+
+type Tab = "perfil" | "horario" | "pagamentos" | "seguranca";
+type Profile = {
+  nome: string;
+  email: string;
+  whatsApp: string | null;
+  profession: string | null;
+};
+type Rights = {
+  state: "Paid" | "Free" | "Expired";
+  paidCycle: { endsAtUtc: string } | null;
+  monthlyBookingLimit: number | null;
+};
+
+const profilePath = "/api/v2/minha-conta/perfil";
+const tabs: { id: Tab; label: string }[] = [
+  { id: "perfil", label: "Perfil" },
+  { id: "horario", label: "Horário" },
+  { id: "pagamentos", label: "Pagamentos" },
+  { id: "seguranca", label: "Segurança e dados" },
+];
+const professions = [
+  "Cabeleireira",
+  "Barbeiro",
+  "Manicure",
+  "Esteticista",
+  "Maquiadora",
+  "Diarista",
+  "Cuidador(a) de idosos",
+  "Personal trainer",
+  "Fisioterapeuta",
+  "Psicóloga",
+  "Professor particular",
+  "Motorista particular",
+  "Boleira",
+  "Fotógrafo",
+];
+const dayNames = [
+  "Domingo",
+  "Segunda",
+  "Terça",
+  "Quarta",
+  "Quinta",
+  "Sexta",
+  "Sábado",
+];
+const order = [1, 2, 3, 4, 5, 6, 0];
+const failure = (cause: unknown) =>
+  cause instanceof ApiError && cause.uncertain
+    ? uncertainMessage
+    : message(cause);
+
+function tabFromHash(): Tab {
+  const match = /[?&]aba=([a-z]+)/.exec(window.location.hash);
+  return tabs.some((item) => item.id === match?.[1])
+    ? (match![1] as Tab)
+    : "perfil";
+}
+
+function initials(name: string) {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
+function phoneLabel(digits: string | null) {
+  if (!digits) return "";
+  const local = digits.length > 11 ? digits.slice(-11) : digits;
+  return local.length === 11
+    ? `(${local.slice(0, 2)}) ${local.slice(2, 7)}-${local.slice(7)}`
+    : local.length === 10
+      ? `(${local.slice(0, 2)}) ${local.slice(2, 6)}-${local.slice(6)}`
+      : digits;
+}
+
+function ProfileTab({
+  api,
+  renamed,
+}: {
+  api: Api;
+  renamed: (name: string) => void;
+}) {
+  const stored = useQuery<Profile>("professional-profile", (signal) =>
+    api(profilePath, { signal }),
+  );
+  const [name, setName] = useState("");
+  const [whatsApp, setWhatsApp] = useState("");
+  const [profession, setProfession] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  useEffect(() => {
+    if (!stored.data) return;
+    setName(stored.data.nome);
+    setWhatsApp(phoneLabel(stored.data.whatsApp));
+    setProfession(stored.data.profession ?? "");
+  }, [stored.data]);
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    const digits = whatsApp.replace(/\D/g, "");
+    if (!name.trim()) return setError("Informe seu nome.");
+    if (digits && (digits.length < 10 || digits.length > 13))
+      return setError("Informe um WhatsApp com DDD.");
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const saved = await api<Profile>(
+        profilePath,
+        json("PUT", { nome: name, whatsApp: digits || null, profession }),
+      );
+      renamed(saved.nome);
+      setNotice("Perfil salvo.");
+      stored.reload();
+    } catch (cause) {
+      setError(failure(cause));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (stored.loading) return <Spinner />;
+  if (stored.error)
+    return <ErrorBox retry={stored.reload}>{stored.error}</ErrorBox>;
+  return (
+    <form
+      className="panel access-panel acc-form"
+      onSubmit={(event) => void save(event)}
+      noValidate
+    >
+      <p>Aparece no topo do app e para os seus clientes.</p>
+      <div className="acc-fields">
+        <label>
+          Nome
+          <input
+            maxLength={150}
+            autoComplete="name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </label>
+        <label>
+          E-mail de acesso
+          <input value={stored.data?.email ?? ""} disabled />
+        </label>
+        <label>
+          WhatsApp
+          <input
+            inputMode="tel"
+            autoComplete="tel"
+            placeholder="(85) 99999-1234"
+            value={whatsApp}
+            onChange={(event) => setWhatsApp(event.target.value)}
+          />
+        </label>
+        <label>
+          O que você faz
+          <input
+            maxLength={60}
+            list="acc-professions"
+            placeholder="Cabeleireira"
+            value={profession}
+            onChange={(event) => setProfession(event.target.value)}
+          />
+        </label>
+      </div>
+      <datalist id="acc-professions">
+        {professions.map((item) => (
+          <option key={item} value={item} />
+        ))}
+      </datalist>
+      <ErrorBox>{error}</ErrorBox>
+      {notice ? <p role="status">{notice}</p> : null}
+      <div className="acc-actions">
+        <button className="button primary" disabled={busy}>
+          {busy ? "Salvando…" : "Salvar perfil"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function HoursTab({ api }: { api: Api }) {
+  const [editing, setEditing] = useState(false);
+  const hours = useQuery<WorkingHours>(`account-hours:${editing}`, (signal) =>
+    api(workingHoursPath, { signal }),
+  );
+  if (editing)
+    return (
+      <div className="acc-stack">
+        <WorkingHoursSettings api={api} />
+        <div className="acc-actions">
+          <button
+            className="button secondary"
+            type="button"
+            onClick={() => setEditing(false)}
+          >
+            Voltar ao resumo
+          </button>
+        </div>
+      </div>
+    );
+  const groups: { days: number[]; text: string }[] = [];
+  for (const day of order) {
+    const intervals =
+      hours.data?.days.find((item) => item.dayOfWeek === day)?.intervals ?? [];
+    const text = intervals.length
+      ? intervals
+          .map(
+            (item) =>
+              `${item.startTime.slice(0, 5)} – ${item.endTime.slice(0, 5)}`,
+          )
+          .join(" · ")
+      : "Fechado";
+    const last = groups[groups.length - 1];
+    if (
+      last &&
+      last.text === text &&
+      order.indexOf(last.days[last.days.length - 1]) === order.indexOf(day) - 1
+    )
+      last.days.push(day);
+    else groups.push({ days: [day], text });
+  }
+  return (
+    <div className="panel access-panel">
+      <div className="acc-head">
+        <p>
+          Vale para todas as semanas.
+          {hours.data && !hours.data.configured
+            ? " Este é o padrão; ajuste ao seu ritmo."
+            : ""}
+        </p>
+        <button
+          className="button secondary"
+          type="button"
+          onClick={() => setEditing(true)}
+        >
+          Editar
+        </button>
+      </div>
+      {hours.loading ? <Spinner /> : null}
+      {hours.error ? (
+        <ErrorBox retry={hours.reload}>{hours.error}</ErrorBox>
+      ) : null}
+      <dl className="acc-hours">
+        {groups.map((group) => (
+          <div key={group.days[0]}>
+            <dt>
+              {group.days.length === 1
+                ? dayNames[group.days[0]]
+                : `${dayNames[group.days[0]]} a ${dayNames[group.days[group.days.length - 1]].toLowerCase()}`}
+            </dt>
+            <dd className={group.text === "Fechado" ? "closed" : ""}>
+              {group.text}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+function PlanCard({ api, rights }: { api: Api; rights?: Rights }) {
+  const zone = useQuery<{ timeZoneId: string }>("account-zone", (signal) =>
+    api("/api/v2/fuso-horario", { signal }),
+  );
+  const current = zone.data ? today(zone.data.timeZoneId) : "";
+  const range = current ? monthRange(current) : null;
+  const bookings = useQuery<{ status: string }[]>(
+    `account-month:${range?.from ?? ""}`,
+    (signal) =>
+      range
+        ? api(`${bookingsPath}?from=${range.from}&to=${range.to}`, { signal })
+        : Promise.resolve([]),
+  );
+  if (!rights || !range) return <Spinner />;
+  const used = (bookings.data ?? []).filter(
+    (item) => item.status !== "Cancelado",
+  ).length;
+  const limit = rights.monthlyBookingLimit;
+  const month = dateLabel(range.from, { month: "long" });
+  return (
+    <section className="panel access-panel" aria-labelledby="acc-plan">
+      <h2 id="acc-plan">Seu plano</h2>
+      <div className="acc-tiles">
+        <div>
+          <span>Plano</span>
+          <strong>
+            {rights.state === "Paid"
+              ? "Pago"
+              : rights.state === "Expired"
+                ? "Vencido"
+                : "Gratuito"}
+          </strong>
+        </div>
+        {rights.paidCycle ? (
+          <div>
+            <span>Válido até</span>
+            <strong>
+              {dateLabel(rights.paidCycle.endsAtUtc.slice(0, 10), {
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+              })}
+            </strong>
+          </div>
+        ) : null}
+        <div>
+          <span>Atendimentos em {month}</span>
+          <strong>
+            {bookings.loading ? "…" : used}
+            {limit ? <small> de {limit}</small> : null}
+          </strong>
+          {limit ? (
+            <i className="acc-bar">
+              <i
+                style={{
+                  width: `${Math.min(100, Math.round((used / limit) * 100))}%`,
+                }}
+              />
+            </i>
+          ) : null}
+        </div>
+      </div>
+      {rights.state !== "Paid" ? (
+        <div className="acc-offer">
+          <p>O plano pago, por R$ 50,00 por mês, libera:</p>
+          <ul>
+            <li>atendimentos sem limite por mês;</li>
+            <li>
+              o Financeiro, com pagamentos, cobrança pelo WhatsApp e recebido
+              por dia.
+            </li>
+          </ul>
+          <p>Para contratar, fale com o responsável pela sua conta.</p>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+export default function ProfessionalAccountPage({
+  api,
+  user,
+  logout,
+  renamed,
+}: {
+  api: Api;
+  user: User;
+  logout: () => Promise<void>;
+  renamed: (name: string) => void;
+}) {
+  const [tab, setTab] = useState<Tab>(() => tabFromHash());
+  const [leaving, setLeaving] = useState(false);
+  const [error, setError] = useState("");
+  const rights = useQuery<Rights>("account-rights", (signal) =>
+    api("/api/v2/particular/direitos", { signal }),
+  );
+  const profile = useQuery<Profile>("account-header", (signal) =>
+    api(profilePath, { signal }),
+  );
+  useEffect(() => {
+    const sync = () => setTab(tabFromHash());
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+  const choose = (next: Tab) => {
+    setTab(next);
+    window.history.replaceState(
+      null,
+      "",
+      next === "perfil" ? "#/conta" : `#/conta?aba=${next}`,
+    );
+  };
+  const plan = rights.data
+    ? rights.data.state === "Paid"
+      ? "Plano pago"
+      : rights.data.state === "Expired"
+        ? "Plano vencido"
+        : "Plano gratuito"
+    : "";
+
+  return (
+    <section className="page acc-page">
+      <header className="acc-top">
+        <span className="acc-avatar" aria-hidden="true">
+          {initials(user.nome)}
+        </span>
+        <div>
+          <h1>Minha conta</h1>
+          <p>
+            {user.nome}
+            {profile.data?.profession ? ` · ${profile.data.profession}` : ""}
+          </p>
+        </div>
+        {plan ? (
+          <span
+            className={`acc-plan ${rights.data?.state === "Paid" ? "paid" : ""}`}
+          >
+            {plan}
+          </span>
+        ) : null}
+      </header>
+      <div className="pro-tabs" role="tablist" aria-label="Minha conta">
+        {tabs.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            id={`acc-tab-${item.id}`}
+            aria-controls={`acc-panel-${item.id}`}
+            aria-selected={tab === item.id}
+            onClick={() => choose(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+      <div
+        role="tabpanel"
+        id={`acc-panel-${tab}`}
+        aria-labelledby={`acc-tab-${tab}`}
+        className="acc-stack"
+      >
+        {tab === "perfil" ? (
+          <ProfileTab
+            api={api}
+            renamed={(name) => {
+              renamed(name);
+              profile.reload();
+            }}
+          />
+        ) : null}
+        {tab === "horario" ? <HoursTab api={api} /> : null}
+        {tab === "pagamentos" ? (
+          <>
+            {rights.error ? (
+              <ErrorBox retry={rights.reload}>{rights.error}</ErrorBox>
+            ) : null}
+            <PlanCard api={api} rights={rights.data} />
+            <PixKeySettings api={api} />
+          </>
+        ) : null}
+        {tab === "seguranca" ? (
+          <>
+            <div className="panel access-panel">
+              <div className="acc-head">
+                <p>Sessão neste aparelho</p>
+                <button
+                  className="button secondary"
+                  type="button"
+                  disabled={leaving}
+                  onClick={() => {
+                    setLeaving(true);
+                    setError("");
+                    logout().catch((cause) => {
+                      setError(failure(cause));
+                      setLeaving(false);
+                    });
+                  }}
+                >
+                  {leaving ? "Saindo…" : "Sair"}
+                </button>
+              </div>
+              <ErrorBox>{error}</ErrorBox>
+            </div>
+            <PasswordChange api={api} logout={logout} />
+            <ProfessionalPrivacyData api={api} userId={user.id} />
+          </>
+        ) : null}
+      </div>
+    </section>
+  );
+}

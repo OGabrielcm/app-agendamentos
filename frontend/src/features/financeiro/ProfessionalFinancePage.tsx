@@ -916,7 +916,7 @@ function PaymentPanel({
             ) : (
               <span>
                 Você ainda não tem chave Pix.{" "}
-                <a href="#/conta">Cadastre em Minha conta</a>.
+                <a href="#/conta?aba=pagamentos">Cadastre em Minha conta</a>.
               </span>
             )}
             {copied ? <small role="status">{copied}</small> : null}
