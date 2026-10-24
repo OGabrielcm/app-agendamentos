@@ -219,9 +219,10 @@ export default function ProfessionalFinancePage({
         ? api(`/api/v2/financeiro/resumo?from=${from}&to=${to}`, { signal })
         : Promise.resolve(null),
   );
-  const canCreate = rights.data?.canCreateFinancialEntries === true;
-  const expenses = useQuery(`finance-paid-expenses:${canCreate}`, (signal) =>
-    canCreate ? paidExpenses(api, signal) : Promise.resolve(null),
+  const showResult =
+    rights.data?.canCreateFinancialEntries === true && tab === "painel";
+  const expenses = useQuery(`finance-paid-expenses:${showResult}`, (signal) =>
+    showResult ? paidExpenses(api, signal) : Promise.resolve(null),
   );
   const [view, setView] = useState<"todas" | "periodo">("todas");
   const [filter, setFilter] = useState<"todos" | Item["status"]>("todos");
@@ -334,7 +335,6 @@ export default function ProfessionalFinancePage({
   function choose(next: Tab) {
     setTab(next);
     setNotice("");
-    if (next === "painel") expenses.reload();
     window.history.replaceState(
       null,
       "",
@@ -452,7 +452,7 @@ export default function ProfessionalFinancePage({
             onClick={newExpense}
           >
             <Icon name="plus" size={17} />
-            Registrar despesa
+            Nova despesa
           </button>
         ) : (
           <button
