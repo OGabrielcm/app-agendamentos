@@ -3328,6 +3328,13 @@ a.pro-phone:hover {
 .fin-empty p {
   margin: 0 0 0.75rem;
 }
+.fin-tile .fin-result {
+  color: var(--forest);
+  font-weight: 700;
+}
+.fin-tile .fin-result.neg {
+  color: var(--red);
+}
 .fin-detail-status {
   display: flex;
   flex-wrap: wrap;

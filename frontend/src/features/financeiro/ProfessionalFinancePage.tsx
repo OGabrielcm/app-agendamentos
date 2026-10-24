@@ -10,7 +10,9 @@ import {
 } from "../../shared/api";
 import { ErrorBox, Icon, Modal, Spinner } from "../../shared/components/UI";
 import { dateLabel, moveDay, officeStamp, today } from "../../shared/time";
+import PersonalExpensesPanel from "./PersonalExpensesPanel";
 import { pixKeyPath } from "./PixKeySettings";
+import type { PersonalExpensePage } from "./personalExpenses";
 
 type Amount = { cents: number; count: number };
 type Item = {
@@ -55,14 +57,31 @@ type Preview = {
   blockingReasons: string[];
 };
 type Period = "hoje" | "semana" | "mes" | "custom";
-type Tab = "painel" | "receber" | "movimentacoes";
+type Tab = "painel" | "receber" | "movimentacoes" | "despesas";
 
 const tabs: { id: Tab; label: string }[] = [
   { id: "painel", label: "Painel" },
   { id: "receber", label: "A receber" },
   { id: "movimentacoes", label: "Movimentações" },
+  { id: "despesas", label: "Despesas" },
 ];
 const maxDays = 31;
+const maxExpensePages = 20;
+
+async function paidExpenses(api: Api, signal: AbortSignal) {
+  const items: PersonalExpensePage["items"] = [];
+  let cursor: string | null = null;
+  for (let page = 0; page < maxExpensePages; page++) {
+    const result: PersonalExpensePage = await api(
+      `/api/v2/particular/despesas?status=Paid&limit=100${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
+      { signal },
+    );
+    items.push(...result.items);
+    cursor = result.nextCursor;
+    if (!cursor) return items;
+  }
+  return null;
+}
 
 const methods = [
   { key: "Pix", label: "Pix", color: "#0e8a5f" },
@@ -200,6 +219,10 @@ export default function ProfessionalFinancePage({
         ? api(`/api/v2/financeiro/resumo?from=${from}&to=${to}`, { signal })
         : Promise.resolve(null),
   );
+  const canCreate = rights.data?.canCreateFinancialEntries === true;
+  const expenses = useQuery(`finance-paid-expenses:${canCreate}`, (signal) =>
+    canCreate ? paidExpenses(api, signal) : Promise.resolve(null),
+  );
   const [view, setView] = useState<"todas" | "periodo">("todas");
   const [filter, setFilter] = useState<"todos" | Item["status"]>("todos");
   const [showAll, setShowAll] = useState(false);
@@ -293,9 +316,25 @@ export default function ProfessionalFinancePage({
     (item) => view === "todas" || (item.date >= from && item.date <= to),
   );
   const selected = data?.movements.find((item) => item.bookingId === detail);
+  const paidOut =
+    expenses.data && zoneId
+      ? expenses.data
+          .filter((item) => {
+            if (!item.paidAtUtc) return false;
+            const day = officeStamp(zoneId, new Date(item.paidAtUtc)).slice(
+              0,
+              10,
+            );
+            return day >= from && day <= to;
+          })
+          .reduce((total, item) => total + item.amountCents, 0)
+      : null;
+  const result =
+    data && paidOut !== null ? data.received.cents - paidOut : null;
   function choose(next: Tab) {
     setTab(next);
     setNotice("");
+    if (next === "painel") expenses.reload();
     window.history.replaceState(
       null,
       "",
@@ -307,6 +346,13 @@ export default function ProfessionalFinancePage({
     setShowAll(false);
     if (next === "custom" && !custom.from && current)
       setCustom({ from: `${current.slice(0, 8)}01`, to: current });
+  }
+  function newExpense() {
+    const field = document.querySelector<HTMLInputElement>(
+      'form[aria-label="Nova despesa"] input',
+    );
+    field?.scrollIntoView({ block: "center" });
+    field?.focus();
   }
   function pay(id: string | "next") {
     setNotice("");
@@ -352,26 +398,28 @@ export default function ProfessionalFinancePage({
         ))}
       </div>
       <div className="fin-toolbar">
-        <div className="fin-seg" role="group" aria-label="Período">
-          {(
-            [
-              ["hoje", "Hoje"],
-              ["semana", "Semana"],
-              ["mes", monthName],
-              ["custom", "Personalizado"],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={period === key}
-              onClick={() => pickPeriod(key)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        {period === "custom" ? (
+        {tab === "despesas" ? null : (
+          <div className="fin-seg" role="group" aria-label="Período">
+            {(
+              [
+                ["hoje", "Hoje"],
+                ["semana", "Semana"],
+                ["mes", monthName],
+                ["custom", "Personalizado"],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={period === key}
+                onClick={() => pickPeriod(key)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+        {period === "custom" && tab !== "despesas" ? (
           <div className="fin-dates">
             <label>
               De
@@ -397,17 +445,38 @@ export default function ProfessionalFinancePage({
             </label>
           </div>
         ) : null}
-        <button
-          className="button primary fin-icon-button"
-          type="button"
-          disabled={!payable.length}
-          onClick={() => pay("next")}
-        >
-          <Icon name="plus" size={17} />
-          Registrar pagamento
-        </button>
+        {tab === "despesas" ? (
+          <button
+            className="button primary fin-icon-button"
+            type="button"
+            onClick={newExpense}
+          >
+            <Icon name="plus" size={17} />
+            Registrar despesa
+          </button>
+        ) : (
+          <button
+            className="button primary fin-icon-button"
+            type="button"
+            disabled={!payable.length}
+            onClick={() => pay("next")}
+          >
+            <Icon name="plus" size={17} />
+            Registrar pagamento
+          </button>
+        )}
       </div>
-      {customError ? (
+      {tab === "despesas" ? (
+        <div
+          role="tabpanel"
+          id="fin-panel-despesas"
+          aria-labelledby="fin-tab-despesas"
+          className="fin-panel"
+        >
+          <PersonalExpensesPanel key={actorId} api={api} actorId={actorId} />
+        </div>
+      ) : null}
+      {customError && tab !== "despesas" ? (
         <p className="fin-period-error" role="alert">
           {customError}
         </p>
@@ -417,11 +486,13 @@ export default function ProfessionalFinancePage({
           {notice}
         </p>
       ) : null}
-      {summary.loading && !data && !customError ? <Spinner /> : null}
-      {summary.error ? (
+      {summary.loading && !data && !customError && tab !== "despesas" ? (
+        <Spinner />
+      ) : null}
+      {summary.error && tab !== "despesas" ? (
         <ErrorBox retry={summary.reload}>{summary.error}</ErrorBox>
       ) : null}
-      {data ? (
+      {data && tab !== "despesas" ? (
         <div
           role="tabpanel"
           id={`fin-panel-${tab}`}
@@ -441,6 +512,22 @@ export default function ProfessionalFinancePage({
                       "atendimentos pagos",
                     )}
                   </small>
+                  {result !== null ? (
+                    <small
+                      className={result < 0 ? "fin-result neg" : "fin-result"}
+                    >
+                      {result < 0
+                        ? `Faltam ${money(-result)} para cobrir as despesas pagas`
+                        : `Sobram ${money(result)} depois das despesas pagas`}
+                    </small>
+                  ) : null}
+                  <button
+                    className="fin-link"
+                    type="button"
+                    onClick={() => choose("despesas")}
+                  >
+                    Ver despesas
+                  </button>
                 </div>
                 <div className="fin-tile alert">
                   <span>
