@@ -92,6 +92,7 @@ A tabela segue a ordem histórica das entradas: ADR-65–67 aparecem depois da A
 | [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) | Foco no autônomo e verificação local | vigente |
 | [ADR-80](#adr-80--agenda-profissional-expediente-fatos-de-presença-e-bloqueios-pessoais) | Expediente, presença e bloqueios pessoais | vigente |
 | [ADR-81](#adr-81--retirada-da-vercel-e-centralização-da-hospedagem-no-railway) | Retirada da Vercel e hospedagem Railway | vigente; corte de produção continua fechado |
+| [ADR-82](#adr-82--financeiro-do-autônomo-em-abas) | Financeiro do autônomo em abas | vigente |
 
 ---
 
@@ -835,3 +836,12 @@ Gabriel apagou o projeto Vercel e decidiu centralizar telas e API no Railway. A 
 O staging sintético separado usa a imagem única com telas e API em `https://app-agendamento-staging.up.railway.app`; `AllowedHosts` e `Cors__AllowedOrigins__0` acompanham essa origem no provedor. A produção Railway em `api-production-ef992.up.railway.app` permanece somente com a API e sem interface até o corte explicitamente autorizado para a imagem única. A retirada da Vercel não autoriza esse corte, deploy ou migration de produção, aplicação do patch 62fc9e15, envio externo de e-mail, IA real, QA global ou custo novo; os limites da ADR-79 permanecem.
 
 Execução, evidências e bilhetes ficam nas PRs, com navegação em [PROGRESS](PROGRESS.md) e no [procedimento de migração](docs/operacao/migracao-vercel-railway-2026-10-15.md). A decisão não transforma integração em prova de publicação.
+
+
+## ADR-82 — Financeiro do autônomo em abas
+
+**Data:** 24/10/2026. **Estado:** decisão direta de Gabriel, vigente. Complementa ADR-79 e consome as regras de pagamento (11.1) e a despesa única pessoal (ADR-63/66), sem mudar backend, contrato ou produção.
+
+Gabriel aprovou um protótipo comparado com duas referências públicas (estilo Fresha e estilo Trinks). A tela Financeiro do modo profissional passa a ter abas no padrão da Minha conta: Painel (abre primeiro, com os quatro números e os dois gráficos), A receber, Movimentações e Despesas. O período ganha Personalizado, limitado a 31 dias porque a API do resumo recusa intervalos maiores. A receber tem duas visões: todas em aberto (padrão, comportamento atual da API) e do período. Movimentações abre o detalhe do atendimento em painel lateral.
+
+Pagamento parcial continua fora, conforme a regra 11.1. Não haverá botão flutuante: a ação principal fica na barra comum e muda conforme a aba (Registrar pagamento ou Nova despesa). Gabriel registrou que o app é mobile primeiro e desktop em segundo. A aba Despesas reaproveita o painel F2 existente. O Resultado do período, mostrado no card Recebido, é o recebido menos as despesas pagas, usando a data do pagamento da despesa, como o Recebido já usa a data de confirmação do pagamento. Empresas e dependentes seguem congelados (ADR-79).

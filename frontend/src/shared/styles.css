@@ -3267,6 +3267,80 @@ a.pro-phone:hover {
   color: var(--forest);
   font-weight: 600;
 }
+.fin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+.fin-toolbar > .button {
+  margin-left: auto;
+}
+.fin-dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.fin-dates label {
+  display: grid;
+  gap: 0.2rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.fin-dates input {
+  width: auto;
+  min-height: 2.6rem;
+  padding: 0.4rem 0.6rem;
+}
+.fin-period-error {
+  margin: 0;
+  color: var(--red);
+  font-weight: 600;
+}
+.fin-panel {
+  display: grid;
+  gap: 1rem;
+}
+.fin-link {
+  justify-self: start;
+  margin-top: 0.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pine);
+  font-weight: 700;
+  text-decoration: underline;
+}
+.fin-row-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.fin-card > .fin-help {
+  margin: 0;
+  padding: 0 1.1rem 0.75rem;
+}
+.fin-empty p {
+  margin: 0 0 0.75rem;
+}
+.fin-tile .fin-result {
+  color: var(--forest);
+  font-weight: 700;
+}
+.fin-tile .fin-result.neg {
+  color: var(--red);
+}
+.fin-detail-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
 .fin-tiles {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -3714,6 +3788,19 @@ a.pro-phone:hover {
   }
   .fin-mid {
     grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 640px) {
+  .fin-toolbar > .button {
+    width: 100%;
+    justify-content: center;
+    margin-left: 0;
+  }
+  .fin-toolbar .fin-seg button {
+    padding-inline: 0.55rem;
+  }
+  .fin-tile strong {
+    font-size: 1.45rem;
   }
 }
 .ag-page {
@@ -4861,10 +4948,12 @@ button.ag-month-cell:hover {
   .acc-tab-extra {
     display: none;
   }
-  .acc-page .pro-tabs {
+  .acc-page .pro-tabs,
+  .fin-page .pro-tabs {
     gap: 0;
   }
-  .acc-page .pro-tabs button {
+  .acc-page .pro-tabs button,
+  .fin-page .pro-tabs button {
     padding-inline: 0.45rem;
   }
 }

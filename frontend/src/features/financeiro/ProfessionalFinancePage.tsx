@@ -10,7 +10,9 @@ import {
 } from "../../shared/api";
 import { ErrorBox, Icon, Modal, Spinner } from "../../shared/components/UI";
 import { dateLabel, moveDay, officeStamp, today } from "../../shared/time";
+import PersonalExpensesPanel from "./PersonalExpensesPanel";
 import { pixKeyPath } from "./PixKeySettings";
+import type { PersonalExpensePage } from "./personalExpenses";
 
 type Amount = { cents: number; count: number };
 type Item = {
@@ -54,7 +56,32 @@ type Preview = {
   receivers: Receiver[];
   blockingReasons: string[];
 };
-type Period = "hoje" | "semana" | "mes";
+type Period = "hoje" | "semana" | "mes" | "custom";
+type Tab = "painel" | "receber" | "movimentacoes" | "despesas";
+
+const tabs: { id: Tab; label: string }[] = [
+  { id: "painel", label: "Painel" },
+  { id: "receber", label: "A receber" },
+  { id: "movimentacoes", label: "Movimentações" },
+  { id: "despesas", label: "Despesas" },
+];
+const maxDays = 31;
+const maxExpensePages = 20;
+
+async function paidExpenses(api: Api, signal: AbortSignal) {
+  const items: PersonalExpensePage["items"] = [];
+  let cursor: string | null = null;
+  for (let page = 0; page < maxExpensePages; page++) {
+    const result: PersonalExpensePage = await api(
+      `/api/v2/particular/despesas?status=Paid&limit=100${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
+      { signal },
+    );
+    items.push(...result.items);
+    cursor = result.nextCursor;
+    if (!cursor) return items;
+  }
+  return null;
+}
 
 const methods = [
   { key: "Pix", label: "Pix", color: "#0e8a5f" },
@@ -95,7 +122,32 @@ const shortDay = (date: string) =>
 const plural = (count: number, one: string, many: string) =>
   `${count} ${count === 1 ? one : many}`;
 
-function range(period: Period, current: string) {
+function tabFromHash(): Tab {
+  const match = /[?&]aba=([a-z]+)/.exec(window.location.hash);
+  return tabs.some((item) => item.id === match?.[1])
+    ? (match![1] as Tab)
+    : "painel";
+}
+
+const dayMonth = (date: string) =>
+  dateLabel(date, { day: "2-digit", month: "2-digit" });
+
+function periodError(custom: { from: string; to: string }) {
+  if (!custom.from || !custom.to) return "Escolha as duas datas.";
+  if (custom.from > custom.to)
+    return "A data inicial precisa ser antes da data final.";
+  const days =
+    Math.round((Date.parse(custom.to) - Date.parse(custom.from)) / 86400000) +
+    1;
+  return days > maxDays ? `Escolha um período de até ${maxDays} dias.` : "";
+}
+
+function range(
+  period: Period,
+  current: string,
+  custom: { from: string; to: string },
+) {
+  if (period === "custom") return custom;
   if (period === "hoje") return { from: current, to: current };
   if (period === "semana") {
     const from = moveDay(
@@ -153,18 +205,30 @@ export default function ProfessionalFinancePage({
   );
   const zoneId = zone.data?.timeZoneId;
   const current = zoneId ? today(zoneId) : "";
+  const [tab, setTab] = useState<Tab>(() => tabFromHash());
   const [period, setPeriod] = useState<Period>("mes");
-  const { from, to } = current ? range(period, current) : { from: "", to: "" };
+  const [custom, setCustom] = useState({ from: "", to: "" });
+  const customError = period === "custom" ? periodError(custom) : "";
+  const { from, to } = current
+    ? range(period, current, custom)
+    : { from: "", to: "" };
   const summary = useQuery<Summary | null>(
     `finance-summary:${from}:${to}`,
     (signal) =>
-      from
+      from && !customError
         ? api(`/api/v2/financeiro/resumo?from=${from}&to=${to}`, { signal })
         : Promise.resolve(null),
   );
+  const showResult =
+    rights.data?.canCreateFinancialEntries === true && tab === "painel";
+  const expenses = useQuery(`finance-paid-expenses:${showResult}`, (signal) =>
+    showResult ? paidExpenses(api, signal) : Promise.resolve(null),
+  );
+  const [view, setView] = useState<"todas" | "periodo">("todas");
   const [filter, setFilter] = useState<"todos" | Item["status"]>("todos");
   const [showAll, setShowAll] = useState(false);
   const [paying, setPaying] = useState<string | "next" | null>(null);
+  const [detail, setDetail] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const pixKey = pix.data?.pixKey ?? null;
   useEffect(() => {
@@ -173,7 +237,11 @@ export default function ProfessionalFinancePage({
     window.history.replaceState(null, "", "#/financeiro");
     setPaying(match[1]);
   }, []);
-
+  useEffect(() => {
+    const sync = () => setTab(tabFromHash());
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
   if (zone.loading || rights.loading) return <Spinner />;
   if (zone.error || rights.error)
     return (
@@ -209,7 +277,6 @@ export default function ProfessionalFinancePage({
         </div>
       </section>
     );
-
   const data = summary.data;
   const monthName = current
     ? dateLabel(current, { month: "long" }).replace(/^./, (c) =>
@@ -221,7 +288,11 @@ export default function ProfessionalFinancePage({
       ? "hoje"
       : period === "semana"
         ? "nesta semana"
-        : `em ${monthName.toLowerCase()}`;
+        : period === "mes"
+          ? `em ${monthName.toLowerCase()}`
+          : from === to
+            ? `em ${dayMonth(from)}`
+            : `de ${dayMonth(from)} a ${dayMonth(to)}`;
   const stamp = zoneId ? officeStamp(zoneId).slice(0, 16) : "";
   const payable = data
     ? [
@@ -242,7 +313,52 @@ export default function ProfessionalFinancePage({
     (item) => filter === "todos" || item.status === filter,
   );
   const visible = showAll ? shown : shown.slice(0, 10);
-
+  const due = (data?.receivables ?? []).filter(
+    (item) => view === "todas" || (item.date >= from && item.date <= to),
+  );
+  const selected = data?.movements.find((item) => item.bookingId === detail);
+  const paidOut =
+    expenses.data && zoneId
+      ? expenses.data
+          .filter((item) => {
+            if (!item.paidAtUtc) return false;
+            const day = officeStamp(zoneId, new Date(item.paidAtUtc)).slice(
+              0,
+              10,
+            );
+            return day >= from && day <= to;
+          })
+          .reduce((total, item) => total + item.amountCents, 0)
+      : null;
+  const result =
+    data && paidOut !== null ? data.received.cents - paidOut : null;
+  function choose(next: Tab) {
+    setTab(next);
+    setNotice("");
+    window.history.replaceState(
+      null,
+      "",
+      next === "painel" ? "#/financeiro" : `#/financeiro?aba=${next}`,
+    );
+  }
+  function pickPeriod(next: Period) {
+    setPeriod(next);
+    setShowAll(false);
+    if (next === "custom" && !custom.from && current)
+      setCustom({ from: `${current.slice(0, 8)}01`, to: current });
+  }
+  function newExpense() {
+    const field = document.querySelector<HTMLInputElement>(
+      'form[aria-label="Nova despesa"] input',
+    );
+    field?.scrollIntoView({ block: "center" });
+    field?.focus();
+  }
+  function pay(id: string | "next") {
+    setNotice("");
+    setDetail(null);
+    setPaying(id);
+  }
   function charge(item: Item) {
     window.open(
       whatsappLink(item.customerMobile, chargeMessage(item, pixKey)),
@@ -255,7 +371,6 @@ export default function ProfessionalFinancePage({
         : "Abrimos o WhatsApp com a mensagem pronta. Cadastre sua chave Pix em Minha conta para enviá-la junto.",
     );
   }
-
   return (
     <section className="page fin-page">
       <header className="fin-head">
@@ -263,108 +378,242 @@ export default function ProfessionalFinancePage({
           <h1>Financeiro</h1>
           <p>Quanto entrou, quanto falta receber e como seus clientes pagam.</p>
         </div>
-        <div className="fin-head-actions">
+      </header>
+      <div className="pro-tabs" role="tablist" aria-label="Financeiro">
+        {tabs.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            id={`fin-tab-${item.id}`}
+            aria-controls={`fin-panel-${item.id}`}
+            aria-selected={tab === item.id}
+            onClick={() => choose(item.id)}
+          >
+            {item.label}
+            {item.id === "receber" && data ? (
+              <span>{data.receivables.length}</span>
+            ) : null}
+          </button>
+        ))}
+      </div>
+      <div className="fin-toolbar">
+        {tab === "despesas" ? null : (
           <div className="fin-seg" role="group" aria-label="Período">
             {(
               [
                 ["hoje", "Hoje"],
                 ["semana", "Semana"],
                 ["mes", monthName],
+                ["custom", "Personalizado"],
               ] as const
             ).map(([key, label]) => (
               <button
                 key={key}
                 type="button"
                 aria-pressed={period === key}
-                onClick={() => {
-                  setPeriod(key);
-                  setShowAll(false);
-                }}
+                onClick={() => pickPeriod(key)}
               >
                 {label}
               </button>
             ))}
           </div>
+        )}
+        {period === "custom" && tab !== "despesas" ? (
+          <div className="fin-dates">
+            <label>
+              De
+              <input
+                type="date"
+                value={custom.from}
+                max={custom.to || undefined}
+                onChange={(event) =>
+                  setCustom({ ...custom, from: event.target.value })
+                }
+              />
+            </label>
+            <label>
+              Até
+              <input
+                type="date"
+                value={custom.to}
+                min={custom.from || undefined}
+                onChange={(event) =>
+                  setCustom({ ...custom, to: event.target.value })
+                }
+              />
+            </label>
+          </div>
+        ) : null}
+        {tab === "despesas" ? (
+          <button
+            className="button primary fin-icon-button"
+            type="button"
+            onClick={newExpense}
+          >
+            <Icon name="plus" size={17} />
+            Nova despesa
+          </button>
+        ) : (
           <button
             className="button primary fin-icon-button"
             type="button"
             disabled={!payable.length}
-            onClick={() => {
-              setNotice("");
-              setPaying("next");
-            }}
+            onClick={() => pay("next")}
           >
             <Icon name="plus" size={17} />
             Registrar pagamento
           </button>
+        )}
+      </div>
+      {tab === "despesas" ? (
+        <div
+          role="tabpanel"
+          id="fin-panel-despesas"
+          aria-labelledby="fin-tab-despesas"
+          className="fin-panel"
+        >
+          <PersonalExpensesPanel key={actorId} api={api} actorId={actorId} />
         </div>
-      </header>
+      ) : null}
+      {customError && tab !== "despesas" ? (
+        <p className="fin-period-error" role="alert">
+          {customError}
+        </p>
+      ) : null}
       {notice ? (
         <p className="fin-notice" role="status">
           {notice}
         </p>
       ) : null}
-      {summary.loading && !data ? <Spinner /> : null}
-      {summary.error ? (
+      {summary.loading && !data && !customError && tab !== "despesas" ? (
+        <Spinner />
+      ) : null}
+      {summary.error && tab !== "despesas" ? (
         <ErrorBox retry={summary.reload}>{summary.error}</ErrorBox>
       ) : null}
-      {data ? (
-        <>
-          <div className="fin-tiles">
-            <div className="fin-tile">
-              <span>Recebido {periodName}</span>
-              <strong>{money(data.received.cents)}</strong>
-              <small>
-                {plural(
-                  data.received.count,
-                  "atendimento pago",
-                  "atendimentos pagos",
-                )}
-              </small>
-            </div>
-            <div className="fin-tile alert">
-              <span>
-                <Icon name="clock" size={14} />A receber
-              </span>
-              <strong>{money(data.receivable.cents)}</strong>
-              <small>
-                {plural(data.receivable.count, "atendimento", "atendimentos")}{" "}
-                sem pagamento
-              </small>
-            </div>
-            <div className="fin-tile">
-              <span>
-                Agendado {period === "hoje" ? "para hoje" : periodName}
-              </span>
-              <strong>{money(data.scheduled.cents)}</strong>
-              <small>
-                {data.scheduled.count
-                  ? `${plural(data.scheduled.count, "horário", "horários")} ainda por vir`
-                  : "Nenhum horário por vir"}
-              </small>
-            </div>
-            <div className="fin-tile">
-              <span>Faltas {periodName}</span>
-              <strong>{money(data.missed.cents)}</strong>
-              <small>
-                {plural(
-                  data.missed.count,
-                  "cliente não veio",
-                  "clientes não vieram",
-                )}
-              </small>
-            </div>
-          </div>
-          <div className="fin-mid">
+      {data && tab !== "despesas" ? (
+        <div
+          role="tabpanel"
+          id={`fin-panel-${tab}`}
+          aria-labelledby={`fin-tab-${tab}`}
+          className="fin-panel"
+        >
+          {tab === "painel" ? (
+            <>
+              <div className="fin-tiles">
+                <div className="fin-tile">
+                  <span>Recebido {periodName}</span>
+                  <strong>{money(data.received.cents)}</strong>
+                  <small>
+                    {plural(
+                      data.received.count,
+                      "atendimento pago",
+                      "atendimentos pagos",
+                    )}
+                  </small>
+                  {result !== null ? (
+                    <small
+                      className={result < 0 ? "fin-result neg" : "fin-result"}
+                    >
+                      {result < 0
+                        ? `Faltam ${money(-result)} para cobrir as despesas pagas`
+                        : `Sobram ${money(result)} depois das despesas pagas`}
+                    </small>
+                  ) : null}
+                  <button
+                    className="fin-link"
+                    type="button"
+                    onClick={() => choose("despesas")}
+                  >
+                    Ver despesas
+                  </button>
+                </div>
+                <div className="fin-tile alert">
+                  <span>
+                    <Icon name="clock" size={14} />A receber
+                  </span>
+                  <strong>{money(data.receivable.cents)}</strong>
+                  <small>
+                    {plural(
+                      data.receivable.count,
+                      "atendimento",
+                      "atendimentos",
+                    )}{" "}
+                    sem pagamento
+                  </small>
+                  {data.receivable.count ? (
+                    <button
+                      className="fin-link"
+                      type="button"
+                      onClick={() => choose("receber")}
+                    >
+                      Ver a lista
+                    </button>
+                  ) : null}
+                </div>
+                <div className="fin-tile">
+                  <span>
+                    Agendado {period === "hoje" ? "para hoje" : periodName}
+                  </span>
+                  <strong>{money(data.scheduled.cents)}</strong>
+                  <small>
+                    {data.scheduled.count
+                      ? `${plural(data.scheduled.count, "horário", "horários")} ainda por vir`
+                      : "Nenhum horário por vir"}
+                  </small>
+                </div>
+                <div className="fin-tile">
+                  <span>Faltas {periodName}</span>
+                  <strong>{money(data.missed.cents)}</strong>
+                  <small>
+                    {plural(
+                      data.missed.count,
+                      "cliente não veio",
+                      "clientes não vieram",
+                    )}
+                  </small>
+                </div>
+              </div>
+              <div className="fin-mid">
+                <MethodsCard data={data} />
+                <DaysCard
+                  data={data}
+                  period={period === "custom" && from === to ? "hoje" : period}
+                  current={current}
+                />
+              </div>
+            </>
+          ) : null}
+          {tab === "receber" ? (
             <section className="fin-card" aria-labelledby="fin-due">
               <header>
                 <h2 id="fin-due">A receber</h2>
-                {data.receivables.length ? (
-                  <span>mais antigo primeiro</span>
-                ) : null}
+                <div className="fin-seg" role="group" aria-label="Visualização">
+                  {(
+                    [
+                      ["todas", "Todas em aberto"],
+                      ["periodo", "Do período"],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-pressed={view === key}
+                      onClick={() => setView(key)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
               </header>
-              {data.receivables.length ? (
-                data.receivables.map((item) => {
+              <p className="fin-help">
+                {view === "todas"
+                  ? "Todos os atendimentos sem pagamento, de qualquer data. Mais antigo primeiro."
+                  : `Atendimentos sem pagamento ${periodName}. Mais antigo primeiro.`}
+              </p>
+              {due.length ? (
+                due.map((item) => {
                   const age = current
                     ? Math.round(
                         (Date.parse(current) - Date.parse(item.date)) /
@@ -395,10 +644,7 @@ export default function ProfessionalFinancePage({
                         <button
                           className="button primary"
                           type="button"
-                          onClick={() => {
-                            setNotice("");
-                            setPaying(item.bookingId);
-                          }}
+                          onClick={() => pay(item.bookingId)}
                         >
                           Registrar pagamento
                         </button>
@@ -414,137 +660,216 @@ export default function ProfessionalFinancePage({
                     </div>
                   );
                 })
+              ) : view === "periodo" && data.receivables.length ? (
+                <div className="fin-empty">
+                  <p>
+                    Nada a receber {periodName}. Ainda há{" "}
+                    {plural(
+                      data.receivables.length,
+                      "atendimento",
+                      "atendimentos",
+                    )}{" "}
+                    em aberto em outras datas.
+                  </p>
+                  <button
+                    className="button secondary"
+                    type="button"
+                    onClick={() => setView("todas")}
+                  >
+                    Ver todas em aberto
+                  </button>
+                </div>
               ) : (
                 <p className="fin-empty">
                   Tudo recebido. Nenhum atendimento em aberto.
                 </p>
               )}
             </section>
-            <div className="fin-stack">
-              <MethodsCard data={data} />
-              <DaysCard data={data} period={period} current={current} />
+          ) : null}
+          {tab === "movimentacoes" ? (
+            <section className="fin-card" aria-labelledby="fin-mov">
+              <header>
+                <h2 id="fin-mov">Movimentações</h2>
+                <span>{plural(shown.length, "registro", "registros")}</span>
+              </header>
+              <div className="fin-filters">
+                {(
+                  [
+                    ["todos", "Todos"],
+                    ["AReceber", "A receber"],
+                    ["Pago", "Pagos"],
+                    ["Agendado", "Agendados"],
+                    ["Faltou", "Faltas"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={filter === key}
+                    onClick={() => {
+                      setFilter(key);
+                      setShowAll(false);
+                    }}
+                  >
+                    {label} <em>{counts[key]}</em>
+                  </button>
+                ))}
+              </div>
+              {!visible.length ? (
+                <p className="fin-empty">Nada neste filtro.</p>
+              ) : (
+                <div className="fin-table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Data</th>
+                        <th>Cliente</th>
+                        <th>Serviço</th>
+                        <th>Forma</th>
+                        <th>Status</th>
+                        <th className="fin-right">Valor</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {visible.map((item) => (
+                        <tr key={item.bookingId}>
+                          <td className="fin-muted">
+                            {shortDay(item.date)}
+                            <small>{item.startTime}</small>
+                          </td>
+                          <td>
+                            <button
+                              className="fin-row-link"
+                              type="button"
+                              onClick={() => setDetail(item.bookingId)}
+                            >
+                              {item.customerName}
+                            </button>
+                          </td>
+                          <td>
+                            {item.serviceName}
+                            {item.discountCents ? (
+                              <small>
+                                desconto de {money(item.discountCents)}
+                              </small>
+                            ) : null}
+                          </td>
+                          <td>
+                            {item.paymentMethod ? (
+                              <MethodLabel method={item.paymentMethod} />
+                            ) : item.status === "AReceber" ? (
+                              <button
+                                className="button secondary"
+                                type="button"
+                                onClick={() => pay(item.bookingId)}
+                              >
+                                Registrar
+                              </button>
+                            ) : (
+                              <span className="fin-muted">—</span>
+                            )}
+                          </td>
+                          <td>
+                            <span
+                              className={`fin-status ${item.status.toLowerCase()}`}
+                            >
+                              {statusLabel[item.status]}
+                            </span>
+                          </td>
+                          <td className="fin-right fin-value">
+                            {item.amountCents === null
+                              ? "—"
+                              : money(item.amountCents)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              {shown.length > 10 ? (
+                <div className="fin-more">
+                  <button
+                    className="button secondary"
+                    type="button"
+                    onClick={() => setShowAll((value) => !value)}
+                  >
+                    {showAll
+                      ? "Mostrar menos"
+                      : `Mostrar todos os ${shown.length}`}
+                  </button>
+                </div>
+              ) : null}
+            </section>
+          ) : null}
+        </div>
+      ) : null}
+      {selected ? (
+        <Modal
+          side
+          title={selected.customerName}
+          subtitle={`${shortDay(selected.date)} · ${selected.startTime}`}
+          close={() => setDetail(null)}
+        >
+          <div className="modal-body fin-form">
+            <div className="fin-detail-status">
+              <span className={`fin-status ${selected.status.toLowerCase()}`}>
+                {statusLabel[selected.status]}
+              </span>
+              {selected.paymentMethod ? (
+                <MethodLabel method={selected.paymentMethod} />
+              ) : null}
             </div>
-          </div>
-          <section className="fin-card" aria-labelledby="fin-mov">
-            <header>
-              <h2 id="fin-mov">Movimentações</h2>
-              <span>{plural(shown.length, "registro", "registros")}</span>
-            </header>
-            <div className="fin-filters">
-              {(
-                [
-                  ["todos", "Todos"],
-                  ["AReceber", "A receber"],
-                  ["Pago", "Pagos"],
-                  ["Agendado", "Agendados"],
-                  ["Faltou", "Faltas"],
-                ] as const
-              ).map(([key, label]) => (
+            <div className="fin-sum">
+              <div>
+                <span>{selected.serviceName}</span>
+                <span>
+                  {selected.priceCents === null
+                    ? "Sem preço"
+                    : money(selected.priceCents)}
+                </span>
+              </div>
+              {selected.discountCents ? (
+                <div>
+                  <span>Desconto</span>
+                  <span>− {money(selected.discountCents)}</span>
+                </div>
+              ) : null}
+              <div className="fin-total">
+                <span>Total</span>
+                <span>
+                  {selected.amountCents === null
+                    ? "—"
+                    : money(selected.amountCents)}
+                </span>
+              </div>
+            </div>
+            <div className="fin-form-actions">
+              {selected.status === "AReceber" ? (
                 <button
-                  key={key}
+                  className="button secondary fin-icon-button"
                   type="button"
-                  aria-pressed={filter === key}
                   onClick={() => {
-                    setFilter(key);
-                    setShowAll(false);
+                    setDetail(null);
+                    charge(selected);
                   }}
                 >
-                  {label} <em>{counts[key]}</em>
+                  <Icon name="chat" size={15} />
+                  Cobrar no WhatsApp
                 </button>
-              ))}
-            </div>
-            {!visible.length ? (
-              <p className="fin-empty">Nada neste filtro.</p>
-            ) : (
-              <div className="fin-table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Data</th>
-                      <th>Cliente</th>
-                      <th>Serviço</th>
-                      <th>Forma</th>
-                      <th>Status</th>
-                      <th className="fin-right">Valor</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {visible.map((item) => (
-                      <tr key={item.bookingId}>
-                        <td className="fin-muted">
-                          {shortDay(item.date)}
-                          <small>{item.startTime}</small>
-                        </td>
-                        <td>{item.customerName}</td>
-                        <td>
-                          {item.serviceName}
-                          {item.discountCents ? (
-                            <small>
-                              desconto de {money(item.discountCents)}
-                            </small>
-                          ) : null}
-                        </td>
-                        <td>
-                          {item.paymentMethod ? (
-                            <span className="fin-method">
-                              <i
-                                style={{
-                                  background: methods.find(
-                                    (method) =>
-                                      method.key === item.paymentMethod,
-                                  )?.color,
-                                }}
-                              />
-                              {methodLabel(item.paymentMethod)}
-                            </span>
-                          ) : item.status === "AReceber" ? (
-                            <button
-                              className="button secondary"
-                              type="button"
-                              onClick={() => {
-                                setNotice("");
-                                setPaying(item.bookingId);
-                              }}
-                            >
-                              Registrar
-                            </button>
-                          ) : (
-                            <span className="fin-muted">—</span>
-                          )}
-                        </td>
-                        <td>
-                          <span
-                            className={`fin-status ${item.status.toLowerCase()}`}
-                          >
-                            {statusLabel[item.status]}
-                          </span>
-                        </td>
-                        <td className="fin-right fin-value">
-                          {item.amountCents === null
-                            ? "—"
-                            : money(item.amountCents)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-            {shown.length > 10 ? (
-              <div className="fin-more">
+              ) : null}
+              {payable.some((item) => item.bookingId === selected.bookingId) ? (
                 <button
-                  className="button secondary"
+                  className="button primary"
                   type="button"
-                  onClick={() => setShowAll((value) => !value)}
+                  onClick={() => pay(selected.bookingId)}
                 >
-                  {showAll
-                    ? "Mostrar menos"
-                    : `Mostrar todos os ${shown.length}`}
+                  Registrar pagamento
                 </button>
-              </div>
-            ) : null}
-          </section>
-        </>
+              ) : null}
+            </div>
+          </div>
+        </Modal>
       ) : null}
       {paying &&
       data &&
@@ -567,6 +892,19 @@ export default function ProfessionalFinancePage({
         />
       ) : null}
     </section>
+  );
+}
+
+function MethodLabel({ method }: { method: string }) {
+  return (
+    <span className="fin-method">
+      <i
+        style={{
+          background: methods.find((entry) => entry.key === method)?.color,
+        }}
+      />
+      {methodLabel(method)}
+    </span>
   );
 }
 
