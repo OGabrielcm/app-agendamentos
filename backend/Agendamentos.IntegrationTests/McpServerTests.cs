@@ -84,7 +84,7 @@ public sealed class McpServerTests(PostgresFixture fixture) : DatabaseTest(fixtu
 
         var free = await CallAsync(scope.Owner.Client, "resumo_financeiro", arguments);
         Assert.True(free.GetProperty("isError").GetBoolean());
-        Assert.Equal("RECURSO_PAGO", free.GetProperty("structuredContent").GetProperty("codigo").GetString());
+        Assert.Equal("FINANCEIRO_BLOQUEADO", free.GetProperty("structuredContent").GetProperty("codigo").GetString());
 
         await data.Paid(scope.Owner.Id, null);
         await data.Paid(other.Owner.Id, null);

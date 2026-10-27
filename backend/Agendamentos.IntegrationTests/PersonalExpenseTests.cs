@@ -186,9 +186,7 @@ public sealed class PersonalExpenseTests(PostgresFixture fixture) : DatabaseTest
         Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
         Assert.True(denied.Headers.CacheControl?.NoStore);
         Assert.Equal("PERSONAL_FINANCIAL_RIGHT_REQUIRED", await Code(denied));
-        var empty = await List(free, "");
-        Assert.Empty(empty.Items);
-        Assert.Null(empty.NextCursor);
+        await AssertCode(await free.Client.GetAsync(Path), HttpStatusCode.Forbidden, "FINANCEIRO_BLOQUEADO");
         var ended = await data.Paid(free.Id, null, data.Clock.Now.UtcDateTime);
         Assert.Equal(HttpStatusCode.Forbidden, (await Send(free, Path, Payload())).StatusCode);
         await AssertNoFacts();
@@ -275,7 +273,9 @@ public sealed class PersonalExpenseTests(PostgresFixture fixture) : DatabaseTest
         await data.Paid(scope.Owner.Id, null);
         await data.Paid(null, scope.CompanyId);
         await data.Grant(scope, scope.Professional, FuncoesEmpresa.FinanceiroDespesasGerir, true);
-        var (_, managerEmail, managerPassword) = await api.AccountAsync();
+        await data.Paid(outsider.Id, null);
+        var (managerUser, managerEmail, managerPassword) = await api.AccountAsync();
+        await data.Paid(managerUser.Id, null);
         await using (var services = api.Services.CreateAsyncScope())
             await services.ServiceProvider.GetRequiredService<AccountAdministration>().GrantManagerAsync(managerEmail, default);
         using var manager = api.CreateClient();

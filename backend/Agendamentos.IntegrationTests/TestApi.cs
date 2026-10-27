@@ -6,9 +6,11 @@ using Agendamentos.Api.DTOs;
 using Agendamentos.Api.Communications;
 using Agendamentos.Api.Companies;
 using Agendamentos.Api.Contexts;
+using Agendamentos.Api.Data;
 using Agendamentos.Api.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
@@ -48,13 +50,16 @@ public sealed class TestApi(string connectionString, Action<IServiceCollection>?
             configure?.Invoke(services);
         });
     }
-    public async Task<(UserDto User, string Email, string Password)> AccountAsync()
+    public async Task<(UserDto User, string Email, string Password)> AccountAsync(bool financeTrial = false)
     {
         await using var scope = Services.CreateAsyncScope();
         var email = Guid.NewGuid().ToString("N") + "@example.test";
         var password = Password();
         var result = await scope.ServiceProvider.GetRequiredService<AccountProvisioner>()
             .CreateAsync(email, "Conta teste", () => Task.FromResult(password), CancellationToken.None);
+        if (!financeTrial)
+            await scope.ServiceProvider.GetRequiredService<AppDbContext>().Users.Where(x => x.Id == result.User.Id)
+                .ExecuteUpdateAsync(update => update.SetProperty(x => x.CreatedAtUtc, new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc)));
         return (result.User, email, password);
     }
     public async Task<string> LoginAsync(HttpClient client, string email, string password)
@@ -64,9 +69,9 @@ public sealed class TestApi(string connectionString, Action<IServiceCollection>?
         var json = await response.Content.ReadFromJsonAsync<JsonElement>();
         return json.GetProperty("accessToken").GetString()!;
     }
-    public async Task<HttpClient> AttendantAsync()
+    public async Task<HttpClient> AttendantAsync(bool financeTrial = false)
     {
-        var (_, email, password) = await AccountAsync();
+        var (_, email, password) = await AccountAsync(financeTrial);
         var client = CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", await LoginAsync(client, email, password));
         return client;

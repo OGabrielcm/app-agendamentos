@@ -163,6 +163,7 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
         {
             await db.Database.ExecuteSqlRawAsync("SET TRANSACTION READ ONLY", ct);
             await credential.VerifyAsync(db, clock, ct);
+            await PlanEntitlementPolicy.EnsurePersonalFinanceAsync(db, credential.Actor, clock.GetUtcNow().UtcDateTime, ct);
             result = await ReadAsync(db, credential.Actor, expenseId, ct);
             await transaction.CommitAsync(ct);
         }
@@ -183,6 +184,7 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
         {
             await db.Database.ExecuteSqlRawAsync("SET TRANSACTION READ ONLY", ct);
             await credential.VerifyAsync(db, clock, ct);
+            await PlanEntitlementPolicy.EnsurePersonalFinanceAsync(db, credential.Actor, clock.GetUtcNow().UtcDateTime, ct);
             var payments = db.Set<PersonalExpensePayment>().AsNoTracking();
             var query = db.Set<PersonalExpense>().AsNoTracking().Where(x => x.PersonalOwnerId == credential.Actor);
             if (status == "Planned") query = query.Where(x => !payments.Any(p => p.ExpenseId == x.Id));
@@ -222,6 +224,7 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
         {
             await db.Database.ExecuteSqlRawAsync("SET TRANSACTION READ ONLY", ct);
             await credential.VerifyAsync(db, clock, ct);
+            await PlanEntitlementPolicy.EnsurePersonalFinanceAsync(db, credential.Actor, clock.GetUtcNow().UtcDateTime, ct);
             var own = await OwnCommandAsync(db, credential.Actor, commandId, ct);
             result = own.Expense is not null
                 ? new(commandId, "Created", await ReadAsync(db, credential.Actor, own.Expense.Id, ct))
