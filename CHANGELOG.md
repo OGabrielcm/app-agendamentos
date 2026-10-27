@@ -8,6 +8,8 @@
 
 ## Ainda não lançado
 
+- Roteador Haiku 5.5 na conversa (ADR-87, aguardando Codex): pacote oficial `Anthropic`, só no staging sintético com `AssistenteAnthropic__Enabled` e `ANTHROPIC_API_KEY`; o modelo vê só a mensagem e o esquema das ferramentas e cai no roteador local em qualquer falha.
+
 - Conversa com o assistente (ADR-86, aguardando Codex): `POST /api/v2/assistente/conversa` escolhe a ferramenta MCP por um roteador local trocável, sem modelo externo; resposta sempre escrita pelo servidor.
 
 - Ferramenta MCP `criar_atendimento` (ADR-85, aguardando Codex): prévia e código de confirmação de 10 minutos; só grava com o código; pergunta horário e nome repetido em vez de adivinhar.

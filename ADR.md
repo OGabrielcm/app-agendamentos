@@ -96,6 +96,7 @@ A tabela segue a ordem histórica das entradas: ADR-65–67 aparecem depois da A
 | [ADR-84](#adr-84--servidor-mcp-interno-sem-biblioteca-nova) | Servidor MCP interno sem biblioteca nova | proposta |
 | [ADR-85](#adr-85--criar-atendimento-pela-ia-só-com-confirmação) | Criar atendimento pela IA só com confirmação | proposta |
 | [ADR-86](#adr-86--conversa-com-roteador-trocável-e-sem-modelo-externo) | Conversa com roteador trocável e sem modelo externo | proposta |
+| [ADR-87](#adr-87--haiku-55-como-roteador-da-conversa-só-no-staging) | Haiku 5.5 como roteador da conversa, só no staging | proposta |
 
 ---
 
@@ -872,3 +873,10 @@ O servidor MCP fica dentro da API, em `POST /api/v2/mcp`, como JSON-RPC 2.0 simp
 
 `POST /api/v2/assistente/conversa` recebe a mensagem e pede a um `IAssistantToolRouter` só a escolha da ferramenta MCP e dos argumentos. O texto da resposta vem sempre da ferramenta, montado pelo servidor; o roteador não escreve números nem nomes, e ferramenta desconhecida vira a mensagem de ajuda. A confirmação de atendimento volta pelo campo `confirmacao`, sem passar pelo roteador. O roteador padrão é local e determinístico, por palavras-chave em português (balanço, clientes assíduos, marcar), suficiente para o MVP e para o QA por chamadas fixas. Trocar por um modelo (Ollama local em loopback, que já existe desligado, ou um provedor externo) é trocar a implementação da interface e depende das decisões pendentes de Gabriel sobre provedor, custo e dados enviados.
 
+## ADR-87 — Haiku 5.5 como roteador da conversa, só no staging
+
+**Data:** 27/10/2026. **Estado:** proposta em PR, pendente da revisão do Codex; depende da ADR-86. Gabriel aprovou em 27/10/2026 testar o Claude Haiku 5.5 com o pacote oficial `Anthropic` para C#; a chave e a variável ficam com ele.
+
+`AnthropicToolRouter` implementa o `IAssistantToolRouter` da ADR-86 com `claude-haiku-5-5`, esforço baixo e as ferramentas MCP como ferramentas do modelo. O modelo recebe só a mensagem digitada, a data de hoje e o esquema das ferramentas; nunca recebe o resultado delas, então valores, clientes e agenda não saem do servidor, e o texto da resposta continua montado pelo servidor. O campo `confirmacao` é retirado do esquema e de qualquer argumento devolvido, para que só o botão da interface confirme uma gravação. Ferramenta desconhecida ou resposta sem ferramenta vira a ajuda.
+
+Liga apenas com `AssistenteAnthropic__Enabled=true`, `ANTHROPIC_API_KEY` presente e o ambiente validado como staging sintético; em qualquer outro caso o roteador local continua. Falha da API, tempo esgotado (15 s, uma nova tentativa) ou o limite de 500 chamadas por dia também caem no roteador local, sem erro para o usuário. Custo estimado: US$ 0,10 por milhão de tokens de entrada e US$ 0,50 de saída, cerca de US$ 0,0003 por mensagem. Produção, provedor definitivo e envio de dados reais continuam fechados.
