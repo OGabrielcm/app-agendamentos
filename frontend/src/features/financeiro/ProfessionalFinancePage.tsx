@@ -398,6 +398,34 @@ export default function ProfessionalFinancePage({
     if (next === "custom" && !custom.from && current)
       setCustom({ from: `${current.slice(0, 8)}01`, to: current });
   }
+  function movementTotal() {
+    if (filter === "Despesa") {
+      if (!periodSpent) return "";
+      const all = periodSpent.reduce((sum, item) => sum + item.amountCents, 0);
+      const paid = periodSpent
+        .filter((item) => item.status === "Paid")
+        .reduce((sum, item) => sum + item.amountCents, 0);
+      const count = plural(periodSpent.length, "despesa", "despesas");
+      if (!periodSpent.length) return count;
+      return `${count} · ${money(all)} · ${
+        paid === all
+          ? "todas pagas"
+          : paid
+            ? `${money(paid)} pagas`
+            : "nenhuma paga"
+      }`;
+    }
+    if (filter === "todos")
+      return plural(shown.length, "registro", "registros");
+    const names: Record<Item["status"], [string, string]> = {
+      Pago: ["pago", "pagos"],
+      AReceber: ["a receber", "a receber"],
+      Agendado: ["agendado", "agendados"],
+      Faltou: ["falta", "faltas"],
+    };
+    const total = shown.reduce((sum, item) => sum + (item.amountCents ?? 0), 0);
+    return `${plural(shown.length, ...names[filter])} · ${money(total)}`;
+  }
   function showExpenses() {
     choose("movimentacoes");
     setFilter("Despesa");
@@ -745,13 +773,7 @@ export default function ProfessionalFinancePage({
             <section className="fin-card" aria-labelledby="fin-mov">
               <header>
                 <h2 id="fin-mov">Movimentações</h2>
-                <span>
-                  {filter === "Despesa"
-                    ? periodSpent
-                      ? plural(periodSpent.length, "despesa", "despesas")
-                      : ""
-                    : plural(shown.length, "registro", "registros")}
-                </span>
+                <span className="fin-total">{movementTotal()}</span>
               </header>
               <div className="fin-filters">
                 {(
