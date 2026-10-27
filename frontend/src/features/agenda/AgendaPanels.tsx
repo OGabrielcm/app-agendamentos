@@ -570,6 +570,8 @@ export function BlockPanel({
       return null;
     if (end <= start)
       return { kind: "stop", text: "O fim precisa ser depois do início." };
+    if (!reason.trim())
+      return { kind: "stop", text: "Escreva o motivo do bloqueio." };
     if (isPast(date, start))
       return { kind: "stop", text: "Esse horário já passou." };
     const taken = (day.data?.bookings ?? []).filter((item) =>
@@ -602,7 +604,12 @@ export function BlockPanel({
   }) => api<TimeBlock>(blocksPath, json("POST", value));
 
   async function replace(old: TimeBlock) {
-    const next = { date, startTime: start, endTime: end, reason };
+    const next = {
+      date,
+      startTime: start,
+      endTime: end,
+      reason: reason.trim(),
+    };
     if (old.date !== date || !overlaps(minutes(start), minutes(end), old)) {
       const created = await create(next);
       try {
@@ -645,7 +652,14 @@ export function BlockPanel({
       try {
         if (block) await replace(block);
         else
-          done(await create({ date, startTime: start, endTime: end, reason }));
+          done(
+            await create({
+              date,
+              startTime: start,
+              endTime: end,
+              reason: reason.trim(),
+            }),
+          );
       } catch (cause) {
         setError(failure(cause));
         day.reload();
@@ -702,18 +716,29 @@ export function BlockPanel({
         </div>
         <label>
           Motivo
-          <select
+          <input
             value={reason}
+            maxLength={60}
+            placeholder="Ex.: Almoço, consulta médica, viagem"
             onChange={(event) => setReason(event.target.value)}
-          >
-            {(block && !reasons.includes(block.reason)
-              ? [block.reason, ...reasons]
-              : reasons
-            ).map((item) => (
-              <option key={item}>{item}</option>
-            ))}
-          </select>
+          />
         </label>
+        <div
+          className="acc-suggestions"
+          role="group"
+          aria-label="Sugestões de motivo"
+        >
+          {reasons.map((item) => (
+            <button
+              key={item}
+              type="button"
+              aria-pressed={reason.trim() === item}
+              onClick={() => setReason(item)}
+            >
+              {item}
+            </button>
+          ))}
+        </div>
         <p className="ag-help">
           Ninguém consegue agendar neste horário enquanto o bloqueio existir.
         </p>
