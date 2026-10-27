@@ -4338,6 +4338,49 @@ button.ag-month-cell:hover {
 .ag-mobile-seg {
   justify-self: start;
 }
+.ag-mobile-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+}
+.ag-month-title {
+  color: var(--forest);
+  font-size: 1rem;
+}
+.ag-form option.ag-slot-free {
+  background: var(--s-confirmado-bg);
+  color: var(--s-confirmado);
+}
+.ag-form option.ag-slot-busy {
+  background: var(--s-faltou-bg);
+  color: var(--s-faltou);
+}
+.ag-slot-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  margin: -0.4rem 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.ag-slot-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.ag-slot-legend .ag-slot-free::before,
+.ag-slot-legend .ag-slot-busy::before {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--s-confirmado);
+  content: "";
+}
+.ag-slot-legend .ag-slot-busy::before {
+  background: var(--s-faltou);
+}
 .ag-toast {
   position: fixed;
   bottom: 1.5rem;
