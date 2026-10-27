@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { Api } from "../../shared/api";
 import {
@@ -12,7 +12,7 @@ import { ErrorBox, Icon, Modal, Spinner } from "../../shared/components/UI";
 import { dateLabel, moveDay, officeStamp, today } from "../../shared/time";
 import PersonalExpensesPanel from "./PersonalExpensesPanel";
 import { pixKeyPath } from "./PixKeySettings";
-import type { PersonalExpensePage } from "./personalExpenses";
+import type { PersonalExpense, PersonalExpensePage } from "./personalExpenses";
 
 type Amount = { cents: number; count: number };
 type Item = {
@@ -57,13 +57,13 @@ type Preview = {
   blockingReasons: string[];
 };
 type Period = "hoje" | "semana" | "mes" | "custom";
-type Tab = "painel" | "receber" | "movimentacoes" | "despesas";
+type Tab = "painel" | "receber" | "movimentacoes";
+type Filter = "todos" | Item["status"] | "Despesa";
 
 const tabs: { id: Tab; label: string }[] = [
   { id: "painel", label: "Painel" },
   { id: "receber", label: "A receber" },
   { id: "movimentacoes", label: "Movimentações" },
-  { id: "despesas", label: "Despesas" },
 ];
 const maxDays = 31;
 const maxExpensePages = 20;
@@ -79,6 +79,22 @@ async function paidExpenses(api: Api, signal: AbortSignal) {
     items.push(...result.items);
     cursor = result.nextCursor;
     if (!cursor) return items;
+  }
+  return null;
+}
+
+async function periodExpenses(api: Api, from: string, signal: AbortSignal) {
+  const items: PersonalExpense[] = [];
+  let cursor: string | null = null;
+  for (let page = 0; page < maxExpensePages; page++) {
+    const result: PersonalExpensePage = await api(
+      `/api/v2/particular/despesas?limit=100${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
+      { signal },
+    );
+    items.push(...result.items);
+    cursor = result.nextCursor;
+    const last = result.items[result.items.length - 1];
+    if (!cursor || (last && last.occurrenceDate < from)) return items;
   }
   return null;
 }
@@ -108,10 +124,6 @@ const reasonText: Record<string, string> = {
 };
 const money = (cents: number) =>
   (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const shortMoney = (cents: number) =>
-  cents >= 100000
-    ? `R$ ${(cents / 100000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mil`
-    : `R$ ${Math.round(cents / 100)}`;
 const digits = (value: string) => value.replace(/\D/g, "");
 const centsInput = (cents: number) =>
   cents
@@ -124,6 +136,7 @@ const plural = (count: number, one: string, many: string) =>
 
 function tabFromHash(): Tab {
   const match = /[?&]aba=([a-z]+)/.exec(window.location.hash);
+  if (match?.[1] === "despesas") return "movimentacoes";
   return tabs.some((item) => item.id === match?.[1])
     ? (match![1] as Tab)
     : "painel";
@@ -219,13 +232,37 @@ export default function ProfessionalFinancePage({
         ? api(`/api/v2/financeiro/resumo?from=${from}&to=${to}`, { signal })
         : Promise.resolve(null),
   );
+  const [expenseVersion, setExpenseVersion] = useState(0);
   const showResult =
     rights.data?.canCreateFinancialEntries === true && tab === "painel";
-  const expenses = useQuery(`finance-paid-expenses:${showResult}`, (signal) =>
-    showResult ? paidExpenses(api, signal) : Promise.resolve(null),
+  const expenses = useQuery(
+    `finance-paid-expenses:${showResult}:${expenseVersion}`,
+    (signal) =>
+      showResult ? paidExpenses(api, signal) : Promise.resolve(null),
   );
   const [view, setView] = useState<"todas" | "periodo">("todas");
-  const [filter, setFilter] = useState<"todos" | Item["status"]>("todos");
+  const [filter, setFilter] = useState<Filter>(() =>
+    /[?&]aba=despesas/.test(window.location.hash) ? "Despesa" : "todos",
+  );
+  const [registering, setRegistering] = useState(false);
+  const listExpenses = tab === "movimentacoes" && Boolean(from);
+  const spent = useQuery(
+    `finance-period-expenses:${listExpenses}:${from}:${to}:${expenseVersion}`,
+    (signal) =>
+      listExpenses ? periodExpenses(api, from, signal) : Promise.resolve(null),
+  );
+  const lastSpent = useRef<{ range: string; items: PersonalExpense[] | null }>({
+    range: "",
+    items: null,
+  });
+  if (spent.data !== undefined)
+    lastSpent.current = { range: `${from}:${to}`, items: spent.data };
+  const spentItems =
+    spent.data !== undefined
+      ? spent.data
+      : lastSpent.current.range === `${from}:${to}`
+        ? lastSpent.current.items
+        : undefined;
   const [showAll, setShowAll] = useState(false);
   const [paying, setPaying] = useState<string | "next" | null>(null);
   const [detail, setDetail] = useState<string | null>(null);
@@ -238,7 +275,10 @@ export default function ProfessionalFinancePage({
     setPaying(match[1]);
   }, []);
   useEffect(() => {
-    const sync = () => setTab(tabFromHash());
+    const sync = () => {
+      setTab(tabFromHash());
+      if (/[?&]aba=despesas/.test(window.location.hash)) setFilter("Despesa");
+    };
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
   }, []);
@@ -304,7 +344,18 @@ export default function ProfessionalFinancePage({
         ),
       ]
     : [];
-  const counts = { todos: 0, Pago: 0, AReceber: 0, Agendado: 0, Faltou: 0 };
+  const periodSpent =
+    spentItems?.filter(
+      (item) => item.occurrenceDate >= from && item.occurrenceDate <= to,
+    ) ?? null;
+  const counts = {
+    todos: 0,
+    Pago: 0,
+    AReceber: 0,
+    Agendado: 0,
+    Faltou: 0,
+    Despesa: periodSpent?.length ?? 0,
+  };
   data?.movements.forEach((item) => {
     counts.todos++;
     counts[item.status]++;
@@ -332,6 +383,20 @@ export default function ProfessionalFinancePage({
       : null;
   const result =
     data && paidOut !== null ? data.received.cents - paidOut : null;
+  const balance = result ?? data?.received.cents ?? 0;
+  const spentShare =
+    data && paidOut ? Math.min(paidOut, data.received.cents) : 0;
+  const kept = data ? data.received.cents - spentShare : 0;
+  const balanceTitle =
+    period === "hoje"
+      ? "Balanço de hoje"
+      : period === "semana"
+        ? "Balanço da semana"
+        : period === "mes"
+          ? `Balanço de ${monthName.toLowerCase()}`
+          : from === to
+            ? `Balanço de ${dayMonth(from)}`
+            : `Balanço de ${dayMonth(from)} a ${dayMonth(to)}`;
   function choose(next: Tab) {
     setTab(next);
     setNotice("");
@@ -347,12 +412,37 @@ export default function ProfessionalFinancePage({
     if (next === "custom" && !custom.from && current)
       setCustom({ from: `${current.slice(0, 8)}01`, to: current });
   }
-  function newExpense() {
-    const field = document.querySelector<HTMLInputElement>(
-      'form[aria-label="Nova despesa"] input',
-    );
-    field?.scrollIntoView({ block: "center" });
-    field?.focus();
+  function movementTotal() {
+    if (filter === "Despesa") {
+      if (!periodSpent) return "";
+      const all = periodSpent.reduce((sum, item) => sum + item.amountCents, 0);
+      const paid = periodSpent
+        .filter((item) => item.status === "Paid")
+        .reduce((sum, item) => sum + item.amountCents, 0);
+      const count = plural(periodSpent.length, "despesa", "despesas");
+      if (!periodSpent.length) return count;
+      return `${count} · ${money(all)} · ${
+        paid === all
+          ? "todas pagas"
+          : paid
+            ? `${money(paid)} pagas`
+            : "nenhuma paga"
+      }`;
+    }
+    if (filter === "todos")
+      return plural(shown.length, "registro", "registros");
+    const names: Record<Item["status"], [string, string]> = {
+      Pago: ["pago", "pagos"],
+      AReceber: ["a receber", "a receber"],
+      Agendado: ["agendado", "agendados"],
+      Faltou: ["falta", "faltas"],
+    };
+    const total = shown.reduce((sum, item) => sum + (item.amountCents ?? 0), 0);
+    return `${plural(shown.length, ...names[filter])} · ${money(total)}`;
+  }
+  function showExpenses() {
+    choose("movimentacoes");
+    setFilter("Despesa");
   }
   function pay(id: string | "next") {
     setNotice("");
@@ -398,28 +488,26 @@ export default function ProfessionalFinancePage({
         ))}
       </div>
       <div className="fin-toolbar">
-        {tab === "despesas" ? null : (
-          <div className="fin-seg" role="group" aria-label="Período">
-            {(
-              [
-                ["hoje", "Hoje"],
-                ["semana", "Semana"],
-                ["mes", monthName],
-                ["custom", "Personalizado"],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={period === key}
-                onClick={() => pickPeriod(key)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        )}
-        {period === "custom" && tab !== "despesas" ? (
+        <div className="fin-seg" role="group" aria-label="Período">
+          {(
+            [
+              ["hoje", "Hoje"],
+              ["semana", "Semana"],
+              ["mes", monthName],
+              ["custom", "Personalizado"],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={period === key}
+              onClick={() => pickPeriod(key)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {period === "custom" ? (
           <div className="fin-dates">
             <label>
               De
@@ -445,16 +533,18 @@ export default function ProfessionalFinancePage({
             </label>
           </div>
         ) : null}
-        {tab === "despesas" ? (
+        <div className="fin-actions">
           <button
-            className="button primary fin-icon-button"
+            className="button secondary fin-icon-button fin-expense-button"
             type="button"
-            onClick={newExpense}
+            onClick={() => {
+              setNotice("");
+              setRegistering(true);
+            }}
           >
             <Icon name="plus" size={17} />
-            Nova despesa
+            Registrar despesa
           </button>
-        ) : (
           <button
             className="button primary fin-icon-button"
             type="button"
@@ -464,19 +554,9 @@ export default function ProfessionalFinancePage({
             <Icon name="plus" size={17} />
             Registrar pagamento
           </button>
-        )}
-      </div>
-      {tab === "despesas" ? (
-        <div
-          role="tabpanel"
-          id="fin-panel-despesas"
-          aria-labelledby="fin-tab-despesas"
-          className="fin-panel"
-        >
-          <PersonalExpensesPanel key={actorId} api={api} actorId={actorId} />
         </div>
-      ) : null}
-      {customError && tab !== "despesas" ? (
+      </div>
+      {customError ? (
         <p className="fin-period-error" role="alert">
           {customError}
         </p>
@@ -486,13 +566,11 @@ export default function ProfessionalFinancePage({
           {notice}
         </p>
       ) : null}
-      {summary.loading && !data && !customError && tab !== "despesas" ? (
-        <Spinner />
-      ) : null}
-      {summary.error && tab !== "despesas" ? (
+      {summary.loading && !data && !customError ? <Spinner /> : null}
+      {summary.error ? (
         <ErrorBox retry={summary.reload}>{summary.error}</ErrorBox>
       ) : null}
-      {data && tab !== "despesas" ? (
+      {data ? (
         <div
           role="tabpanel"
           id={`fin-panel-${tab}`}
@@ -501,87 +579,117 @@ export default function ProfessionalFinancePage({
         >
           {tab === "painel" ? (
             <>
-              <div className="fin-tiles">
-                <div className="fin-tile">
-                  <span>Recebido {periodName}</span>
-                  <strong>{money(data.received.cents)}</strong>
-                  <small>
-                    {plural(
-                      data.received.count,
-                      "atendimento pago",
-                      "atendimentos pagos",
-                    )}
-                  </small>
-                  {result !== null ? (
-                    <small
-                      className={result < 0 ? "fin-result neg" : "fin-result"}
-                    >
-                      {result < 0
-                        ? `Faltam ${money(-result)} para cobrir as despesas pagas`
-                        : `Sobram ${money(result)} depois das despesas pagas`}
-                    </small>
-                  ) : null}
-                  <button
-                    className="fin-link"
-                    type="button"
-                    onClick={() => choose("despesas")}
-                  >
-                    Ver despesas
-                  </button>
-                </div>
-                <div className="fin-tile alert">
-                  <span>
-                    <Icon name="clock" size={14} />A receber
-                  </span>
-                  <strong>{money(data.receivable.cents)}</strong>
-                  <small>
-                    {plural(
-                      data.receivable.count,
-                      "atendimento",
-                      "atendimentos",
-                    )}{" "}
-                    sem pagamento
-                  </small>
-                  {data.receivable.count ? (
+              <section className="fin-card fin-hero" aria-labelledby="fin-hero">
+                <span id="fin-hero">{balanceTitle}</span>
+                <strong className={balance < 0 ? "neg" : undefined}>
+                  {balance < 0 ? `− ${money(-balance)}` : money(balance)}
+                </strong>
+                <small>
+                  Recebido {money(data.received.cents)} em{" "}
+                  {plural(
+                    data.received.count,
+                    "atendimento pago",
+                    "atendimentos pagos",
+                  )}
+                </small>
+                {paidOut ? (
+                  <small className="fin-spent">
+                    − {money(paidOut)} em despesas pagas ·{" "}
                     <button
                       className="fin-link"
                       type="button"
-                      onClick={() => choose("receber")}
+                      onClick={showExpenses}
                     >
-                      Ver a lista
+                      Ver despesas
                     </button>
-                  ) : null}
-                </div>
-                <div className="fin-tile">
-                  <span>
-                    Agendado {period === "hoje" ? "para hoje" : periodName}
-                  </span>
-                  <strong>{money(data.scheduled.cents)}</strong>
-                  <small>
-                    {data.scheduled.count
-                      ? `${plural(data.scheduled.count, "horário", "horários")} ainda por vir`
-                      : "Nenhum horário por vir"}
                   </small>
+                ) : null}
+                <div
+                  className="fin-hero-bar"
+                  role="img"
+                  aria-label={`${paidOut ? `Sobrou ${money(kept)}, despesas pagas ${money(spentShare)}` : `Recebido ${money(data.received.cents)}`}, a receber ${money(data.receivable.cents)}, ainda por vir ${money(data.scheduled.cents)}`}
+                >
+                  {data.received.cents +
+                  data.receivable.cents +
+                  data.scheduled.cents ? (
+                    <>
+                      {kept ? (
+                        <span className="rec" style={{ flex: kept }} />
+                      ) : null}
+                      {spentShare ? (
+                        <span className="spent" style={{ flex: spentShare }} />
+                      ) : null}
+                      {data.receivable.cents ? (
+                        <span
+                          className="due"
+                          style={{ flex: data.receivable.cents }}
+                        />
+                      ) : null}
+                      {data.scheduled.cents ? (
+                        <span
+                          className="next"
+                          style={{ flex: data.scheduled.cents }}
+                        />
+                      ) : null}
+                    </>
+                  ) : (
+                    <span className="next" style={{ flex: 1 }} />
+                  )}
                 </div>
-                <div className="fin-tile">
-                  <span>Faltas {periodName}</span>
-                  <strong>{money(data.missed.cents)}</strong>
-                  <small>
-                    {plural(
-                      data.missed.count,
-                      "cliente não veio",
-                      "clientes não vieram",
-                    )}
-                  </small>
-                </div>
-              </div>
+                <ul className="fin-hero-legend">
+                  {paidOut ? (
+                    <>
+                      <li>
+                        <i className="rec" />
+                        <span>Sobrou</span>
+                        <strong>{money(kept)}</strong>
+                      </li>
+                      <li>
+                        <i className="spent" />
+                        <span>Despesas pagas</span>
+                        <strong>− {money(paidOut)}</strong>
+                      </li>
+                    </>
+                  ) : (
+                    <li>
+                      <i className="rec" />
+                      <span>Recebido</span>
+                      <strong>{money(data.received.cents)}</strong>
+                    </li>
+                  )}
+                  <li>
+                    <i className="due" />
+                    <span>A receber</span>
+                    <strong>{money(data.receivable.cents)}</strong>
+                    {data.receivable.count ? (
+                      <button
+                        className="fin-link"
+                        type="button"
+                        onClick={() => choose("receber")}
+                      >
+                        Ver a lista
+                      </button>
+                    ) : null}
+                  </li>
+                  <li>
+                    <i className="next" />
+                    <span>
+                      {period === "hoje" ? "Ainda hoje" : "Ainda por vir"}
+                    </span>
+                    <strong>{money(data.scheduled.cents)}</strong>
+                  </li>
+                </ul>
+                {data.missed.count ? (
+                  <p className="fin-hero-missed">
+                    <Icon name="users" size={15} />
+                    {plural(data.missed.count, "falta", "faltas")} ·{" "}
+                    {money(data.missed.cents)} que deixaram de entrar
+                  </p>
+                ) : null}
+              </section>
               <div className="fin-mid">
                 <MethodsCard data={data} />
-                <DaysCard
-                  data={data}
-                  period={period === "custom" && from === to ? "hoje" : period}
-                  current={current}
-                />
+                <ServicesCard data={data} />
               </div>
             </>
           ) : null}
@@ -690,7 +798,7 @@ export default function ProfessionalFinancePage({
             <section className="fin-card" aria-labelledby="fin-mov">
               <header>
                 <h2 id="fin-mov">Movimentações</h2>
-                <span>{plural(shown.length, "registro", "registros")}</span>
+                <span className="fin-total">{movementTotal()}</span>
               </header>
               <div className="fin-filters">
                 {(
@@ -700,6 +808,7 @@ export default function ProfessionalFinancePage({
                     ["Pago", "Pagos"],
                     ["Agendado", "Agendados"],
                     ["Faltou", "Faltas"],
+                    ["Despesa", "Despesas"],
                   ] as const
                 ).map(([key, label]) => (
                   <button
@@ -711,11 +820,39 @@ export default function ProfessionalFinancePage({
                       setShowAll(false);
                     }}
                   >
-                    {label} <em>{counts[key]}</em>
+                    {label}{" "}
+                    {key === "Despesa" && !periodSpent ? null : (
+                      <em>{counts[key]}</em>
+                    )}
                   </button>
                 ))}
               </div>
-              {!visible.length ? (
+              {filter === "Despesa" ? (
+                spent.loading && spentItems === undefined ? (
+                  <Spinner />
+                ) : spent.error ? (
+                  <ErrorBox retry={spent.reload}>{spent.error}</ErrorBox>
+                ) : periodSpent ? (
+                  <>
+                    <p className="fin-help">
+                      Despesas com data {periodName}. Só as pagas descontam do
+                      recebido.
+                    </p>
+                    <PersonalExpensesPanel
+                      key={actorId}
+                      api={api}
+                      actorId={actorId}
+                      variant="list"
+                      items={periodSpent}
+                      changed={() => setExpenseVersion((value) => value + 1)}
+                    />
+                  </>
+                ) : (
+                  <p className="fin-empty">
+                    Há despesas demais para listar neste período.
+                  </p>
+                )
+              ) : !visible.length ? (
                 <p className="fin-empty">Nada neste filtro.</p>
               ) : (
                 <div className="fin-table-wrap">
@@ -787,7 +924,7 @@ export default function ProfessionalFinancePage({
                   </table>
                 </div>
               )}
-              {shown.length > 10 ? (
+              {filter !== "Despesa" && shown.length > 10 ? (
                 <div className="fin-more">
                   <button
                     className="button secondary"
@@ -803,6 +940,23 @@ export default function ProfessionalFinancePage({
             </section>
           ) : null}
         </div>
+      ) : null}
+      {registering ? (
+        <PersonalExpensesPanel
+          key={actorId}
+          api={api}
+          actorId={actorId}
+          variant="form"
+          close={() => setRegistering(false)}
+          changed={() => {
+            setExpenseVersion((value) => value + 1);
+            expenses.reload();
+          }}
+          done={(text) => {
+            setRegistering(false);
+            setNotice(text);
+          }}
+        />
       ) : null}
       {selected ? (
         <Modal
@@ -958,84 +1112,49 @@ function MethodsCard({ data }: { data: Summary }) {
   );
 }
 
-function DaysCard({
-  data,
-  period,
-  current,
-}: {
-  data: Summary;
-  period: Period;
-  current: string;
-}) {
-  const days = data.byDay.filter((day) => day.date <= current);
-  const max = Math.max(1, ...days.map((day) => day.cents));
-  const step =
-    max <= 20000 ? 5000 : max <= 50000 ? 10000 : max <= 200000 ? 50000 : 100000;
-  const top = Math.ceil(max / step) * step;
-  const ticks = Array.from(
-    { length: top / step + 1 },
-    (_, index) => index * step,
-  );
+function ServicesCard({ data }: { data: Summary }) {
+  const rows = Object.values(
+    data.movements
+      .filter((item) => item.status === "Pago" && item.amountCents)
+      .reduce<Record<string, { name: string; cents: number; count: number }>>(
+        (all, item) => {
+          const row = (all[item.serviceName] ??= {
+            name: item.serviceName,
+            cents: 0,
+            count: 0,
+          });
+          row.cents += item.amountCents ?? 0;
+          row.count++;
+          return all;
+        },
+        {},
+      ),
+  ).sort((a, b) => b.cents - a.cents);
+  const top = rows[0]?.cents ?? 0;
   return (
-    <section className="fin-card" aria-labelledby="fin-days">
+    <section className="fin-card" aria-labelledby="fin-services">
       <header>
-        <h2 id="fin-days">Recebido por dia</h2>
-        {period !== "hoje" && days.length ? (
-          <span>
-            {shortDay(days[0].date)} a {shortDay(days[days.length - 1].date)}
-          </span>
-        ) : null}
+        <h2 id="fin-services">O que mais rende</h2>
+        {rows.length > 5 ? <span>5 de {rows.length} serviços</span> : null}
       </header>
-      {period === "hoje" ? (
-        <p className="fin-chart-note">
-          Escolha Semana ou Mês para ver o recebido dia a dia.
-        </p>
-      ) : (
-        <>
-          <div className="fin-chart">
-            {ticks.map((tick) => (
-              <div
-                key={tick}
-                className={tick === 0 ? "fin-grid base" : "fin-grid"}
-                style={{ bottom: `${(tick / top) * 100}%` }}
-              >
-                <span>{shortMoney(tick)}</span>
+      {rows.length ? (
+        <ul className="fin-rank">
+          {rows.slice(0, 5).map((row) => (
+            <li key={row.name}>
+              <div>
+                <span>{row.name}</span>
+                <strong>
+                  {money(row.cents)} · {row.count}x
+                </strong>
               </div>
-            ))}
-            <div className="fin-bars">
-              {days.map((day) => (
-                <div
-                  key={day.date}
-                  className={day.date === current ? "today" : undefined}
-                  tabIndex={0}
-                  title={`${shortDay(day.date)}: ${day.cents ? money(day.cents) : "sem recebimento"}`}
-                  aria-label={`${shortDay(day.date)}: ${day.cents ? money(day.cents) : "sem recebimento"}`}
-                >
-                  <i style={{ height: `${(day.cents / top) * 100}%` }} />
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="fin-xlabels" aria-hidden="true">
-            {days.map((day, index) =>
-              period === "semana" ||
-              index === 0 ||
-              index === days.length - 1 ||
-              (Number(day.date.slice(8)) % 5 === 0 &&
-                index >= 2 &&
-                days.length - 1 - index >= 3) ? (
-                <span
-                  key={day.date}
-                  style={{ left: `${((index + 0.5) / days.length) * 100}%` }}
-                >
-                  {period === "semana"
-                    ? dateLabel(day.date, { weekday: "short" }).replace(".", "")
-                    : Number(day.date.slice(8))}
-                </span>
-              ) : null,
-            )}
-          </div>
-        </>
+              <i>
+                <b style={{ width: `${(row.cents / top) * 100}%` }} />
+              </i>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="fin-chart-note">Nenhum atendimento pago neste período.</p>
       )}
     </section>
   );

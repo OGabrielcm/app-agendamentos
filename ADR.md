@@ -93,8 +93,10 @@ A tabela segue a ordem histórica das entradas: ADR-65–67 aparecem depois da A
 | [ADR-80](#adr-80--agenda-profissional-expediente-fatos-de-presença-e-bloqueios-pessoais) | Expediente, presença e bloqueios pessoais | vigente |
 | [ADR-81](#adr-81--retirada-da-vercel-e-centralização-da-hospedagem-no-railway) | Retirada da Vercel e hospedagem Railway | vigente; corte de produção continua fechado |
 | [ADR-82](#adr-82--financeiro-do-autônomo-em-abas) | Financeiro do autônomo em abas | vigente |
-| [ADR-84](#adr-84--servidor-mcp-interno-sem-biblioteca-nova) | Servidor MCP interno sem biblioteca nova | proposta |
+| [ADR-83](#adr-83--remarcação-direta-do-autônomo) | Remarcação direta do autônomo | vigente |
+| [ADR-84](#adr-84--servidor-mcp-interno-sem-biblioteca-nova) | Servidor MCP interno sem biblioteca nova | vigente |
 | [ADR-85](#adr-85--criar-atendimento-pela-ia-só-com-confirmação) | Criar atendimento pela IA só com confirmação | proposta |
+| [ADR-88](#adr-88--avisos-da-cota-e-teste-do-financeiro-no-plano-grátis) | Avisos da cota e teste do Financeiro no plano grátis | aprovada; implementação pendente |
 
 ---
 
@@ -849,14 +851,21 @@ Gabriel aprovou um protótipo comparado com duas referências públicas (estilo 
 Pagamento parcial continua fora, conforme a regra 11.1. Não haverá botão flutuante: a ação principal fica na barra comum e muda conforme a aba (Registrar pagamento ou Nova despesa). Gabriel registrou que o app é mobile primeiro e desktop em segundo. A aba Despesas reaproveita o painel F2 existente. O Resultado do período, mostrado no card Recebido, é o recebido menos as despesas pagas, usando a data do pagamento da despesa, como o Recebido já usa a data de confirmação do pagamento. Empresas e dependentes seguem congelados (ADR-79).
 
 
+## ADR-83 — Remarcação direta do autônomo
+
+**Data:** 27/10/2026. **Estado:** vigente, integrada após a revisão do Codex (agenda e cota, ADR-72/79). Executa o item obrigatório "remarcação direta" do [plano das 2 sprints](docs/planejamento/avaliacao-plano-mvp-2026-10-27.md), previsto na ADR-79 como mudança de backend revisada pelo Codex. Complementa ADR-43 e ADR-80 sem reescrevê-las.
+
+O profissional autônomo pode mudar o horário de um atendimento particular futuro e agendado sem o aceite do cliente, por `POST /api/v2/particular/agendamentos/{id}/remarcar` com `date` e `startTime`. O atendimento mantém ID, cliente, serviço, duração e preço. As validações são as da criação e do aceite da proposta, na mesma transação serializável: horário futuro válido, bloqueio pessoal, período empresarial, choque com atendimento e com proposta pendente de outro atendimento. Mesmo mês não consome cota; mudar para um mês que já tem 30 no plano gratuito devolve 409 `LIMITE_AGENDAMENTOS`. A mudança limpa confirmação e chegada, anula o link individual do cliente, invalida a proposta pendente do próprio atendimento, refaz os avisos da caixa local e grava `AgendamentoContextual.Remarcado` com o ator. Disputas do PostgreSQL voltam como 409.
+
+`PUT .../reagendar` continua respondendo 409 `PROPOSTA_OBRIGATORIA` para não mudar o contrato antigo; a proposta com aceite continua disponível. Empresas seguem congeladas (ADR-79) e não ganham remarcação direta. O aviso ao cliente fica com o profissional, pela mensagem pronta do WhatsApp na tela; não há envio externo.
+
 ## ADR-84 — Servidor MCP interno sem biblioteca nova
 
-**Data:** 27/10/2026. **Estado:** proposta em PR, pendente da revisão do Codex (permissões e financeiro, ADR-72/79). Executa o item "servidor MCP e ferramentas 1 e 2" do [plano das 2 sprints](docs/planejamento/avaliacao-plano-mvp-2026-10-27.md). IA real, provedor, custo e biblioteca MCP continuam fechados sem decisão de Gabriel.
+**Data:** 27/10/2026. **Estado:** vigente, integrada após a revisão do Codex (permissões e financeiro, ADR-72/79). Executa o item "servidor MCP e ferramentas 1 e 2" do [plano das 2 sprints](docs/planejamento/avaliacao-plano-mvp-2026-10-27.md). IA real, provedor, custo e biblioteca MCP continuam fechados sem decisão de Gabriel.
 
 O servidor MCP fica dentro da API, em `POST /api/v2/mcp`, como JSON-RPC 2.0 simples (`initialize`, `ping`, `tools/list`, `tools/call`), sem pacote novo. A rota exige a mesma autenticação das telas (JWT ou sessão do navegador, com a guarda de origem) e cada chamada revalida a credencial no banco (conta ativa, carimbo de segurança e sessão); toda ferramenta lê somente dados do usuário logado no contexto particular. Erro de regra volta como resultado da ferramenta com `isError` e `codigo`; credencial inválida volta 401.
 
 `resumo_financeiro(de, ate)` exige ciclo pago ativo no servidor (`RECURSO_PAGO` sem ele), aceita até 12 meses e devolve, por mês, recebido, despesas pagas pela data do pagamento, resultado, agendado e faltas, além do total em aberto; reaproveita o resumo do Financeiro mês a mês. `clientes_assiduos(de, ate, limite)` ordena por atendimentos concluídos e devolve só nome, quantidade e data do último, sem telefone ou e-mail. Os QAs validam as ferramentas por chamadas fixas e dados sintéticos, não pelo texto de um modelo.
-
 
 ## ADR-85 — Criar atendimento pela IA só com confirmação
 
@@ -864,3 +873,12 @@ O servidor MCP fica dentro da API, em `POST /api/v2/mcp`, como JSON-RPC 2.0 simp
 
 `criar_atendimento` nunca grava na primeira chamada. Com cliente, serviço, data e horário, devolve uma prévia validada pela mesma regra da série (cota, bloqueio, choque, período empresarial) e um código de confirmação protegido pelo Data Protection do ASP.NET, válido por 10 minutos e ligado à conta. Só a chamada com esse código cria o atendimento, pelo caminho normal de criação, que revalida tudo; repetir o código esbarra no próprio horário ocupado. Sem data ou horário, a ferramenta pergunta; o horário não é proposto automaticamente (pendência de produto para Gabriel). Nome de cliente ou serviço repetido, inclusive com diferença só de acento, maiúscula ou espaço, devolve as opções para escolha por identificador, nunca um palpite. Cliente ou serviço de outra conta é tratado como inexistente.
 
+## ADR-88 — Avisos da cota e teste do Financeiro no plano grátis
+
+**Data:** 27/10/2026. **Estado:** decisão direta de Gabriel, aprovada; implementação pendente em PRs próprias. Muda o PRD v2 congelado para o MVP, por isso fica registrada aqui. Os números ADR-85 a ADR-87 estão reservados para as PRs #141, #144 e #151.
+
+**Avisos da cota de 30.** O plano grátis continua com 30 agendamentos particulares por mês. A agenda avisa em dois momentos:
+- ao chegar a 25 no mês: "Faltam 5 atendimentos do plano grátis neste mês.";
+- ao tentar marcar o 31º: "Você chegou aos 30 atendimentos do plano grátis deste mês. Os já marcados continuam valendo. Para marcar mais, assine o plano pago ou aguarde o dia 1º."
+
+**Financeiro no plano grátis.** O Financeiro completo fica liberado nos primeiros 30 dias depois da criação da conta, como teste. Passado esse prazo, sem ciclo pago ativo, a consulta e os novos lançamentos ficam bloqueados no servidor, não só na tela. A exportação dos dados pessoais, financeiros inclusive, continua liberada em qualquer plano. A regra substitui a consulta permanente do histórico financeiro no plano grátis (§2.1 das regras de negócio); o prazo conta da criação da conta, não do uso, porque o limite de 30 atendimentos zera todo mês e não serve como marco único.

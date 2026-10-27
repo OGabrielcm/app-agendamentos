@@ -13,6 +13,7 @@ Profissional autônomo: [ADR-79](ADR.md#adr-79--foco-no-autônomo-e-verificaçã
 | Backend Agenda | [PR #116](https://github.com/OGabrielcm/app-agendamentos/pull/116), [revisão do orquestrador](https://github.com/OGabrielcm/app-agendamentos/pull/116#pullrequestreview-5604411655) |
 | Interface Agenda, após #116 | [PR #117](https://github.com/OGabrielcm/app-agendamentos/pull/117) |
 | Organização documental | [PR #121](https://github.com/OGabrielcm/app-agendamentos/pull/121); retirada dos atalhos em PR posterior do Claude |
+| Plano das 2 sprints até o MVP | [Avaliação e estado](docs/planejamento/avaliacao-plano-mvp-2026-10-27.md#execução-em-27102026); remarcação direta [#138](https://github.com/OGabrielcm/app-agendamentos/pull/138) e MCP [#140](https://github.com/OGabrielcm/app-agendamentos/pull/140) → [#141](https://github.com/OGabrielcm/app-agendamentos/pull/141) → [#144](https://github.com/OGabrielcm/app-agendamentos/pull/144) aguardam Codex |
 
 Frentes congeladas pela [ADR-79](ADR.md#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge): [#97](https://github.com/OGabrielcm/app-agendamentos/pull/97), [#103](https://github.com/OGabrielcm/app-agendamentos/pull/103), [#104](https://github.com/OGabrielcm/app-agendamentos/pull/104), [#105](https://github.com/OGabrielcm/app-agendamentos/pull/105) e [#106](https://github.com/OGabrielcm/app-agendamentos/pull/106). Não retomar sem pedido explícito de Gabriel. [Lista atual de PRs abertas](https://github.com/OGabrielcm/app-agendamentos/pulls?q=is%3Apr+is%3Aopen).
 

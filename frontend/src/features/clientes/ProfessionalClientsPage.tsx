@@ -57,14 +57,20 @@ const errorText = (cause: unknown) =>
     ? uncertainMessage
     : message(cause);
 
-export default function ProfessionalClientsPage({ api }: { api: Api }) {
+export default function ProfessionalClientsPage({
+  api,
+  section,
+}: {
+  api: Api;
+  section: "clientes" | "servicos";
+}) {
   const customers = useQuery<Customer[]>("pro-customers", (signal) =>
     api(customersPath, { signal }),
   );
   const services = useQuery<Service[]>("pro-services", (signal) =>
     api(servicesPath, { signal }),
   );
-  const [tab, setTab] = useState<"clientes" | "servicos">("clientes");
+  const tab = section;
   const [search, setSearch] = useState("");
   const [customerForm, setCustomerForm] = useState<Customer | "new" | null>(
     null,
@@ -114,8 +120,12 @@ export default function ProfessionalClientsPage({ api }: { api: Api }) {
     <section className="page pro-catalog">
       <header className="pro-catalog-head">
         <div>
-          <h1>Clientes e serviços</h1>
-          <p>Quem você atende e o que você oferece.</p>
+          <h1>{tab === "clientes" ? "Clientes" : "Serviços"}</h1>
+          <p>
+            {tab === "clientes"
+              ? `Quem você atende${customers.data ? ` · ${customers.data.length} cadastrados` : ""}.`
+              : `O que você oferece${services.data ? ` · ${services.data.length} cadastrados` : ""}.`}
+          </p>
         </div>
         <button
           className="button primary"
@@ -130,40 +140,13 @@ export default function ProfessionalClientsPage({ api }: { api: Api }) {
           {tab === "clientes" ? "Novo cliente" : "Novo serviço"}
         </button>
       </header>
-      <div className="pro-tabs" role="tablist" aria-label="Cadastros">
-        <button
-          type="button"
-          role="tab"
-          id="pro-tab-clientes"
-          aria-controls="pro-panel-clientes"
-          aria-selected={tab === "clientes"}
-          onClick={() => setTab("clientes")}
-        >
-          Clientes <span>{customers.data?.length ?? 0}</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          id="pro-tab-servicos"
-          aria-controls="pro-panel-servicos"
-          aria-selected={tab === "servicos"}
-          onClick={() => setTab("servicos")}
-        >
-          Serviços <span>{services.data?.length ?? 0}</span>
-        </button>
-      </div>
       {notice ? (
         <p className="pro-notice" role="status">
           {notice}
         </p>
       ) : null}
       {tab === "clientes" ? (
-        <div
-          role="tabpanel"
-          id="pro-panel-clientes"
-          aria-labelledby="pro-tab-clientes"
-          className="pro-panel"
-        >
+        <div className="pro-panel">
           <div className="pro-toolbar">
             <label className="pro-search">
               <Icon name="search" size={16} />
@@ -264,12 +247,7 @@ export default function ProfessionalClientsPage({ api }: { api: Api }) {
           ) : null}
         </div>
       ) : (
-        <div
-          role="tabpanel"
-          id="pro-panel-servicos"
-          aria-labelledby="pro-tab-servicos"
-          className="pro-panel"
-        >
+        <div className="pro-panel">
           <p className="pro-hint">
             Serviços indisponíveis não aparecem na hora de marcar um
             atendimento.
