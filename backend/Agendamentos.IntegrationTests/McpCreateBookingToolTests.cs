@@ -80,7 +80,7 @@ public sealed class McpCreateBookingToolTests(PostgresFixture fixture) : Databas
             Assert.True(await db.AuditEvents.AnyAsync(x => x.ResourceId == bookingId && x.Action == "AgendamentoContextual.Criado"));
         }
 
-        Assert.Equal("HORARIO_INDISPONIVEL", Code(await CallAsync(owner, new { confirmacao = token })));
+        Assert.Equal("CONFIRMACAO_USADA", Code(await CallAsync(owner, new { confirmacao = token })));
         await using (var db = Fixture.CreateContext())
             Assert.Equal(1, await db.ContextBookings.CountAsync());
     }
@@ -144,5 +144,110 @@ public sealed class McpCreateBookingToolTests(PostgresFixture fixture) : Databas
 
         await using var db = Fixture.CreateContext();
         Assert.Equal(1, await db.ContextBookings.CountAsync());
+    }
+
+    private static async Task<string> PreviewTokenAsync(HttpClient owner, object arguments)
+    {
+        var preview = await CallAsync(owner, arguments);
+        Assert.Equal("aguardando_confirmacao", Situation(preview));
+        return preview.GetProperty("structuredContent").GetProperty("confirmacao").GetString()!;
+    }
+
+    [Fact]
+    public async Task Confirmation_cannot_be_reused_after_cancel_or_reschedule()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString);
+        using var owner = await api.AttendantAsync();
+        await CustomerAsync(owner, "Davi Rocha");
+        await ServiceAsync(owner, "Corte");
+        var day = Date.ToString("yyyy-MM-dd");
+
+        var cancelled = await PreviewTokenAsync(owner, new { cliente = "Davi", servico = "Corte", data = day, horario = "08:00" });
+        var first = (await CallAsync(owner, new { confirmacao = cancelled }))
+            .GetProperty("structuredContent").GetProperty("atendimentoId").GetGuid();
+        (await owner.PutAsync($"/api/v2/particular/agendamentos/{first}/cancelar", null)).EnsureSuccessStatusCode();
+        Assert.Equal("CONFIRMACAO_USADA", Code(await CallAsync(owner, new { confirmacao = cancelled })));
+
+        var moved = await PreviewTokenAsync(owner, new { cliente = "Davi", servico = "Corte", data = day, horario = "10:00" });
+        var second = (await CallAsync(owner, new { confirmacao = moved }))
+            .GetProperty("structuredContent").GetProperty("atendimentoId").GetGuid();
+        (await owner.PostAsJsonAsync($"/api/v2/particular/agendamentos/{second}/remarcar",
+            new { date = day, startTime = "16:00" })).EnsureSuccessStatusCode();
+        Assert.Equal("CONFIRMACAO_USADA", Code(await CallAsync(owner, new { confirmacao = moved })));
+
+        await using var db = Fixture.CreateContext();
+        Assert.Equal(2, await db.ContextBookings.CountAsync());
+    }
+
+    [Fact]
+    public async Task Confirmation_refuses_a_service_duration_changed_after_the_preview()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString);
+        using var owner = await api.AttendantAsync();
+        await CustomerAsync(owner, "Eva Prado");
+        await ServiceAsync(owner, "Escova");
+        var token = await PreviewTokenAsync(owner, new { cliente = "Eva", servico = "Escova", data = Date.ToString("yyyy-MM-dd"), horario = "11:00" });
+
+        await using (var db = Fixture.CreateContext())
+            await db.ContextServices.ExecuteUpdateAsync(update => update.SetProperty(x => x.DurationMinutes, 90));
+
+        Assert.Equal("PREVIA_DESATUALIZADA", Code(await CallAsync(owner, new { confirmacao = token })));
+        await using (var db = Fixture.CreateContext())
+            Assert.Equal(0, await db.ContextBookings.CountAsync());
+        var fresh = await PreviewTokenAsync(owner, new { cliente = "Eva", servico = "Escova", data = Date.ToString("yyyy-MM-dd"), horario = "11:00" });
+        var created = await CallAsync(owner, new { confirmacao = fresh });
+        Assert.Equal("12:30", created.GetProperty("structuredContent").GetProperty("termino").GetString());
+    }
+
+    [Fact]
+    public async Task Merged_customers_resolve_to_the_survivor()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString);
+        using var owner = await api.AttendantAsync();
+        var one = await CustomerAsync(owner, "Gil Martins");
+        var other = await CustomerAsync(owner, "Gil Martins");
+        await ServiceAsync(owner, "Corte");
+        Guid survivor, source;
+        await using (var db = Fixture.CreateContext())
+        {
+            var pair = await db.ContextCustomers.Where(x => x.Id == one || x.Id == other).ToListAsync();
+            pair = pair.OrderBy(x => x.Id.ToString("N"), StringComparer.Ordinal).ToList();
+            var actor = pair[0].PersonalOwnerId!.Value;
+            var review = new CustomerDuplicateReview
+            {
+                PersonalOwnerId = actor,
+                FirstCustomer = pair[0],
+                SecondCustomer = pair[1],
+                EmailMatches = true,
+                MobileMatches = false,
+                Status = CustomerDuplicateReviewStatus.Merged,
+                CreatedAtUtc = DateTime.UtcNow.AddHours(-2),
+                InitialDetectedById = actor,
+                DecidedAtUtc = DateTime.UtcNow.AddHours(-1),
+                DecidedById = actor,
+                SurvivorCustomerId = pair[0].Id,
+                NameSourceCustomerId = pair[0].Id,
+                EmailSourceCustomerId = pair[0].Id,
+                MobileSourceCustomerId = pair[0].Id,
+                ActiveSourceCustomerId = pair[0].Id
+            };
+            db.CustomerDuplicateReviews.Add(review);
+            db.CustomerIdentityMergeMembers.AddRange(
+                new CustomerIdentityMergeMember { Customer = pair[0], Review = review, Role = CustomerIdentityMergeRole.Survivor },
+                new CustomerIdentityMergeMember { Customer = pair[1], Review = review, Role = CustomerIdentityMergeRole.Source });
+            await db.SaveChangesAsync();
+            survivor = pair[0].Id;
+            source = pair[1].Id;
+        }
+
+        var byName = await CallAsync(owner, new { cliente = "Gil Martins", servico = "Corte", data = Date.ToString("yyyy-MM-dd"), horario = "13:00" });
+        Assert.Equal("aguardando_confirmacao", Situation(byName));
+        Assert.Equal(survivor, byName.GetProperty("structuredContent").GetProperty("clienteId").GetGuid());
+        var byId = await CallAsync(owner, new { cliente_id = source.ToString(), servico = "Corte", data = Date.ToString("yyyy-MM-dd"), horario = "13:00" });
+        Assert.Equal(survivor, byId.GetProperty("structuredContent").GetProperty("clienteId").GetGuid());
+        var token = byId.GetProperty("structuredContent").GetProperty("confirmacao").GetString()!;
+        Assert.Equal("criado", Situation(await CallAsync(owner, new { confirmacao = token })));
+        await using (var db = Fixture.CreateContext())
+            Assert.Equal(survivor, (await db.ContextBookings.SingleAsync()).IdentityCustomerId);
     }
 }
