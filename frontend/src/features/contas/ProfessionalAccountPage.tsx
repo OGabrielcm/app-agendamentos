@@ -8,7 +8,7 @@ import {
   uncertainMessage,
   useQuery,
 } from "../../shared/api";
-import { ErrorBox, Spinner } from "../../shared/components/UI";
+import { ErrorBox, Modal, Spinner } from "../../shared/components/UI";
 import { dateLabel, today } from "../../shared/time";
 import type { User } from "../../shared/types";
 import PasswordChange from "./PasswordChange";
@@ -101,10 +101,10 @@ function phoneLabel(digits: string | null) {
 
 function ProfileTab({
   api,
-  renamed,
+  saved,
 }: {
   api: Api;
-  renamed: (name: string) => void;
+  saved: (profile: Profile) => void;
 }) {
   const stored = useQuery<Profile>("professional-profile", (signal) =>
     api(profilePath, { signal }),
@@ -112,6 +112,7 @@ function ProfileTab({
   const [name, setName] = useState("");
   const [whatsApp, setWhatsApp] = useState("");
   const [profession, setProfession] = useState("");
+  const [changes, setChanges] = useState<[string, string][] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -121,26 +122,45 @@ function ProfileTab({
     setWhatsApp(phoneLabel(stored.data.whatsApp));
     setProfession(stored.data.profession ?? "");
   }, [stored.data]);
+  const digits = whatsApp.replace(/\D/g, "");
 
-  async function save(event: FormEvent) {
+  function review(event: FormEvent) {
     event.preventDefault();
-    const digits = whatsApp.replace(/\D/g, "");
+    setError("");
+    setNotice("");
     if (!name.trim()) return setError("Informe seu nome.");
     if (digits && (digits.length < 10 || digits.length > 13))
       return setError("Informe um WhatsApp com DDD.");
+    const before = stored.data;
+    const list: [string, string][] = [];
+    if (name.trim() !== before?.nome) list.push(["Nome", name.trim()]);
+    if ((digits || null) !== (before?.whatsApp ?? null))
+      list.push(["WhatsApp", digits ? phoneLabel(digits) : "Sem WhatsApp"]);
+    if (profession.trim() !== (before?.profession ?? ""))
+      list.push(["O que você faz", profession.trim() || "Sem profissão"]);
+    if (!list.length) return setNotice("Nada mudou desde o último salvamento.");
+    setChanges(list);
+  }
+
+  async function save() {
     setBusy(true);
     setError("");
-    setNotice("");
     try {
-      const saved = await api<Profile>(
+      const result = await api<Profile>(
         profilePath,
-        json("PUT", { nome: name, whatsApp: digits || null, profession }),
+        json("PUT", {
+          nome: name,
+          whatsApp: digits || null,
+          profession: profession.trim(),
+        }),
       );
-      renamed(saved.nome);
+      saved(result);
+      setChanges(null);
       setNotice("Perfil salvo.");
       stored.reload();
     } catch (cause) {
       setError(failure(cause));
+      setChanges(null);
     } finally {
       setBusy(false);
     }
@@ -152,7 +172,7 @@ function ProfileTab({
   return (
     <form
       className="panel access-panel acc-form"
-      onSubmit={(event) => void save(event)}
+      onSubmit={(event) => review(event)}
       noValidate
     >
       <p>Aparece no topo do app e para os seus clientes.</p>
@@ -184,25 +204,73 @@ function ProfileTab({
           O que você faz
           <input
             maxLength={60}
-            list="acc-professions"
-            placeholder="Cabeleireira"
+            autoComplete="off"
+            placeholder="Escreva sua profissão"
             value={profession}
             onChange={(event) => setProfession(event.target.value)}
           />
         </label>
       </div>
-      <datalist id="acc-professions">
+      <div
+        className="acc-suggestions"
+        role="group"
+        aria-label="Sugestões de profissão"
+      >
         {professions.map((item) => (
-          <option key={item} value={item} />
+          <button
+            key={item}
+            type="button"
+            aria-pressed={profession.trim() === item}
+            onClick={() => setProfession(item)}
+          >
+            {item}
+          </button>
         ))}
-      </datalist>
+      </div>
       <ErrorBox>{error}</ErrorBox>
       {notice ? <p role="status">{notice}</p> : null}
       <div className="acc-actions">
         <button className="button primary" disabled={busy}>
-          {busy ? "Salvando…" : "Salvar perfil"}
+          Salvar perfil
         </button>
       </div>
+      {changes ? (
+        <Modal
+          title="Salvar alterações?"
+          close={() => setChanges(null)}
+          busy={busy}
+        >
+          <div className="modal-body">
+            <dl className="acc-changes">
+              {changes.map(([label, value]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <ErrorBox>{error}</ErrorBox>
+          </div>
+          <footer className="modal-footer">
+            <button
+              type="button"
+              className="button secondary"
+              onClick={() => setChanges(null)}
+              disabled={busy}
+            >
+              Voltar
+            </button>
+            <button
+              type="button"
+              className="button primary"
+              onClick={() => void save()}
+              disabled={busy}
+            >
+              {busy ? "Salvando…" : "Salvar"}
+            </button>
+          </footer>
+        </Modal>
+      ) : null}
     </form>
   );
 }
@@ -375,7 +443,7 @@ export default function ProfessionalAccountPage({
   api: Api;
   user: User;
   logout: () => Promise<void>;
-  renamed: (name: string) => void;
+  renamed: (name: string, profession: string | null) => void;
 }) {
   const [tab, setTab] = useState<Tab>(() => tabFromHash());
   const [leaving, setLeaving] = useState(false);
@@ -458,8 +526,8 @@ export default function ProfessionalAccountPage({
         {tab === "perfil" ? (
           <ProfileTab
             api={api}
-            renamed={(name) => {
-              renamed(name);
+            saved={(next) => {
+              renamed(next.nome, next.profession);
               profile.reload();
             }}
           />

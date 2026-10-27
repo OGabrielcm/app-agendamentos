@@ -15,7 +15,7 @@ export default function MyAccountPage({
   api: Api;
   user: User;
   logout: () => Promise<void>;
-  renamed?: (name: string) => void;
+  renamed?: (name: string, profession: string | null) => void;
 }) {
   if (professionalMode)
     return (
