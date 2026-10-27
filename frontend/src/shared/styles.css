@@ -3575,6 +3575,13 @@ a.pro-phone:hover {
 .fin-toolbar > .button {
   margin-left: auto;
 }
+.fin-expense-button.secondary {
+  color: var(--fg-b3402f);
+  border-color: color-mix(in srgb, var(--fg-b3402f) 35%, transparent);
+}
+.fin-expense-button.secondary:hover:not(:disabled) {
+  background: var(--bg-f8e3df);
+}
 .fin-actions {
   display: flex;
   flex-wrap: wrap;
