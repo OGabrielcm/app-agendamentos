@@ -65,7 +65,9 @@ public sealed class McpServerTests(PostgresFixture fixture) : DatabaseTest(fixtu
             new { jsonrpc = "2.0", id = 1, method = "tools/list" })).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await actor.Client.PostAsJsonAsync(Path, new
         {
-            jsonrpc = "2.0", id = 2, method = "tools/call",
+            jsonrpc = "2.0",
+            id = 2,
+            method = "tools/call",
             @params = new { name = "clientes_assiduos", arguments = new { de = "2026-01-01", ate = "2026-01-31" } }
         })).StatusCode);
     }
