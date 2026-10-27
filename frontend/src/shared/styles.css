@@ -3575,6 +3575,12 @@ a.pro-phone:hover {
 .fin-toolbar > .button {
   margin-left: auto;
 }
+.fin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-left: auto;
+}
 .fin-dates {
   display: flex;
   flex-wrap: wrap;
@@ -4094,6 +4100,14 @@ a.pro-phone:hover {
     width: 100%;
     justify-content: center;
     margin-left: 0;
+  }
+  .fin-actions {
+    flex-direction: column-reverse;
+    width: 100%;
+    margin-left: 0;
+  }
+  .fin-actions .button {
+    justify-content: center;
   }
   .fin-toolbar .fin-seg button {
     padding-inline: 0.55rem;
