@@ -11,6 +11,7 @@ import {
 import { ErrorBox, Modal, Spinner } from "../../shared/components/UI";
 import { dateLabel, today } from "../../shared/time";
 import type { User } from "../../shared/types";
+import { useTheme } from "../../shared/theme";
 import PasswordChange from "./PasswordChange";
 import PixKeySettings from "../financeiro/PixKeySettings";
 import WorkingHoursSettings from "../agenda/WorkingHoursSettings";
@@ -275,6 +276,38 @@ function ProfileTab({
   );
 }
 
+function ThemeSettings() {
+  const [theme, setTheme] = useTheme();
+  return (
+    <section className="panel access-panel" aria-labelledby="acc-theme">
+      <div className="acc-head">
+        <div>
+          <h2 id="acc-theme">Aparência</h2>
+          <p>Vale só neste aparelho.</p>
+        </div>
+        <div className="fin-seg" role="group" aria-label="Tema">
+          {(
+            [
+              ["claro", "Claro"],
+              ["escuro", "Escuro"],
+              ["sistema", "Igual ao aparelho"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={theme === id}
+              onClick={() => setTheme(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function HoursTab({ api }: { api: Api }) {
   const [editing, setEditing] = useState(false);
   const hours = useQuery<WorkingHours>(`account-hours:${editing}`, (signal) =>
@@ -524,13 +557,16 @@ export default function ProfessionalAccountPage({
         className="acc-stack"
       >
         {tab === "perfil" ? (
-          <ProfileTab
-            api={api}
-            saved={(next) => {
-              renamed(next.nome, next.profession);
-              profile.reload();
-            }}
-          />
+          <>
+            <ProfileTab
+              api={api}
+              saved={(next) => {
+                renamed(next.nome, next.profession);
+                profile.reload();
+              }}
+            />
+            <ThemeSettings />
+          </>
         ) : null}
         {tab === "horario" ? <HoursTab api={api} /> : null}
         {tab === "pagamentos" ? (
