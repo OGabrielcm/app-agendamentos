@@ -45,6 +45,7 @@ type Panel =
   | { kind: "booking"; id: string }
   | { kind: "block-new"; date: string }
   | { kind: "block"; id: string }
+  | { kind: "block-edit"; block: TimeBlock }
   | null;
 
 const legend = [
@@ -605,21 +606,30 @@ export default function ProfessionalAgendaPage({ api }: { api: Api }) {
       </div>
 
       {narrow ? (
-        <div
-          className="fin-seg ag-mobile-seg"
-          role="group"
-          aria-label="Visualização no celular"
-        >
-          {(["lista", "grade", "mes"] as const).map((item) => (
-            <button
-              key={item}
-              type="button"
-              aria-pressed={mobileView === item}
-              onClick={() => setMobileView(item)}
-            >
-              {item === "lista" ? "Lista" : item === "grade" ? "Grade" : "Mês"}
-            </button>
-          ))}
+        <div className="ag-mobile-row">
+          <div
+            className="fin-seg ag-mobile-seg"
+            role="group"
+            aria-label="Visualização no celular"
+          >
+            {(["lista", "grade", "mes"] as const).map((item) => (
+              <button
+                key={item}
+                type="button"
+                aria-pressed={mobileView === item}
+                onClick={() => setMobileView(item)}
+              >
+                {item === "lista"
+                  ? "Lista"
+                  : item === "grade"
+                    ? "Grade"
+                    : "Mês"}
+              </button>
+            ))}
+          </div>
+          {active === "mes" ? (
+            <strong className="ag-month-title">{subtitle}</strong>
+          ) : null}
         </div>
       ) : null}
 
@@ -728,10 +738,34 @@ export default function ProfessionalAgendaPage({ api }: { api: Api }) {
           }}
         />
       ) : null}
+      {panel?.kind === "block-edit" ? (
+        <BlockPanel
+          api={api}
+          initialDate={panel.block.date}
+          block={panel.block}
+          current={current}
+          isPast={isPast}
+          close={() => setPanel(null)}
+          changed={reload}
+          done={(block) => {
+            setPanel(null);
+            setDate(block.date);
+            reload();
+            setNotice(
+              `Bloqueio alterado: ${shortDay(block.date)}, ${block.startTime.slice(0, 5)}–${block.endTime.slice(0, 5)}.`,
+            );
+          }}
+        />
+      ) : null}
       {selectedBlock ? (
         <BlockDetail
           api={api}
           block={selectedBlock}
+          edit={
+            isPast(selectedBlock.date, selectedBlock.startTime.slice(0, 5))
+              ? undefined
+              : () => setPanel({ kind: "block-edit", block: selectedBlock })
+          }
           close={() => setPanel(null)}
           done={() => {
             setPanel(null);

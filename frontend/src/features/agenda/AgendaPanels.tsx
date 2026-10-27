@@ -118,6 +118,23 @@ export function BookingPanel({
     left.name.localeCompare(right.name, "pt-BR"),
   );
 
+  const length = service?.durationMinutes ?? 15;
+  const spans = openSpans(hours, date);
+  const slot = (step: string) => {
+    if (!date || `${date}T${step}` <= stamp) return "";
+    const start = minutes(step);
+    const end = start + length;
+    if (
+      [...(day.data?.bookings ?? []), ...(day.data?.blocks ?? [])].some(
+        (item) => overlaps(start, end, item),
+      )
+    )
+      return "busy";
+    return spans.some((span) => start >= span.start && end <= span.end)
+      ? "free"
+      : "";
+  };
+
   const check: Check = (() => {
     if (!service || !/^\d{2}:\d{2}$/.test(time) || !date) return null;
     const start = minutes(time);
@@ -139,7 +156,6 @@ export function BookingPanel({
     ];
     if (taken.length)
       return { kind: "stop", text: `Conflita com ${taken.join(" e ")}.` };
-    const spans = openSpans(hours, date);
     if (!spans.length)
       return {
         kind: "warn",
@@ -247,12 +263,30 @@ export function BookingPanel({
               onChange={(event) => setTime(event.target.value)}
             >
               <option value="">Escolha o horário</option>
-              {quarterSteps.map((step) => (
-                <option key={step}>{step}</option>
-              ))}
+              {quarterSteps.map((step) => {
+                const state = day.data ? slot(step) : "";
+                return (
+                  <option
+                    key={step}
+                    value={step}
+                    className={state ? `ag-slot-${state}` : undefined}
+                  >
+                    {state === "free"
+                      ? `${step} · livre`
+                      : state === "busy"
+                        ? `${step} · ocupado`
+                        : step}
+                  </option>
+                );
+              })}
             </select>
           </label>
         </div>
+        <p className="ag-slot-legend">
+          <span className="ag-slot-free">Livre</span>
+          <span className="ag-slot-busy">Ocupado</span>
+          <span>Sem cor: fora do seu horário</span>
+        </p>
         <CheckBox check={check} />
         <label>
           Observação <em>(opcional)</em>
@@ -508,22 +542,26 @@ export function BookingDetail({
 export function BlockPanel({
   api,
   initialDate,
+  block,
   current,
   isPast,
   close,
   done,
+  changed,
 }: {
   api: Api;
   initialDate: string;
+  block?: TimeBlock;
   current: string;
   isPast: (date: string, time: string) => boolean;
   close: () => void;
   done: (block: TimeBlock) => void;
+  changed?: () => void;
 }) {
   const [date, setDate] = useState(initialDate);
-  const [start, setStart] = useState("12:00");
-  const [end, setEnd] = useState("13:00");
-  const [reason, setReason] = useState(reasons[0]);
+  const [start, setStart] = useState(block?.startTime.slice(0, 5) ?? "12:00");
+  const [end, setEnd] = useState(block?.endTime.slice(0, 5) ?? "13:00");
+  const [reason, setReason] = useState(block?.reason ?? reasons[0]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const day = useDay(api, date);
@@ -547,13 +585,57 @@ export function BlockPanel({
           .join(", ")}. Remarque antes de bloquear.`,
       };
     if (
-      (day.data?.blocks ?? []).some((item) =>
-        overlaps(minutes(start), minutes(end), item),
+      (day.data?.blocks ?? []).some(
+        (item) =>
+          item.id !== block?.id && overlaps(minutes(start), minutes(end), item),
       )
     )
       return { kind: "stop", text: "Já existe um bloqueio nesse intervalo." };
     return null;
   })();
+
+  const create = (value: {
+    date: string;
+    startTime: string;
+    endTime: string;
+    reason: string;
+  }) => api<TimeBlock>(blocksPath, json("POST", value));
+
+  async function replace(old: TimeBlock) {
+    const next = { date, startTime: start, endTime: end, reason };
+    if (old.date !== date || !overlaps(minutes(start), minutes(end), old)) {
+      const created = await create(next);
+      try {
+        await api(`${blocksPath}/${old.id}`, json("DELETE"));
+      } catch {
+        changed?.();
+        setError(
+          "O novo horário foi bloqueado, mas o bloqueio antigo continua. Remova-o pela agenda.",
+        );
+        return;
+      }
+      return done(created);
+    }
+    await api(`${blocksPath}/${old.id}`, json("DELETE"));
+    try {
+      done(await create(next));
+    } catch (cause) {
+      try {
+        await create({
+          date: old.date,
+          startTime: old.startTime.slice(0, 5),
+          endTime: old.endTime.slice(0, 5),
+          reason: old.reason,
+        });
+        setError(`${failure(cause)} O bloqueio anterior foi mantido.`);
+      } catch {
+        setError(
+          `${failure(cause)} Não foi possível manter o bloqueio anterior (${old.startTime.slice(0, 5)}–${old.endTime.slice(0, 5)}). Bloqueie esse horário de novo.`,
+        );
+      }
+      changed?.();
+    }
+  }
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -561,12 +643,9 @@ export function BlockPanel({
       setBusy(true);
       setError("");
       try {
-        done(
-          await api<TimeBlock>(
-            blocksPath,
-            json("POST", { date, startTime: start, endTime: end, reason }),
-          ),
-        );
+        if (block) await replace(block);
+        else
+          done(await create({ date, startTime: start, endTime: end, reason }));
       } catch (cause) {
         setError(failure(cause));
         day.reload();
@@ -577,7 +656,12 @@ export function BlockPanel({
   }
 
   return (
-    <Modal side title="Bloquear horário" close={close} busy={busy}>
+    <Modal
+      side
+      title={block ? "Editar bloqueio" : "Bloquear horário"}
+      close={close}
+      busy={busy}
+    >
       <form
         className="modal-body ag-form"
         onSubmit={(event) => void save(event)}
@@ -622,7 +706,10 @@ export function BlockPanel({
             value={reason}
             onChange={(event) => setReason(event.target.value)}
           >
-            {reasons.map((item) => (
+            {(block && !reasons.includes(block.reason)
+              ? [block.reason, ...reasons]
+              : reasons
+            ).map((item) => (
               <option key={item}>{item}</option>
             ))}
           </select>
@@ -642,7 +729,13 @@ export function BlockPanel({
             Cancelar
           </button>
           <button className="button primary" disabled={busy || !!check}>
-            {busy ? "Bloqueando…" : "Bloquear"}
+            {busy
+              ? block
+                ? "Salvando…"
+                : "Bloqueando…"
+              : block
+                ? "Salvar"
+                : "Bloquear"}
           </button>
         </div>
       </form>
@@ -655,11 +748,13 @@ export function BlockDetail({
   block,
   close,
   done,
+  edit,
 }: {
   api: Api;
   block: TimeBlock;
   close: () => void;
   done: () => void;
+  edit?: () => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -694,6 +789,16 @@ export function BlockDetail({
           Ninguém consegue agendar neste horário enquanto o bloqueio existir.
         </p>
         <ErrorBox>{error}</ErrorBox>
+        {edit ? (
+          <button
+            type="button"
+            className="button secondary"
+            disabled={busy}
+            onClick={edit}
+          >
+            Editar bloqueio
+          </button>
+        ) : null}
         <button
           type="button"
           className="button secondary danger-text"
