@@ -22,6 +22,7 @@ import { professionalMode } from "../shared/mode";
 const navigation = [
   { id: "agenda", label: "Agenda", icon: "calendar" },
   { id: "atuacao", label: "Atuação", icon: "users" },
+  { id: "servicos", label: "Serviços", icon: "service" },
   { id: "empresas", label: "Empresas", icon: "work" },
   { id: "comunicacao", label: "Comunicação", icon: "clock" },
   { id: "financeiro", label: "Planos e financeiro", icon: "work" },
@@ -308,6 +309,17 @@ function Workspace({
   );
   const [route, setRoute] = useState(() => currentRoute());
   const [toast, setToast] = useState("");
+  const [profession, setProfession] = useState<string | null>(null);
+  useEffect(() => {
+    if (!professionalMode) return;
+    const abort = new AbortController();
+    void api<{ profession: string | null }>("/api/v2/minha-conta/perfil", {
+      signal: abort.signal,
+    })
+      .then((value) => setProfession(value.profession))
+      .catch(() => {});
+    return () => abort.abort();
+  }, [api]);
   useEffect(() => {
     const listener = () => setRoute(currentRoute());
     window.addEventListener("hashchange", listener);
@@ -326,10 +338,14 @@ function Workspace({
           item.id !== "ciclos-pagos") ||
         session.usuario.gerenciaContas === true,
     )
-    .filter((item) => !professionalMode || !professionalHidden.has(item.id))
+    .filter((item) =>
+      professionalMode
+        ? !professionalHidden.has(item.id)
+        : item.id !== "servicos",
+    )
     .map((item) =>
       professionalMode && item.id === "atuacao"
-        ? { ...item, label: "Clientes e serviços" }
+        ? { ...item, label: "Clientes" }
         : professionalMode && item.id === "financeiro"
           ? { ...item, label: "Financeiro" }
           : item,
@@ -383,7 +399,7 @@ function Workspace({
               {session.usuario.gerenciaContas
                 ? "Gestão de contas"
                 : professionalMode
-                  ? "Profissional"
+                  ? profession || "Profissional"
                   : "Minha atuação"}
             </small>
           </div>
@@ -429,13 +445,26 @@ function Workspace({
               api={api}
               user={session.usuario}
               logout={logout}
-              renamed={renamed}
+              renamed={(name, next) => {
+                renamed(name);
+                setProfession(next);
+              }}
             />
           ) : active === "empresas" ? (
             <CompaniesPage api={api} userId={session.usuario.id} />
+          ) : active === "servicos" ? (
+            <ProfessionalClientsPage
+              key="servicos"
+              api={api}
+              section="servicos"
+            />
           ) : active === "atuacao" ? (
             professionalMode ? (
-              <ProfessionalClientsPage api={api} />
+              <ProfessionalClientsPage
+                key="clientes"
+                api={api}
+                section="clientes"
+              />
             ) : (
               <ContextWorkspacePage api={api} />
             )

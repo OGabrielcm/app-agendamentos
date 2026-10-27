@@ -11,11 +11,13 @@ import {
 import { ErrorBox, Modal } from "../../shared/components/UI";
 import { dateLabel } from "../../shared/time";
 import BookingChangeProposalControl from "./BookingChangeProposalControl";
+import { isQuotaRefusal, quotaReached } from "./QuotaNotice";
 import CustomerBookingShare from "../clientes/CustomerBookingShare";
 import type {
   Booking,
   Customer,
   Service,
+  Span,
   TimeBlock,
   WorkingHours,
 } from "./agendaModel";
@@ -50,7 +52,9 @@ const shortDay = (date: string) =>
 const failure = (cause: unknown) =>
   cause instanceof ApiError && cause.uncertain
     ? uncertainMessage
-    : message(cause);
+    : isQuotaRefusal(cause)
+      ? quotaReached()
+      : message(cause);
 const overlaps = (
   start: number,
   end: number,
@@ -72,6 +76,114 @@ function useDay(api: Api, date: string) {
         blocks,
       };
     },
+  );
+}
+
+type Day = { bookings: Booking[]; blocks: TimeBlock[] } | undefined;
+
+const taken = (day: Day, ignore?: string) => [
+  ...(day?.bookings ?? []).filter((item) => item.id !== ignore),
+  ...(day?.blocks ?? []),
+];
+
+function slotState(
+  day: Day,
+  spans: Span[],
+  stamp: string,
+  date: string,
+  length: number,
+  step: string,
+  ignore?: string,
+) {
+  if (!date || `${date}T${step}` <= stamp) return "";
+  const start = minutes(step);
+  const end = start + length;
+  if (taken(day, ignore).some((item) => overlaps(start, end, item)))
+    return "busy";
+  return spans.some((span) => start >= span.start && end <= span.end)
+    ? "free"
+    : "";
+}
+
+function slotCheck(
+  day: Day,
+  spans: Span[],
+  stamp: string,
+  date: string,
+  time: string,
+  length: number,
+  ignore?: string,
+  verb = "agendar",
+): Check {
+  if (!/^\d{2}:\d{2}$/.test(time) || !date) return null;
+  const start = minutes(time);
+  const end = start + length;
+  if (`${date}T${time}` <= stamp)
+    return { kind: "stop", text: "Esse horário já passou." };
+  if (end >= 1440)
+    return {
+      kind: "stop",
+      text: "O atendimento precisa terminar no mesmo dia.",
+    };
+  const clashes = [
+    ...(day?.bookings ?? [])
+      .filter((item) => item.id !== ignore && overlaps(start, end, item))
+      .map((item) => `${item.customerName} às ${item.startTime.slice(0, 5)}`),
+    ...(day?.blocks ?? [])
+      .filter((item) => overlaps(start, end, item))
+      .map((item) => `${item.reason} (bloqueio)`),
+  ];
+  if (clashes.length)
+    return { kind: "stop", text: `Conflita com ${clashes.join(" e ")}.` };
+  if (!spans.length)
+    return {
+      kind: "warn",
+      text: `Este dia está fechado no seu horário de atendimento. Você pode ${verb} mesmo assim.`,
+    };
+  if (!spans.some((span) => start >= span.start && end <= span.end)) {
+    const within = spans.find(
+      (span) => start >= span.start && start < span.end,
+    );
+    return {
+      kind: "warn",
+      text: within
+        ? `Termina às ${hhmm(end)}, depois do seu horário de atendimento (${hhmm(within.end)}). Você pode ${verb} mesmo assim.`
+        : `Fora do seu horário de atendimento. Você pode ${verb} mesmo assim.`,
+    };
+  }
+  return {
+    kind: "ok",
+    text: `Livre: ${shortDay(date)}, ${time}–${hhmm(end)}`,
+  };
+}
+
+function TimeOptions({
+  ready,
+  slot,
+}: {
+  ready: boolean;
+  slot: (step: string) => string;
+}) {
+  return (
+    <>
+      <option value="">Escolha o horário</option>
+      {quarterSteps.map((step) => {
+        const state = ready ? slot(step) : "";
+        return (
+          <option
+            key={step}
+            value={step}
+            className={state ? `ag-slot-${state}` : undefined}
+          >
+            {state === "free"
+              ? `${step} · livre`
+              : state === "busy"
+                ? `${step} · ocupado`
+                : step}
+          </option>
+        );
+      })}
+    </>
   );
 }
 
@@ -118,49 +230,19 @@ export function BookingPanel({
     left.name.localeCompare(right.name, "pt-BR"),
   );
 
-  const check: Check = (() => {
-    if (!service || !/^\d{2}:\d{2}$/.test(time) || !date) return null;
-    const start = minutes(time);
-    const end = start + service.durationMinutes;
-    if (`${date}T${time}` <= stamp)
-      return { kind: "stop", text: "Esse horário já passou." };
-    if (end >= 1440)
-      return {
-        kind: "stop",
-        text: "O atendimento precisa terminar no mesmo dia.",
-      };
-    const taken = [
-      ...(day.data?.bookings ?? [])
-        .filter((item) => overlaps(start, end, item))
-        .map((item) => `${item.customerName} às ${item.startTime.slice(0, 5)}`),
-      ...(day.data?.blocks ?? [])
-        .filter((item) => overlaps(start, end, item))
-        .map((item) => `${item.reason} (bloqueio)`),
-    ];
-    if (taken.length)
-      return { kind: "stop", text: `Conflita com ${taken.join(" e ")}.` };
-    const spans = openSpans(hours, date);
-    if (!spans.length)
-      return {
-        kind: "warn",
-        text: "Este dia está fechado no seu horário de atendimento. Você pode agendar mesmo assim.",
-      };
-    if (!spans.some((span) => start >= span.start && end <= span.end)) {
-      const within = spans.find(
-        (span) => start >= span.start && start < span.end,
-      );
-      return {
-        kind: "warn",
-        text: within
-          ? `Termina às ${hhmm(end)}, depois do seu horário de atendimento (${hhmm(within.end)}). Você pode agendar mesmo assim.`
-          : "Fora do seu horário de atendimento. Você pode agendar mesmo assim.",
-      };
-    }
-    return {
-      kind: "ok",
-      text: `Livre: ${shortDay(date)}, ${time}–${hhmm(end)}`,
-    };
-  })();
+  const spans = openSpans(hours, date);
+  const slot = (step: string) =>
+    slotState(
+      day.data,
+      spans,
+      stamp,
+      date,
+      service?.durationMinutes ?? 15,
+      step,
+    );
+  const check: Check = service
+    ? slotCheck(day.data, spans, stamp, date, time, service.durationMinutes)
+    : null;
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -246,13 +328,15 @@ export function BookingPanel({
               value={time}
               onChange={(event) => setTime(event.target.value)}
             >
-              <option value="">Escolha o horário</option>
-              {quarterSteps.map((step) => (
-                <option key={step}>{step}</option>
-              ))}
+              <TimeOptions ready={Boolean(day.data)} slot={slot} />
             </select>
           </label>
         </div>
+        <p className="ag-slot-legend">
+          <span className="ag-slot-free">Livre</span>
+          <span className="ag-slot-busy">Ocupado</span>
+          <span>Sem cor: fora do seu horário</span>
+        </p>
         <CheckBox check={check} />
         <label>
           Observação <em>(opcional)</em>
@@ -289,12 +373,146 @@ export function BookingPanel({
   );
 }
 
+function DirectReschedule({
+  api,
+  booking,
+  customer,
+  current,
+  stamp,
+  hours,
+  moved,
+  finish,
+}: {
+  api: Api;
+  booking: Booking;
+  customer?: Customer;
+  current: string;
+  stamp: string;
+  hours?: WorkingHours;
+  moved: (text: string) => void;
+  finish: () => void;
+}) {
+  const [date, setDate] = useState(booking.date);
+  const [time, setTime] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [result, setResult] = useState<{ date: string; time: string } | null>(
+    null,
+  );
+  const day = useDay(api, date);
+  const spans = openSpans(hours, date);
+  const length = booking.durationMinutes;
+  const slot = (step: string) =>
+    slotState(day.data, spans, stamp, date, length, step, booking.id);
+  const check: Check =
+    date === booking.date && time === booking.startTime.slice(0, 5)
+      ? { kind: "stop", text: "Esse já é o horário atual." }
+      : slotCheck(
+          day.data,
+          spans,
+          stamp,
+          date,
+          time,
+          length,
+          booking.id,
+          "mudar",
+        );
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    if (!date || !time) {
+      setError("Escolha o novo dia e o horário.");
+      return;
+    }
+    if (check?.kind === "stop") return;
+    setBusy(true);
+    setError("");
+    try {
+      await api(
+        `${bookingsPath}/${booking.id}/remarcar`,
+        json("POST", { date, startTime: time }),
+      );
+      setResult({ date, time });
+      moved(`Horário mudado para ${shortDay(date)} às ${time}.`);
+    } catch (cause) {
+      setError(failure(cause));
+      day.reload();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (result) {
+    const first = booking.customerName.split(" ")[0];
+    const text = `Olá, ${first}! Seu horário de ${booking.serviceName} mudou para ${dateLabel(result.date, { weekday: "long", day: "numeric", month: "long" })}, às ${result.time}. Qualquer dúvida, é só responder.`;
+    return (
+      <div className="ag-moved" role="status">
+        <p>
+          Horário mudado para {shortDay(result.date)} às {result.time}. O
+          cliente não é avisado automaticamente.
+        </p>
+        {customer?.mobile ? (
+          <a
+            className="button primary"
+            href={whatsappLink(customer.mobile, text)}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Avisar {first} no WhatsApp
+          </a>
+        ) : (
+          <p className="ag-help">
+            Cliente sem WhatsApp cadastrado. Mensagem para enviar: {text}
+          </p>
+        )}
+        <button type="button" className="button secondary" onClick={finish}>
+          Fechar
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <form className="ag-form" onSubmit={(event) => void save(event)} noValidate>
+      <div className="ag-form-row">
+        <label>
+          Novo dia
+          <input
+            type="date"
+            min={current}
+            value={date}
+            onChange={(event) => setDate(event.target.value)}
+          />
+        </label>
+        <label>
+          Novo horário
+          <select
+            value={time}
+            onChange={(event) => setTime(event.target.value)}
+          >
+            <TimeOptions ready={Boolean(day.data)} slot={slot} />
+          </select>
+        </label>
+      </div>
+      <CheckBox check={check} />
+      <ErrorBox>{error}</ErrorBox>
+      <button
+        className="button primary"
+        disabled={busy || check?.kind === "stop"}
+      >
+        {busy ? "Mudando…" : "Mudar horário"}
+      </button>
+    </form>
+  );
+}
+
 export function BookingDetail({
   api,
   booking,
   customer,
   current,
   stamp,
+  hours,
   close,
   changed,
   bookAgain,
@@ -304,6 +522,7 @@ export function BookingDetail({
   customer?: Customer;
   current: string;
   stamp: string;
+  hours?: WorkingHours;
   close: () => void;
   changed: (text: string) => void;
   bookAgain: () => void;
@@ -311,6 +530,12 @@ export function BookingDetail({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [mode, setMode] = useState<"" | "remarcar" | "cancelar">("");
+  const [proposal, setProposal] = useState(false);
+  const [pending, setPending] = useState("");
+  const leave = () => {
+    if (pending) changed(pending);
+    close();
+  };
   const state = shown(booking);
   const started = `${booking.date}T${booking.startTime.slice(0, 5)}` <= stamp;
   const scheduled = state === "agendado" || state === "confirmado";
@@ -402,7 +627,7 @@ export function BookingDetail({
     });
 
   return (
-    <Modal side title={booking.customerName} close={close} busy={busy}>
+    <Modal side title={booking.customerName} close={leave} busy={busy}>
       <div className="modal-body ag-detail">
         <span className={`ag-chip s-${state}`}>{shownLabel[state]}</span>
         <dl className="ag-kv">
@@ -471,22 +696,48 @@ export function BookingDetail({
         ) : null}
         {mode === "remarcar" ? (
           <div className="ag-reschedule">
-            <p>
-              A remarcação vai como proposta. O horário só muda na agenda quando
-              o cliente aceitar pelo link do atendimento.
-            </p>
-            <BookingChangeProposalControl
+            <DirectReschedule
               api={api}
-              basePath={bookingsPath}
-              bookingId={booking.id}
-              originalDate={booking.date}
-              originalStartTime={booking.startTime}
+              booking={booking}
+              customer={customer}
+              current={current}
+              stamp={stamp}
+              hours={hours}
+              moved={setPending}
+              finish={leave}
             />
-            <CustomerBookingShare
-              api={api}
-              basePath={bookingsPath}
-              bookingId={booking.id}
-            />
+            {pending ? null : (
+              <>
+                <button
+                  type="button"
+                  className="ag-link"
+                  aria-expanded={proposal}
+                  onClick={() => setProposal(!proposal)}
+                >
+                  Prefere que o cliente aceite antes? Enviar como proposta
+                </button>
+                {proposal ? (
+                  <>
+                    <p>
+                      Pela proposta, o horário só muda na agenda quando o
+                      cliente aceitar pelo link do atendimento.
+                    </p>
+                    <BookingChangeProposalControl
+                      api={api}
+                      basePath={bookingsPath}
+                      bookingId={booking.id}
+                      originalDate={booking.date}
+                      originalStartTime={booking.startTime}
+                    />
+                    <CustomerBookingShare
+                      api={api}
+                      basePath={bookingsPath}
+                      bookingId={booking.id}
+                    />
+                  </>
+                ) : null}
+              </>
+            )}
           </div>
         ) : null}
         <ErrorBox>{error}</ErrorBox>
@@ -508,22 +759,26 @@ export function BookingDetail({
 export function BlockPanel({
   api,
   initialDate,
+  block,
   current,
   isPast,
   close,
   done,
+  changed,
 }: {
   api: Api;
   initialDate: string;
+  block?: TimeBlock;
   current: string;
   isPast: (date: string, time: string) => boolean;
   close: () => void;
   done: (block: TimeBlock) => void;
+  changed?: () => void;
 }) {
   const [date, setDate] = useState(initialDate);
-  const [start, setStart] = useState("12:00");
-  const [end, setEnd] = useState("13:00");
-  const [reason, setReason] = useState(reasons[0]);
+  const [start, setStart] = useState(block?.startTime.slice(0, 5) ?? "12:00");
+  const [end, setEnd] = useState(block?.endTime.slice(0, 5) ?? "13:00");
+  const [reason, setReason] = useState(block?.reason ?? reasons[0]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const day = useDay(api, date);
@@ -532,6 +787,8 @@ export function BlockPanel({
       return null;
     if (end <= start)
       return { kind: "stop", text: "O fim precisa ser depois do início." };
+    if (!reason.trim())
+      return { kind: "stop", text: "Escreva o motivo do bloqueio." };
     if (isPast(date, start))
       return { kind: "stop", text: "Esse horário já passou." };
     const taken = (day.data?.bookings ?? []).filter((item) =>
@@ -547,13 +804,62 @@ export function BlockPanel({
           .join(", ")}. Remarque antes de bloquear.`,
       };
     if (
-      (day.data?.blocks ?? []).some((item) =>
-        overlaps(minutes(start), minutes(end), item),
+      (day.data?.blocks ?? []).some(
+        (item) =>
+          item.id !== block?.id && overlaps(minutes(start), minutes(end), item),
       )
     )
       return { kind: "stop", text: "Já existe um bloqueio nesse intervalo." };
     return null;
   })();
+
+  const create = (value: {
+    date: string;
+    startTime: string;
+    endTime: string;
+    reason: string;
+  }) => api<TimeBlock>(blocksPath, json("POST", value));
+
+  async function replace(old: TimeBlock) {
+    const next = {
+      date,
+      startTime: start,
+      endTime: end,
+      reason: reason.trim(),
+    };
+    if (old.date !== date || !overlaps(minutes(start), minutes(end), old)) {
+      const created = await create(next);
+      try {
+        await api(`${blocksPath}/${old.id}`, json("DELETE"));
+      } catch {
+        changed?.();
+        setError(
+          "O novo horário foi bloqueado, mas o bloqueio antigo continua. Remova-o pela agenda.",
+        );
+        return;
+      }
+      return done(created);
+    }
+    await api(`${blocksPath}/${old.id}`, json("DELETE"));
+    try {
+      done(await create(next));
+    } catch (cause) {
+      try {
+        await create({
+          date: old.date,
+          startTime: old.startTime.slice(0, 5),
+          endTime: old.endTime.slice(0, 5),
+          reason: old.reason,
+        });
+        setError(`${failure(cause)} O bloqueio anterior foi mantido.`);
+      } catch {
+        setError(
+          `${failure(cause)} Não foi possível manter o bloqueio anterior (${old.startTime.slice(0, 5)}–${old.endTime.slice(0, 5)}). Bloqueie esse horário de novo.`,
+        );
+      }
+      changed?.();
+    }
+  }
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -561,12 +867,16 @@ export function BlockPanel({
       setBusy(true);
       setError("");
       try {
-        done(
-          await api<TimeBlock>(
-            blocksPath,
-            json("POST", { date, startTime: start, endTime: end, reason }),
-          ),
-        );
+        if (block) await replace(block);
+        else
+          done(
+            await create({
+              date,
+              startTime: start,
+              endTime: end,
+              reason: reason.trim(),
+            }),
+          );
       } catch (cause) {
         setError(failure(cause));
         day.reload();
@@ -577,7 +887,12 @@ export function BlockPanel({
   }
 
   return (
-    <Modal side title="Bloquear horário" close={close} busy={busy}>
+    <Modal
+      side
+      title={block ? "Editar bloqueio" : "Bloquear horário"}
+      close={close}
+      busy={busy}
+    >
       <form
         className="modal-body ag-form"
         onSubmit={(event) => void save(event)}
@@ -618,15 +933,29 @@ export function BlockPanel({
         </div>
         <label>
           Motivo
-          <select
+          <input
             value={reason}
+            maxLength={60}
+            placeholder="Ex.: Almoço, consulta médica, viagem"
             onChange={(event) => setReason(event.target.value)}
-          >
-            {reasons.map((item) => (
-              <option key={item}>{item}</option>
-            ))}
-          </select>
+          />
         </label>
+        <div
+          className="acc-suggestions"
+          role="group"
+          aria-label="Sugestões de motivo"
+        >
+          {reasons.map((item) => (
+            <button
+              key={item}
+              type="button"
+              aria-pressed={reason.trim() === item}
+              onClick={() => setReason(item)}
+            >
+              {item}
+            </button>
+          ))}
+        </div>
         <p className="ag-help">
           Ninguém consegue agendar neste horário enquanto o bloqueio existir.
         </p>
@@ -642,7 +971,13 @@ export function BlockPanel({
             Cancelar
           </button>
           <button className="button primary" disabled={busy || !!check}>
-            {busy ? "Bloqueando…" : "Bloquear"}
+            {busy
+              ? block
+                ? "Salvando…"
+                : "Bloqueando…"
+              : block
+                ? "Salvar"
+                : "Bloquear"}
           </button>
         </div>
       </form>
@@ -655,11 +990,13 @@ export function BlockDetail({
   block,
   close,
   done,
+  edit,
 }: {
   api: Api;
   block: TimeBlock;
   close: () => void;
   done: () => void;
+  edit?: () => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -694,6 +1031,16 @@ export function BlockDetail({
           Ninguém consegue agendar neste horário enquanto o bloqueio existir.
         </p>
         <ErrorBox>{error}</ErrorBox>
+        {edit ? (
+          <button
+            type="button"
+            className="button secondary"
+            disabled={busy}
+            onClick={edit}
+          >
+            Editar bloqueio
+          </button>
+        ) : null}
         <button
           type="button"
           className="button secondary danger-text"

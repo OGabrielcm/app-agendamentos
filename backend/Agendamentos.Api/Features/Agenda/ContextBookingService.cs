@@ -76,7 +76,8 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
                 x.Status.ToString(), x.LateCancellation, x.SeriesId, x.SeriesIndex, x.Note,
                 x.ConfirmedAtUtc, x.ArrivedAtUtc)).SingleOrDefaultAsync(ct) ?? throw BusinessException.NotFound();
 
-    public async Task<ContextBookingDto> PersonalCreateAsync(Guid actor, CreateContextBookingInput input, CancellationToken ct)
+    public async Task<ContextBookingDto> PersonalCreateAsync(Guid actor, CreateContextBookingInput input, CancellationToken ct,
+        int? expectedDurationMinutes = null)
     {
         if (input.CustomerId is not Guid customerId || input.ServiceId is not Guid serviceId ||
             input.Date is not DateOnly date || input.StartTime is not TimeOnly start)
@@ -97,6 +98,9 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
                 ?? throw BusinessException.NotFound();
             if (!customer.Active || !service.Active)
                 throw new BusinessException(409, "CADASTRO_INATIVO", "O cliente e o serviço precisam estar ativos.");
+            if (expectedDurationMinutes is int expected && expected != service.DurationMinutes)
+                throw new BusinessException(409, "PREVIA_DESATUALIZADA",
+                    "A duração do serviço mudou depois da prévia. Peça uma nova prévia.");
             var slot = BookingSlotValidator.Validate(date, start, service.DurationMinutes, agendaClock);
             await EnsureOutsideCompanyPeriods(actor, date, start, slot.End, ct);
             await EnsureQuota(actor, date, ct);
