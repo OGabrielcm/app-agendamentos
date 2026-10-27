@@ -373,10 +373,9 @@ export default function ProfessionalFinancePage({
       ? expenses.data
           .filter((item) => {
             if (!item.paidAtUtc) return false;
-            const day = officeStamp(zoneId, new Date(item.paidAtUtc)).slice(
-              0,
-              10,
-            );
+            const day =
+              item.paidOn ??
+              officeStamp(zoneId, new Date(item.paidAtUtc)).slice(0, 10);
             return day >= from && day <= to;
           })
           .reduce((total, item) => total + item.amountCents, 0)
@@ -843,6 +842,7 @@ export default function ProfessionalFinancePage({
                       api={api}
                       actorId={actorId}
                       variant="list"
+                      today={current}
                       items={periodSpent}
                       changed={() => setExpenseVersion((value) => value + 1)}
                     />
@@ -947,6 +947,7 @@ export default function ProfessionalFinancePage({
           api={api}
           actorId={actorId}
           variant="form"
+          today={current}
           close={() => setRegistering(false)}
           changed={() => {
             setExpenseVersion((value) => value + 1);

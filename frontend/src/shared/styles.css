@@ -3575,6 +3575,18 @@ a.pro-phone:hover {
 .fin-toolbar > .button {
   margin-left: auto;
 }
+.fin-paid {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+}
+.fin-paid > span {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.fin-paid label {
+  width: 100%;
+}
 .fin-expense-button.secondary {
   color: var(--fg-b3402f);
   border-color: color-mix(in srgb, var(--fg-b3402f) 35%, transparent);
