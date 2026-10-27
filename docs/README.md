@@ -133,6 +133,7 @@ Todos com status historico.
 ### planejamento
 
 - [roadmap-execucao-v2](planejamento/roadmap-execucao-v2.md) — vigente.
+- [Avaliação do plano das 2 sprints até o MVP](planejamento/avaliacao-plano-mvp-2026-10-27.md) — vigente. Avaliação técnica de 27/10 contra a main; não decide produto.
 - [protocolo-revisao-cloud-2026-10-05](planejamento/protocolo-revisao-cloud-2026-10-05.md) — vigente.
 - [orquestracao-cloud-2026-10-05](planejamento/orquestracao-cloud-2026-10-05.md) — vigente.
 - [Coordenação Codex/Claude de 15/10](planejamento/coordenacao-codex-claude-2026-10-15.md) — vigente. Papéis, migrations, runners e parada; subordinada ao ADR-79.
