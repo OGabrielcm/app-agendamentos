@@ -1,12 +1,13 @@
 ---
 tags: [agenda, estado]
-atualizado_em: 2026-10-21
+atualizado_em: 2026-10-27
 ---
 
 # Estado atual
 
 - [PRs abertas — estado de execução, revisões e bilhetes](https://github.com/OGabrielcm/app-agendamentos/pulls?q=is%3Apr+is%3Aopen)
 - [PROGRESS — foco, fila, bloqueios e fontes](../PROGRESS.md)
+- [Plano das 2 sprints até o MVP — avaliação e PRs](../docs/planejamento/avaliacao-plano-mvp-2026-10-27.md)
 - [AGENTS — escopo e regras de contribuição](../AGENTS.md)
 - [ADR — índice de decisões](../ADR.md#índice-de-decisões)
 - [Índice documental — contratos e evidências](../docs/README.md)

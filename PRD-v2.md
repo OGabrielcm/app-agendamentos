@@ -1,6 +1,6 @@
 # PRD — evolução do app de agendamentos
 
-Estado: regras de produto aprovadas em 23/09/2026; implementação por fases. Congelado para o MVP do staging sintético em 27/10/2026, conforme o plano das 2 sprints ([avaliação](docs/planejamento/avaliacao-plano-mvp-2026-10-27.md)): mudança de escopo até o MVP exige decisão de Gabriel registrada no ADR. O [MVP anterior](docs/historico/v1/REQUISITOS.md) permanece como histórico do protótipo. A decisão posterior de Gabriel no [ADR-36](ADR.md) classifica seus dados de domínio como fictícios e autoriza a retirada integral do modelo antigo; a v2 passa a ser o único contrato ativo após o corte.
+Estado: regras de produto aprovadas em 23/09/2026; implementação por fases. Congelado para o MVP do staging sintético em 27/10/2026, conforme o plano das 2 sprints ([avaliação](docs/planejamento/avaliacao-plano-mvp-2026-10-27.md)): mudança de escopo até o MVP exige decisão de Gabriel registrada no ADR. Mudança registrada: avisos da cota e teste de 30 dias do Financeiro no plano grátis ([ADR-88](ADR.md#adr-88--avisos-da-cota-e-teste-do-financeiro-no-plano-grátis)). O [MVP anterior](docs/historico/v1/REQUISITOS.md) permanece como histórico do protótipo. A decisão posterior de Gabriel no [ADR-36](ADR.md) classifica seus dados de domínio como fictícios e autoriza a retirada integral do modelo antigo; a v2 passa a ser o único contrato ativo após o corte.
 
 ## Problema e objetivo
 

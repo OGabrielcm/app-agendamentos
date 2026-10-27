@@ -21,7 +21,8 @@ public sealed class CreateBookingTool(AppDbContext db, ContextBookingService boo
     IDataProtectionProvider protection, TimeProvider clock) : IMcpTool
 {
     private static readonly TimeSpan ConfirmationLifetime = TimeSpan.FromMinutes(10);
-    private sealed record Pending(Guid Actor, Guid CustomerId, Guid ServiceId, DateOnly Date, TimeOnly Start);
+    private sealed record Pending(Guid Actor, Guid CustomerId, Guid ServiceId, DateOnly Date, TimeOnly Start,
+        int DurationMinutes, DateTime IssuedAtUtc);
 
     public string Name => "criar_atendimento";
     public string Description => "Prepara um atendimento a partir do cliente, data, serviço e horário. " +
@@ -68,9 +69,11 @@ public sealed class CreateBookingTool(AppDbContext db, ContextBookingService boo
         if (!occurrence.CanCreate)
             throw new BusinessException(409, occurrence.IssueCode ?? "HORARIO_INDISPONIVEL",
                 occurrence.Issue ?? "Este horário não está disponível.");
-        var expires = clock.GetUtcNow().Add(ConfirmationLifetime);
+        var issued = clock.GetUtcNow();
+        var duration = (int)(occurrence.EndTime!.Value.ToTimeSpan() - start.ToTimeSpan()).TotalMinutes;
         var token = Protector.ToTimeLimitedDataProtector().Protect(JsonSerializer.Serialize(new Pending(
-            credential.Actor, customer.Match.Id, service.Match.Id, date, start)), expires);
+            credential.Actor, customer.Match.Id, service.Match.Id, date, start, duration, issued.UtcDateTime)),
+            issued.Add(ConfirmationLifetime));
         var message = $"Confirma {service.Match.Nome} para {customer.Match.Nome} em {date:dd/MM/yyyy} " +
             $"das {start:HH:mm} às {occurrence.EndTime:HH:mm}? Nada foi gravado ainda.";
         return new(new CreateBookingToolDto("aguardando_confirmacao", message, null, customer.Match.Id,
@@ -92,8 +95,14 @@ public sealed class CreateBookingTool(AppDbContext db, ContextBookingService boo
         if (pending is null || pending.Actor != actor)
             throw new BusinessException(409, "CONFIRMACAO_INVALIDA",
                 "A confirmação venceu ou não pertence a esta conta. Peça uma nova prévia.");
+        var identity = await CustomerIdentityResolver.ResolveAsync(db, pending.CustomerId, actor, null, ct);
+        if (await db.ContextBookings.AnyAsync(x => x.PersonalOwnerId == actor && x.CompanyId == null &&
+                x.IdentityCustomerId == identity && x.ServiceId == pending.ServiceId &&
+                x.CreatedAtUtc >= pending.IssuedAtUtc, ct))
+            throw new BusinessException(409, "CONFIRMACAO_USADA",
+                "Esta confirmação já foi usada. Peça uma nova prévia.");
         var created = await bookings.PersonalCreateAsync(actor, new CreateContextBookingInput(pending.CustomerId,
-            pending.ServiceId, pending.Date, pending.Start), ct);
+            pending.ServiceId, pending.Date, pending.Start), ct, pending.DurationMinutes);
         var message = $"Atendimento criado: {created.ServiceName} para {created.CustomerName} em " +
             $"{created.Date:dd/MM/yyyy} das {created.StartTime:HH:mm} às {created.EndTime:HH:mm}.";
         return new(new CreateBookingToolDto("criado", message, null, created.CustomerId, created.CustomerName,
@@ -106,9 +115,14 @@ public sealed class CreateBookingTool(AppDbContext db, ContextBookingService boo
     private async Task<Resolution> ResolveCustomerAsync(Guid actor, JsonElement arguments, CancellationToken ct)
     {
         var customers = db.ContextCustomers.AsNoTracking()
-            .Where(x => x.PersonalOwnerId == actor && x.CompanyId == null && x.Active);
-        if (Identifier(arguments, "cliente_id") is Guid id)
+            .Where(x => x.PersonalOwnerId == actor && x.CompanyId == null && x.Active &&
+                !db.CustomerIdentityMergeMembers.Any(m => m.CustomerId == x.Id &&
+                    m.Role == CustomerIdentityMergeRole.Source));
+        if (Identifier(arguments, "cliente_id") is Guid requested)
         {
+            if (!await db.ContextCustomers.AnyAsync(x => x.Id == requested && x.PersonalOwnerId == actor, ct))
+                throw new BusinessException(404, "CLIENTE_NAO_ENCONTRADO", "Cliente não encontrado.");
+            var id = await CustomerIdentityResolver.ResolveAsync(db, requested, actor, null, ct);
             var found = await customers.Where(x => x.Id == id).Select(x => new CreateBookingOptionDto(x.Id, x.Name,
                 db.ContextBookings.Where(b => b.IdentityCustomerId == x.Id && b.PersonalOwnerId == actor)
                     .Max(b => (DateOnly?)b.Date))).SingleOrDefaultAsync(ct)

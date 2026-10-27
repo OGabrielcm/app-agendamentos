@@ -93,10 +93,12 @@ A tabela segue a ordem histórica das entradas: ADR-65–67 aparecem depois da A
 | [ADR-80](#adr-80--agenda-profissional-expediente-fatos-de-presença-e-bloqueios-pessoais) | Expediente, presença e bloqueios pessoais | vigente |
 | [ADR-81](#adr-81--retirada-da-vercel-e-centralização-da-hospedagem-no-railway) | Retirada da Vercel e hospedagem Railway | vigente; corte de produção continua fechado |
 | [ADR-82](#adr-82--financeiro-do-autônomo-em-abas) | Financeiro do autônomo em abas | vigente |
-| [ADR-84](#adr-84--servidor-mcp-interno-sem-biblioteca-nova) | Servidor MCP interno sem biblioteca nova | proposta |
+| [ADR-83](#adr-83--remarcação-direta-do-autônomo) | Remarcação direta do autônomo | vigente |
+| [ADR-84](#adr-84--servidor-mcp-interno-sem-biblioteca-nova) | Servidor MCP interno sem biblioteca nova | vigente |
 | [ADR-85](#adr-85--criar-atendimento-pela-ia-só-com-confirmação) | Criar atendimento pela IA só com confirmação | proposta |
 | [ADR-86](#adr-86--conversa-com-roteador-trocável-e-sem-modelo-externo) | Conversa com roteador trocável e sem modelo externo | proposta |
 | [ADR-87](#adr-87--haiku-55-como-roteador-da-conversa-só-no-staging) | Haiku 5.5 como roteador da conversa, só no staging | proposta |
+| [ADR-88](#adr-88--avisos-da-cota-e-teste-do-financeiro-no-plano-grátis) | Avisos da cota e teste do Financeiro no plano grátis | aprovada; implementação pendente |
 
 ---
 
@@ -808,7 +810,6 @@ A autorização inclui migrations controladas do staging e autodeploy da main co
 
 IA e e-mail externo ficam desligados. Validação humana por Emmanuel e Marcela precede qualquer publicação de produção. Produção mantém source Git ausente, guarda Vercel main=false e patch 62fc9e15-d4d7-4912-a94b-337ca74807ad apenas STAGED; não aplicar esse patch. Esta exceção permite CD somente do staging sintético: produção, IA real, e-mail externo, QA global e dados reais conservam seus limites. [Estado corrente](PROGRESS.md), [composição de staging](https://github.com/OGabrielcm/app-agendamentos/pull/100).
 
-
 ## ADR-79 — Foco no autônomo e verificação local antes do merge
 
 **Data:** 21/10/2026. **Estado:** decisão direta de Gabriel, vigente; prevalece sobre trechos conflitantes de ADR-72/77 e instruções anteriores. Número 78 preservado para o registro da frente de autenticação na PR #106 congelada; não incorporar seu código ou reabrir a frente por este ADR.
@@ -821,7 +822,6 @@ Gabriel não quer depender do runner self-hosted de seu computador. CI verde na 
 
 Staging sintético separado segue main com checkSuites=false, sem esperar CI; preservar App Sleeping, scripts, banco, domínios e demais campos. Depois do merge de #107, ligar VITE_PROFESSIONAL_MODE=true como variável/argumento de build somente desse serviço. Acrescentar ao seed um profissional sintético sem vínculo empresarial; não remover o acordo 08h–18h do profissional Kit B nem editar dados dos testadores para liberar sua agenda. Senha fora do Git. Nada muda em produção, nenhum envio externo de e-mail ou custo novo é autorizado. IA real e QA global mantêm seus gates. [Estado corrente](PROGRESS.md), [nota de escopo](docs/produto/regras-negocio-v2.md#nota-de-escopo--21102026).
 
-
 ## ADR-80 — Agenda profissional: expediente, fatos de presença e bloqueios pessoais
 
 **Data:** 21/10/2026. **Estado:** decisões de produto consumidas da proposta aprovada por Gabriel; implementação da [PR #116](https://github.com/OGabrielcm/app-agendamentos/pull/116) ainda em revisão. Complementa ADR-79, sem abrir empresas, envio externo ou produção. [Contrato v1.0 na fonte revisada](https://github.com/OGabrielcm/app-agendamentos/blob/a795df540f389c5767bf27de16acdde9870804e0/docs/propostas/contrato-agenda-expediente-bloqueios-status-2026-10-21.md).
@@ -829,7 +829,6 @@ Staging sintético separado segue main com checkSuites=false, sem esperar CI; pr
 Expediente particular tem até dois intervalos por dia, padrão segunda a sábado09h–19h e domingo fechado até salvar. Salvar muda somente o expediente; não cancela/move atendimento e fora do expediente apenas avisa. Confirmado e Em atendimento são fatos com datas(ConfirmedAtUtc/ArrivedAtUtc) no atendimento Agendado, sem ampliar o enum. Concluir antes do início exige chegada registrada; falta após chegada é recusada. Remarcar segue proposta e aceite do cliente, limpando confirmação/chegada no novo horário. Bloqueio é pessoal, sem conceder poder sobre contexto empresarial; código empresarial continua preservado/congelado conforme ADR-79.
 
 Para atendimento×bloqueio, Serializable/SSI é tecnicamente aceitável em vez de pg_advisory_xact_lock se todos os caminhos leem/verificam e gravam nessa mesma garantia, com falhas40001/40P01 convertidas em409. A aceitação dessa estratégia não aprova a implementação sem teste de disputa determinístico, isolamento provado e ausência de fatos parciais. O contrato mantém endpoints, schema e critérios detalhados na mesma versão; o ADR conserva escolhas de produto/arquitetura entre as PRs de backend e interface. Ponta atual, achados e evidências ficam em [PROGRESS](PROGRESS.md).
-
 
 ## ADR-81 — Retirada da Vercel e centralização da hospedagem no Railway
 
@@ -841,7 +840,6 @@ O staging sintético separado usa a imagem única com telas e API em `https://ap
 
 Execução, evidências e bilhetes ficam nas PRs, com navegação em [PROGRESS](PROGRESS.md) e no [procedimento de migração](docs/operacao/migracao-vercel-railway-2026-10-15.md). A decisão não transforma integração em prova de publicação.
 
-
 ## ADR-82 — Financeiro do autônomo em abas
 
 **Data:** 24/10/2026. **Estado:** decisão direta de Gabriel, vigente. Complementa ADR-79 e consome as regras de pagamento (11.1) e a despesa única pessoal (ADR-63/66), sem mudar backend, contrato ou produção.
@@ -850,22 +848,27 @@ Gabriel aprovou um protótipo comparado com duas referências públicas (estilo 
 
 Pagamento parcial continua fora, conforme a regra 11.1. Não haverá botão flutuante: a ação principal fica na barra comum e muda conforme a aba (Registrar pagamento ou Nova despesa). Gabriel registrou que o app é mobile primeiro e desktop em segundo. A aba Despesas reaproveita o painel F2 existente. O Resultado do período, mostrado no card Recebido, é o recebido menos as despesas pagas, usando a data do pagamento da despesa, como o Recebido já usa a data de confirmação do pagamento. Empresas e dependentes seguem congelados (ADR-79).
 
+## ADR-83 — Remarcação direta do autônomo
+
+**Data:** 27/10/2026. **Estado:** vigente, integrada após a revisão do Codex (agenda e cota, ADR-72/79). Executa o item obrigatório "remarcação direta" do [plano das 2 sprints](docs/planejamento/avaliacao-plano-mvp-2026-10-27.md), previsto na ADR-79 como mudança de backend revisada pelo Codex. Complementa ADR-43 e ADR-80 sem reescrevê-las.
+
+O profissional autônomo pode mudar o horário de um atendimento particular futuro e agendado sem o aceite do cliente, por `POST /api/v2/particular/agendamentos/{id}/remarcar` com `date` e `startTime`. O atendimento mantém ID, cliente, serviço, duração e preço. As validações são as da criação e do aceite da proposta, na mesma transação serializável: horário futuro válido, bloqueio pessoal, período empresarial, choque com atendimento e com proposta pendente de outro atendimento. Mesmo mês não consome cota; mudar para um mês que já tem 30 no plano gratuito devolve 409 `LIMITE_AGENDAMENTOS`. A mudança limpa confirmação e chegada, anula o link individual do cliente, invalida a proposta pendente do próprio atendimento, refaz os avisos da caixa local e grava `AgendamentoContextual.Remarcado` com o ator. Disputas do PostgreSQL voltam como 409.
+
+`PUT .../reagendar` continua respondendo 409 `PROPOSTA_OBRIGATORIA` para não mudar o contrato antigo; a proposta com aceite continua disponível. Empresas seguem congeladas (ADR-79) e não ganham remarcação direta. O aviso ao cliente fica com o profissional, pela mensagem pronta do WhatsApp na tela; não há envio externo.
 
 ## ADR-84 — Servidor MCP interno sem biblioteca nova
 
-**Data:** 27/10/2026. **Estado:** proposta em PR, pendente da revisão do Codex (permissões e financeiro, ADR-72/79). Executa o item "servidor MCP e ferramentas 1 e 2" do [plano das 2 sprints](docs/planejamento/avaliacao-plano-mvp-2026-10-27.md). IA real, provedor, custo e biblioteca MCP continuam fechados sem decisão de Gabriel.
+**Data:** 27/10/2026. **Estado:** vigente, integrada após a revisão do Codex (permissões e financeiro, ADR-72/79). Executa o item "servidor MCP e ferramentas 1 e 2" do [plano das 2 sprints](docs/planejamento/avaliacao-plano-mvp-2026-10-27.md). IA real, provedor, custo e biblioteca MCP continuam fechados sem decisão de Gabriel.
 
 O servidor MCP fica dentro da API, em `POST /api/v2/mcp`, como JSON-RPC 2.0 simples (`initialize`, `ping`, `tools/list`, `tools/call`), sem pacote novo. A rota exige a mesma autenticação das telas (JWT ou sessão do navegador, com a guarda de origem) e cada chamada revalida a credencial no banco (conta ativa, carimbo de segurança e sessão); toda ferramenta lê somente dados do usuário logado no contexto particular. Erro de regra volta como resultado da ferramenta com `isError` e `codigo`; credencial inválida volta 401.
 
 `resumo_financeiro(de, ate)` exige ciclo pago ativo no servidor (`RECURSO_PAGO` sem ele), aceita até 12 meses e devolve, por mês, recebido, despesas pagas pela data do pagamento, resultado, agendado e faltas, além do total em aberto; reaproveita o resumo do Financeiro mês a mês. `clientes_assiduos(de, ate, limite)` ordena por atendimentos concluídos e devolve só nome, quantidade e data do último, sem telefone ou e-mail. Os QAs validam as ferramentas por chamadas fixas e dados sintéticos, não pelo texto de um modelo.
 
-
 ## ADR-85 — Criar atendimento pela IA só com confirmação
 
 **Data:** 27/10/2026. **Estado:** proposta em PR, pendente da revisão do Codex (agenda, ADR-72/79); depende da ADR-84. Ferramenta 3 do [plano das 2 sprints](docs/planejamento/avaliacao-plano-mvp-2026-10-27.md), com linha de corte em 13/11.
 
-`criar_atendimento` nunca grava na primeira chamada. Com cliente, serviço, data e horário, devolve uma prévia validada pela mesma regra da série (cota, bloqueio, choque, período empresarial) e um código de confirmação protegido pelo Data Protection do ASP.NET, válido por 10 minutos e ligado à conta. Só a chamada com esse código cria o atendimento, pelo caminho normal de criação, que revalida tudo; repetir o código esbarra no próprio horário ocupado. Sem data ou horário, a ferramenta pergunta; o horário não é proposto automaticamente (pendência de produto para Gabriel). Nome de cliente ou serviço repetido, inclusive com diferença só de acento, maiúscula ou espaço, devolve as opções para escolha por identificador, nunca um palpite. Cliente ou serviço de outra conta é tratado como inexistente.
-
+`criar_atendimento` nunca grava na primeira chamada. Com cliente, serviço, data e horário, devolve uma prévia validada pela mesma regra da série (cota, bloqueio, choque, período empresarial) e um código de confirmação protegido pelo Data Protection do ASP.NET, válido por 10 minutos e ligado à conta. Só a chamada com esse código cria o atendimento, pelo caminho normal de criação, que revalida tudo; o código vale uma vez: se já existe atendimento do mesmo cliente e serviço criado depois da prévia, mesmo cancelado ou remarcado, a confirmação devolve `CONFIRMACAO_USADA`. A criação exige a duração mostrada na prévia (`PREVIA_DESATUALIZADA` se o serviço mudou), e clientes unificados são resolvidos para o sobrevivente, por nome ou por identificador. Sem data ou horário, a ferramenta pergunta; o horário não é proposto automaticamente (pendência de produto para Gabriel). Nome de cliente ou serviço repetido, inclusive com diferença só de acento, maiúscula ou espaço, devolve as opções para escolha por identificador, nunca um palpite. Cliente ou serviço de outra conta é tratado como inexistente.
 
 ## ADR-86 — Conversa com roteador trocável e sem modelo externo
 
@@ -880,3 +883,13 @@ O servidor MCP fica dentro da API, em `POST /api/v2/mcp`, como JSON-RPC 2.0 simp
 `AnthropicToolRouter` implementa o `IAssistantToolRouter` da ADR-86 com `claude-haiku-5-5`, esforço baixo e as ferramentas MCP como ferramentas do modelo. O modelo recebe só a mensagem digitada, a data de hoje e o esquema das ferramentas; nunca recebe o resultado delas, então valores, clientes e agenda não saem do servidor, e o texto da resposta continua montado pelo servidor. O campo `confirmacao` é retirado do esquema e de qualquer argumento devolvido, para que só o botão da interface confirme uma gravação. Ferramenta desconhecida ou resposta sem ferramenta vira a ajuda.
 
 Liga apenas com `AssistenteAnthropic__Enabled=true`, `ANTHROPIC_API_KEY` presente e o ambiente validado como staging sintético; em qualquer outro caso o roteador local continua. Falha da API, tempo esgotado (15 s, uma nova tentativa) ou o limite de 500 chamadas por dia também caem no roteador local, sem erro para o usuário. Custo estimado: US$ 0,10 por milhão de tokens de entrada e US$ 0,50 de saída, cerca de US$ 0,0003 por mensagem. Produção, provedor definitivo e envio de dados reais continuam fechados.
+
+## ADR-88 — Avisos da cota e teste do Financeiro no plano grátis
+
+**Data:** 27/10/2026. **Estado:** decisão direta de Gabriel, aprovada; implementação pendente em PRs próprias. Muda o PRD v2 congelado para o MVP, por isso fica registrada aqui. Os números ADR-85 a ADR-87 estão reservados para as PRs #141, #144 e #151.
+
+**Avisos da cota de 30.** O plano grátis continua com 30 agendamentos particulares por mês. A agenda avisa em dois momentos:
+- ao chegar a 25 no mês: "Faltam 5 atendimentos do plano grátis neste mês.";
+- ao tentar marcar o 31º: "Você chegou aos 30 atendimentos do plano grátis deste mês. Os já marcados continuam valendo. Para marcar mais, assine o plano pago ou aguarde o dia 1º."
+
+**Financeiro no plano grátis.** O Financeiro completo fica liberado nos primeiros 30 dias depois da criação da conta, como teste. Passado esse prazo, sem ciclo pago ativo, a consulta e os novos lançamentos ficam bloqueados no servidor, não só na tela. A exportação dos dados pessoais, financeiros inclusive, continua liberada em qualquer plano. A regra substitui a consulta permanente do histórico financeiro no plano grátis (§2.1 das regras de negócio); o prazo conta da criação da conta, não do uso, porque o limite de 30 atendimentos zera todo mês e não serve como marco único.

@@ -27,11 +27,12 @@ Públicos principais incluem barbearias, salões, manicure, sobrancelhas e cíli
 
 - Pode manter atividade particular e vínculos com várias empresas, desde que os horários não conflitem.
 - O plano gratuito permite **30 agendamentos particulares por mês**.
+- A agenda avisa ao chegar a 25 agendamentos no mês e explica o limite ao tentar marcar o 31º, decisão de 27/10/2026 ([ADR-88](../../ADR.md#adr-88--avisos-da-cota-e-teste-do-financeiro-no-plano-grátis)).
 - O plano pessoal pago tem preço inicial de **R$ 50,00 por mês**, decisão de 19/10/2026 ([ADR-75](../../ADR.md#adr-75--planos-mensais-e-contratação-manual)).
 - Atendimentos feitos dentro de empresas não consomem essa cota.
 - O calendário unificado é gratuito e reúne os próprios compromissos particulares e empresariais.
-- O financeiro pessoal, relatórios e lançamentos de despesas são benefícios do plano pessoal pago.
-- Ao voltar do plano pago para o gratuito, dados financeiros antigos continuam disponíveis para consulta e exportação, mas novos lançamentos ficam bloqueados.
+- O financeiro pessoal, relatórios e lançamentos de despesas são benefícios do plano pessoal pago. No plano gratuito, ficam liberados como teste nos primeiros 30 dias depois da criação da conta ([ADR-88](../../ADR.md#adr-88--avisos-da-cota-e-teste-do-financeiro-no-plano-grátis)).
+- Sem ciclo pago ativo e fora do teste, consulta e novos lançamentos do financeiro ficam bloqueados no servidor; a exportação dos dados continua disponível em qualquer plano.
 
 ### 2.2 Empresa
 

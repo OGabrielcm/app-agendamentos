@@ -90,7 +90,7 @@ public static class StagingSyntheticSeedCommand
     }
 }
 
-public sealed class StagingSyntheticSeed(AppDbContext db, UserManager<Usuario> users,
+public sealed partial class StagingSyntheticSeed(AppDbContext db, UserManager<Usuario> users,
     AgendaClock agendaClock, ContextBookingService personalBookings,
     CompanyBookingService companyBookings, BookingFinancialSnapshotService financialSnapshots,
     ManualBookingReceiptService receipts, TimeProvider clock)
@@ -250,6 +250,7 @@ public sealed class StagingSyntheticSeed(AppDbContext db, UserManager<Usuario> u
             await EnsurePaidCycleAsync(IndependentProfessionalPaidCycleId, IndependentProfessional.Id,
                 IndependentProfessionalPaidCycleEvidence, ct);
             await EnsureManagerDemoAsync(ct);
+            await EnsurePlanStatesAsync(configuration, ct);
         }
         finally
         {
