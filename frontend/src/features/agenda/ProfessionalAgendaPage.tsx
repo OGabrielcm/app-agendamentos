@@ -4,6 +4,7 @@ import { useQuery } from "../../shared/api";
 import { ErrorBox, Spinner } from "../../shared/components/UI";
 import { dateLabel, moveDay, officeStamp, today } from "../../shared/time";
 import WeekGrid from "./WeekGrid";
+import QuotaNotice from "./QuotaNotice";
 import {
   BlockDetail,
   BlockPanel,
@@ -162,9 +163,11 @@ export default function ProfessionalAgendaPage({ api }: { api: Api }) {
   const services = useQuery<Service[]>("agenda-services", (signal) =>
     api("/api/v2/particular/servicos", { signal }),
   );
+  const [quotaVersion, setQuotaVersion] = useState(0);
   const reload = () => {
     bookings.reload();
     blocks.reload();
+    setQuotaVersion((value) => value + 1);
   };
 
   if (zone.loading || hours.loading || !date) return <Spinner />;
@@ -582,6 +585,8 @@ export default function ProfessionalAgendaPage({ api }: { api: Api }) {
           </button>
         </div>
       </header>
+
+      <QuotaNotice api={api} current={current} version={quotaVersion} />
 
       <div className="ag-summary">
         {summary.map(([label, value], index) => (

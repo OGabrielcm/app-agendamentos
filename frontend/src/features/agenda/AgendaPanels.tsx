@@ -11,6 +11,7 @@ import {
 import { ErrorBox, Modal } from "../../shared/components/UI";
 import { dateLabel } from "../../shared/time";
 import BookingChangeProposalControl from "./BookingChangeProposalControl";
+import { isQuotaRefusal, quotaReached } from "./QuotaNotice";
 import CustomerBookingShare from "../clientes/CustomerBookingShare";
 import type {
   Booking,
@@ -51,7 +52,9 @@ const shortDay = (date: string) =>
 const failure = (cause: unknown) =>
   cause instanceof ApiError && cause.uncertain
     ? uncertainMessage
-    : message(cause);
+    : isQuotaRefusal(cause)
+      ? quotaReached()
+      : message(cause);
 const overlaps = (
   start: number,
   end: number,
