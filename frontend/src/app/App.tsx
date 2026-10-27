@@ -308,6 +308,17 @@ function Workspace({
   );
   const [route, setRoute] = useState(() => currentRoute());
   const [toast, setToast] = useState("");
+  const [profession, setProfession] = useState<string | null>(null);
+  useEffect(() => {
+    if (!professionalMode) return;
+    const abort = new AbortController();
+    void api<{ profession: string | null }>("/api/v2/minha-conta/perfil", {
+      signal: abort.signal,
+    })
+      .then((value) => setProfession(value.profession))
+      .catch(() => {});
+    return () => abort.abort();
+  }, [api]);
   useEffect(() => {
     const listener = () => setRoute(currentRoute());
     window.addEventListener("hashchange", listener);
@@ -383,7 +394,7 @@ function Workspace({
               {session.usuario.gerenciaContas
                 ? "Gestão de contas"
                 : professionalMode
-                  ? "Profissional"
+                  ? profession || "Profissional"
                   : "Minha atuação"}
             </small>
           </div>
@@ -429,7 +440,10 @@ function Workspace({
               api={api}
               user={session.usuario}
               logout={logout}
-              renamed={renamed}
+              renamed={(name, next) => {
+                renamed(name);
+                setProfession(next);
+              }}
             />
           ) : active === "empresas" ? (
             <CompaniesPage api={api} userId={session.usuario.id} />
