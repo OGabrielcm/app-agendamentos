@@ -146,6 +146,7 @@ Todos com status historico.
 
 ### propostas
 
+- [Data do pagamento da despesa v1.0](propostas/contrato-data-pagamento-despesa-2026-10-27.md) — proposta. Despesa já paga na criação e data do pagamento separada do instante do servidor; revisão Codex.
 - [Perfil do profissional v1.0](propostas/contrato-perfil-profissional-2026-10-23.md) — proposta. Nome, WhatsApp e profissão em Minha conta; plano lido dos direitos atuais.
 - [Agenda do profissional v1.0: expediente, bloqueios, status e observação](propostas/contrato-agenda-expediente-bloqueios-status-2026-10-21.md) — proposta. Base da Agenda do modo profissional; revisão Codex.
 - [F1 v1.3: forma de pagamento, desconto, chave Pix e resumo](propostas/contrato-f1-forma-desconto-pix-resumo-2026-10-21.md) — proposta. Estende o F1 para a página Financeiro do modo profissional; revisão Codex.

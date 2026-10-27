@@ -1277,6 +1277,12 @@
       "status": "proposta"
     },
     {
+      "path": "docs/propostas/contrato-data-pagamento-despesa-2026-10-27.md",
+      "role": "proposta",
+      "domain": "financeiro",
+      "status": "proposta"
+    },
+    {
       "path": "docs/propostas/contrato-agenda-expediente-bloqueios-status-2026-10-21.md",
       "role": "proposta",
       "domain": "agenda",
@@ -1653,6 +1659,10 @@
     {
       "source": "docs/README.md",
       "target": "docs/propostas/contrato-perfil-profissional-2026-10-23.md"
+    },
+    {
+      "source": "docs/README.md",
+      "target": "docs/propostas/contrato-data-pagamento-despesa-2026-10-27.md"
     },
     {
       "source": "docs/README.md",
