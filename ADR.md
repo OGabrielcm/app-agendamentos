@@ -810,6 +810,7 @@ A autorização inclui migrations controladas do staging e autodeploy da main co
 
 IA e e-mail externo ficam desligados. Validação humana por Emmanuel e Marcela precede qualquer publicação de produção. Produção mantém source Git ausente, guarda Vercel main=false e patch 62fc9e15-d4d7-4912-a94b-337ca74807ad apenas STAGED; não aplicar esse patch. Esta exceção permite CD somente do staging sintético: produção, IA real, e-mail externo, QA global e dados reais conservam seus limites. [Estado corrente](PROGRESS.md), [composição de staging](https://github.com/OGabrielcm/app-agendamentos/pull/100).
 
+
 ## ADR-79 — Foco no autônomo e verificação local antes do merge
 
 **Data:** 21/10/2026. **Estado:** decisão direta de Gabriel, vigente; prevalece sobre trechos conflitantes de ADR-72/77 e instruções anteriores. Número 78 preservado para o registro da frente de autenticação na PR #106 congelada; não incorporar seu código ou reabrir a frente por este ADR.
@@ -822,6 +823,7 @@ Gabriel não quer depender do runner self-hosted de seu computador. CI verde na 
 
 Staging sintético separado segue main com checkSuites=false, sem esperar CI; preservar App Sleeping, scripts, banco, domínios e demais campos. Depois do merge de #107, ligar VITE_PROFESSIONAL_MODE=true como variável/argumento de build somente desse serviço. Acrescentar ao seed um profissional sintético sem vínculo empresarial; não remover o acordo 08h–18h do profissional Kit B nem editar dados dos testadores para liberar sua agenda. Senha fora do Git. Nada muda em produção, nenhum envio externo de e-mail ou custo novo é autorizado. IA real e QA global mantêm seus gates. [Estado corrente](PROGRESS.md), [nota de escopo](docs/produto/regras-negocio-v2.md#nota-de-escopo--21102026).
 
+
 ## ADR-80 — Agenda profissional: expediente, fatos de presença e bloqueios pessoais
 
 **Data:** 21/10/2026. **Estado:** decisões de produto consumidas da proposta aprovada por Gabriel; implementação da [PR #116](https://github.com/OGabrielcm/app-agendamentos/pull/116) ainda em revisão. Complementa ADR-79, sem abrir empresas, envio externo ou produção. [Contrato v1.0 na fonte revisada](https://github.com/OGabrielcm/app-agendamentos/blob/a795df540f389c5767bf27de16acdde9870804e0/docs/propostas/contrato-agenda-expediente-bloqueios-status-2026-10-21.md).
@@ -829,6 +831,7 @@ Staging sintético separado segue main com checkSuites=false, sem esperar CI; pr
 Expediente particular tem até dois intervalos por dia, padrão segunda a sábado09h–19h e domingo fechado até salvar. Salvar muda somente o expediente; não cancela/move atendimento e fora do expediente apenas avisa. Confirmado e Em atendimento são fatos com datas(ConfirmedAtUtc/ArrivedAtUtc) no atendimento Agendado, sem ampliar o enum. Concluir antes do início exige chegada registrada; falta após chegada é recusada. Remarcar segue proposta e aceite do cliente, limpando confirmação/chegada no novo horário. Bloqueio é pessoal, sem conceder poder sobre contexto empresarial; código empresarial continua preservado/congelado conforme ADR-79.
 
 Para atendimento×bloqueio, Serializable/SSI é tecnicamente aceitável em vez de pg_advisory_xact_lock se todos os caminhos leem/verificam e gravam nessa mesma garantia, com falhas40001/40P01 convertidas em409. A aceitação dessa estratégia não aprova a implementação sem teste de disputa determinístico, isolamento provado e ausência de fatos parciais. O contrato mantém endpoints, schema e critérios detalhados na mesma versão; o ADR conserva escolhas de produto/arquitetura entre as PRs de backend e interface. Ponta atual, achados e evidências ficam em [PROGRESS](PROGRESS.md).
+
 
 ## ADR-81 — Retirada da Vercel e centralização da hospedagem no Railway
 
@@ -840,6 +843,7 @@ O staging sintético separado usa a imagem única com telas e API em `https://ap
 
 Execução, evidências e bilhetes ficam nas PRs, com navegação em [PROGRESS](PROGRESS.md) e no [procedimento de migração](docs/operacao/migracao-vercel-railway-2026-10-15.md). A decisão não transforma integração em prova de publicação.
 
+
 ## ADR-82 — Financeiro do autônomo em abas
 
 **Data:** 24/10/2026. **Estado:** decisão direta de Gabriel, vigente. Complementa ADR-79 e consome as regras de pagamento (11.1) e a despesa única pessoal (ADR-63/66), sem mudar backend, contrato ou produção.
@@ -847,6 +851,7 @@ Execução, evidências e bilhetes ficam nas PRs, com navegação em [PROGRESS](
 Gabriel aprovou um protótipo comparado com duas referências públicas (estilo Fresha e estilo Trinks). A tela Financeiro do modo profissional passa a ter abas no padrão da Minha conta: Painel (abre primeiro, com os quatro números e os dois gráficos), A receber, Movimentações e Despesas. O período ganha Personalizado, limitado a 31 dias porque a API do resumo recusa intervalos maiores. A receber tem duas visões: todas em aberto (padrão, comportamento atual da API) e do período. Movimentações abre o detalhe do atendimento em painel lateral.
 
 Pagamento parcial continua fora, conforme a regra 11.1. Não haverá botão flutuante: a ação principal fica na barra comum e muda conforme a aba (Registrar pagamento ou Nova despesa). Gabriel registrou que o app é mobile primeiro e desktop em segundo. A aba Despesas reaproveita o painel F2 existente. O Resultado do período, mostrado no card Recebido, é o recebido menos as despesas pagas, usando a data do pagamento da despesa, como o Recebido já usa a data de confirmação do pagamento. Empresas e dependentes seguem congelados (ADR-79).
+
 
 ## ADR-83 — Remarcação direta do autônomo
 
