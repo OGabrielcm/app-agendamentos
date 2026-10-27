@@ -1,6 +1,6 @@
 # Data do pagamento da despesa particular — proposta v1.0
 
-27/10/2026. Maturidade: **proposta, sem implementação**. Base: main `db5f88d`. Estende o [contrato F2 v0.3](../contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.3.md). Origem: pedido de Gabriel de 27/10 para o modal "Registrar despesa" perguntar se a despesa já foi paga.
+27/10/2026. Maturidade: **proposta aprovada por Gabriel, aguardando revisão Codex**; implementação em branch própria, sem merge antes da revisão. Decisões de Gabriel (27/10): pagamento antes da ocorrência é permitido; "Já foi paga?" vem com Sim por padrão; contrato passa por revisão Codex. Base: main `db5f88d`. Estende o [contrato F2 v0.3](../contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.3.md). Origem: pedido de Gabriel de 27/10 para o modal "Registrar despesa" perguntar se a despesa já foi paga.
 
 ## 1. Problema
 
