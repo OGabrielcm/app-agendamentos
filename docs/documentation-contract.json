@@ -1265,6 +1265,12 @@
       "status": "congelado"
     },
     {
+      "path": "docs/propostas/proposta-ux-qa-servicos-foto-planos-2026-10-27.md",
+      "role": "proposta",
+      "domain": "transversal",
+      "status": "proposta"
+    },
+    {
       "path": "docs/propostas/contrato-perfil-profissional-2026-10-23.md",
       "role": "proposta",
       "domain": "contas",
@@ -1643,6 +1649,10 @@
     {
       "source": "docs/README.md",
       "target": "docs/propostas/contrato-email-verificacao-recuperacao-2026-10-19.md"
+    },
+    {
+      "source": "docs/README.md",
+      "target": "docs/propostas/proposta-ux-qa-servicos-foto-planos-2026-10-27.md"
     },
     {
       "source": "docs/README.md",

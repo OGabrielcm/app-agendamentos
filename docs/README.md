@@ -145,6 +145,7 @@ Todos com status historico.
 
 ### propostas
 
+- [Sugestões do QA fora da entrega de 27/10 v0.1](propostas/proposta-ux-qa-servicos-foto-planos-2026-10-27.md) — proposta. Vários serviços num atendimento, foto do perfil e acesso aos planos; aguarda decisões de Gabriel e revisão Codex.
 - [Perfil do profissional v1.0](propostas/contrato-perfil-profissional-2026-10-23.md) — proposta. Nome, WhatsApp e profissão em Minha conta; plano lido dos direitos atuais.
 - [Agenda do profissional v1.0: expediente, bloqueios, status e observação](propostas/contrato-agenda-expediente-bloqueios-status-2026-10-21.md) — proposta. Base da Agenda do modo profissional; revisão Codex.
 - [F1 v1.3: forma de pagamento, desconto, chave Pix e resumo](propostas/contrato-f1-forma-desconto-pix-resumo-2026-10-21.md) — proposta. Estende o F1 para a página Financeiro do modo profissional; revisão Codex.
