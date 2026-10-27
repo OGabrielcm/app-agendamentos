@@ -383,6 +383,20 @@ export default function ProfessionalFinancePage({
       : null;
   const result =
     data && paidOut !== null ? data.received.cents - paidOut : null;
+  const balance = result ?? data?.received.cents ?? 0;
+  const spentShare =
+    data && paidOut ? Math.min(paidOut, data.received.cents) : 0;
+  const kept = data ? data.received.cents - spentShare : 0;
+  const balanceTitle =
+    period === "hoje"
+      ? "Balanço de hoje"
+      : period === "semana"
+        ? "Balanço da semana"
+        : period === "mes"
+          ? `Balanço de ${monthName.toLowerCase()}`
+          : from === to
+            ? `Balanço de ${dayMonth(from)}`
+            : `Balanço de ${dayMonth(from)} a ${dayMonth(to)}`;
   function choose(next: Tab) {
     setTab(next);
     setNotice("");
@@ -566,48 +580,44 @@ export default function ProfessionalFinancePage({
           {tab === "painel" ? (
             <>
               <section className="fin-card fin-hero" aria-labelledby="fin-hero">
-                <span id="fin-hero">Recebido {periodName}</span>
-                <strong>{money(data.received.cents)}</strong>
+                <span id="fin-hero">{balanceTitle}</span>
+                <strong className={balance < 0 ? "neg" : undefined}>
+                  {balance < 0 ? `− ${money(-balance)}` : money(balance)}
+                </strong>
                 <small>
+                  Recebido {money(data.received.cents)} em{" "}
                   {plural(
                     data.received.count,
                     "atendimento pago",
                     "atendimentos pagos",
                   )}
-                  {result !== null && paidOut ? (
-                    <>
-                      {" · "}
-                      <span
-                        className={result < 0 ? "fin-result neg" : "fin-result"}
-                      >
-                        {result < 0
-                          ? `faltam ${money(-result)} para cobrir as despesas pagas`
-                          : `sobram ${money(result)} depois das despesas pagas`}
-                      </span>{" "}
-                      <button
-                        className="fin-link"
-                        type="button"
-                        onClick={showExpenses}
-                      >
-                        Ver despesas
-                      </button>
-                    </>
-                  ) : null}
                 </small>
+                {paidOut ? (
+                  <small className="fin-spent">
+                    − {money(paidOut)} em despesas pagas ·{" "}
+                    <button
+                      className="fin-link"
+                      type="button"
+                      onClick={showExpenses}
+                    >
+                      Ver despesas
+                    </button>
+                  </small>
+                ) : null}
                 <div
                   className="fin-hero-bar"
                   role="img"
-                  aria-label={`Recebido ${money(data.received.cents)}, a receber ${money(data.receivable.cents)}, ainda por vir ${money(data.scheduled.cents)}`}
+                  aria-label={`${paidOut ? `Sobrou ${money(kept)}, despesas pagas ${money(spentShare)}` : `Recebido ${money(data.received.cents)}`}, a receber ${money(data.receivable.cents)}, ainda por vir ${money(data.scheduled.cents)}`}
                 >
                   {data.received.cents +
                   data.receivable.cents +
                   data.scheduled.cents ? (
                     <>
-                      {data.received.cents ? (
-                        <span
-                          className="rec"
-                          style={{ flex: data.received.cents }}
-                        />
+                      {kept ? (
+                        <span className="rec" style={{ flex: kept }} />
+                      ) : null}
+                      {spentShare ? (
+                        <span className="spent" style={{ flex: spentShare }} />
                       ) : null}
                       {data.receivable.cents ? (
                         <span
@@ -627,11 +637,26 @@ export default function ProfessionalFinancePage({
                   )}
                 </div>
                 <ul className="fin-hero-legend">
-                  <li>
-                    <i className="rec" />
-                    <span>Recebido</span>
-                    <strong>{money(data.received.cents)}</strong>
-                  </li>
+                  {paidOut ? (
+                    <>
+                      <li>
+                        <i className="rec" />
+                        <span>Sobrou</span>
+                        <strong>{money(kept)}</strong>
+                      </li>
+                      <li>
+                        <i className="spent" />
+                        <span>Despesas pagas</span>
+                        <strong>− {money(paidOut)}</strong>
+                      </li>
+                    </>
+                  ) : (
+                    <li>
+                      <i className="rec" />
+                      <span>Recebido</span>
+                      <strong>{money(data.received.cents)}</strong>
+                    </li>
+                  )}
                   <li>
                     <i className="due" />
                     <span>A receber</span>

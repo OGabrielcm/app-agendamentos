@@ -3705,13 +3705,6 @@ a.pro-phone:hover {
 .fin-hero > small {
   color: var(--fg-596b60);
 }
-.fin-hero .fin-result {
-  color: var(--fg-173d35);
-  font-weight: 700;
-}
-.fin-hero .fin-result.neg {
-  color: var(--fg-a54535);
-}
 .fin-hero-bar {
   display: flex;
   gap: 2px;
@@ -3732,9 +3725,16 @@ a.pro-phone:hover {
 .fin-hero .next {
   background: var(--bd-d6ddd5);
 }
+.fin-hero .spent {
+  background: var(--fg-b3402f);
+}
+.fin-hero > strong.neg,
+.fin-hero .fin-spent {
+  color: var(--fg-b3402f);
+}
 .fin-hero-legend {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
   gap: 0.75rem;
   margin: 0.6rem 0 0;
   padding: 0;
