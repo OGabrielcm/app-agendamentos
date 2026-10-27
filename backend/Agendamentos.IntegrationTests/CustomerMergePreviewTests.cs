@@ -634,6 +634,8 @@ public sealed class CustomerMergePreviewTests(PostgresFixture fixture) : Databas
         var connection = await Fixture.CreateEmptyDatabaseAsync();
         await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connection).Options);
         await db.GetService<IMigrator>().MigrateAsync("20261008221200_AddCustomerIdentityMerges");
+        await db.Database.ExecuteSqlRawAsync(
+            "ALTER TABLE \"AspNetUsers\" ADD COLUMN \"CreatedAtUtc\" timestamp with time zone NOT NULL DEFAULT now()");
         await using var api = new TestApi(connection);
         var (owner, _) = await Account(api);
         using var account = owner;

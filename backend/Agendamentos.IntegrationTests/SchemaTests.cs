@@ -1,5 +1,6 @@
 using Agendamentos.Api.Data;
 using Agendamentos.Api.Contexts;
+using Agendamentos.Api.Models;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -226,8 +227,17 @@ public sealed class SchemaTests(PostgresFixture fixture) : DatabaseTest(fixture)
         await db.GetService<IMigrator>().MigrateAsync(baselineMigration);
         await using var historical = HistoricalMigrationModel.CreateContext(connection,
             HistoricalMigrationModel.Target(db, baselineMigration));
-        await using var api = new TestApi(connection);
-        var (actor, _, _) = await api.AccountAsync();
+        var actor = new Usuario
+        {
+            Id = Guid.NewGuid(),
+            Nome = "Conta histórica",
+            UserName = "historico-proposta-conta@example.test",
+            NormalizedUserName = "HISTORICO-PROPOSTA-CONTA@EXAMPLE.TEST",
+            Email = "historico-proposta-conta@example.test",
+            NormalizedEmail = "HISTORICO-PROPOSTA-CONTA@EXAMPLE.TEST",
+            SecurityStamp = Guid.NewGuid().ToString("N")
+        };
+        HistoricalMigrationModel.AddRow(historical, typeof(Usuario).FullName!, actor);
         var customer = new ContextCustomer
         {
             PersonalOwnerId = actor.Id,

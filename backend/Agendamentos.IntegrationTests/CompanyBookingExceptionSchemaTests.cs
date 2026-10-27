@@ -408,7 +408,7 @@ public sealed class CompanyBookingExceptionSchemaTests(PostgresFixture fixture) 
         Assert.Single(await db.CompanyBookingExceptionDecisions.ToArrayAsync());
         Assert.Equal(["20261021142353_AddReceiptPaymentDetailsAndPixKey",
                 "20261021154519_AddWorkingHoursTimeBlocksAndBookingStatusDates",
-                "20261023143750_AddProfessionalProfiles"],
+                "20261023143750_AddProfessionalProfiles", "20261027224135_AddUserCreatedAt"],
             await db.Database.GetPendingMigrationsAsync());
         await db.Database.MigrateAsync();
         Assert.Empty(await db.Database.GetPendingMigrationsAsync());
