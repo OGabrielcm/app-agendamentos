@@ -1175,6 +1175,12 @@
       "status": "historico"
     },
     {
+      "path": "docs/planejamento/avaliacao-plano-mvp-2026-10-27.md",
+      "role": "planejamento",
+      "domain": "transversal",
+      "status": "vigente"
+    },
+    {
       "path": "docs/planejamento/coordenacao-codex-claude-2026-10-15.md",
       "role": "planejamento",
       "domain": "transversal",
