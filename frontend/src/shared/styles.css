@@ -4968,6 +4968,11 @@ button.ag-month-cell:hover {
 .ag-whatsapp {
   justify-self: start;
 }
+.ag-moved {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+}
 .agenda-hours {
   display: grid;
   gap: 0.6rem;
