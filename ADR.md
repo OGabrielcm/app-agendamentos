@@ -93,6 +93,7 @@ A tabela segue a ordem histórica das entradas: ADR-65–67 aparecem depois da A
 | [ADR-80](#adr-80--agenda-profissional-expediente-fatos-de-presença-e-bloqueios-pessoais) | Expediente, presença e bloqueios pessoais | vigente |
 | [ADR-81](#adr-81--retirada-da-vercel-e-centralização-da-hospedagem-no-railway) | Retirada da Vercel e hospedagem Railway | vigente; corte de produção continua fechado |
 | [ADR-82](#adr-82--financeiro-do-autônomo-em-abas) | Financeiro do autônomo em abas | vigente |
+| [ADR-84](#adr-84--servidor-mcp-interno-sem-biblioteca-nova) | Servidor MCP interno sem biblioteca nova | proposta |
 
 ---
 
@@ -845,3 +846,13 @@ Execução, evidências e bilhetes ficam nas PRs, com navegação em [PROGRESS](
 Gabriel aprovou um protótipo comparado com duas referências públicas (estilo Fresha e estilo Trinks). A tela Financeiro do modo profissional passa a ter abas no padrão da Minha conta: Painel (abre primeiro, com os quatro números e os dois gráficos), A receber, Movimentações e Despesas. O período ganha Personalizado, limitado a 31 dias porque a API do resumo recusa intervalos maiores. A receber tem duas visões: todas em aberto (padrão, comportamento atual da API) e do período. Movimentações abre o detalhe do atendimento em painel lateral.
 
 Pagamento parcial continua fora, conforme a regra 11.1. Não haverá botão flutuante: a ação principal fica na barra comum e muda conforme a aba (Registrar pagamento ou Nova despesa). Gabriel registrou que o app é mobile primeiro e desktop em segundo. A aba Despesas reaproveita o painel F2 existente. O Resultado do período, mostrado no card Recebido, é o recebido menos as despesas pagas, usando a data do pagamento da despesa, como o Recebido já usa a data de confirmação do pagamento. Empresas e dependentes seguem congelados (ADR-79).
+
+
+## ADR-84 — Servidor MCP interno sem biblioteca nova
+
+**Data:** 27/10/2026. **Estado:** proposta em PR, pendente da revisão do Codex (permissões e financeiro, ADR-72/79). Executa o item "servidor MCP e ferramentas 1 e 2" do [plano das 2 sprints](docs/planejamento/avaliacao-plano-mvp-2026-10-27.md). IA real, provedor, custo e biblioteca MCP continuam fechados sem decisão de Gabriel.
+
+O servidor MCP fica dentro da API, em `POST /api/v2/mcp`, como JSON-RPC 2.0 simples (`initialize`, `ping`, `tools/list`, `tools/call`), sem pacote novo. A rota exige a mesma autenticação das telas (JWT ou sessão do navegador, com a guarda de origem) e cada chamada revalida a credencial no banco (conta ativa, carimbo de segurança e sessão); toda ferramenta lê somente dados do usuário logado no contexto particular. Erro de regra volta como resultado da ferramenta com `isError` e `codigo`; credencial inválida volta 401.
+
+`resumo_financeiro(de, ate)` exige ciclo pago ativo no servidor (`RECURSO_PAGO` sem ele), aceita até 12 meses e devolve, por mês, recebido, despesas pagas pela data do pagamento, resultado, agendado e faltas, além do total em aberto; reaproveita o resumo do Financeiro mês a mês. `clientes_assiduos(de, ate, limite)` ordena por atendimentos concluídos e devolve só nome, quantidade e data do último, sem telefone ou e-mail. Os QAs validam as ferramentas por chamadas fixas e dados sintéticos, não pelo texto de um modelo.
+

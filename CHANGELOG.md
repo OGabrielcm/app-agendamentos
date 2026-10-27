@@ -8,6 +8,8 @@
 
 ## Ainda não lançado
 
+- Servidor MCP interno (ADR-84, aguardando Codex): `POST /api/v2/mcp` em JSON-RPC 2.0, limitado ao usuário logado, com `resumo_financeiro` (só plano pago) e `clientes_assiduos`. Sem dependência nova nem IA externa.
+
 - Vercel retirada em 23/10/2026: projeto apagado, `vercel.json`, `frontend/vercel.json` e `frontend/.vercelignore` removidos; o monitor local deixa de checar a interface antiga. Staging renomeado para `app-agendamento-staging.up.railway.app`.
 
 - Hospedagem unificada preparada: React/Vite na imagem ASP.NET do Railway, fallback público restrito, headers e cache sem dependência do proxy Vercel; testes e gate de imagem. [Plano de corte e rollback](docs/operacao/migracao-vercel-railway-2026-10-15.md). Integração e publicação pendentes.
