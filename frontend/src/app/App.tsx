@@ -22,6 +22,7 @@ import { professionalMode } from "../shared/mode";
 const navigation = [
   { id: "agenda", label: "Agenda", icon: "calendar" },
   { id: "atuacao", label: "Atuação", icon: "users" },
+  { id: "servicos", label: "Serviços", icon: "service" },
   { id: "empresas", label: "Empresas", icon: "work" },
   { id: "comunicacao", label: "Comunicação", icon: "clock" },
   { id: "financeiro", label: "Planos e financeiro", icon: "work" },
@@ -326,10 +327,14 @@ function Workspace({
           item.id !== "ciclos-pagos") ||
         session.usuario.gerenciaContas === true,
     )
-    .filter((item) => !professionalMode || !professionalHidden.has(item.id))
+    .filter((item) =>
+      professionalMode
+        ? !professionalHidden.has(item.id)
+        : item.id !== "servicos",
+    )
     .map((item) =>
       professionalMode && item.id === "atuacao"
-        ? { ...item, label: "Clientes e serviços" }
+        ? { ...item, label: "Clientes" }
         : professionalMode && item.id === "financeiro"
           ? { ...item, label: "Financeiro" }
           : item,
@@ -433,9 +438,19 @@ function Workspace({
             />
           ) : active === "empresas" ? (
             <CompaniesPage api={api} userId={session.usuario.id} />
+          ) : active === "servicos" ? (
+            <ProfessionalClientsPage
+              key="servicos"
+              api={api}
+              section="servicos"
+            />
           ) : active === "atuacao" ? (
             professionalMode ? (
-              <ProfessionalClientsPage api={api} />
+              <ProfessionalClientsPage
+                key="clientes"
+                api={api}
+                section="clientes"
+              />
             ) : (
               <ContextWorkspacePage api={api} />
             )
