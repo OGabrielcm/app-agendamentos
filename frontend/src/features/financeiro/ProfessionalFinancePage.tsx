@@ -535,7 +535,7 @@ export default function ProfessionalFinancePage({
         ) : null}
         <div className="fin-actions">
           <button
-            className="button secondary fin-icon-button"
+            className="button secondary fin-icon-button fin-expense-button"
             type="button"
             onClick={() => {
               setNotice("");
