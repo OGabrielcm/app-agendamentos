@@ -3685,6 +3685,125 @@ a.pro-phone:hover {
   color: var(--fg-9a6200);
   font-weight: 600;
 }
+.fin-hero {
+  display: grid;
+  gap: 0.25rem;
+  padding: 1.1rem 1.1rem 1rem;
+}
+.fin-hero > span {
+  color: var(--fg-596b60);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.fin-hero > strong {
+  font-family: "DM Serif Display", serif;
+  font-size: 2.4rem;
+  font-weight: 400;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.fin-hero > small {
+  color: var(--fg-596b60);
+}
+.fin-hero .fin-result {
+  color: var(--fg-173d35);
+  font-weight: 700;
+}
+.fin-hero .fin-result.neg {
+  color: var(--fg-a54535);
+}
+.fin-hero-bar {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+  margin-top: 0.75rem;
+  overflow: hidden;
+  border-radius: 7px;
+}
+.fin-hero-bar span {
+  min-width: 4px;
+}
+.fin-hero .rec {
+  background: var(--bg-285e4c);
+}
+.fin-hero .due {
+  background: var(--bg-c77a1e);
+}
+.fin-hero .next {
+  background: var(--bd-d6ddd5);
+}
+.fin-hero-legend {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+}
+.fin-hero-legend li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: start;
+  align-items: center;
+  column-gap: 0.4rem;
+  min-width: 0;
+}
+.fin-hero-legend i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.fin-hero-legend span {
+  color: var(--fg-596b60);
+}
+.fin-hero-legend strong,
+.fin-hero-legend .fin-link {
+  grid-column: 2;
+  justify-self: start;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.fin-hero-missed {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.85rem 0 0;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--bd-e2e6dc);
+  color: var(--fg-596b60);
+  font-size: 0.85rem;
+}
+.fin-rank {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.25rem 1.1rem 1.1rem;
+  list-style: none;
+  font-size: 0.88rem;
+}
+.fin-rank div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.fin-rank strong {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.fin-rank i {
+  display: block;
+  height: 8px;
+  margin-top: 0.3rem;
+  border-radius: 4px;
+  background: var(--bg-f0f2ec);
+}
+.fin-rank b {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--bg-285e4c);
+}
 .fin-mid {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);

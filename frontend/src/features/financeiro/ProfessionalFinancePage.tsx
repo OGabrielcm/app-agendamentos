@@ -124,10 +124,6 @@ const reasonText: Record<string, string> = {
 };
 const money = (cents: number) =>
   (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const shortMoney = (cents: number) =>
-  cents >= 100000
-    ? `R$ ${(cents / 100000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mil`
-    : `R$ ${Math.round(cents / 100)}`;
 const digits = (value: string) => value.replace(/\D/g, "");
 const centsInput = (cents: number) =>
   cents
@@ -541,87 +537,106 @@ export default function ProfessionalFinancePage({
         >
           {tab === "painel" ? (
             <>
-              <div className="fin-tiles">
-                <div className="fin-tile">
-                  <span>Recebido {periodName}</span>
-                  <strong>{money(data.received.cents)}</strong>
-                  <small>
-                    {plural(
-                      data.received.count,
-                      "atendimento pago",
-                      "atendimentos pagos",
-                    )}
-                  </small>
-                  {result !== null ? (
-                    <small
-                      className={result < 0 ? "fin-result neg" : "fin-result"}
-                    >
-                      {result < 0
-                        ? `Faltam ${money(-result)} para cobrir as despesas pagas`
-                        : `Sobram ${money(result)} depois das despesas pagas`}
-                    </small>
+              <section className="fin-card fin-hero" aria-labelledby="fin-hero">
+                <span id="fin-hero">Recebido {periodName}</span>
+                <strong>{money(data.received.cents)}</strong>
+                <small>
+                  {plural(
+                    data.received.count,
+                    "atendimento pago",
+                    "atendimentos pagos",
+                  )}
+                  {result !== null && paidOut ? (
+                    <>
+                      {" · "}
+                      <span
+                        className={result < 0 ? "fin-result neg" : "fin-result"}
+                      >
+                        {result < 0
+                          ? `faltam ${money(-result)} para cobrir as despesas pagas`
+                          : `sobram ${money(result)} depois das despesas pagas`}
+                      </span>{" "}
+                      <button
+                        className="fin-link"
+                        type="button"
+                        onClick={showExpenses}
+                      >
+                        Ver despesas
+                      </button>
+                    </>
                   ) : null}
-                  <button
-                    className="fin-link"
-                    type="button"
-                    onClick={showExpenses}
-                  >
-                    Ver despesas
-                  </button>
+                </small>
+                <div
+                  className="fin-hero-bar"
+                  role="img"
+                  aria-label={`Recebido ${money(data.received.cents)}, a receber ${money(data.receivable.cents)}, ainda por vir ${money(data.scheduled.cents)}`}
+                >
+                  {data.received.cents +
+                  data.receivable.cents +
+                  data.scheduled.cents ? (
+                    <>
+                      {data.received.cents ? (
+                        <span
+                          className="rec"
+                          style={{ flex: data.received.cents }}
+                        />
+                      ) : null}
+                      {data.receivable.cents ? (
+                        <span
+                          className="due"
+                          style={{ flex: data.receivable.cents }}
+                        />
+                      ) : null}
+                      {data.scheduled.cents ? (
+                        <span
+                          className="next"
+                          style={{ flex: data.scheduled.cents }}
+                        />
+                      ) : null}
+                    </>
+                  ) : (
+                    <span className="next" style={{ flex: 1 }} />
+                  )}
                 </div>
-                <div className="fin-tile alert">
-                  <span>
-                    <Icon name="clock" size={14} />A receber
-                  </span>
-                  <strong>{money(data.receivable.cents)}</strong>
-                  <small>
-                    {plural(
-                      data.receivable.count,
-                      "atendimento",
-                      "atendimentos",
-                    )}{" "}
-                    sem pagamento
-                  </small>
-                  {data.receivable.count ? (
-                    <button
-                      className="fin-link"
-                      type="button"
-                      onClick={() => choose("receber")}
-                    >
-                      Ver a lista
-                    </button>
-                  ) : null}
-                </div>
-                <div className="fin-tile">
-                  <span>
-                    Agendado {period === "hoje" ? "para hoje" : periodName}
-                  </span>
-                  <strong>{money(data.scheduled.cents)}</strong>
-                  <small>
-                    {data.scheduled.count
-                      ? `${plural(data.scheduled.count, "horário", "horários")} ainda por vir`
-                      : "Nenhum horário por vir"}
-                  </small>
-                </div>
-                <div className="fin-tile">
-                  <span>Faltas {periodName}</span>
-                  <strong>{money(data.missed.cents)}</strong>
-                  <small>
-                    {plural(
-                      data.missed.count,
-                      "cliente não veio",
-                      "clientes não vieram",
-                    )}
-                  </small>
-                </div>
-              </div>
+                <ul className="fin-hero-legend">
+                  <li>
+                    <i className="rec" />
+                    <span>Recebido</span>
+                    <strong>{money(data.received.cents)}</strong>
+                  </li>
+                  <li>
+                    <i className="due" />
+                    <span>A receber</span>
+                    <strong>{money(data.receivable.cents)}</strong>
+                    {data.receivable.count ? (
+                      <button
+                        className="fin-link"
+                        type="button"
+                        onClick={() => choose("receber")}
+                      >
+                        Ver a lista
+                      </button>
+                    ) : null}
+                  </li>
+                  <li>
+                    <i className="next" />
+                    <span>
+                      {period === "hoje" ? "Ainda hoje" : "Ainda por vir"}
+                    </span>
+                    <strong>{money(data.scheduled.cents)}</strong>
+                  </li>
+                </ul>
+                {data.missed.count ? (
+                  <p className="fin-hero-missed">
+                    <Icon name="users" size={15} />
+                    {plural(data.missed.count, "falta", "faltas")} ·{" "}
+                    {money(data.missed.cents)} que deixaram de entrar
+                  </p>
+                ) : null}
+              </section>
               <div className="fin-mid">
                 <MethodsCard data={data} />
-                <DaysCard
-                  data={data}
-                  period={period === "custom" && from === to ? "hoje" : period}
-                  current={current}
-                />
+                <ServicesCard data={data} />
               </div>
             </>
           ) : null}
@@ -1050,84 +1065,49 @@ function MethodsCard({ data }: { data: Summary }) {
   );
 }
 
-function DaysCard({
-  data,
-  period,
-  current,
-}: {
-  data: Summary;
-  period: Period;
-  current: string;
-}) {
-  const days = data.byDay.filter((day) => day.date <= current);
-  const max = Math.max(1, ...days.map((day) => day.cents));
-  const step =
-    max <= 20000 ? 5000 : max <= 50000 ? 10000 : max <= 200000 ? 50000 : 100000;
-  const top = Math.ceil(max / step) * step;
-  const ticks = Array.from(
-    { length: top / step + 1 },
-    (_, index) => index * step,
-  );
+function ServicesCard({ data }: { data: Summary }) {
+  const rows = Object.values(
+    data.movements
+      .filter((item) => item.status === "Pago" && item.amountCents)
+      .reduce<Record<string, { name: string; cents: number; count: number }>>(
+        (all, item) => {
+          const row = (all[item.serviceName] ??= {
+            name: item.serviceName,
+            cents: 0,
+            count: 0,
+          });
+          row.cents += item.amountCents ?? 0;
+          row.count++;
+          return all;
+        },
+        {},
+      ),
+  ).sort((a, b) => b.cents - a.cents);
+  const top = rows[0]?.cents ?? 0;
   return (
-    <section className="fin-card" aria-labelledby="fin-days">
+    <section className="fin-card" aria-labelledby="fin-services">
       <header>
-        <h2 id="fin-days">Recebido por dia</h2>
-        {period !== "hoje" && days.length ? (
-          <span>
-            {shortDay(days[0].date)} a {shortDay(days[days.length - 1].date)}
-          </span>
-        ) : null}
+        <h2 id="fin-services">O que mais rende</h2>
+        {rows.length > 5 ? <span>5 de {rows.length} serviços</span> : null}
       </header>
-      {period === "hoje" ? (
-        <p className="fin-chart-note">
-          Escolha Semana ou Mês para ver o recebido dia a dia.
-        </p>
-      ) : (
-        <>
-          <div className="fin-chart">
-            {ticks.map((tick) => (
-              <div
-                key={tick}
-                className={tick === 0 ? "fin-grid base" : "fin-grid"}
-                style={{ bottom: `${(tick / top) * 100}%` }}
-              >
-                <span>{shortMoney(tick)}</span>
+      {rows.length ? (
+        <ul className="fin-rank">
+          {rows.slice(0, 5).map((row) => (
+            <li key={row.name}>
+              <div>
+                <span>{row.name}</span>
+                <strong>
+                  {money(row.cents)} · {row.count}x
+                </strong>
               </div>
-            ))}
-            <div className="fin-bars">
-              {days.map((day) => (
-                <div
-                  key={day.date}
-                  className={day.date === current ? "today" : undefined}
-                  tabIndex={0}
-                  title={`${shortDay(day.date)}: ${day.cents ? money(day.cents) : "sem recebimento"}`}
-                  aria-label={`${shortDay(day.date)}: ${day.cents ? money(day.cents) : "sem recebimento"}`}
-                >
-                  <i style={{ height: `${(day.cents / top) * 100}%` }} />
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="fin-xlabels" aria-hidden="true">
-            {days.map((day, index) =>
-              period === "semana" ||
-              index === 0 ||
-              index === days.length - 1 ||
-              (Number(day.date.slice(8)) % 5 === 0 &&
-                index >= 2 &&
-                days.length - 1 - index >= 3) ? (
-                <span
-                  key={day.date}
-                  style={{ left: `${((index + 0.5) / days.length) * 100}%` }}
-                >
-                  {period === "semana"
-                    ? dateLabel(day.date, { weekday: "short" }).replace(".", "")
-                    : Number(day.date.slice(8))}
-                </span>
-              ) : null,
-            )}
-          </div>
-        </>
+              <i>
+                <b style={{ width: `${(row.cents / top) * 100}%` }} />
+              </i>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="fin-chart-note">Nenhum atendimento pago neste período.</p>
       )}
     </section>
   );
