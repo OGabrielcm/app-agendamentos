@@ -8,6 +8,8 @@
 
 ## Ainda não lançado
 
+- Remarcação direta do autônomo (ADR-83, aguardando Codex): `POST /api/v2/particular/agendamentos/{id}/remarcar` move o mesmo atendimento com as validações da criação, cota só ao mudar de mês, limpeza de confirmação/chegada, link e proposta anulados, avisos locais refeitos e auditoria. `PUT .../reagendar` segue 409.
+
 - Vercel retirada em 23/10/2026: projeto apagado, `vercel.json`, `frontend/vercel.json` e `frontend/.vercelignore` removidos; o monitor local deixa de checar a interface antiga. Staging renomeado para `app-agendamento-staging.up.railway.app`.
 
 - Hospedagem unificada preparada: React/Vite na imagem ASP.NET do Railway, fallback público restrito, headers e cache sem dependência do proxy Vercel; testes e gate de imagem. [Plano de corte e rollback](docs/operacao/migracao-vercel-railway-2026-10-15.md). Integração e publicação pendentes.
