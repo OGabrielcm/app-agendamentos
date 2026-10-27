@@ -119,6 +119,7 @@ builder.Services.AddSingleton<AgendaAssistantQuota>();
 builder.Services.AddScoped<AgendaAssistantService>();
 builder.Services.AddScoped<IMcpTool, FinanceSummaryTool>();
 builder.Services.AddScoped<IMcpTool, LoyalCustomersTool>();
+builder.Services.AddScoped<IMcpTool, CreateBookingTool>();
 builder.Services.AddScoped<McpServer>();
 builder.Services.AddHttpClient<IAgendaAssistantModel, OllamaAgendaAssistantModel>()
     .ConfigureHttpClient(client => client.Timeout = Timeout.InfiniteTimeSpan)

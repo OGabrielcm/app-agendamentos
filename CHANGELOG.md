@@ -8,6 +8,8 @@
 
 ## Ainda não lançado
 
+- Ferramenta MCP `criar_atendimento` (ADR-85, aguardando Codex): prévia e código de confirmação de 10 minutos; só grava com o código; pergunta horário e nome repetido em vez de adivinhar.
+
 - Servidor MCP interno (ADR-84, aguardando Codex): `POST /api/v2/mcp` em JSON-RPC 2.0, limitado ao usuário logado, com `resumo_financeiro` (só plano pago) e `clientes_assiduos`. Sem dependência nova nem IA externa.
 
 - Vercel retirada em 23/10/2026: projeto apagado, `vercel.json`, `frontend/vercel.json` e `frontend/.vercelignore` removidos; o monitor local deixa de checar a interface antiga. Staging renomeado para `app-agendamento-staging.up.railway.app`.

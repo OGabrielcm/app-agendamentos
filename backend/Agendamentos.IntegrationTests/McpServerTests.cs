@@ -36,14 +36,14 @@ public sealed class McpServerTests(PostgresFixture fixture) : DatabaseTest(fixtu
         Assert.Equal(2, listed.GetProperty("id").GetInt32());
         var names = listed.GetProperty("result").GetProperty("tools").EnumerateArray()
             .Select(x => x.GetProperty("name").GetString()!).ToArray();
-        Assert.Equal(new[] { "clientes_assiduos", "resumo_financeiro" }, names);
+        Assert.Equal(new[] { "clientes_assiduos", "criar_atendimento", "resumo_financeiro" }, names);
 
         var unknown = await RpcAsync(actor.Client, "resources/list");
         Assert.Equal(-32601, unknown.GetProperty("error").GetProperty("code").GetInt32());
         var invalid = await actor.Client.PostAsJsonAsync(Path, new { jsonrpc = "1.0", id = 3, method = "ping" });
         Assert.Equal(-32600, (await invalid.Content.ReadFromJsonAsync<JsonElement>())
             .GetProperty("error").GetProperty("code").GetInt32());
-        var missingTool = await RpcAsync(actor.Client, "tools/call", new { name = "criar_atendimento", arguments = new { } });
+        var missingTool = await RpcAsync(actor.Client, "tools/call", new { name = "apagar_tudo", arguments = new { } });
         Assert.Equal(-32602, missingTool.GetProperty("error").GetProperty("code").GetInt32());
     }
 

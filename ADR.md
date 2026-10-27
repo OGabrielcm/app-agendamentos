@@ -94,6 +94,7 @@ A tabela segue a ordem histórica das entradas: ADR-65–67 aparecem depois da A
 | [ADR-81](#adr-81--retirada-da-vercel-e-centralização-da-hospedagem-no-railway) | Retirada da Vercel e hospedagem Railway | vigente; corte de produção continua fechado |
 | [ADR-82](#adr-82--financeiro-do-autônomo-em-abas) | Financeiro do autônomo em abas | vigente |
 | [ADR-84](#adr-84--servidor-mcp-interno-sem-biblioteca-nova) | Servidor MCP interno sem biblioteca nova | proposta |
+| [ADR-85](#adr-85--criar-atendimento-pela-ia-só-com-confirmação) | Criar atendimento pela IA só com confirmação | proposta |
 
 ---
 
@@ -855,4 +856,11 @@ Pagamento parcial continua fora, conforme a regra 11.1. Não haverá botão flut
 O servidor MCP fica dentro da API, em `POST /api/v2/mcp`, como JSON-RPC 2.0 simples (`initialize`, `ping`, `tools/list`, `tools/call`), sem pacote novo. A rota exige a mesma autenticação das telas (JWT ou sessão do navegador, com a guarda de origem) e cada chamada revalida a credencial no banco (conta ativa, carimbo de segurança e sessão); toda ferramenta lê somente dados do usuário logado no contexto particular. Erro de regra volta como resultado da ferramenta com `isError` e `codigo`; credencial inválida volta 401.
 
 `resumo_financeiro(de, ate)` exige ciclo pago ativo no servidor (`RECURSO_PAGO` sem ele), aceita até 12 meses e devolve, por mês, recebido, despesas pagas pela data do pagamento, resultado, agendado e faltas, além do total em aberto; reaproveita o resumo do Financeiro mês a mês. `clientes_assiduos(de, ate, limite)` ordena por atendimentos concluídos e devolve só nome, quantidade e data do último, sem telefone ou e-mail. Os QAs validam as ferramentas por chamadas fixas e dados sintéticos, não pelo texto de um modelo.
+
+
+## ADR-85 — Criar atendimento pela IA só com confirmação
+
+**Data:** 27/10/2026. **Estado:** proposta em PR, pendente da revisão do Codex (agenda, ADR-72/79); depende da ADR-84. Ferramenta 3 do [plano das 2 sprints](docs/planejamento/avaliacao-plano-mvp-2026-10-27.md), com linha de corte em 13/11.
+
+`criar_atendimento` nunca grava na primeira chamada. Com cliente, serviço, data e horário, devolve uma prévia validada pela mesma regra da série (cota, bloqueio, choque, período empresarial) e um código de confirmação protegido pelo Data Protection do ASP.NET, válido por 10 minutos e ligado à conta. Só a chamada com esse código cria o atendimento, pelo caminho normal de criação, que revalida tudo; repetir o código esbarra no próprio horário ocupado. Sem data ou horário, a ferramenta pergunta; o horário não é proposto automaticamente (pendência de produto para Gabriel). Nome de cliente ou serviço repetido, inclusive com diferença só de acento, maiúscula ou espaço, devolve as opções para escolha por identificador, nunca um palpite. Cliente ou serviço de outra conta é tratado como inexistente.
 
