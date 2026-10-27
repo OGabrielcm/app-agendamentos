@@ -93,6 +93,7 @@ A tabela segue a ordem histórica das entradas: ADR-65–67 aparecem depois da A
 | [ADR-80](#adr-80--agenda-profissional-expediente-fatos-de-presença-e-bloqueios-pessoais) | Expediente, presença e bloqueios pessoais | vigente |
 | [ADR-81](#adr-81--retirada-da-vercel-e-centralização-da-hospedagem-no-railway) | Retirada da Vercel e hospedagem Railway | vigente; corte de produção continua fechado |
 | [ADR-82](#adr-82--financeiro-do-autônomo-em-abas) | Financeiro do autônomo em abas | vigente |
+| [ADR-83](#adr-83--remarcação-direta-do-autônomo) | Remarcação direta do autônomo | proposta |
 
 ---
 
@@ -845,3 +846,13 @@ Execução, evidências e bilhetes ficam nas PRs, com navegação em [PROGRESS](
 Gabriel aprovou um protótipo comparado com duas referências públicas (estilo Fresha e estilo Trinks). A tela Financeiro do modo profissional passa a ter abas no padrão da Minha conta: Painel (abre primeiro, com os quatro números e os dois gráficos), A receber, Movimentações e Despesas. O período ganha Personalizado, limitado a 31 dias porque a API do resumo recusa intervalos maiores. A receber tem duas visões: todas em aberto (padrão, comportamento atual da API) e do período. Movimentações abre o detalhe do atendimento em painel lateral.
 
 Pagamento parcial continua fora, conforme a regra 11.1. Não haverá botão flutuante: a ação principal fica na barra comum e muda conforme a aba (Registrar pagamento ou Nova despesa). Gabriel registrou que o app é mobile primeiro e desktop em segundo. A aba Despesas reaproveita o painel F2 existente. O Resultado do período, mostrado no card Recebido, é o recebido menos as despesas pagas, usando a data do pagamento da despesa, como o Recebido já usa a data de confirmação do pagamento. Empresas e dependentes seguem congelados (ADR-79).
+
+
+## ADR-83 — Remarcação direta do autônomo
+
+**Data:** 27/10/2026. **Estado:** proposta em PR, pendente da revisão do Codex (agenda e cota, ADR-72/79). Executa o item obrigatório "remarcação direta" do [plano das 2 sprints](docs/planejamento/avaliacao-plano-mvp-2026-10-27.md), previsto na ADR-79 como mudança de backend revisada pelo Codex. Complementa ADR-43 e ADR-80 sem reescrevê-las.
+
+O profissional autônomo pode mudar o horário de um atendimento particular futuro e agendado sem o aceite do cliente, por `POST /api/v2/particular/agendamentos/{id}/remarcar` com `date` e `startTime`. O atendimento mantém ID, cliente, serviço, duração e preço. As validações são as da criação e do aceite da proposta, na mesma transação serializável: horário futuro válido, bloqueio pessoal, período empresarial, choque com atendimento e com proposta pendente de outro atendimento. Mesmo mês não consome cota; mudar para um mês que já tem 30 no plano gratuito devolve 409 `LIMITE_AGENDAMENTOS`. A mudança limpa confirmação e chegada, anula o link individual do cliente, invalida a proposta pendente do próprio atendimento, refaz os avisos da caixa local e grava `AgendamentoContextual.Remarcado` com o ator. Disputas do PostgreSQL voltam como 409.
+
+`PUT .../reagendar` continua respondendo 409 `PROPOSTA_OBRIGATORIA` para não mudar o contrato antigo; a proposta com aceite continua disponível. Empresas seguem congeladas (ADR-79) e não ganham remarcação direta. O aviso ao cliente fica com o profissional, pela mensagem pronta do WhatsApp na tela; não há envio externo.
+
