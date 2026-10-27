@@ -94,6 +94,7 @@ A tabela segue a ordem histórica das entradas: ADR-65–67 aparecem depois da A
 | [ADR-81](#adr-81--retirada-da-vercel-e-centralização-da-hospedagem-no-railway) | Retirada da Vercel e hospedagem Railway | vigente; corte de produção continua fechado |
 | [ADR-82](#adr-82--financeiro-do-autônomo-em-abas) | Financeiro do autônomo em abas | vigente |
 | [ADR-83](#adr-83--remarcação-direta-do-autônomo) | Remarcação direta do autônomo | proposta |
+| [ADR-84](#adr-84--servidor-mcp-interno-sem-biblioteca-nova) | Servidor MCP interno sem biblioteca nova | proposta |
 
 ---
 
@@ -856,3 +857,10 @@ O profissional autônomo pode mudar o horário de um atendimento particular futu
 
 `PUT .../reagendar` continua respondendo 409 `PROPOSTA_OBRIGATORIA` para não mudar o contrato antigo; a proposta com aceite continua disponível. Empresas seguem congeladas (ADR-79) e não ganham remarcação direta. O aviso ao cliente fica com o profissional, pela mensagem pronta do WhatsApp na tela; não há envio externo.
 
+## ADR-84 — Servidor MCP interno sem biblioteca nova
+
+**Data:** 27/10/2026. **Estado:** proposta em PR, pendente da revisão do Codex (permissões e financeiro, ADR-72/79). Executa o item "servidor MCP e ferramentas 1 e 2" do [plano das 2 sprints](docs/planejamento/avaliacao-plano-mvp-2026-10-27.md). IA real, provedor, custo e biblioteca MCP continuam fechados sem decisão de Gabriel.
+
+O servidor MCP fica dentro da API, em `POST /api/v2/mcp`, como JSON-RPC 2.0 simples (`initialize`, `ping`, `tools/list`, `tools/call`), sem pacote novo. A rota exige a mesma autenticação das telas (JWT ou sessão do navegador, com a guarda de origem) e cada chamada revalida a credencial no banco (conta ativa, carimbo de segurança e sessão); toda ferramenta lê somente dados do usuário logado no contexto particular. Erro de regra volta como resultado da ferramenta com `isError` e `codigo`; credencial inválida volta 401.
+
+`resumo_financeiro(de, ate)` exige ciclo pago ativo no servidor (`RECURSO_PAGO` sem ele), aceita até 12 meses e devolve, por mês, recebido, despesas pagas pela data do pagamento, resultado, agendado e faltas, além do total em aberto; reaproveita o resumo do Financeiro mês a mês. `clientes_assiduos(de, ate, limite)` ordena por atendimentos concluídos e devolve só nome, quantidade e data do último, sem telefone ou e-mail. Os QAs validam as ferramentas por chamadas fixas e dados sintéticos, não pelo texto de um modelo.

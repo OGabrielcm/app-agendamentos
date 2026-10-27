@@ -8,6 +8,8 @@
 
 ## Ainda não lançado
 
+- Servidor MCP interno (ADR-84, aguardando Codex): `POST /api/v2/mcp` em JSON-RPC 2.0, limitado ao usuário logado, com `resumo_financeiro` (só plano pago) e `clientes_assiduos`. Sem dependência nova nem IA externa.
+
 - Remarcação direta do autônomo (ADR-83, aguardando Codex): `POST /api/v2/particular/agendamentos/{id}/remarcar` move o mesmo atendimento com as validações da criação, cota só ao mudar de mês, limpeza de confirmação/chegada, link e proposta anulados, avisos locais refeitos e auditoria. `PUT .../reagendar` segue 409.
 
 - Vercel retirada em 23/10/2026: projeto apagado, `vercel.json`, `frontend/vercel.json` e `frontend/.vercelignore` removidos; o monitor local deixa de checar a interface antiga. Staging renomeado para `app-agendamento-staging.up.railway.app`.
