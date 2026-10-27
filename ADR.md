@@ -95,6 +95,7 @@ A tabela segue a ordem histórica das entradas: ADR-65–67 aparecem depois da A
 | [ADR-82](#adr-82--financeiro-do-autônomo-em-abas) | Financeiro do autônomo em abas | vigente |
 | [ADR-84](#adr-84--servidor-mcp-interno-sem-biblioteca-nova) | Servidor MCP interno sem biblioteca nova | proposta |
 | [ADR-85](#adr-85--criar-atendimento-pela-ia-só-com-confirmação) | Criar atendimento pela IA só com confirmação | proposta |
+| [ADR-86](#adr-86--conversa-com-roteador-trocável-e-sem-modelo-externo) | Conversa com roteador trocável e sem modelo externo | proposta |
 
 ---
 
@@ -863,4 +864,11 @@ O servidor MCP fica dentro da API, em `POST /api/v2/mcp`, como JSON-RPC 2.0 simp
 **Data:** 27/10/2026. **Estado:** proposta em PR, pendente da revisão do Codex (agenda, ADR-72/79); depende da ADR-84. Ferramenta 3 do [plano das 2 sprints](docs/planejamento/avaliacao-plano-mvp-2026-10-27.md), com linha de corte em 13/11.
 
 `criar_atendimento` nunca grava na primeira chamada. Com cliente, serviço, data e horário, devolve uma prévia validada pela mesma regra da série (cota, bloqueio, choque, período empresarial) e um código de confirmação protegido pelo Data Protection do ASP.NET, válido por 10 minutos e ligado à conta. Só a chamada com esse código cria o atendimento, pelo caminho normal de criação, que revalida tudo; repetir o código esbarra no próprio horário ocupado. Sem data ou horário, a ferramenta pergunta; o horário não é proposto automaticamente (pendência de produto para Gabriel). Nome de cliente ou serviço repetido, inclusive com diferença só de acento, maiúscula ou espaço, devolve as opções para escolha por identificador, nunca um palpite. Cliente ou serviço de outra conta é tratado como inexistente.
+
+
+## ADR-86 — Conversa com roteador trocável e sem modelo externo
+
+**Data:** 27/10/2026. **Estado:** proposta em PR, pendente da revisão do Codex; depende das ADR-84/85. Item "ligação com o modelo" do [plano das 2 sprints](docs/planejamento/avaliacao-plano-mvp-2026-10-27.md), feito sem IA real, custo ou dado enviado para fora.
+
+`POST /api/v2/assistente/conversa` recebe a mensagem e pede a um `IAssistantToolRouter` só a escolha da ferramenta MCP e dos argumentos. O texto da resposta vem sempre da ferramenta, montado pelo servidor; o roteador não escreve números nem nomes, e ferramenta desconhecida vira a mensagem de ajuda. A confirmação de atendimento volta pelo campo `confirmacao`, sem passar pelo roteador. O roteador padrão é local e determinístico, por palavras-chave em português (balanço, clientes assíduos, marcar), suficiente para o MVP e para o QA por chamadas fixas. Trocar por um modelo (Ollama local em loopback, que já existe desligado, ou um provedor externo) é trocar a implementação da interface e depende das decisões pendentes de Gabriel sobre provedor, custo e dados enviados.
 

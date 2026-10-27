@@ -121,6 +121,8 @@ builder.Services.AddScoped<IMcpTool, FinanceSummaryTool>();
 builder.Services.AddScoped<IMcpTool, LoyalCustomersTool>();
 builder.Services.AddScoped<IMcpTool, CreateBookingTool>();
 builder.Services.AddScoped<McpServer>();
+builder.Services.AddSingleton<IAssistantToolRouter, LocalKeywordRouter>();
+builder.Services.AddScoped<AssistantChatService>();
 builder.Services.AddHttpClient<IAgendaAssistantModel, OllamaAgendaAssistantModel>()
     .ConfigureHttpClient(client => client.Timeout = Timeout.InfiniteTimeSpan)
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false });
