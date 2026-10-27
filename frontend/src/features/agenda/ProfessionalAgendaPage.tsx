@@ -702,6 +702,7 @@ export default function ProfessionalAgendaPage({ api }: { api: Api }) {
         <BookingDetail
           api={api}
           booking={selectedBooking}
+          hours={hours.data}
           customer={customers.data?.find(
             (item) => item.id === selectedBooking.customerId,
           )}
