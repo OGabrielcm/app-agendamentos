@@ -3491,6 +3491,7 @@ svg {
   padding: 0 0.5rem;
   border-radius: 999px;
   background: var(--bg-e2e6dc);
+  color: var(--ink);
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
 }
@@ -3501,6 +3502,13 @@ svg {
 .pro-tabs button[aria-selected="true"] span {
   background: var(--bg-d6e8a8);
   color: var(--on-lime);
+}
+.pro-tabs button .acc-tab-extra,
+.pro-tabs button[aria-selected="true"] .acc-tab-extra {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-size: inherit;
 }
 .pro-panel {
   display: grid;
