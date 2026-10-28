@@ -9,6 +9,13 @@ import {
   useQuery,
 } from "../../shared/api";
 import { ErrorBox, Modal, Spinner } from "../../shared/components/UI";
+import {
+  formatPhone,
+  phoneDigits,
+  phoneError,
+  phonePlaceholder,
+  validPhone,
+} from "../../shared/phone";
 import { dateLabel, today } from "../../shared/time";
 import type { User } from "../../shared/types";
 import { useTheme } from "../../shared/theme";
@@ -90,16 +97,6 @@ function initials(name: string) {
     .join("");
 }
 
-function phoneLabel(digits: string | null) {
-  if (!digits) return "";
-  const local = digits.length > 11 ? digits.slice(-11) : digits;
-  return local.length === 11
-    ? `(${local.slice(0, 2)}) ${local.slice(2, 7)}-${local.slice(7)}`
-    : local.length === 10
-      ? `(${local.slice(0, 2)}) ${local.slice(2, 6)}-${local.slice(6)}`
-      : digits;
-}
-
 function ProfileTab({
   api,
   saved,
@@ -116,27 +113,30 @@ function ProfileTab({
   const [changes, setChanges] = useState<[string, string][] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [badPhone, setBadPhone] = useState(false);
   const [notice, setNotice] = useState("");
   useEffect(() => {
     if (!stored.data) return;
     setName(stored.data.nome);
-    setWhatsApp(phoneLabel(stored.data.whatsApp));
+    setWhatsApp(formatPhone(stored.data.whatsApp ?? ""));
     setProfession(stored.data.profession ?? "");
   }, [stored.data]);
-  const digits = whatsApp.replace(/\D/g, "");
+  const digits = phoneDigits(whatsApp);
+  const storedDigits = phoneDigits(stored.data?.whatsApp ?? "");
 
   function review(event: FormEvent) {
     event.preventDefault();
     setError("");
     setNotice("");
+    const phoneProblem = Boolean(digits) && !validPhone(whatsApp);
+    setBadPhone(phoneProblem);
     if (!name.trim()) return setError("Informe seu nome.");
-    if (digits && (digits.length < 10 || digits.length > 13))
-      return setError("Informe um WhatsApp com DDD.");
+    if (phoneProblem) return;
     const before = stored.data;
     const list: [string, string][] = [];
     if (name.trim() !== before?.nome) list.push(["Nome", name.trim()]);
-    if ((digits || null) !== (before?.whatsApp ?? null))
-      list.push(["WhatsApp", digits ? phoneLabel(digits) : "Sem WhatsApp"]);
+    if (digits !== storedDigits)
+      list.push(["WhatsApp", digits ? formatPhone(digits) : "Sem WhatsApp"]);
     if (profession.trim() !== (before?.profession ?? ""))
       list.push(["O que você faz", profession.trim() || "Sem profissão"]);
     if (!list.length) return setNotice("Nada mudou desde o último salvamento.");
@@ -194,12 +194,14 @@ function ProfileTab({
         <label>
           WhatsApp
           <input
-            inputMode="tel"
-            autoComplete="tel"
-            placeholder="(85) 99999-1234"
+            inputMode="numeric"
+            autoComplete="tel-national"
+            placeholder={phonePlaceholder}
+            aria-invalid={badPhone}
             value={whatsApp}
-            onChange={(event) => setWhatsApp(event.target.value)}
+            onChange={(event) => setWhatsApp(formatPhone(event.target.value))}
           />
+          {badPhone ? <span className="pro-error">{phoneError}</span> : null}
         </label>
         <label>
           O que você faz

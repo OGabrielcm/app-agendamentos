@@ -5336,6 +5336,12 @@ button.ag-month-cell:hover {
   border-radius: 0.6rem;
   font: inherit;
 }
+.acc-fields input[aria-invalid="true"] {
+  border-color: var(--bd-a54535);
+}
+.acc-fields .pro-error {
+  font-weight: 400;
+}
 .acc-fields input:disabled {
   background: var(--bg-f6f6f1);
   color: var(--fg-596b60);
