@@ -16,12 +16,34 @@ public sealed class AssistantChatTests(PostgresFixture fixture) : DatabaseTest(f
     private sealed class FakeRouter(Func<string, AssistantRoute?> route) : IAssistantToolRouter
     {
         public List<string> Messages { get; } = [];
+        public List<string?> Expected { get; } = [];
         public Task<AssistantRoute?> RouteAsync(string message, DateOnly today, IReadOnlyCollection<IMcpTool> tools,
-            CancellationToken ct)
+            CancellationToken ct, string? expectedTool = null)
         {
             Messages.Add(message);
+            Expected.Add(expectedTool);
             return Task.FromResult(route(message));
         }
+    }
+
+    private async Task<(TestApi Api, HttpClient Owner)> ChatAsync(FakeRouter router, params string[] customers)
+    {
+        var api = new TestApi(Fixture.ConnectionString, services =>
+        {
+            services.RemoveAll<IAssistantToolRouter>();
+            services.AddSingleton<IAssistantToolRouter>(router);
+        });
+        var owner = await api.AttendantAsync();
+        foreach (var name in customers)
+            (await owner.PostAsJsonAsync("/api/v2/particular/clientes", new
+            {
+                name,
+                email = $"{Guid.NewGuid():N}@chat.test",
+                mobile = Random.Shared.NextInt64(10000000000, 99999999999).ToString()
+            })).EnsureSuccessStatusCode();
+        (await owner.PostAsJsonAsync("/api/v2/particular/servicos",
+            new { name = "Corte", durationMinutes = 30, price = 50m })).EnsureSuccessStatusCode();
+        return (api, owner);
     }
 
     private static async Task<JsonElement> SendAsync(HttpClient client, object body)
@@ -92,5 +114,69 @@ public sealed class AssistantChatTests(PostgresFixture fixture) : DatabaseTest(f
 
         var loyal = await SendAsync(scope.Owner.Client, new { mensagem = "quem são meus clientes mais assíduos?" });
         Assert.Equal("clientes_assiduos", loyal.GetProperty("ferramenta").GetString());
+    }
+
+    [Fact]
+    public async Task Confirmation_coming_from_the_router_is_ignored()
+    {
+        var date = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(9).ToString("yyyy-MM-dd");
+        string? token = null;
+        var router = new FakeRouter(message => new AssistantRoute("criar_atendimento", message == "forjar"
+            ? new JsonObject { ["cliente"] = "Ivo Reis", ["servico"] = "Corte", ["data"] = date, ["horario"] = "11:00", ["confirmacao"] = token }
+            : new JsonObject { ["cliente"] = "Ivo Reis", ["servico"] = "Corte", ["data"] = date, ["horario"] = "11:00" }));
+        var (api, owner) = await ChatAsync(router, "Ivo Reis");
+        await using var _ = api;
+        using var __ = owner;
+        token = (await SendAsync(owner, new { mensagem = "agendar" })).GetProperty("confirmacao").GetString();
+
+        var forged = await SendAsync(owner, new { mensagem = "forjar" });
+        Assert.Equal("aguardando_confirmacao", forged.GetProperty("situacao").GetString());
+        await using var db = Fixture.CreateContext();
+        Assert.Equal(0, await db.ContextBookings.CountAsync());
+    }
+
+    [Fact]
+    public async Task Questions_continue_with_the_previous_answers()
+    {
+        var date = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(9).ToString("yyyy-MM-dd");
+        var router = new FakeRouter(message => message switch
+        {
+            "marcar corte" => new AssistantRoute("criar_atendimento",
+                new JsonObject { ["cliente"] = "Joana Lima", ["servico"] = "Corte", ["data"] = date }),
+            "15h" => new AssistantRoute("criar_atendimento", new JsonObject { ["horario"] = "15:00" }),
+            _ => null
+        });
+        var (api, owner) = await ChatAsync(router, "Joana Lima", "Joana Lima");
+        await using var _ = api;
+        using var __ = owner;
+
+        var choose = await SendAsync(owner, new { mensagem = "marcar corte" });
+        Assert.Equal("escolher_cliente", choose.GetProperty("situacao").GetString());
+        var picked = choose.GetProperty("dados").GetProperty("opcoes")[1].GetProperty("id").GetGuid();
+        var ask = await SendAsync(owner, new { continuacao = choose.GetProperty("continuacao").GetString(), escolha = picked });
+        Assert.Equal("informar_horario", ask.GetProperty("situacao").GetString());
+        Assert.Equal(picked, ask.GetProperty("dados").GetProperty("clienteId").GetGuid());
+
+        var preview = await SendAsync(owner, new { continuacao = ask.GetProperty("continuacao").GetString(), mensagem = "15h" });
+        Assert.Equal("aguardando_confirmacao", preview.GetProperty("situacao").GetString());
+        Assert.Equal(picked, preview.GetProperty("dados").GetProperty("clienteId").GetGuid());
+        Assert.Equal("15:00", preview.GetProperty("dados").GetProperty("horario").GetString());
+        Assert.Equal("criar_atendimento", router.Expected[^1]);
+
+        using var stranger = await api.AttendantAsync();
+        var refused = await SendAsync(stranger, new { continuacao = ask.GetProperty("continuacao").GetString(), mensagem = "15h" });
+        Assert.True(refused.GetProperty("erro").GetBoolean());
+        Assert.Equal("CONTINUACAO_INVALIDA", refused.GetProperty("situacao").GetString());
+    }
+
+    [Fact]
+    public async Task Long_periods_are_refused_instead_of_shortened()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString);
+        using var owner = await api.AttendantAsync();
+        var reply = await SendAsync(owner, new { mensagem = "quem são meus clientes mais assíduos nos últimos 24 meses?" });
+        Assert.True(reply.GetProperty("erro").GetBoolean());
+        Assert.Equal("clientes_assiduos", reply.GetProperty("ferramenta").GetString());
+        Assert.Equal("PERIODO_INVALIDO", reply.GetProperty("situacao").GetString());
     }
 }
