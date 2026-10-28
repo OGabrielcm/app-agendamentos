@@ -3384,7 +3384,10 @@ svg {
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto;
 }
 .pro-srow {
-  grid-template-columns: minmax(0, 1.6fr) 6rem 7.5rem minmax(0, 1.3fr) auto;
+  grid-template-columns: minmax(0, 1.6fr) 6rem 7.5rem minmax(0, 1.3fr) 6.5rem;
+}
+.pro-srow .pro-edit {
+  justify-self: end;
 }
 .pro-headrow {
   border-top: 0;

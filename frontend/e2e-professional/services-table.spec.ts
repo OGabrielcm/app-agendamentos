@@ -11,6 +11,14 @@ test("lista serviços com cabeçalho e a dica abaixo", async ({ page }) => {
   await expect(head).toHaveText(
     /Serviço\s*Tempo\s*Valor\s*Disponibilidade\s*Ações/,
   );
+  const time = await head.getByText("Tempo").boundingBox();
+  const pill = await page.locator(".pro-srow .pro-pill").first().boundingBox();
+  expect(Math.abs(time!.x - pill!.x)).toBeLessThan(2);
+  const actions = await head.getByText("Ações").boundingBox();
+  const edit = await page.locator(".pro-srow .pro-edit").nth(1).boundingBox();
+  expect(
+    Math.abs(actions!.x + actions!.width - edit!.x - edit!.width),
+  ).toBeLessThan(2);
   const card = await page.locator(".pro-card").boundingBox();
   const text = await page.getByText(hint).boundingBox();
   expect(text!.y).toBeGreaterThan(card!.y + card!.height);
