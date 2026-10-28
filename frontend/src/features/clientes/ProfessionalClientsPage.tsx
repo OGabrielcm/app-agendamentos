@@ -9,6 +9,14 @@ import {
   useQuery,
 } from "../../shared/api";
 import { ErrorBox, Icon, Modal, Spinner } from "../../shared/components/UI";
+import {
+  digits,
+  formatPhone,
+  phoneDigits,
+  phoneError as invalidPhone,
+  phonePlaceholder,
+  validPhone,
+} from "../../shared/phone";
 
 type Customer = {
   id: string;
@@ -29,15 +37,6 @@ const customersPath = "/api/v2/particular/clientes";
 const servicesPath = "/api/v2/particular/servicos";
 const durations = [15, 30, 45, 60, 90, 120];
 
-export const digits = (value: string) => value.replace(/\D/g, "");
-export function formatPhone(value: string) {
-  const d = digits(value).slice(0, 11);
-  if (d.length <= 2) return d ? `(${d}` : "";
-  if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
-  if (d.length <= 10)
-    return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
-  return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
-}
 const money = (value: number) =>
   value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const durationLabel = (minutes: number) => {
@@ -359,11 +358,11 @@ function CustomerForm({
   const [nameError, setNameError] = useState(false);
   const [phoneError, setPhoneError] = useState(false);
   const [emailError, setEmailError] = useState(false);
-  const phoneDigits = digits(phone);
+  const mobile = phoneDigits(phone);
   const normalizedEmail = email.trim().toLowerCase();
   const duplicates = others.filter(
     (item) =>
-      (phoneDigits.length >= 10 && digits(item.mobile) === phoneDigits) ||
+      (mobile.length >= 10 && phoneDigits(item.mobile) === mobile) ||
       (normalizedEmail.length > 0 &&
         item.email.trim().toLowerCase() === normalizedEmail),
   );
@@ -371,7 +370,7 @@ function CustomerForm({
   async function submit(event: FormEvent) {
     event.preventDefault();
     const missingName = !name.trim();
-    const shortPhone = phoneDigits.length < 10;
+    const shortPhone = !validPhone(phone);
     const badEmail = !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
     setNameError(missingName);
     setPhoneError(shortPhone);
@@ -383,7 +382,7 @@ function CustomerForm({
       const body = {
         name: name.trim(),
         email: email.trim(),
-        mobile: phoneDigits,
+        mobile,
       };
       await api(
         customer ? `${customersPath}/${customer.id}` : customersPath,
@@ -428,12 +427,12 @@ function CustomerForm({
           <input
             inputMode="numeric"
             autoComplete="off"
-            placeholder="(85) 99999-0000"
+            placeholder={phonePlaceholder}
             value={phone}
             onChange={(event) => setPhone(formatPhone(event.target.value))}
           />
           {phoneError ? (
-            <span className="pro-error">Informe um WhatsApp com DDD.</span>
+            <span className="pro-error">{invalidPhone}</span>
           ) : (
             <span className="pro-help">Usado para falar com o cliente.</span>
           )}
