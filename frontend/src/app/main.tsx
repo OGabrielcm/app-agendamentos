@@ -1,8 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import "@fontsource-variable/manrope";
-import "@fontsource/dm-serif-display/400.css";
 import App from "./App";
+import "../shared/fonts.css";
 import "../shared/styles.css";
 import { startTheme } from "../shared/theme";
 startTheme();
