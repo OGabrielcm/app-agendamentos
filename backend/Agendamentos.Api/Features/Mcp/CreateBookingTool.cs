@@ -22,7 +22,7 @@ public sealed class CreateBookingTool(AppDbContext db, ContextBookingService boo
 {
     private static readonly TimeSpan ConfirmationLifetime = TimeSpan.FromMinutes(10);
     private sealed record Pending(Guid Actor, Guid CustomerId, Guid ServiceId, DateOnly Date, TimeOnly Start,
-        int DurationMinutes, DateTime IssuedAtUtc);
+        int DurationMinutes, Guid Nonce);
 
     public string Name => "criar_atendimento";
     public string Description => "Prepara um atendimento a partir do cliente, data, serviço e horário. " +
@@ -72,7 +72,7 @@ public sealed class CreateBookingTool(AppDbContext db, ContextBookingService boo
         var issued = clock.GetUtcNow();
         var duration = (int)(occurrence.EndTime!.Value.ToTimeSpan() - start.ToTimeSpan()).TotalMinutes;
         var token = Protector.ToTimeLimitedDataProtector().Protect(JsonSerializer.Serialize(new Pending(
-            credential.Actor, customer.Match.Id, service.Match.Id, date, start, duration, issued.UtcDateTime)),
+            credential.Actor, customer.Match.Id, service.Match.Id, date, start, duration, Guid.NewGuid())),
             issued.Add(ConfirmationLifetime));
         var message = $"Confirma {service.Match.Nome} para {customer.Match.Nome} em {date:dd/MM/yyyy} " +
             $"das {start:HH:mm} às {occurrence.EndTime:HH:mm}? Nada foi gravado ainda.";
@@ -95,14 +95,8 @@ public sealed class CreateBookingTool(AppDbContext db, ContextBookingService boo
         if (pending is null || pending.Actor != actor)
             throw new BusinessException(409, "CONFIRMACAO_INVALIDA",
                 "A confirmação venceu ou não pertence a esta conta. Peça uma nova prévia.");
-        var identity = await CustomerIdentityResolver.ResolveAsync(db, pending.CustomerId, actor, null, ct);
-        if (await db.ContextBookings.AnyAsync(x => x.PersonalOwnerId == actor && x.CompanyId == null &&
-                x.IdentityCustomerId == identity && x.ServiceId == pending.ServiceId &&
-                x.CreatedAtUtc >= pending.IssuedAtUtc, ct))
-            throw new BusinessException(409, "CONFIRMACAO_USADA",
-                "Esta confirmação já foi usada. Peça uma nova prévia.");
         var created = await bookings.PersonalCreateAsync(actor, new CreateContextBookingInput(pending.CustomerId,
-            pending.ServiceId, pending.Date, pending.Start), ct, pending.DurationMinutes);
+            pending.ServiceId, pending.Date, pending.Start), ct, pending.DurationMinutes, pending.Nonce);
         var message = $"Atendimento criado: {created.ServiceName} para {created.CustomerName} em " +
             $"{created.Date:dd/MM/yyyy} das {created.StartTime:HH:mm} às {created.EndTime:HH:mm}.";
         return new(new CreateBookingToolDto("criado", message, null, created.CustomerId, created.CustomerName,

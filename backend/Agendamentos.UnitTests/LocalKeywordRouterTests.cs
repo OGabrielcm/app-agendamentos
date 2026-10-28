@@ -14,6 +14,7 @@ public sealed class LocalKeywordRouterTests
     [InlineData("quanto eu recebi no mês passado", "2026-09-01", "2026-09-30")]
     [InlineData("resultado deste mês", "2026-10-01", "2026-10-27")]
     [InlineData("meu financeiro", "2026-10-01", "2026-10-27")]
+    [InlineData("balanço dos últimos 24 meses", "2024-11-01", "2026-10-27")]
     public async Task Finance_questions_route_to_the_summary_with_the_period(string message, string from, string to)
     {
         var route = await Route(message);

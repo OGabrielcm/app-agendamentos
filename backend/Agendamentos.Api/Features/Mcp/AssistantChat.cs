@@ -6,22 +6,34 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Agendamentos.Api.Accounts;
 using Agendamentos.Api.Services;
+using Microsoft.AspNetCore.DataProtection;
 
 namespace Agendamentos.Api.Mcp;
 
-public sealed record AssistantChatInput([MaxLength(500)] string? Mensagem, [MaxLength(2000)] string? Confirmacao = null);
+public sealed record AssistantChatInput([MaxLength(500)] string? Mensagem, [MaxLength(2000)] string? Confirmacao = null,
+    [MaxLength(4000)] string? Continuacao = null, Guid? Escolha = null);
 public sealed record AssistantChatReply(string Resposta, string? Ferramenta, string? Situacao, bool Erro,
-    JsonNode? Dados, string? Confirmacao);
+    JsonNode? Dados, string? Confirmacao, string? Continuacao = null);
 public sealed record AssistantRoute(string Tool, JsonObject Arguments);
 
 public interface IAssistantToolRouter
 {
     Task<AssistantRoute?> RouteAsync(string message, DateOnly today, IReadOnlyCollection<IMcpTool> tools,
-        CancellationToken ct);
+        CancellationToken ct, string? expectedTool = null);
 }
 
-public sealed class AssistantChatService(McpServer server, IAssistantToolRouter router, AgendaClock agendaClock)
+public sealed class AssistantChatService(McpServer server, IAssistantToolRouter router, AgendaClock agendaClock,
+    IDataProtectionProvider protection, TimeProvider clock)
 {
+    private const string ConfirmationField = "confirmacao";
+    private static readonly TimeSpan ContinuationLifetime = TimeSpan.FromMinutes(10);
+    private static readonly HashSet<string> Questions = ["informar_cliente", "informar_servico", "informar_data",
+        "informar_horario", "escolher_cliente", "escolher_servico"];
+    private sealed record Pending(Guid Actor, string Tool, string Situation, string Arguments);
+
+    private ITimeLimitedDataProtector Protector =>
+        protection.CreateProtector("Assistente.Conversa.Continuacao.v1").ToTimeLimitedDataProtector();
+
     public const string Help = "Posso mostrar o balanço de um período, os clientes mais assíduos ou preparar um " +
         "atendimento para você confirmar. Exemplos: \"como foi meu balanço nos últimos 3 meses?\", " +
         "\"quem são meus clientes mais assíduos?\", \"marcar corte para Ana Souza amanhã às 14:00\".";
@@ -31,12 +43,26 @@ public sealed class AssistantChatService(McpServer server, IAssistantToolRouter 
     {
         AssistantRoute? route;
         if (!string.IsNullOrWhiteSpace(input.Confirmacao))
-            route = new("criar_atendimento", new JsonObject { ["confirmacao"] = input.Confirmacao.Trim() });
+            route = new("criar_atendimento", new JsonObject { [ConfirmationField] = input.Confirmacao.Trim() });
+        else if (!string.IsNullOrWhiteSpace(input.Continuacao))
+        {
+            try
+            {
+                route = await ContinueAsync(credential.Actor, input, ct);
+            }
+            catch (BusinessException error) when (error.Code == "CONTINUACAO_INVALIDA")
+            {
+                return new(error.Message, null, error.Code, true, null, null);
+            }
+        }
         else if (string.IsNullOrWhiteSpace(input.Mensagem))
             throw BusinessException.Invalid();
         else
+        {
             route = await router.RouteAsync(input.Mensagem.Trim(), DateOnly.FromDateTime(agendaClock.LocalNow),
                 server.Tools, ct);
+            route?.Arguments.Remove(ConfirmationField);
+        }
         if (route is null || server.Tools.All(x => x.Name != route.Tool))
             return new(Help, null, "nao_entendido", false, null, null);
         var arguments = JsonDocument.Parse(route.Arguments.ToJsonString()).RootElement;
@@ -46,20 +72,75 @@ public sealed class AssistantChatService(McpServer server, IAssistantToolRouter 
             var data = JsonSerializer.SerializeToNode(result.Data, new JsonSerializerOptions(JsonSerializerDefaults.Web));
             var situation = data?["situacao"]?.GetValue<string>();
             var confirmation = data?["confirmacao"]?.GetValue<string>();
-            return new(result.Text, route.Tool, situation, false, data, confirmation);
+            var continuation = situation is not null && Questions.Contains(situation)
+                ? Continue(credential.Actor, route, situation, data) : null;
+            return new(result.Text, route.Tool, situation, false, data, confirmation, continuation);
         }
         catch (BusinessException error) when (error.Status is not 401)
         {
             return new(error.Message, route.Tool, error.Code, true, null, null);
         }
     }
+
+    private async Task<AssistantRoute> ContinueAsync(Guid actor, AssistantChatInput input, CancellationToken ct)
+    {
+        Pending? pending;
+        try
+        {
+            pending = JsonSerializer.Deserialize<Pending>(Protector.Unprotect(input.Continuacao!.Trim()));
+        }
+        catch (Exception error) when (error is System.Security.Cryptography.CryptographicException or JsonException or FormatException)
+        {
+            pending = null;
+        }
+        if (pending is null || pending.Actor != actor)
+            throw new BusinessException(409, "CONTINUACAO_INVALIDA",
+                "Essa conversa venceu ou não pertence a esta conta. Comece o pedido de novo.");
+        if (input.Escolha is null && string.IsNullOrWhiteSpace(input.Mensagem)) throw BusinessException.Invalid();
+        var arguments = JsonNode.Parse(pending.Arguments)!.AsObject();
+        if (input.Escolha is Guid choice && pending.Situation is "escolher_cliente" or "escolher_servico")
+        {
+            var kind = pending.Situation == "escolher_cliente" ? "cliente" : "servico";
+            arguments.Remove(kind);
+            arguments[kind + "_id"] = choice.ToString();
+        }
+        if (!string.IsNullOrWhiteSpace(input.Mensagem) &&
+            await router.RouteAsync(input.Mensagem.Trim(), DateOnly.FromDateTime(agendaClock.LocalNow), server.Tools,
+                ct, pending.Tool) is { } answer && answer.Tool == pending.Tool)
+            foreach (var (name, value) in answer.Arguments)
+                if (name != ConfirmationField && value is not null)
+                    arguments[name] = value.DeepClone();
+        arguments.Remove(ConfirmationField);
+        return new(pending.Tool, arguments);
+    }
+
+    private string Continue(Guid actor, AssistantRoute route, string situation, JsonNode? data)
+    {
+        var arguments = route.Arguments.DeepClone().AsObject();
+        if (data?["clienteId"]?.GetValue<string>() is { } customer)
+        {
+            arguments.Remove("cliente");
+            arguments["cliente_id"] = customer;
+        }
+        if (data?["servicoId"]?.GetValue<string>() is { } service)
+        {
+            arguments.Remove("servico");
+            arguments["servico_id"] = service;
+        }
+        if (data?["data"]?.GetValue<string>() is { } date) arguments["data"] = date;
+        arguments.Remove(ConfirmationField);
+        return Protector.Protect(JsonSerializer.Serialize(new Pending(actor, route.Tool, situation,
+            arguments.ToJsonString())), clock.GetUtcNow().Add(ContinuationLifetime));
+    }
 }
 
 public sealed partial class LocalKeywordRouter : IAssistantToolRouter
 {
     public Task<AssistantRoute?> RouteAsync(string message, DateOnly today, IReadOnlyCollection<IMcpTool> tools,
-        CancellationToken ct)
+        CancellationToken ct, string? expectedTool = null)
     {
+        if (expectedTool == "criar_atendimento")
+            return Task.FromResult<AssistantRoute?>(Create(message, Normalize(message), today));
         var text = Normalize(message);
         AssistantRoute? route = null;
         if (CreateIntent().IsMatch(text))
@@ -77,7 +158,7 @@ public sealed partial class LocalKeywordRouter : IAssistantToolRouter
         DateOnly from, to;
         if (LastMonths().Match(text) is { Success: true } last)
         {
-            var count = Math.Clamp(int.Parse(last.Groups[1].Value, CultureInfo.InvariantCulture), 1, 12);
+            var count = Math.Max(1, int.Parse(last.Groups[1].Value, CultureInfo.InvariantCulture));
             from = month.AddMonths(1 - count);
             to = today;
         }
