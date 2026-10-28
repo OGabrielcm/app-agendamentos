@@ -247,10 +247,6 @@ export default function ProfessionalClientsPage({
         </div>
       ) : (
         <div className="pro-panel">
-          <p className="pro-hint">
-            Serviços indisponíveis não aparecem na hora de marcar um
-            atendimento.
-          </p>
           <ErrorBox>{toggleError}</ErrorBox>
           {services.loading ? <Spinner /> : null}
           {services.error ? (
@@ -258,6 +254,15 @@ export default function ProfessionalClientsPage({
           ) : null}
           {services.data ? (
             <div className="pro-card">
+              {services.data.length ? (
+                <div className="pro-srow pro-headrow" aria-hidden="true">
+                  <span>Serviço</span>
+                  <span>Tempo</span>
+                  <span className="pro-price">Valor</span>
+                  <span>Disponibilidade</span>
+                  <span className="pro-edit">Ações</span>
+                </div>
+              ) : null}
               {services.data.map((service) => (
                 <div className="pro-srow" key={service.id}>
                   <strong>{service.name}</strong>
@@ -298,6 +303,12 @@ export default function ProfessionalClientsPage({
                 </p>
               ) : null}
             </div>
+          ) : null}
+          {services.data?.length ? (
+            <p className="pro-hint">
+              Serviços indisponíveis não aparecem na hora de marcar um
+              atendimento.
+            </p>
           ) : null}
         </div>
       )}
