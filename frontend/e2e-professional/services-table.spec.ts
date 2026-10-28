@@ -35,3 +35,34 @@ test("cabe no celular sem rolar para os lados", async ({ page }) => {
   );
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+for (const width of [800, 900, 1024, 1280]) {
+  test(`mantém a disponibilidade em uma linha em ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await mockApi(page);
+    await page.goto("/#/servicos");
+    const toggle = page.getByRole("switch", {
+      name: "Disponível para agendar",
+    });
+    await expect(toggle.first()).toBeVisible();
+    const lines = await toggle.first().evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el.lastChild!);
+      return new Set([...range.getClientRects()].map((rect) => rect.top)).size;
+    });
+    expect(lines).toBe(1);
+    const head = page.locator(".pro-srow.pro-headrow");
+    const time = await head.getByText("Tempo").boundingBox();
+    const pill = await page
+      .locator(".pro-srow .pro-pill")
+      .first()
+      .boundingBox();
+    expect(Math.abs(time!.x - pill!.x)).toBeLessThan(2);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+}

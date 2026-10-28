@@ -3541,6 +3541,7 @@ svg {
   font-weight: 600;
 }
 .pro-card {
+  container-type: inline-size;
   overflow: hidden;
   border: 1px solid var(--bd-e2e6dc);
   border-radius: calc(var(--radius) * 1.2);
@@ -3571,6 +3572,39 @@ svg {
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+@container (max-width: 55rem) {
+  .pro-srow {
+    grid-template-areas:
+      "name pill price edit"
+      "toggle pill price edit";
+    grid-template-columns: minmax(0, 1fr) 6rem 7.5rem 6.5rem;
+    row-gap: 0.35rem;
+  }
+  .pro-srow.pro-headrow {
+    grid-template-areas: "name pill price edit";
+  }
+  .pro-srow > strong,
+  .pro-headrow > :first-child {
+    grid-area: name;
+  }
+  .pro-srow .pro-pill {
+    grid-area: pill;
+    justify-self: start;
+  }
+  .pro-srow .pro-price {
+    grid-area: price;
+  }
+  .pro-srow .pro-toggle {
+    grid-area: toggle;
+    justify-self: start;
+  }
+  .pro-srow .pro-edit {
+    grid-area: edit;
+  }
+  .pro-headrow .pro-avail {
+    display: none;
+  }
 }
 .pro-who {
   display: flex;
