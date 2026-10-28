@@ -208,27 +208,17 @@ function ProfileTab({
           <input
             maxLength={60}
             autoComplete="off"
-            placeholder="Escreva sua profissão"
+            list="acc-professions"
+            placeholder="Comece a digitar ou escreva a sua"
             value={profession}
             onChange={(event) => setProfession(event.target.value)}
           />
+          <datalist id="acc-professions">
+            {professions.map((item) => (
+              <option key={item} value={item} />
+            ))}
+          </datalist>
         </label>
-      </div>
-      <div
-        className="acc-suggestions"
-        role="group"
-        aria-label="Sugestões de profissão"
-      >
-        {professions.map((item) => (
-          <button
-            key={item}
-            type="button"
-            aria-pressed={profession.trim() === item}
-            onClick={() => setProfession(item)}
-          >
-            {item}
-          </button>
-        ))}
       </div>
       <ErrorBox>{error}</ErrorBox>
       {notice ? <p role="status">{notice}</p> : null}
