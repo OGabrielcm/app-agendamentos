@@ -15,10 +15,16 @@ public sealed partial class CompanyBookingExceptionCreationTests
         new(api.Services.GetRequiredService<IDbContextFactory<AppDbContext>>(), clock,
             NullLogger<CompanyBookingExceptionExpiryWorker>.Instance);
 
+    private static DateTime SoonStart(ManualReceiptTestData data)
+    {
+        var target = data.Clock.Now.UtcDateTime.AddMinutes(20);
+        return target.TimeOfDay < new TimeSpan(23, 29, 0) ? target : target.Date.AddDays(1).AddMinutes(20);
+    }
+
     private async Task<CreateCompanyBookingExceptionProposalInput> ExpiryInput(ManualReceiptTestData.Scope scope,
         ManualReceiptTestData data)
     {
-        var target = data.Clock.Now.UtcDateTime.AddMinutes(20);
+        var target = SoonStart(data);
         var date = DateOnly.FromDateTime(target);
         await using var db = Fixture.CreateContext();
         await db.ContractedPeriods.Where(x => x.InvitationId == scope.AgreementId).ExecuteUpdateAsync(s =>
