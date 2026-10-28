@@ -170,6 +170,30 @@ public sealed class AssistantChatTests(PostgresFixture fixture) : DatabaseTest(f
     }
 
     [Fact]
+    public async Task Bare_answers_fill_the_customer_and_service_that_were_asked()
+    {
+        var date = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(9);
+        await using var api = new TestApi(Fixture.ConnectionString);
+        using var owner = await api.AttendantAsync();
+        (await owner.PostAsJsonAsync("/api/v2/particular/clientes",
+            new { name = "Ana Prado", email = "ana@chat.test", mobile = "00000000102" })).EnsureSuccessStatusCode();
+        (await owner.PostAsJsonAsync("/api/v2/particular/servicos",
+            new { name = "Corte", durationMinutes = 30, price = 50m })).EnsureSuccessStatusCode();
+
+        var ask = await SendAsync(owner, new { mensagem = $"marcar dia {date:dd/MM/yyyy} às 11h" });
+        var answers = new Dictionary<string, string> { ["informar_cliente"] = "Ana Prado", ["informar_servico"] = "Corte" };
+        for (var turn = 0; turn < 2; turn++)
+        {
+            var situation = ask.GetProperty("situacao").GetString()!;
+            Assert.True(answers.ContainsKey(situation), situation);
+            ask = await SendAsync(owner, new { continuacao = ask.GetProperty("continuacao").GetString(), mensagem = answers[situation] });
+            Assert.NotEqual(situation, ask.GetProperty("situacao").GetString());
+        }
+        Assert.Equal("aguardando_confirmacao", ask.GetProperty("situacao").GetString());
+        Assert.StartsWith("Confirma Corte para Ana Prado", ask.GetProperty("resposta").GetString());
+    }
+
+    [Fact]
     public async Task Long_periods_are_refused_instead_of_shortened()
     {
         await using var api = new TestApi(Fixture.ConnectionString);
