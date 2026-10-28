@@ -180,6 +180,26 @@ public sealed class McpCreateBookingToolTests(PostgresFixture fixture) : Databas
     }
 
     [Fact]
+    public async Task Two_previews_for_the_same_customer_and_service_are_confirmed_independently()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString);
+        using var owner = await api.AttendantAsync();
+        await CustomerAsync(owner, "Hugo Teles");
+        await ServiceAsync(owner, "Corte");
+        var day = Date.ToString("yyyy-MM-dd");
+        var morning = await PreviewTokenAsync(owner, new { cliente = "Hugo", servico = "Corte", data = day, horario = "08:00" });
+        var afternoon = await PreviewTokenAsync(owner, new { cliente = "Hugo", servico = "Corte", data = day, horario = "15:00" });
+
+        Assert.Equal("criado", Situation(await CallAsync(owner, new { confirmacao = morning })));
+        Assert.Equal("criado", Situation(await CallAsync(owner, new { confirmacao = afternoon })));
+        Assert.Equal("CONFIRMACAO_USADA", Code(await CallAsync(owner, new { confirmacao = morning })));
+
+        await using var db = Fixture.CreateContext();
+        Assert.Equal(2, await db.ContextBookings.CountAsync());
+        Assert.Equal(2, await db.AuditEvents.CountAsync(x => x.Action == "Mcp.ConfirmacaoUsada"));
+    }
+
+    [Fact]
     public async Task Confirmation_refuses_a_service_duration_changed_after_the_preview()
     {
         await using var api = new TestApi(Fixture.ConnectionString);
