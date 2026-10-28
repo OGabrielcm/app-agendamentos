@@ -5416,6 +5416,20 @@ button.ag-month-cell:hover {
 .acc-hours dd.closed {
   color: var(--fg-596b60);
 }
+.acc-hours-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--bd-e2e6dc);
+}
+.acc-hours-foot p {
+  margin: 0;
+  color: var(--fg-596b60);
+}
 .acc-tiles {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));

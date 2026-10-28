@@ -28,25 +28,21 @@ export const services = [
   { id: "s2", name: "Corte", durationMinutes: 30, price: 50, active: false },
 ];
 
+const week: Record<number, { startTime: string; endTime: string }[]> = {
+  1: [{ startTime: "09:00:00", endTime: "19:00:00" }],
+  2: [
+    { startTime: "08:00:00", endTime: "12:00:00" },
+    { startTime: "13:00:00", endTime: "18:00:00" },
+  ],
+  6: [{ startTime: "09:00:00", endTime: "13:00:00" }],
+};
+
 export const hours = {
   configured: true,
-  days: [
-    {
-      dayOfWeek: 1,
-      intervals: [{ startTime: "09:00:00", endTime: "19:00:00" }],
-    },
-    {
-      dayOfWeek: 2,
-      intervals: [
-        { startTime: "08:00:00", endTime: "12:00:00" },
-        { startTime: "13:00:00", endTime: "18:00:00" },
-      ],
-    },
-    {
-      dayOfWeek: 6,
-      intervals: [{ startTime: "09:00:00", endTime: "13:00:00" }],
-    },
-  ],
+  days: [0, 1, 2, 3, 4, 5, 6].map((dayOfWeek) => ({
+    dayOfWeek,
+    intervals: week[dayOfWeek] ?? [],
+  })),
 };
 
 export async function mockApi(page: Page, handler?: Handler) {

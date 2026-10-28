@@ -320,27 +320,21 @@ function HoursTab({ api }: { api: Api }) {
         </div>
       </div>
     );
-  const groups: { days: number[]; text: string }[] = [];
-  for (const day of order) {
+  const rows = order.map((day) => {
     const intervals =
       hours.data?.days.find((item) => item.dayOfWeek === day)?.intervals ?? [];
-    const text = intervals.length
-      ? intervals
-          .map(
-            (item) =>
-              `${item.startTime.slice(0, 5)} – ${item.endTime.slice(0, 5)}`,
-          )
-          .join(" · ")
-      : "Fechado";
-    const last = groups[groups.length - 1];
-    if (
-      last &&
-      last.text === text &&
-      order.indexOf(last.days[last.days.length - 1]) === order.indexOf(day) - 1
-    )
-      last.days.push(day);
-    else groups.push({ days: [day], text });
-  }
+    return {
+      day,
+      text: intervals.length
+        ? intervals
+            .map(
+              (item) =>
+                `${item.startTime.slice(0, 5)} – ${item.endTime.slice(0, 5)}`,
+            )
+            .join(" · ")
+        : "Fechado",
+    };
+  });
   return (
     <div className="panel access-panel">
       <div className="acc-head">
@@ -362,20 +356,24 @@ function HoursTab({ api }: { api: Api }) {
       {hours.error ? (
         <ErrorBox retry={hours.reload}>{hours.error}</ErrorBox>
       ) : null}
-      <dl className="acc-hours">
-        {groups.map((group) => (
-          <div key={group.days[0]}>
-            <dt>
-              {group.days.length === 1
-                ? dayNames[group.days[0]]
-                : `${dayNames[group.days[0]]} a ${dayNames[group.days[group.days.length - 1]].toLowerCase()}`}
-            </dt>
-            <dd className={group.text === "Fechado" ? "closed" : ""}>
-              {group.text}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      {hours.data ? (
+        <dl className="acc-hours">
+          {rows.map((row) => (
+            <div key={row.day}>
+              <dt>{dayNames[row.day]}</dt>
+              <dd className={row.text === "Fechado" ? "closed" : ""}>
+                {row.text}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+      <div className="acc-hours-foot">
+        <p>Folga ou feriado? Bloqueie só o dia, sem mudar a semana.</p>
+        <a className="button secondary" href="#/agenda?bloquear=1">
+          Bloquear data específica
+        </a>
+      </div>
     </div>
   );
 }
