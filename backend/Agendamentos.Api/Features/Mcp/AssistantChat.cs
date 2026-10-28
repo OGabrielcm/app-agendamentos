@@ -110,6 +110,12 @@ public sealed class AssistantChatService(McpServer server, IAssistantToolRouter 
             foreach (var (name, value) in answer.Arguments)
                 if (name != ConfirmationField && value is not null)
                     arguments[name] = value.DeepClone();
+        if (!string.IsNullOrWhiteSpace(input.Mensagem) && pending.Situation is "informar_cliente" or "informar_servico")
+        {
+            var kind = pending.Situation == "informar_cliente" ? "cliente" : "servico";
+            if (!arguments.ContainsKey(kind) && !arguments.ContainsKey(kind + "_id"))
+                arguments[kind] = input.Mensagem.Trim();
+        }
         arguments.Remove(ConfirmationField);
         return new(pending.Tool, arguments);
     }
