@@ -1,0 +1,29 @@
+import { test, expect } from "@playwright/test";
+import { mockApi } from "./mockApi";
+
+const hint =
+  "Serviços indisponíveis não aparecem na hora de marcar um atendimento.";
+
+test("lista serviços com cabeçalho e a dica abaixo", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/#/servicos");
+  const head = page.locator(".pro-srow.pro-headrow");
+  await expect(head).toHaveText(
+    /Serviço\s*Tempo\s*Valor\s*Disponibilidade\s*Ações/,
+  );
+  const card = await page.locator(".pro-card").boundingBox();
+  const text = await page.getByText(hint).boundingBox();
+  expect(text!.y).toBeGreaterThan(card!.y + card!.height);
+});
+
+test("cabe no celular sem rolar para os lados", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await mockApi(page);
+  await page.goto("/#/servicos");
+  await expect(page.getByText("Design de sobrancelha com henna")).toBeVisible();
+  await expect(page.locator(".pro-srow.pro-headrow")).toBeHidden();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+});
