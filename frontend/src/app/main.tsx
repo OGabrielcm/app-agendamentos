@@ -4,8 +4,8 @@ import "@fontsource-variable/manrope";
 import "@fontsource/dm-serif-display/400.css";
 import App from "./App";
 import "../shared/styles.css";
-import { applyTheme, storedTheme } from "../shared/theme";
-applyTheme(storedTheme());
+import { startTheme } from "../shared/theme";
+startTheme();
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     {import.meta.env.VITE_SYNTHETIC_STAGING === "true" && (
