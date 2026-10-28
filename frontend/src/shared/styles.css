@@ -414,7 +414,7 @@
   --fg-203b2d: var(--ink);
   --fg-213c31: var(--ink);
   --fg-285e4c: var(--pine-ink);
-  --fg-2e7d4f: #2e7d4f;
+  --fg-2e7d4f: #276b43;
   --fg-35583e: var(--pine-ink);
   --fg-355d4f: var(--pine-ink);
   --fg-3b5b8f: #3b5b8f;
@@ -435,7 +435,7 @@
   --fg-7c8580: color-mix(in oklch, var(--muted) 85%, var(--card));
   --fg-8a948f: color-mix(in oklch, var(--muted) 75%, var(--card));
   --fg-9a6200: #9a6200;
-  --fg-9b4630: var(--red);
+  --fg-9b4630: color-mix(in oklch, var(--red) 85%, var(--ink));
   --fg-9eb5a2: var(--rail-muted);
   --fg-a54535: var(--red);
   --fg-a7b9a9: color-mix(in oklch, var(--on-pine) 90%, var(--forest));
@@ -607,7 +607,7 @@ svg {
 }
 .primary {
   background: var(--bg-285e4c);
-  color: white;
+  color: var(--on-pine);
 }
 .primary:hover:not(:disabled) {
   background: var(--bg-194b3a);
@@ -622,7 +622,7 @@ svg {
 }
 .danger {
   background: var(--bg-ac493b);
-  color: white;
+  color: var(--on-red);
 }
 .danger:hover:not(:disabled) {
   background: var(--bg-913c31);
@@ -798,7 +798,7 @@ svg {
 }
 .art-grid span:nth-child(8) {
   background: var(--bg-285e4c);
-  color: white;
+  color: var(--on-pine);
 }
 .art-tag {
   position: absolute;
@@ -922,6 +922,7 @@ svg {
 }
 .nav-link:hover {
   background: var(--rail-accent);
+  color: var(--on-rail-accent);
 }
 .nav-link.selected {
   background: var(--rail-accent);
@@ -2623,7 +2624,7 @@ svg {
 .view-switch .button[aria-pressed="true"],
 .view-switch .button[aria-pressed="true"]:hover {
   background: var(--bg-285e4c);
-  color: white;
+  color: var(--on-pine);
   border-color: var(--bd-285e4c);
 }
 .exception-proposals {
@@ -4760,7 +4761,7 @@ a.pro-phone:hover {
   padding: 0 0.25rem;
   border-radius: calc(var(--radius) * 0.33);
   background: var(--bg-a54535);
-  color: var(--fg-ffffff);
+  color: var(--on-red);
   font-size: 0.68rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
