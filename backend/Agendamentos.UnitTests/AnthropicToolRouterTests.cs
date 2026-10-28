@@ -26,20 +26,27 @@ public sealed class AnthropicToolRouterTests
             CancellationToken ct) => throw new NotSupportedException();
     }
 
-    private sealed class FakeApi(Func<HttpResponseMessage> respond) : HttpMessageHandler
+    private sealed class FakeApi(Func<HttpResponseMessage> respond, TimeSpan? delay = null) : HttpMessageHandler
     {
         public List<JsonNode> Bodies { get; } = [];
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             Bodies.Add(JsonNode.Parse(await request.Content!.ReadAsStringAsync(ct))!);
+            if (delay is TimeSpan wait) await Task.Delay(wait, ct);
             return respond();
         }
     }
 
-    private sealed class FixedTime(DateTimeOffset now) : TimeProvider
+    private sealed class CountingQuota(int limit) : IAssistantModelQuota
     {
-        public override DateTimeOffset GetUtcNow() => now;
+        public int Used { get; private set; }
+        public Task<bool> TryConsumeAsync(int dailyLimit, CancellationToken ct)
+        {
+            if (Used >= limit) return Task.FromResult(false);
+            Used++;
+            return Task.FromResult(true);
+        }
     }
 
     private static readonly IMcpTool[] Tools =
@@ -73,11 +80,46 @@ public sealed class AnthropicToolRouterTests
     private static HttpResponseMessage Json(object body) =>
         new(HttpStatusCode.OK) { Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json") };
 
-    private static AnthropicToolRouter Router(FakeApi api, int limit = 500) => new(
-        new AnthropicClient { ApiKey = "test", HttpClient = new HttpClient(api), MaxRetries = 0 },
-        new AnthropicRouterOptions { Enabled = true, DailyRequestLimit = limit },
-        new LocalKeywordRouter(), new FixedTime(new DateTimeOffset(2026, 10, 27, 12, 0, 0, TimeSpan.Zero)),
-        NullLogger<AnthropicToolRouter>.Instance);
+    private static AnthropicToolRouter Router(FakeApi api, int limit = 500, int timeoutSeconds = 15)
+    {
+        var options = new AnthropicRouterOptions { Enabled = true, DailyRequestLimit = limit, TimeoutSeconds = timeoutSeconds };
+        return new(AnthropicToolRouter.Client("test", options, new HttpClient(api)), options, new LocalKeywordRouter(),
+            new CountingQuota(limit), NullLogger<AnthropicToolRouter>.Instance);
+    }
+
+    [Fact]
+    public async Task Timeout_bounds_the_whole_call_without_new_attempts()
+    {
+        var api = new FakeApi(() => ToolUse("criar_atendimento", new { cliente = "Ana" }), TimeSpan.FromSeconds(30));
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var route = await Router(api, timeoutSeconds: 1).RouteAsync("resultado deste mês", Today, Tools, CancellationToken.None);
+
+        Assert.InRange(clock.Elapsed, TimeSpan.Zero, TimeSpan.FromSeconds(5));
+        Assert.Single(api.Bodies);
+        Assert.Equal("resumo_financeiro", route!.Tool);
+    }
+
+    [Fact]
+    public async Task Server_errors_are_not_retried()
+    {
+        var api = new FakeApi(() => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
+        {
+            Content = new StringContent("{\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"x\"}}",
+                Encoding.UTF8, "application/json")
+        });
+        await Router(api).RouteAsync("resultado deste mês", Today, Tools, CancellationToken.None);
+        Assert.Single(api.Bodies);
+    }
+
+    [Fact]
+    public async Task Expected_tool_limits_the_tools_offered_to_the_model()
+    {
+        var api = new FakeApi(() => ToolUse("criar_atendimento", new { horario = "15:00" }));
+        var route = await Router(api).RouteAsync("15h", Today, Tools, CancellationToken.None, "criar_atendimento");
+        var tools = Assert.Single(api.Bodies)["tools"]!.AsArray();
+        Assert.Equal("criar_atendimento", Assert.Single(tools)!["name"]!.GetValue<string>());
+        Assert.Equal("15:00", route!.Arguments["horario"]!.GetValue<string>());
+    }
 
     [Fact]
     public async Task Request_uses_haiku_low_effort_and_hides_the_confirmation_field()
@@ -156,6 +198,7 @@ public sealed class AnthropicToolRouterTests
             .AddSingleton<IConfiguration>(new ConfigurationBuilder()
                 .AddInMemoryCollection(new Dictionary<string, string?> { ["ANTHROPIC_API_KEY"] = key }).Build())
             .AddSingleton<LocalKeywordRouter>()
+            .AddSingleton<IAssistantModelQuota>(new CountingQuota(10))
             .BuildServiceProvider();
 
         var router = AnthropicToolRouter.Create(services);

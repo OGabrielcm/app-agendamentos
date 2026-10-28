@@ -2,6 +2,9 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Agendamentos.Api.Configuration;
+using Agendamentos.Api.Data;
+using Microsoft.EntityFrameworkCore;
+using Agendamentos.Api.Accounts;
 using Anthropic;
 using Anthropic.Exceptions;
 using Anthropic.Models.Messages;
@@ -29,13 +32,36 @@ public sealed class AnthropicRouterOptionsValidator : IValidateOptions<Anthropic
     }
 }
 
+public interface IAssistantModelQuota
+{
+    Task<bool> TryConsumeAsync(int dailyLimit, CancellationToken ct);
+}
+
+public sealed class AuditAssistantModelQuota(IDbContextFactory<AppDbContext> contexts, TimeProvider time)
+    : IAssistantModelQuota
+{
+    public const string Action = "Assistente.ModeloConsultado";
+
+    public async Task<bool> TryConsumeAsync(int dailyLimit, CancellationToken ct)
+    {
+        var now = time.GetUtcNow().UtcDateTime;
+        var day = now.Date;
+        await using var db = await contexts.CreateDbContextAsync(ct);
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(hashtext('assistente-modelo-cota'))", ct);
+        if (await db.AuditEvents.CountAsync(x => x.Action == Action && x.OccurredAt >= day, ct) >= dailyLimit)
+            return false;
+        db.AuditEvents.Add(new AuditEvent { Action = Action, OccurredAt = now });
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        return true;
+    }
+}
+
 public sealed class AnthropicToolRouter(IAnthropicClient? client, AnthropicRouterOptions options,
-    LocalKeywordRouter fallback, TimeProvider time, ILogger<AnthropicToolRouter> logger) : IAssistantToolRouter
+    LocalKeywordRouter fallback, IAssistantModelQuota quota, ILogger<AnthropicToolRouter> logger) : IAssistantToolRouter
 {
     private const string ConfirmationField = "confirmacao";
-    private readonly object _sync = new();
-    private DateOnly _day;
-    private int _count;
 
     public static IAssistantToolRouter Create(IServiceProvider services)
     {
@@ -45,31 +71,36 @@ public sealed class AnthropicToolRouter(IAnthropicClient? client, AnthropicRoute
         if (!options.Enabled || string.IsNullOrWhiteSpace(key) ||
             !services.GetRequiredService<SyntheticStagingActivity>().Enabled)
             return fallback;
-        var client = new AnthropicClient
-        {
-            ApiKey = key,
-            Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds),
-            MaxRetries = 1
-        };
-        return new AnthropicToolRouter(client, options, fallback, services.GetRequiredService<TimeProvider>(),
-            services.GetRequiredService<ILogger<AnthropicToolRouter>>());
+        return new AnthropicToolRouter(Client(key, options), options, fallback,
+            services.GetRequiredService<IAssistantModelQuota>(), services.GetRequiredService<ILogger<AnthropicToolRouter>>());
+    }
+
+    public static AnthropicClient Client(string key, AnthropicRouterOptions options, HttpClient? http = null)
+    {
+        var timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
+        return http is null
+            ? new AnthropicClient { ApiKey = key, Timeout = timeout, MaxRetries = 0 }
+            : new AnthropicClient { ApiKey = key, Timeout = timeout, MaxRetries = 0, HttpClient = http };
     }
 
     public async Task<AssistantRoute?> RouteAsync(string message, DateOnly today, IReadOnlyCollection<IMcpTool> tools,
-        CancellationToken ct)
+        CancellationToken ct, string? expectedTool = null)
     {
-        if (client is null || !TryConsume())
-            return await fallback.RouteAsync(message, today, tools, ct);
+        if (client is null || !await quota.TryConsumeAsync(options.DailyRequestLimit, ct))
+            return await fallback.RouteAsync(message, today, tools, ct, expectedTool);
+        var offered = expectedTool is null ? tools : tools.Where(x => x.Name == expectedTool).ToList();
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        deadline.CancelAfter(TimeSpan.FromSeconds(options.TimeoutSeconds));
         try
         {
-            var response = await client.Messages.Create(BuildRequest(message, today, tools), ct);
-            return ReadRoute(response, tools);
+            var response = await client.Messages.Create(BuildRequest(message, today, offered), deadline.Token);
+            return ReadRoute(response, offered);
         }
         catch (Exception error) when (!ct.IsCancellationRequested &&
-            error is AnthropicException or HttpRequestException or TaskCanceledException or JsonException)
+            error is AnthropicException or HttpRequestException or OperationCanceledException or JsonException)
         {
             logger.LogWarning("Roteador Anthropic indisponível ({Error}); usando o roteador local.", error.GetType().Name);
-            return await fallback.RouteAsync(message, today, tools, ct);
+            return await fallback.RouteAsync(message, today, tools, ct, expectedTool);
         }
     }
 
@@ -118,17 +149,5 @@ public sealed class AnthropicToolRouter(IAnthropicClient? client, AnthropicRoute
             return new(use.Name, arguments);
         }
         return null;
-    }
-
-    private bool TryConsume()
-    {
-        lock (_sync)
-        {
-            var day = DateOnly.FromDateTime(time.GetUtcNow().UtcDateTime);
-            if (_day != day) { _day = day; _count = 0; }
-            if (_count >= options.DailyRequestLimit) return false;
-            _count++;
-            return true;
-        }
     }
 }

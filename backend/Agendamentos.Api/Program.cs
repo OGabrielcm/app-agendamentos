@@ -124,6 +124,7 @@ builder.Services.AddScoped<McpServer>();
 builder.Services.AddOptions<AnthropicRouterOptions>().BindConfiguration(AnthropicRouterOptions.Section).ValidateOnStart();
 builder.Services.AddSingleton<IValidateOptions<AnthropicRouterOptions>, AnthropicRouterOptionsValidator>();
 builder.Services.AddSingleton<LocalKeywordRouter>();
+builder.Services.AddSingleton<IAssistantModelQuota, AuditAssistantModelQuota>();
 builder.Services.AddSingleton<IAssistantToolRouter>(AnthropicToolRouter.Create);
 builder.Services.AddScoped<AssistantChatService>();
 builder.Services.AddHttpClient<IAgendaAssistantModel, OllamaAgendaAssistantModel>()
