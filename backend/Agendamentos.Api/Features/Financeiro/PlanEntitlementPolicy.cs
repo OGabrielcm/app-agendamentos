@@ -27,10 +27,11 @@ public static class PlanEntitlementPolicy
     public static async Task EnsurePersonalFinanceAsync(AppDbContext db, Guid userId, DateTime now,
         CancellationToken ct)
     {
-        if (!await HasPersonalFinanceAsync(db, userId, now, ct))
-            throw new BusinessException(403, "FINANCEIRO_BLOQUEADO",
-                "O teste do Financeiro terminou. Assine o plano pago para continuar; a exportação dos seus dados continua liberada.");
+        if (!await HasPersonalFinanceAsync(db, userId, now, ct)) throw FinanceBlocked();
     }
+
+    public static BusinessException FinanceBlocked() => new(403, "FINANCEIRO_BLOQUEADO",
+        "O Financeiro está bloqueado sem plano pago ou teste vigente. A exportação dos seus dados continua liberada.");
 
     public static async Task<bool> HasPersonalPaidCycleAsync(AppDbContext db, Guid userId,
         DateTime now, CancellationToken ct) =>

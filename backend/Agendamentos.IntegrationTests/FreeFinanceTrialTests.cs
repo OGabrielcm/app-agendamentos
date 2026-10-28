@@ -85,8 +85,7 @@ public sealed class FreeFinanceTrialTests(PostgresFixture fixture) : DatabaseTes
         await using (var db = Fixture.CreateContext())
             Assert.Equal(1, await db.Set<PersonalExpense>().CountAsync());
 
-        var export = await owner.GetAsync("/api/v2/minha-conta/exportacao");
-        Assert.NotEqual(HttpStatusCode.Forbidden, export.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync("/api/v2/minha-conta/exportacao")).StatusCode);
     }
 
     [Fact]
@@ -103,5 +102,63 @@ public sealed class FreeFinanceTrialTests(PostgresFixture fixture) : DatabaseTes
         Assert.False(rights.CanReadFinancialHistory);
         Assert.Null(rights.FinanceTrialEndsAtUtc);
         Assert.Equal("FINANCEIRO_BLOQUEADO", await Code(await owner.GetAsync(Summary)));
+    }
+
+    [Fact]
+    public async Task After_expiry_commands_reconcile_and_existing_expenses_settle_but_new_entries_are_blocked()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString);
+        var (owner, actor) = await TrialAsync(api);
+        var paidCommand = Guid.NewGuid();
+        var openCommand = Guid.NewGuid();
+        var paid = await (await owner.PostAsJsonAsync(Expenses, new
+        {
+            commandId = paidCommand, amountCents = 4000, occurrenceDate = DateTime.UtcNow.ToString("yyyy-MM-dd"),
+            category = "Material", description = "Paga no teste"
+        })).Content.ReadFromJsonAsync<JsonElement>();
+        var open = await (await owner.PostAsJsonAsync(Expenses, new
+        {
+            commandId = openCommand, amountCents = 1500, occurrenceDate = DateTime.UtcNow.ToString("yyyy-MM-dd"),
+            category = "Material", description = "Em aberto"
+        })).Content.ReadFromJsonAsync<JsonElement>();
+        var payment = Guid.NewGuid();
+        Assert.Equal(HttpStatusCode.OK, (await owner.PostAsJsonAsync(
+            $"{Expenses}/{paid.GetProperty("id").GetGuid()}/marcar-paga", new { commandId = payment })).StatusCode);
+        await CreatedAsync(actor, DateTime.UtcNow.AddDays(-31));
+
+        var lookup = await owner.GetFromJsonAsync<JsonElement>($"{Expenses}/comandos/{paidCommand}");
+        Assert.Equal("Created", lookup.GetProperty("state").GetString());
+        Assert.Equal(HttpStatusCode.OK, (await owner.PostAsJsonAsync(
+            $"{Expenses}/{paid.GetProperty("id").GetGuid()}/marcar-paga", new { commandId = payment })).StatusCode);
+
+        Assert.Equal(HttpStatusCode.OK, (await owner.PostAsJsonAsync(
+            $"{Expenses}/{open.GetProperty("id").GetGuid()}/marcar-paga", new { commandId = Guid.NewGuid() })).StatusCode);
+        var newExpense = await owner.PostAsJsonAsync(Expenses, Expense());
+        Assert.Equal(HttpStatusCode.Forbidden, newExpense.StatusCode);
+        Assert.Equal("FINANCEIRO_BLOQUEADO", await Code(newExpense));
+        await using var db = Fixture.CreateContext();
+        Assert.Equal(2, await db.Set<PersonalExpensePayment>().CountAsync());
+        Assert.Equal(2, await db.Set<PersonalExpense>().CountAsync());
+    }
+
+    [Fact]
+    public async Task Export_after_expiry_keeps_the_financial_facts()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString);
+        var (owner, actor) = await TrialAsync(api);
+        var expense = await (await owner.PostAsJsonAsync(Expenses, Expense())).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(HttpStatusCode.OK, (await owner.PostAsJsonAsync(
+            $"{Expenses}/{expense.GetProperty("id").GetGuid()}/marcar-paga", new { commandId = Guid.NewGuid() })).StatusCode);
+        await CreatedAsync(actor, DateTime.UtcNow.AddDays(-31));
+
+        var export = await owner.GetAsync("/api/v2/minha-conta/exportacao");
+        Assert.Equal(HttpStatusCode.OK, export.StatusCode);
+        var body = await export.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(4, body.GetProperty("schemaVersion").GetInt32());
+        var exported = Assert.Single(body.GetProperty("expenses").EnumerateArray());
+        Assert.Equal(expense.GetProperty("id").GetGuid(), exported.GetProperty("id").GetGuid());
+        Assert.Equal(2500, exported.GetProperty("amountCents").GetInt64());
+        Assert.NotEqual(JsonValueKind.Null, exported.GetProperty("paidAtUtc").ValueKind);
+        Assert.Empty(body.GetProperty("receipts").EnumerateArray());
     }
 }

@@ -122,7 +122,7 @@ public sealed class PersonalDataExportTests(PostgresFixture fixture) : DatabaseT
         Assert.Equal("dados-pessoais-agenda.json", response.Content.Headers.ContentDisposition.FileName!.Trim('"'));
         Assert.True(response.Headers.CacheControl!.NoStore);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal(3, body.GetProperty("schemaVersion").GetInt32());
+        Assert.Equal(4, body.GetProperty("schemaVersion").GetInt32());
         Assert.Equal("personal-basic", body.GetProperty("scope").GetString());
         Assert.Equal(actor, body.GetProperty("profile").GetProperty("id").GetGuid());
         Assert.False(body.GetProperty("profile").GetProperty("emailConfirmed").GetBoolean());
@@ -130,7 +130,7 @@ public sealed class PersonalDataExportTests(PostgresFixture fixture) : DatabaseT
         Assert.Equal(12, body.GetProperty("settings").GetProperty("cancellationNoticeHours").GetInt32());
         Assert.True(body.GetProperty("settings").GetProperty("usesDefaultNoticeHours").GetBoolean());
         Assert.Equal("Etc/UTC", body.GetProperty("settings").GetProperty("timeZoneId").GetString());
-        foreach (var name in new[] { "customers", "services", "bookings", "proposals", "customerReviews" }) Assert.Empty(body.GetProperty(name).EnumerateArray());
+        foreach (var name in new[] { "customers", "services", "bookings", "proposals", "customerReviews", "expenses", "receipts" }) Assert.Empty(body.GetProperty(name).EnumerateArray());
         await using var db = Fixture.CreateContext();
         Assert.Empty(await db.Empresas.ToListAsync());
         Assert.Empty(await db.ContextBookingSettings.ToListAsync());
@@ -306,7 +306,7 @@ public sealed class PersonalDataExportTests(PostgresFixture fixture) : DatabaseT
         var raw = await response.Content.ReadAsStringAsync();
         var body = JsonDocument.Parse(raw).RootElement;
         var reviews = body.GetProperty("customerReviews").EnumerateArray().ToArray();
-        Assert.Equal(3, body.GetProperty("schemaVersion").GetInt32());
+        Assert.Equal(4, body.GetProperty("schemaVersion").GetInt32());
         Assert.Equal(3, reviews.Length);
         var ownPending = Assert.Single(reviews, x => x.GetProperty("id").GetGuid() == pending.Id);
         Assert.Equal(pending.FirstCustomerId, ownPending.GetProperty("firstCustomerId").GetGuid());

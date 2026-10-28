@@ -185,7 +185,7 @@ public sealed class PersonalExpenseTests(PostgresFixture fixture) : DatabaseTest
         var denied = await Send(free, Path, Payload());
         Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
         Assert.True(denied.Headers.CacheControl?.NoStore);
-        Assert.Equal("PERSONAL_FINANCIAL_RIGHT_REQUIRED", await Code(denied));
+        Assert.Equal("FINANCEIRO_BLOQUEADO", await Code(denied));
         await AssertCode(await free.Client.GetAsync(Path), HttpStatusCode.Forbidden, "FINANCEIRO_BLOQUEADO");
         var ended = await data.Paid(free.Id, null, data.Clock.Now.UtcDateTime);
         Assert.Equal(HttpStatusCode.Forbidden, (await Send(free, Path, Payload())).StatusCode);
@@ -607,7 +607,7 @@ public sealed class PersonalExpenseTests(PostgresFixture fixture) : DatabaseTest
     }
 
     [Fact]
-    public async Task DeletionPreviewStaysUnintegratedAndFreeExportIgnoresExpenses()
+    public async Task DeletionPreviewStaysUnintegratedAndExportIncludesExpenses()
     {
         var data = new ManualReceiptTestData(Fixture);
         await using var api = data.Api();
@@ -631,11 +631,13 @@ public sealed class PersonalExpenseTests(PostgresFixture fixture) : DatabaseTest
         Assert.Contains(previewAfter.GetProperty("dependencies").EnumerateArray(), x =>
             x.GetProperty("code").GetString() == "financeiro" && x.GetProperty("status").GetString() == "nao_integrada");
         Assert.False(previewAfter.GetProperty("canExecute").GetBoolean());
-        foreach (var property in exportBefore.EnumerateObject().Where(x => x.Name != "exportedAtUtc"))
+        foreach (var property in exportBefore.EnumerateObject().Where(x => x.Name is not ("exportedAtUtc" or "expenses")))
             Assert.Equal(property.Value.GetRawText(), exportAfter.GetProperty(property.Name).GetRawText());
-        var raw = previewAfter.GetRawText() + exportAfter.GetRawText();
-        Assert.DoesNotContain("privada F2", raw);
-        Assert.DoesNotContain(expense.Id.ToString(), raw);
+        var exported = Assert.Single(exportAfter.GetProperty("expenses").EnumerateArray());
+        Assert.Equal(expense.Id, exported.GetProperty("id").GetGuid());
+        Assert.Equal("Descrição privada F2", exported.GetProperty("description").GetString());
+        Assert.DoesNotContain("privada F2", previewAfter.GetRawText());
+        Assert.DoesNotContain(expense.Id.ToString(), previewAfter.GetRawText());
     }
 
     [Fact]

@@ -115,6 +115,8 @@ const statusLabel: Record<Item["status"], string> = {
   Faltou: "Faltou",
 };
 const reasonText: Record<string, string> = {
+  FINANCEIRO_BLOQUEADO:
+    "O Financeiro está bloqueado sem plano pago ou teste vigente.",
   PERSONAL_FINANCIAL_RIGHT_REQUIRED:
     "Registrar pagamento faz parte do plano pago.",
   FINANCIAL_SNAPSHOT_REQUIRED: "Este atendimento não tem preço registrado.",

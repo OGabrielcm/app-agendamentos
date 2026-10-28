@@ -498,9 +498,9 @@ public sealed class ManualBookingReceiptService(IDbContextFactory<AppDbContext> 
         return new(DateOnly.FromDayNumber(day), booking);
     }
 
-    private static BusinessException PaidRequired(ManualReceiptReceiverKind kind) => new(403,
-        kind == ManualReceiptReceiverKind.CompanyCash ? "COMPANY_PAID_CYCLE_REQUIRED" : "PERSONAL_FINANCIAL_RIGHT_REQUIRED",
-        "Uma nova declaração exige o direito financeiro pago da modalidade escolhida.");
+    private static BusinessException PaidRequired(ManualReceiptReceiverKind kind) => kind == ManualReceiptReceiverKind.CompanyCash
+        ? new(403, "COMPANY_PAID_CYCLE_REQUIRED", "Uma nova declaração exige o direito financeiro pago da modalidade escolhida.")
+        : PlanEntitlementPolicy.FinanceBlocked();
 
     private static BusinessException Conflict(string code, string message) => new(409, code, message);
 

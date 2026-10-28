@@ -113,6 +113,8 @@ const blockingLabels: Record<string, string> = {
     "A atribuição financeira após transferência precisa de revisão.",
   ZERO_PRICE_DECISION_PENDING:
     "O tratamento de preço zero aguarda definição; a confirmação está bloqueada.",
+  FINANCEIRO_BLOQUEADO:
+    "O Financeiro está bloqueado sem plano pago ou teste vigente.",
   PERSONAL_FINANCIAL_RIGHT_REQUIRED:
     "Esta modalidade exige direito vigente ao financeiro particular pago.",
   COMPANY_PAID_CYCLE_REQUIRED:

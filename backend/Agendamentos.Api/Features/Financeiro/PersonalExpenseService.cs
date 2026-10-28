@@ -224,7 +224,6 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
         {
             await db.Database.ExecuteSqlRawAsync("SET TRANSACTION READ ONLY", ct);
             await credential.VerifyAsync(db, clock, ct);
-            await PlanEntitlementPolicy.EnsurePersonalFinanceAsync(db, credential.Actor, clock.GetUtcNow().UtcDateTime, ct);
             var own = await OwnCommandAsync(db, credential.Actor, commandId, ct);
             result = own.Expense is not null
                 ? new(commandId, "Created", await ReadAsync(db, credential.Actor, own.Expense.Id, ct))
@@ -314,8 +313,7 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
         return new(DateOnly.FromDayNumber(day), id);
     }
 
-    private static BusinessException RightRequired() => new(403, "PERSONAL_FINANCIAL_RIGHT_REQUIRED",
-        "Uma nova despesa exige direito vigente ao financeiro particular pago.");
+    private static BusinessException RightRequired() => PlanEntitlementPolicy.FinanceBlocked();
 
     private static BusinessException Mismatch() => Conflict("EXPENSE_COMMAND_MISMATCH", "A chave já foi usada com dados ou comando diferentes.");
 
