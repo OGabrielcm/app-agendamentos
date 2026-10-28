@@ -18,7 +18,7 @@ import {
 } from "../../shared/phone";
 import { dateLabel, today } from "../../shared/time";
 import type { User } from "../../shared/types";
-import { useTheme } from "../../shared/theme";
+import { modes, useTheme, visuals } from "../../shared/theme";
 import PasswordChange from "./PasswordChange";
 import PixKeySettings from "../financeiro/PixKeySettings";
 import WorkingHoursSettings from "../agenda/WorkingHoursSettings";
@@ -269,7 +269,7 @@ function ProfileTab({
 }
 
 function ThemeSettings() {
-  const [theme, setTheme] = useTheme();
+  const { visual, mode, chooseVisual, chooseMode } = useTheme();
   return (
     <section className="panel access-panel" aria-labelledby="acc-theme">
       <div className="acc-head">
@@ -277,19 +277,33 @@ function ThemeSettings() {
           <h2 id="acc-theme">Aparência</h2>
           <p>Vale só neste aparelho.</p>
         </div>
-        <div className="fin-seg" role="group" aria-label="Tema">
-          {(
-            [
-              ["claro", "Claro"],
-              ["escuro", "Escuro"],
-              ["sistema", "Igual ao aparelho"],
-            ] as const
-          ).map(([id, label]) => (
+      </div>
+      <div className="acc-appearance">
+        <span id="acc-theme-visual">Tema</span>
+        <div
+          className="fin-seg"
+          role="group"
+          aria-labelledby="acc-theme-visual"
+        >
+          {visuals.map(([id, label]) => (
             <button
               key={id}
               type="button"
-              aria-pressed={theme === id}
-              onClick={() => setTheme(id)}
+              aria-pressed={visual === id}
+              onClick={() => chooseVisual(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <span id="acc-theme-mode">Modo</span>
+        <div className="fin-seg" role="group" aria-labelledby="acc-theme-mode">
+          {modes.map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={mode === id}
+              onClick={() => chooseMode(id)}
             >
               {label}
             </button>
