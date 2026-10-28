@@ -259,7 +259,7 @@ export default function ProfessionalClientsPage({
                   <span>Serviço</span>
                   <span>Tempo</span>
                   <span className="pro-price">Valor</span>
-                  <span>Disponibilidade</span>
+                  <span className="pro-avail">Disponibilidade</span>
                   <span className="pro-edit">Ações</span>
                 </div>
               ) : null}
