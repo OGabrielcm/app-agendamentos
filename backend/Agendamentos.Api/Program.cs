@@ -67,6 +67,12 @@ builder.Services.AddSingleton(services =>
 });
 builder.Services.AddScoped<AgendaClock>();
 builder.Services.AddScoped<AccountProvisioner>();
+builder.Services.AddOptions<AccountEmailOptions>().BindConfiguration("Email").ValidateOnStart();
+builder.Services.AddSingleton<IValidateOptions<AccountEmailOptions>, AccountEmailOptionsValidator>();
+builder.Services.AddSingleton<IEmailTransport, LocalAccountEmailTransport>();
+builder.Services.AddScoped<AccountMessageQueue>();
+builder.Services.AddScoped<AccountMessageDispatcher>();
+builder.Services.AddHostedService<AccountMessageWorker>();
 builder.Services.AddScoped<StagingSyntheticSeed>();
 builder.Services.AddScoped<PersonalDataExportService>();
 builder.Services.AddScoped<Agendamentos.Api.Privacy.PrivacyInventoryService>();

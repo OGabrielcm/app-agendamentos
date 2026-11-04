@@ -69,7 +69,7 @@ public sealed class ProfessionalProfileTests(PostgresFixture fixture) : Database
         var connection = await Fixture.CreateEmptyDatabaseAsync();
         await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connection).Options);
         var migrator = db.GetService<IMigrator>();
-        await migrator.MigrateAsync();
+        await migrator.MigrateAsync(migration);
         Assert.False(db.Database.HasPendingModelChanges());
         var user = new Usuario { Id = Guid.NewGuid(), Nome = "Perfil QA", UserName = "perfil@example.test", Email = "perfil@example.test" };
         db.Users.Add(user);

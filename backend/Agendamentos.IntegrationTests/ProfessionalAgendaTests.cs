@@ -282,7 +282,7 @@ public sealed class ProfessionalAgendaTests(PostgresFixture fixture) : DatabaseT
         var connection = await Fixture.CreateEmptyDatabaseAsync();
         await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connection).Options);
         var migrator = db.GetService<IMigrator>();
-        await migrator.MigrateAsync();
+        await migrator.MigrateAsync(migration);
         Assert.False(db.Database.HasPendingModelChanges());
         var user = new Usuario { Id = Guid.NewGuid(), Nome = "Agenda QA", UserName = "agenda@example.test", Email = "agenda@example.test" };
         db.Users.Add(user);
