@@ -13,7 +13,7 @@ namespace Agendamentos.Api.Accounts;
 
 // Cada tentativa de uma alteração de conta usa contexto/Identity novos e uma única transação.
 public sealed class AccountAdministration(IServiceScopeFactory scopes, TimeProvider clock,
-    AccountMessageQueue messages, IOptions<AccountEmailOptions> emailOptions)
+    AccountMessageQueue messages, IOptions<AccountEmailOptions> emailOptions, IOptions<SignupOptions> signupOptions)
 {
     public Task<bool> RequestRecoveryAsync(string email, CancellationToken ct) => Execute(async (db, users) =>
     {
@@ -34,7 +34,7 @@ public sealed class AccountAdministration(IServiceScopeFactory scopes, TimeProvi
         var link = await db.AccountLinks.Include(x => x.User).SingleOrDefaultAsync(x =>
             x.TokenHash == hash && x.Purpose == "verificacao" && x.CompanyInvitationId == null, ct);
         if (link is null || link.UsedAt.HasValue || link.ExpiresAt <= now || !link.User.AccessEnabled ||
-            link.User.PendingInvitation || link.SecurityStamp != link.User.SecurityStamp) throw InvalidLink();
+            link.User.PendingInvitation || link.User.PendingSignup || link.SecurityStamp != link.User.SecurityStamp) throw InvalidLink();
         link.User.EmailConfirmed = true;
         Ensure(await users.UpdateAsync(link.User));
         link.UsedAt = now;
@@ -49,7 +49,7 @@ public sealed class AccountAdministration(IServiceScopeFactory scopes, TimeProvi
         var query = db.Users.AsNoTracking().OrderBy(x => x.Nome).ThenBy(x => x.Id);
         var total = await query.CountAsync(ct);
         var records = await query.Skip((page - 1) * 25).Take(25).Select(x =>
-            new AccountDto(x.Id, x.Nome, x.Email!, x.AccessEnabled, x.CanManageUsers, x.PendingInvitation)).ToListAsync(ct);
+            new AccountDto(x.Id, x.Nome, x.Email!, x.AccessEnabled, x.CanManageUsers, x.PendingInvitation, x.PendingSignup)).ToListAsync(ct);
         return new AccountPage(records, total, page);
     }, ct);
 
@@ -82,6 +82,7 @@ public sealed class AccountAdministration(IServiceScopeFactory scopes, TimeProvi
         await Manager(db, actor, ct);
         var user = await db.Users.SingleOrDefaultAsync(x => x.Id == id, ct) ?? throw BusinessException.NotFound();
         if (input.Habilitada is null || input.GerenciaContas is null) throw BusinessException.Invalid();
+        if (user.PendingSignup && input.GerenciaContas.Value) throw SignupRules.PendingAccount();
         if (user.CanManageUsers && user.AccessEnabled && !user.PendingInvitation && (!input.Habilitada.Value || !input.GerenciaContas.Value) &&
             await db.Users.CountAsync(x => x.CanManageUsers && x.AccessEnabled && !x.PendingInvitation, ct) <= 1)
             throw new BusinessException(409, "ULTIMO_GESTOR", "Mantenha pelo menos um gestor habilitado com acesso confirmado.");
@@ -97,6 +98,7 @@ public sealed class AccountAdministration(IServiceScopeFactory scopes, TimeProvi
     {
         await Manager(db, actor, ct);
         var user = await db.Users.SingleOrDefaultAsync(x => x.Id == id, ct) ?? throw BusinessException.NotFound();
+        if (user.PendingSignup) throw SignupRules.PendingAccount();
         if (!user.AccessEnabled) throw new BusinessException(409, "CONTA_BLOQUEADA", "Desbloqueie a conta antes de gerar um link de acesso.");
         // Reemitir expira links anteriores; sessões só são revogadas quando a senha muda.
         var now = clock.GetUtcNow().UtcDateTime;
@@ -111,17 +113,33 @@ public sealed class AccountAdministration(IServiceScopeFactory scopes, TimeProvi
         var hash = AccountSecrets.Hash(input.Token) ?? throw InvalidLink();
         var now = clock.GetUtcNow().UtcDateTime;
         var link = await db.AccountLinks.Include(x => x.User).SingleOrDefaultAsync(x => x.TokenHash == hash, ct);
+        if (link?.Purpose == "cadastro")
+        {
+            if (!signupOptions.Value.Enabled || !emailOptions.Value.AccountMessages) throw InvalidLink();
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"AspNetUsers\" WHERE \"Id\" = {link.UserId} FOR UPDATE", ct);
+            now = await SignupRules.DatabaseNowAsync(db, ct);
+        }
         if (link is null || link.UsedAt.HasValue || link.ExpiresAt <= now || !link.User.AccessEnabled ||
             link.SecurityStamp != link.User.SecurityStamp || !await ValidPurpose(db, link, now, ct))
             throw InvalidLink();
         var user = link.User;
+        if (link.Purpose == "cadastro")
+        {
+            SignupRules.RequireNotice(input.AceiteVersao, signupOptions.Value);
+            user.Nome = SignupRules.Name(input.Nome);
+            user.PrivacyNoticeVersion = signupOptions.Value.PrivacyNoticeVersion;
+            user.PrivacyAcceptedAtUtc = now;
+            user.PendingSignup = false;
+            user.SignupRequestedAtUtc = null;
+            user.EmailConfirmed = true;
+        }
         Ensure(await users.ResetPasswordAsync(user, await users.GeneratePasswordResetTokenAsync(user), input.Senha));
         user.PendingInvitation = false;
         user.AccessFailedCount = 0;
         user.LockoutEnd = null;
         Ensure(await users.UpdateAsync(user));
         link.UsedAt = now;
-        Audit(db, user.Id, "AcessoDefinido", user.Id);
+        Audit(db, user.Id, link.Purpose == "cadastro" ? "CadastroConcluido" : "AcessoDefinido", user.Id);
         if (link.Purpose == "recuperacao")
             await messages.EnqueueInTransactionAsync(db, user.Id, AccountMessageKind.SenhaAlterada, ct);
         return true;
@@ -129,7 +147,7 @@ public sealed class AccountAdministration(IServiceScopeFactory scopes, TimeProvi
 
     public Task<bool> ChangePasswordAsync(Guid actor, ChangePasswordInput input, CancellationToken ct) => Execute(async (db, users) =>
     {
-        var user = await db.Users.SingleOrDefaultAsync(x => x.Id == actor && x.AccessEnabled && !x.PendingInvitation, ct) ?? throw BusinessException.Forbidden();
+        var user = await db.Users.SingleOrDefaultAsync(x => x.Id == actor && x.AccessEnabled && !x.PendingInvitation && !x.PendingSignup, ct) ?? throw BusinessException.Forbidden();
         Ensure(await users.ChangePasswordAsync(user, input.SenhaAtual, input.NovaSenha));
         Audit(db, actor, "SenhaAlterada", actor);
         await messages.EnqueueInTransactionAsync(db, actor, AccountMessageKind.SenhaAlterada, ct);
@@ -139,7 +157,7 @@ public sealed class AccountAdministration(IServiceScopeFactory scopes, TimeProvi
     public Task<bool> GrantManagerAsync(string email, CancellationToken ct) => Execute(async (db, users) =>
     {
         var user = await users.FindByEmailAsync(InputText.Required(email, 256)) ?? throw BusinessException.NotFound();
-        if (!user.AccessEnabled || user.PendingInvitation) throw BusinessException.Invalid();
+        if (!user.AccessEnabled || user.PendingInvitation || user.PendingSignup) throw BusinessException.Invalid();
         if (user.CanManageUsers) return true;
         user.CanManageUsers = true;
         Ensure(await users.UpdateSecurityStampAsync(user));
@@ -161,13 +179,14 @@ public sealed class AccountAdministration(IServiceScopeFactory scopes, TimeProvi
     {
         if (!await db.Users.AnyAsync(x => x.Id == actor && x.CanManageUsers && x.AccessEnabled && !x.PendingInvitation, ct)) throw BusinessException.Forbidden();
     }
-    private static AccountDto Dto(Usuario x) => new(x.Id, x.Nome, x.Email!, x.AccessEnabled, x.CanManageUsers, x.PendingInvitation);
+    private static AccountDto Dto(Usuario x) => new(x.Id, x.Nome, x.Email!, x.AccessEnabled, x.CanManageUsers, x.PendingInvitation, x.PendingSignup);
     private static BusinessException InvalidLink() => new(400, "LINK_INVALIDO", "Link inválido, usado ou expirado. Solicite outro ao responsável.");
     private static Task<bool> ValidPurpose(AppDbContext db, AccountLink link, DateTime now, CancellationToken ct) =>
         link.Purpose switch
         {
-            "convite" => Task.FromResult(link.User.PendingInvitation && link.CompanyInvitationId is null),
-            "recuperacao" => Task.FromResult(!link.User.PendingInvitation && link.CompanyInvitationId is null),
+            "convite" => Task.FromResult(!link.User.PendingSignup && link.User.PendingInvitation && link.CompanyInvitationId is null),
+            "recuperacao" => Task.FromResult(!link.User.PendingSignup && !link.User.PendingInvitation && link.CompanyInvitationId is null),
+            "cadastro" => Task.FromResult(link.CompanyInvitationId is null && SignupRules.Eligible(link.User, now)),
             "empresa" when link.User.PendingInvitation && link.CompanyInvitationId is { } invitationId =>
                 db.CompanyInvitations.AnyAsync(x => x.Id == invitationId && x.InviteeId == link.UserId &&
                     x.Status == InvitationStatus.Pending && x.ExpiresAtUtc > now, ct),

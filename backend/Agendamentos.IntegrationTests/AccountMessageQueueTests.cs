@@ -410,7 +410,7 @@ public sealed class AccountMessageQueueTests(PostgresFixture fixture) : Database
         await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
             .UseNpgsql(connectionString).Options);
 
-        await db.Database.MigrateAsync();
+        await db.GetService<IMigrator>().MigrateAsync(accountMessageMigration);
         var applied = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
         Assert.Equal(accountMessageMigration, applied[^1]);
 

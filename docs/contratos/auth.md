@@ -20,6 +20,16 @@ JWT permanece em memória. Na E2, uma sessão opaca em cookie HttpOnly permite r
 
 ## Criar a primeira conta
 
+### Cadastro aberto sintético, desligado por padrão
+
+O backend de cadastro exige `Signup__Enabled=true` e `Email__AccountMessages=true`, somente com contas no domínio sintético configurado. Ambos permanecem falsos no staging. `GET /api/acesso/recursos` informa as duas capacidades públicas; `cadastro/configuracao` fornece nome do app e versão/URLs dos avisos configurados somente quando o cadastro está habilitado. A configuração legal começa vazia: D-C4 continua bloqueante para dados reais, sem texto de privacidade ou termos inventado pelo código.
+
+`POST /api/acesso/cadastro` recebe `{nome,email,aceiteVersao}` e retorna um `202` genérico. Nome e versão são provisórios; nenhum aceite é persistido no pedido anônimo. A conta pendente não tem senha nem privilégios e não pode entrar, verificar e-mail ou recuperar senha por outra finalidade. A cota global é de 50 contas novas por hora, contada por `SignupCreatedAtUtc` imutável, inclusive depois da ativação. Reenvios e login não consomem essa cota; com a cota cheia, endereço novo recebe o mesmo `202`, sem conta ou job novo.
+
+O link nasce no despacho, no fragmento `#/ativar?source=signup&token=...`. `POST /api/acesso/cadastro/consultar` recebe `{token}` sem consumi-lo. No consumo em `definir-senha`, nome e `aceiteVersao` são exigidos novamente; senha, nome confirmado, prova de aceite, confirmação do e-mail, ativação e auditoria são gravados na mesma transação. Aviso desatualizado recebe `409 AVISO_DESATUALIZADO` com a versão vigente, sem consumir o link.
+
+O prazo é de sete dias desde o último pedido, revalidado pelo relógio do banco na reserva, consulta, consumo e limpeza. O link vale no máximo 24 horas e nunca ultrapassa esse prazo. A rotina diária percorre lotes: preserva contas com convites, auditoria ou outras FKs, expirando o cadastro e cancelando/cercando jobs; só remove conta sem histórico e com todos os jobs finais, junto das próprias mensagens e links. Contas ativadas não entram na limpeza. [Contrato aprovado na #102](../propostas/contrato-cadastro-aberto-2026-10-19.md).
+
 Depois de aplicar as migrations, com as variáveis carregadas e build Release atualizado:
 
 ```bash
