@@ -7,7 +7,6 @@ TestResults
 .env
 .env.*
 frontend/dist
-frontend/.vercel
 frontend/playwright-report
 frontend/test-results
 **/.env

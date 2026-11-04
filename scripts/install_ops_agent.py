@@ -10,7 +10,7 @@ args=parser.parse_args()
 state=Path.home()/'Library/Application Support/AgendaOperations'
 state.mkdir(parents=True,exist_ok=True,mode=0o700);state.chmod(0o700)
 config={'sourceRoot':str(ROOT),'mode':'railway-ssh','stateDir':str(state),'sshConfig':str(ROOT/'work/deploy/ssh-config'),'docker':shutil.which('docker'),
- 'frontendUrl':'https://app-agendamentos-alpha.vercel.app','healthUrl':'https://api-production-ef992.up.railway.app/health/ready',
+ 'healthUrl':'https://api-production-ef992.up.railway.app/health/ready',
  'retentionDays':7,'notify':True,'reportToApi':args.report_to_api}
 if not config['docker'] or not Path(config['sshConfig']).is_file():raise SystemExit('Docker e configuração SSH do projeto são necessários')
 config_path=state/'config.json'

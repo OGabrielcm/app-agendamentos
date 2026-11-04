@@ -404,7 +404,7 @@ public sealed class AccountMessageQueueTests(PostgresFixture fixture) : Database
     [Fact]
     public async Task AccountMessageMigrationRefusesRollbackToCompanyBookingExceptionAndPreservesTables()
     {
-        const string accountMessageMigration = "20261020204107_AddAccountMessageQueue";
+        const string accountMessageMigration = "20261104191048_AddAccountMessageQueue";
         const string previousMigration = "20261017204052_AddCompanyBookingExceptionProposals";
         var connectionString = await Fixture.CreateEmptyDatabaseAsync();
         await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()

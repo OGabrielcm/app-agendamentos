@@ -16,9 +16,9 @@ Decisão da fase 5: React + Vite + TypeScript, interface SPA para a API separada
 
 ## Direção visual
 
-Agenda editorial, tranquila e utilitária. Navegação verde floresta, área de trabalho creme, cartões brancos e destaques em verde claro. Tipografia Manrope para leitura e controles; DM Serif Display para títulos. Fontes locais, sem dependência de Google Fonts em runtime.
+Agenda tranquila e utilitária, com quatro temas escolhidos em Minha conta > Aparência (tersk, Twitter, Elegant Luxury, great lab.), cada um com modo claro e escuro, guardados só no aparelho. Os temas mudam cores, sombras e cantos; a tipografia é a mesma em todos: Inter local (woff2 em `frontend/public/fonts`, licença OFL), peso 700 nos títulos, sem Google Fonts em runtime.
 
-Tokens: floresta #173d35; ação #285e4c; destaque #d6e8a8; fundo #f5f5ef; borda #e2e6dc; texto secundário #6c7c72; erro #a54535. Estado sempre identificado por texto, não somente por cor.
+Tokens semânticos por tema em `frontend/src/shared/styles.css` (`--paper`, `--card`, `--ink`, `--muted`, `--pine`/`--on-pine`, `--lime`/`--on-lime`, `--red`, `--rail*`), aplicados por `data-theme` e `data-mode` no `<html>`; componentes não usam cor solta. Texto com pelo menos 4,5:1 nos 8 casos. Estado sempre identificado por texto, não somente por cor.
 
 ## Comportamento
 

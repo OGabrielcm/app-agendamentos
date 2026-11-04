@@ -32,7 +32,7 @@ Requisições mutáveis de navegador com cookie exigem X-Agenda-Request:1 e, hav
 
 ## Publicação e configuração
 
-frontend/vercel.json encaminha /api/:path* para a API Railway, sem cache. Na Vercel, VITE_API_BASE_URL deve ficar vazio para o navegador usar a mesma origem. No Railway, Session__SecureCookie=true. HTTP local de QA usa Session__SecureCookie=false explicitamente. O assistente antigo não pertence a este contrato.
+A imagem única do Railway entrega a interface e /api na mesma origem, sem cache nas rotas da API. VITE_API_BASE_URL fica vazio para o navegador usar a mesma origem. A Vercel foi retirada em 23/10/2026. No Railway, Session__SecureCookie=true. HTTP local de QA usa Session__SecureCookie=false explicitamente. O assistente antigo não pertence a este contrato.
 
 O encaminhamento e os cookies precisam ser medidos no domínio real após publicar. Os testes locais não substituem essa prova.
 

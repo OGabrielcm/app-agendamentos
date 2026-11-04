@@ -90,14 +90,35 @@ public static class StagingSyntheticSeedCommand
     }
 }
 
-public sealed class StagingSyntheticSeed(AppDbContext db, UserManager<Usuario> users,
+public sealed partial class StagingSyntheticSeed(AppDbContext db, UserManager<Usuario> users,
     AgendaClock agendaClock, ContextBookingService personalBookings,
-    CompanyBookingService companyBookings, TimeProvider clock)
+    CompanyBookingService companyBookings, BookingFinancialSnapshotService financialSnapshots,
+    ManualBookingReceiptService receipts, TimeProvider clock)
 {
     private const long AdvisoryLockKey = 5_601_090_683_053_010_125;
     private const string PilotReason = "Seed sintético autorizado para teste interno em staging.";
     private static readonly Guid CompletionMarkerId = Guid.Parse("80000000-0000-4000-8000-000000000001");
     private static readonly Guid KitBCompletionMarkerId = Guid.Parse("80000000-0000-4000-8000-000000000002");
+    private static readonly Guid IndependentProfessionalCompletionMarkerId =
+        Guid.Parse("80000000-0000-4000-8000-000000000003");
+    private static readonly Guid IndependentProfessionalPaidCycleId =
+        Guid.Parse("90000000-0000-4000-8000-000000000001");
+    private const string IndependentProfessionalPaidCycleEvidence = "staging-sintetico-profissional-autonomo";
+    private static readonly Guid ManagerPaidCycleId = Guid.Parse("90000000-0000-4000-8000-000000000002");
+    private const string ManagerPaidCycleEvidence = "staging-sintetico-gestor";
+    private static readonly Guid ManagerDemoMarkerId = Guid.Parse("80000000-0000-4000-8000-000000000004");
+    private const int DemoPastDays = 14;
+    private const int DemoFutureDays = 10;
+    private static readonly string[] DemoCustomerNames =
+    [
+        "Ana Souza", "Bruno Lima", "Carla Dias", "Diego Alves",
+        "Elisa Rocha", "Fábio Nunes", "Gabriela Melo", "Hugo Prado"
+    ];
+    private static readonly (string Name, int Minutes, decimal Price)[] DemoServices =
+    [
+        ("Corte", 30, 50m), ("Barba", 30, 40m), ("Escova", 45, 70m), ("Hidratação", 60, 90m), ("Coloração", 90, 180m)
+    ];
+    private static readonly string[] DemoMethods = ["Pix", "Credito", "Debito", "Dinheiro", "Pix"];
 
     private static readonly AccountDefinition Manager = new(
         Guid.Parse("10000000-0000-4000-8000-000000000001"), "staging.manager@synthetic.invalid",
@@ -120,6 +141,9 @@ public sealed class StagingSyntheticSeed(AppDbContext db, UserManager<Usuario> u
     private static readonly AccountDefinition KitBGuest = new(
         Guid.Parse("10000000-0000-4000-8000-000000000007"), "staging.kitb.guest@synthetic.invalid",
         "QA SINTÉTICO Kit B Convidado", "SyntheticStaging:KitBGuestPassword");
+    private static readonly AccountDefinition IndependentProfessional = new(
+        Guid.Parse("10000000-0000-4000-8000-000000000008"), "staging.independent.professional@synthetic.invalid",
+        "QA SINTÉTICO Staging Profissional Autônomo", "SyntheticStaging:IndependentProfessionalPassword");
 
     private static readonly Guid CompanyId = Guid.Parse("20000000-0000-4000-8000-000000000001");
     private static readonly Guid SpaceId = Guid.Parse("30000000-0000-4000-8000-000000000001");
@@ -213,6 +237,20 @@ public sealed class StagingSyntheticSeed(AppDbContext db, UserManager<Usuario> u
                 await MarkCompletedAsync(KitBCompletionMarkerId, "Staging.KitBConcluido", KitBManager.Id, KitBCompanyId,
                     "Kit B sintético aplicado.", ct);
             }
+
+            if (!await IsIndependentProfessionalCompletedAsync(ct))
+            {
+                var password = ReadIndependentProfessionalPassword(configuration);
+                await EnsureAccountAsync(IndependentProfessional, password, ct);
+                await EnsureIndependentProfessionalHasNoCompanyAssociationAsync(ct);
+                await MarkIndependentProfessionalCompletedAsync(ct);
+            }
+
+            await EnsurePaidCycleAsync(ManagerPaidCycleId, Manager.Id, ManagerPaidCycleEvidence, ct);
+            await EnsurePaidCycleAsync(IndependentProfessionalPaidCycleId, IndependentProfessional.Id,
+                IndependentProfessionalPaidCycleEvidence, ct);
+            await EnsureManagerDemoAsync(ct);
+            await EnsurePlanStatesAsync(configuration, ct);
         }
         finally
         {
@@ -250,6 +288,235 @@ public sealed class StagingSyntheticSeed(AppDbContext db, UserManager<Usuario> u
         await db.SaveChangesAsync(ct);
     }
 
+    private async Task<bool> IsIndependentProfessionalCompletedAsync(CancellationToken ct)
+    {
+        var marker = await db.AuditEvents.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.Id == IndependentProfessionalCompletionMarkerId, ct);
+        if (marker is null) return false;
+        if (marker.Action != "Staging.ProfissionalAutonomoConcluido" || marker.EmpresaId is not null ||
+            marker.ActorId is not null || marker.ResourceId != IndependentProfessional.Id)
+            throw new InvalidOperationException("O marcador append-only do profissional autônomo diverge.");
+        return true;
+    }
+
+    private async Task MarkIndependentProfessionalCompletedAsync(CancellationToken ct)
+    {
+        db.AuditEvents.Add(new AuditEvent
+        {
+            Id = IndependentProfessionalCompletionMarkerId,
+            Action = "Staging.ProfissionalAutonomoConcluido",
+            ResourceId = IndependentProfessional.Id,
+            OccurredAt = clock.GetUtcNow().UtcDateTime
+        });
+        await db.SaveChangesAsync(ct);
+    }
+
+    private async Task EnsureIndependentProfessionalHasNoCompanyAssociationAsync(CancellationToken ct)
+    {
+        var userId = IndependentProfessional.Id;
+        var user = await db.Users.SingleAsync(x => x.Id == userId, ct);
+        if (user.PendingInvitation || await db.Empresas.AnyAsync(x => x.ProprietarioId == userId, ct) ||
+            await db.CompanyInvitations.AnyAsync(x => x.InviteeId == userId, ct) ||
+            await db.VinculosEmpresa.AnyAsync(x => x.UsuarioId == userId, ct) ||
+            await db.ContractedPeriods.AnyAsync(x => x.Invitation.InviteeId == userId, ct))
+            throw new InvalidOperationException(
+                "A conta profissional autônoma possui vínculo empresarial; nenhuma alteração foi aplicada.");
+    }
+
+    private async Task EnsurePaidCycleAsync(Guid cycleId, Guid ownerId, string evidence, CancellationToken ct)
+    {
+        var cycles = db.Set<SubscriptionPaidCycle>().IgnoreQueryFilters();
+        var existing = await cycles.AsNoTracking().SingleOrDefaultAsync(x => x.Id == cycleId, ct);
+        if (existing is not null)
+        {
+            if (existing.PersonalOwnerId != ownerId || existing.CompanyId is not null ||
+                existing.Origin != PaidCycleOrigin.SyntheticTest || existing.EvidenceReference != evidence)
+                throw new InvalidOperationException("O ciclo pago sintético existente diverge; nenhuma alteração foi aplicada.");
+            return;
+        }
+        if (await cycles.AnyAsync(x => x.Origin == PaidCycleOrigin.SyntheticTest && x.EvidenceReference == evidence, ct))
+            throw new InvalidOperationException("Existe um ciclo pago sintético fora do ID fixo.");
+        var now = clock.GetUtcNow().UtcDateTime;
+        db.Set<SubscriptionPaidCycle>().Add(new SubscriptionPaidCycle
+        {
+            Id = cycleId,
+            PersonalOwnerId = ownerId,
+            StartsAtUtc = now,
+            EndsAtUtc = now.AddDays(365),
+            RecordedAtUtc = now,
+            Origin = PaidCycleOrigin.SyntheticTest,
+            EvidenceReference = evidence
+        });
+        await db.SaveChangesAsync(ct);
+    }
+
+    private async Task EnsureManagerDemoAsync(CancellationToken ct)
+    {
+        if (await db.AuditEvents.AsNoTracking().AnyAsync(x => x.Id == ManagerDemoMarkerId, ct)) return;
+        var manager = await db.Users.AsNoTracking().SingleOrDefaultAsync(x => x.Id == Manager.Id, ct);
+        var now = clock.GetUtcNow().UtcDateTime;
+        if (manager is null || !manager.AccessEnabled || manager.PendingInvitation || manager.CanManageUsers ||
+            !await PlanEntitlementPolicy.HasPersonalPaidCycleAsync(db, Manager.Id, now, ct)) return;
+
+        var customers = DemoCustomerNames.Select((name, index) => new CustomerDefinition(DemoId(0x51, index + 1),
+            null, Manager.Id, Manager.Id, name, $"staging.demo-cliente-{index + 1}@synthetic.invalid",
+            $"00000000{index + 101}")).ToArray();
+        var services = DemoServices.Select((service, index) => new ServiceDefinition(DemoId(0x61, index + 1),
+            null, Manager.Id, service.Name, service.Minutes, service.Price)).ToArray();
+        foreach (var customer in customers) await EnsureCustomerAsync(customer, ct);
+        foreach (var service in services) await EnsureServiceAsync(service, Manager.Id, ct);
+
+        var today = DateOnly.FromDateTime(agendaClock.LocalNow);
+        var past = new List<(ContextBooking Booking, int Index)>();
+        await using (var transaction = await db.Database.BeginTransactionAsync(ct))
+        {
+            var index = 0;
+            for (var offset = -DemoPastDays; offset <= -1; offset++)
+            {
+                var date = today.AddDays(offset);
+                if (date.DayOfWeek == DayOfWeek.Sunday) continue;
+                foreach (var start in offset % 2 == 0 ? new[] { new TimeOnly(9, 0), new TimeOnly(14, 0) }
+                    : new[] { new TimeOnly(10, 30), new TimeOnly(15, 30) })
+                {
+                    index++;
+                    var id = DemoId(0x71, index);
+                    var customer = customers[index % customers.Length];
+                    var service = services[index % services.Length];
+                    var status = index % 9 == 0 ? ContextBookingStatus.NaoCompareceu :
+                        index % 13 == 0 ? ContextBookingStatus.Cancelado : ContextBookingStatus.Concluido;
+                    var existing = await db.ContextBookings.SingleOrDefaultAsync(x => x.Id == id, ct);
+                    if (existing is not null)
+                    {
+                        past.Add((existing, index));
+                        continue;
+                    }
+                    var end = start.AddMinutes(service.DurationMinutes);
+                    var startsAt = TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(start), agendaClock.Zone);
+                    if (await ManagerBusyAsync(startsAt, startsAt.AddMinutes(service.DurationMinutes), ct)) continue;
+                    var booking = new ContextBooking
+                    {
+                        Id = id,
+                        PersonalOwnerId = Manager.Id,
+                        ProfessionalId = Manager.Id,
+                        CustomerId = customer.Id,
+                        IdentityCustomerId = customer.Id,
+                        ServiceId = service.Id,
+                        ServiceName = service.Name,
+                        DurationMinutes = service.DurationMinutes,
+                        Price = service.Price,
+                        Date = date,
+                        StartTime = start,
+                        EndTime = end,
+                        StartsAtUtc = startsAt,
+                        EndsAtUtc = startsAt.AddMinutes(service.DurationMinutes),
+                        CreatedAtUtc = startsAt.AddDays(-3),
+                        Status = status,
+                        CancelledAtUtc = status == ContextBookingStatus.Cancelado ? startsAt.AddDays(-1) : null,
+                        LateCancellation = status == ContextBookingStatus.Cancelado ? false : null
+                    };
+                    db.ContextBookings.Add(booking);
+                    await financialSnapshots.CaptureAsync(Manager.Id, booking, null, ct);
+                    past.Add((booking, index));
+                }
+            }
+            await db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+        }
+
+        var stamp = await db.Users.AsNoTracking().Where(x => x.Id == Manager.Id).Select(x => x.SecurityStamp).SingleAsync(ct);
+        var credential = new PersonalExportCredential(Manager.Id, stamp ?? "", false, null, null);
+        foreach (var (booking, index) in past.Where(x => x.Booking.Status == ContextBookingStatus.Concluido &&
+            x.Index % 10 is not (2 or 5 or 8)))
+        {
+            var command = DemoId(0x72, index);
+            var customer = customers.Single(x => x.Id == booking.CustomerId);
+            await receipts.ConfirmAsync(credential, booking.Id, new ConfirmManualBookingReceiptInput(command,
+                "Personal", Manager.Id, checked((long)(booking.Price * 100m)), customer.Id, customer.Name,
+                booking.ServiceId, booking.ServiceName, DemoMethods[index % DemoMethods.Length],
+                index % 11 == 0 ? 1000 : 0), ct);
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE \"ManualBookingReceipts\" SET \"ConfirmedAtUtc\" = {booking.EndsAtUtc.AddMinutes(10)} WHERE \"CommandId\" = {command}", ct);
+        }
+
+        var slots = new[] { new TimeOnly(9, 0), new TimeOnly(14, 0), new TimeOnly(15, 30) };
+        var created = 0;
+        for (var offset = 1; offset <= DemoFutureDays; offset++)
+        {
+            var date = today.AddDays(offset);
+            if (date.DayOfWeek == DayOfWeek.Sunday) continue;
+            foreach (var start in slots.Where((_, slot) => (offset + slot) % 3 != 0))
+            {
+                if (await db.ContextBookings.AnyAsync(x => x.PersonalOwnerId == Manager.Id && x.Date == date &&
+                    x.StartTime == start, ct)) continue;
+                created++;
+                ContextBookingDto booking;
+                try
+                {
+                    booking = await personalBookings.PersonalCreateAsync(Manager.Id, new CreateContextBookingInput(
+                        customers[(offset + created) % customers.Length].Id,
+                        services[(offset * 2 + created) % services.Length].Id, date, start), ct);
+                }
+                catch (BusinessException error) when (RetryBooking(error) || error.Code == "HORARIO_BLOQUEADO")
+                {
+                    db.ChangeTracker.Clear();
+                    continue;
+                }
+                if (created % 3 == 0)
+                    await db.ContextBookings.Where(x => x.Id == booking.Id)
+                        .ExecuteUpdateAsync(x => x.SetProperty(b => b.ConfirmedAtUtc, now), ct);
+            }
+        }
+
+        foreach (var (id, offset, start, end, reason) in new[]
+        {
+            (DemoId(0x73, 1), 1, new TimeOnly(12, 0), new TimeOnly(13, 0), "Almoço"),
+            (DemoId(0x73, 2), 3, new TimeOnly(18, 0), new TimeOnly(19, 0), "Curso")
+        })
+        {
+            var date = today.AddDays(offset);
+            if (date.DayOfWeek == DayOfWeek.Sunday ||
+                await db.Set<PersonalTimeBlock>().AnyAsync(x => x.Id == id, ct)) continue;
+            var startsAt = TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(start), agendaClock.Zone);
+            var endsAt = startsAt.AddMinutes((end - start).TotalMinutes);
+            if (await ManagerBusyAsync(startsAt, endsAt, ct) || await db.Set<PersonalTimeBlock>().AnyAsync(x =>
+                x.OwnerId == Manager.Id && x.StartsAtUtc < endsAt && x.EndsAtUtc > startsAt, ct)) continue;
+            db.Set<PersonalTimeBlock>().Add(new PersonalTimeBlock
+            {
+                Id = id,
+                OwnerId = Manager.Id,
+                Date = date,
+                StartTime = start,
+                EndTime = end,
+                StartsAtUtc = startsAt,
+                EndsAtUtc = endsAt,
+                Reason = reason,
+                CreatedAtUtc = now
+            });
+        }
+        if (!await db.Set<ProfessionalPaymentSettings>().AnyAsync(x => x.UserId == Manager.Id, ct))
+            db.Set<ProfessionalPaymentSettings>().Add(new ProfessionalPaymentSettings
+            {
+                UserId = Manager.Id,
+                PixKey = "pix.demo@synthetic.invalid",
+                UpdatedAtUtc = now
+            });
+        db.AuditEvents.Add(new AuditEvent
+        {
+            Id = ManagerDemoMarkerId,
+            Action = "Staging.MassaDemoGestorConcluida",
+            ResourceId = Manager.Id,
+            OccurredAt = now
+        });
+        await db.SaveChangesAsync(ct);
+    }
+
+    private Task<bool> ManagerBusyAsync(DateTime startsAt, DateTime endsAt, CancellationToken ct) =>
+        db.ContextBookings.AnyAsync(x => x.ProfessionalId == Manager.Id && x.Status != ContextBookingStatus.Cancelado &&
+            x.StartsAtUtc < endsAt && x.EndsAtUtc > startsAt, ct);
+
+    private static Guid DemoId(byte prefix, int index) =>
+        Guid.Parse($"{prefix:x2}000000-0000-4000-8000-{index:000000000000}");
+
     private static KitBPasswordSet ReadKitBPasswords(IConfiguration configuration)
     {
         var values = new[]
@@ -272,6 +539,15 @@ public sealed class StagingSyntheticSeed(AppDbContext db, UserManager<Usuario> u
         if (values.Any(x => !IsAcceptablePassword(x)))
             throw new InvalidOperationException("As quatro senhas sintéticas precisam estar configuradas em variáveis privadas.");
         return new(values[0]!, values[1]!, values[2]!, values[3]!);
+    }
+
+    private static string ReadIndependentProfessionalPassword(IConfiguration configuration)
+    {
+        var password = configuration[IndependentProfessional.PasswordKey];
+        if (!IsAcceptablePassword(password))
+            throw new InvalidOperationException(
+                "A senha sintética do profissional autônomo precisa estar configurada em variável privada.");
+        return password!;
     }
 
     private static bool IsAcceptablePassword(string? password) => password is { Length: >= 12 } &&
