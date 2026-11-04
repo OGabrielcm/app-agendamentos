@@ -96,6 +96,7 @@ A tabela segue a ordem histórica das entradas: ADR-65–67 aparecem depois da A
 | [ADR-83](#adr-83--remarcação-direta-do-autônomo) | Remarcação direta do autônomo | vigente |
 | [ADR-84](#adr-84--servidor-mcp-interno-sem-biblioteca-nova) | Servidor MCP interno sem biblioteca nova | vigente |
 | [ADR-88](#adr-88--avisos-da-cota-e-teste-do-financeiro-no-plano-grátis) | Avisos da cota e teste do Financeiro no plano grátis | aprovada; implementação pendente |
+| [ADR-89](#adr-89--entrada-pública-cadastro-e-conversa-com-a-ia-no-mvp) | Entrada pública, cadastro e conversa com a IA no MVP | aprovada; implementação pendente |
 
 ---
 
@@ -875,3 +876,19 @@ O servidor MCP fica dentro da API, em `POST /api/v2/mcp`, como JSON-RPC 2.0 simp
 - ao tentar marcar o 31º: "Você chegou aos 30 atendimentos do plano grátis deste mês. Os já marcados continuam valendo. Para marcar mais, assine o plano pago ou aguarde o dia 1º."
 
 **Financeiro no plano grátis.** O Financeiro completo fica liberado nos primeiros 30 dias depois da criação da conta, como teste. Passado esse prazo, sem ciclo pago ativo, a consulta e os novos lançamentos ficam bloqueados no servidor, não só na tela. A exportação dos dados pessoais, financeiros inclusive, continua liberada em qualquer plano. A regra substitui a consulta permanente do histórico financeiro no plano grátis (§2.1 das regras de negócio); o prazo conta da criação da conta, não do uso, porque o limite de 30 atendimentos zera todo mês e não serve como marco único.
+
+## ADR-89 — Entrada pública, cadastro e conversa com a IA no MVP
+
+**Data:** 04/11/2026. **Estado:** decisão direta de Gabriel no chat, aprovada; implementação pendente em PRs próprias. Amplia o PRD v2 congelado para o MVP, por isso fica registrada aqui, como a [ADR-88](#adr-88--avisos-da-cota-e-teste-do-financeiro-no-plano-grátis). Os números ADR-85 a ADR-87 continuam reservados para as PRs #141, #144 e #151.
+
+**Landing page.** Página pública que apresenta o serviço e os planos e leva para "Criar conta". Mostra os planos do autônomo da [ADR-75](#adr-75--planos-mensais-e-contratação-manual) e da [ADR-88](#adr-88--avisos-da-cota-e-teste-do-financeiro-no-plano-grátis): grátis com 30 agendamentos por mês e Financeiro liberado nos primeiros 30 dias; pago por R$ 50,00 por mês. As faixas de empresa aparecem como "em breve", sem preço, contratação ou cadastro, porque empresas seguem congeladas pela [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge). Fica no próprio app, sem hospedagem nova.
+
+**Cadastro, verificação e recuperação de senha.** Entram no MVP. As PRs [#103](https://github.com/OGabrielcm/app-agendamentos/pull/103), [#104](https://github.com/OGabrielcm/app-agendamentos/pull/104), [#105](https://github.com/OGabrielcm/app-agendamentos/pull/105) e [#106](https://github.com/OGabrielcm/app-agendamentos/pull/106) saem do congelamento da ADR-79 e são recompostas sobre a main antes da revisão. Seguem as propostas de [e-mail e recuperação](docs/propostas/contrato-email-verificacao-recuperacao-2026-10-19.md) e de [cadastro aberto](docs/propostas/contrato-cadastro-aberto-2026-10-19.md), com os gates de autenticação da [AGENTS](AGENTS.md). A [#97](https://github.com/OGabrielcm/app-agendamentos/pull/97), tela de planos e contratação, continua congelada.
+
+**E-mail.** Decisões da proposta de e-mail:
+- D-1: provedor **Resend**, no plano gratuito, por API HTTP. Nenhum custo novo enquanto o volume couber no plano gratuito; passar para plano pago é nova decisão.
+- D-2: domínio **atendaly.com**, com disponibilidade conferida e compra pendente por Gabriel. O envio externo só começa com o domínio comprado e com SPF, DKIM e DMARC válidos. Remetente e subdomínio de envio ficam para a configuração do domínio.
+
+D-3 (retenção), D-4 (categorias externas) e os textos legais D-C4 (aviso de privacidade e termos de uso, com versão) continuam pendentes e bloqueiam o cadastro com dados reais. Até lá, as mensagens de conta ficam na caixa de testes local e no staging sintético.
+
+**Conversa com a IA.** Uma tela de conversa e um botão flutuante nas telas principais do modo profissional. O botão abre a mesma conversa num painel que sobe de baixo para cima. Tela e painel compartilham a conversa. A interface entra depois do backend do assistente ([#141](https://github.com/OGabrielcm/app-agendamentos/pull/141) → [#144](https://github.com/OGabrielcm/app-agendamentos/pull/144) → [#151](https://github.com/OGabrielcm/app-agendamentos/pull/151)). IA real, provedor e custo seguem os limites dessas PRs: só no staging sintético até nova decisão.
