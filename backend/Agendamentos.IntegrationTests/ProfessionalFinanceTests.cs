@@ -382,7 +382,7 @@ public sealed class ProfessionalFinanceTests(PostgresFixture fixture) : Database
         var connection = await Fixture.CreateEmptyDatabaseAsync();
         await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connection).Options);
         var migrator = db.GetService<IMigrator>();
-        await migrator.MigrateAsync();
+        await migrator.MigrateAsync("20261021142353_AddReceiptPaymentDetailsAndPixKey");
         Assert.False(db.Database.HasPendingModelChanges());
         var user = new Usuario { Id = Guid.NewGuid(), Nome = "Pix QA", UserName = "pix@example.test", Email = "pix@example.test" };
         db.Users.Add(user);

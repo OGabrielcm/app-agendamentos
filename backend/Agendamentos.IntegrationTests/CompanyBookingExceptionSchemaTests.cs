@@ -475,7 +475,8 @@ public sealed class CompanyBookingExceptionSchemaTests(PostgresFixture fixture) 
             HistoricalMigrationModel.AddRow(historical, typeof(PersonalExpensePayment).FullName!, storedPayment);
             await historical.SaveChangesAsync();
         }
-        await migrated.GetService<IMigrator>().MigrateAsync("20261017204052_AddCompanyBookingExceptionProposals");
+        await migrated.GetService<IMigrator>().MigrateAsync(migrated.Database.GetMigrations()
+            .TakeWhile(x => x != "20261104191048_AddAccountMessageQueue").Last());
         Assert.Empty(await migrated.CompanyBookingExceptionProposals.ToArrayAsync());
         Assert.Empty(await migrated.CompanyBookingExceptionDecisions.ToArrayAsync());
         EqualValues(bookingValues, Values(migrated, await migrated.ContextBookings.SingleAsync()));
