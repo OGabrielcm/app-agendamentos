@@ -41,6 +41,7 @@ builder.Services.AddCors(options => options.AddPolicy("Frontend", policy =>
 }));
 
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddTrustedProxies();
 builder.Services.AddRouting(options => options.ConstraintMap["frontend"] = typeof(FrontendPathConstraint));
 builder.Services.AddDbContextFactory<AppDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddControllers().AddJsonOptions(options =>
@@ -161,6 +162,7 @@ if (admin)
     return;
 }
 app.UseExceptionHandler();
+app.UseForwardedHeaders();
 var stagingActivity = app.Services.GetRequiredService<SyntheticStagingActivity>();
 if (stagingActivity.Enabled)
     app.Use(async (context, next) =>
@@ -199,6 +201,7 @@ app.Use(async (context, next) =>
 });
 app.UseFrontendHosting();
 app.UseRouting();
+app.UseMiddleware<AccountFeatureGuard>();
 app.UseMiddleware<Agendamentos.Api.Privacy.PrivacyInventoryResponseCache>();
 app.UseMiddleware<CompanyBookingExceptionResponseCache>();
 app.UseMiddleware<PersonalAuditResponseCache>();

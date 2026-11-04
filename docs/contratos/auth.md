@@ -36,6 +36,16 @@ Publicado para teste interno em `681e9e5`: o proprietário pode convidar alguém
 
 ## Recuperar acesso
 
+### Fluxos sintéticos de verificação e recuperação
+
+Com `Email__AccountMessages=true` somente em testes sintéticos, `POST /api/acesso/recuperar-senha` recebe `{email}` e devolve o mesmo `202` genérico para contas elegíveis ou não. Apenas conta habilitada, sem convite pendente, com e-mail confirmado no domínio sintético configurado gera job. A política por instância permite cinco pedidos por IP em 15 minutos; excesso recebe `429` com `Retry-After`. A fila impõe três jobs do mesmo tipo por conta em uma hora, com intervalo de 60 segundos, compartilhados pelo banco entre instâncias.
+
+`POST /api/acesso/solicitar-verificacao-email` exige autenticação e só enfileira; `POST /api/acesso/verificar-email` recebe `{token}`, aceita exclusivamente finalidade `verificacao` e confirma o e-mail junto do consumo e da auditoria, sem mudar senha ou revogar sessões. Recuperação continua em `POST /api/acesso/definir-senha`: troca senha/stamp, revoga credenciais anteriores e enfileira aviso local na mesma transação. A recuperação administrativa continua funcionando para e-mails não confirmados, inclusive com a flag desligada.
+
+As três rotas novas ficam desligadas por padrão e respondem `404` com a flag desativada. Nenhum endpoint devolve segredo de mensagem self-service. Não há provedor externo ou mudança no login publicado nesta etapa. Regras completas: [contrato aprovado na #96](../propostas/contrato-email-verificacao-recuperacao-2026-10-19.md).
+
+O encaminhamento de IP/protocolo fica desligado por padrão (`TrustedProxies__Enabled=false`). Antes de habilitá-lo em um ambiente autorizado, configure somente os IPs dos proxies de fato confiáveis em `TrustedProxies__Addresses__0`, etc. A lista vazia ou inválida bloqueia o startup quando habilitado; não se confia em headers de peers fora da lista. O limite é de um salto. Não usar uma faixa universal nem presumir IPs do Railway; a configuração operacional continua pendente de inspeção antes da ativação dos fluxos.
+
 O operador do ambiente pode redefinir explicitamente a senha:
 
 ```bash
