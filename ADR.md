@@ -8,7 +8,7 @@ Estados: **vigente**; **parcial** (parte particular vigente, parte empresarial c
 
 Substituições de trechos específicos são indicadas na própria linha e preservam as demais regras. As [ADR-51](#adr-51--revisão-de-contato-coincidente-preserva-cadastros-e-decisão-explícita), [ADR-52](#adr-52--prévia-de-unificação-mantém-a-decisão-e-as-associações-intactas) e [ADR-76](#adr-76--registro-aberto-exige-contrato-próprio) ficam sem nova classificação (—), aguardando decisão de Gabriel; isso não desliga a detecção de duplicados existente nem reabre as PRs de autenticação congeladas.
 
-A tabela segue a ordem histórica das entradas: ADR-65–67 aparecem depois da ADR-69. O número ADR-78 está reservado e não tem entrada integrada.
+A tabela segue a ordem histórica das entradas: ADR-65–67 aparecem depois da ADR-69. A ADR-78 registra a frente de autenticação das PRs #103 a #106, retomada pela [ADR-89](#adr-89--entrada-pública-cadastro-e-conversa-com-a-ia-no-mvp).
 
 | ADR | Título curto | Situação |
 | --- | --- | --- |
@@ -89,6 +89,7 @@ A tabela segue a ordem histórica das entradas: ADR-65–67 aparecem depois da A
 | [ADR-75](#adr-75--planos-mensais-e-contratação-manual) | Planos mensais e contratação manual | parcial; plano pessoal preservado, planos empresariais congelados pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge); PR #97 continua congelada |
 | [ADR-76](#adr-76--registro-aberto-exige-contrato-próprio) | Cadastro aberto com contrato próprio | — |
 | [ADR-77](#adr-77--staging-sintético-isolado-no-railway) | Staging sintético isolado | vigente; Wait for CI substituído pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge), que define flag profissional e seed sem vínculo |
+| [ADR-78](#adr-78--cadastro-confirmado-e-implementação-sintética-de-autenticação) | Cadastro confirmado e autenticação sintética | vigente; integrada pelas #103 a #106 após a [ADR-89](#adr-89--entrada-pública-cadastro-e-conversa-com-a-ia-no-mvp); envio externo e dados reais seguem fechados |
 | [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) | Foco no autônomo e verificação local | vigente |
 | [ADR-80](#adr-80--agenda-profissional-expediente-fatos-de-presença-e-bloqueios-pessoais) | Expediente, presença e bloqueios pessoais | vigente |
 | [ADR-81](#adr-81--retirada-da-vercel-e-centralização-da-hospedagem-no-railway) | Retirada da Vercel e hospedagem Railway | vigente; corte de produção continua fechado |
@@ -809,6 +810,14 @@ A autorização inclui migrations controladas do staging e autodeploy da main co
 
 IA e e-mail externo ficam desligados. Validação humana por Emmanuel e Marcela precede qualquer publicação de produção. Produção mantém source Git ausente, guarda Vercel main=false e patch 62fc9e15-d4d7-4912-a94b-337ca74807ad apenas STAGED; não aplicar esse patch. Esta exceção permite CD somente do staging sintético: produção, IA real, e-mail externo, QA global e dados reais conservam seus limites. [Estado corrente](PROGRESS.md), [composição de staging](https://github.com/OGabrielcm/app-agendamentos/pull/100).
 
+
+## ADR-78 — Cadastro confirmado e implementação sintética de autenticação
+
+**Data:** 20/10/2026. **Estado:** decisões de Gabriel e contratos aprovados; implementação nas PRs #103–#106 em revisão, sem integração/publicação por este registro. Complementa ADR-76 e preserva ADR-72/77. Fontes: contratos [#96](https://github.com/OGabrielcm/app-agendamentos/pull/96) e [#102](https://github.com/OGabrielcm/app-agendamentos/pull/102), integrados respectivamente em 945cdd6 e 685a859.
+
+D-C1: link enviado ao e-mail primeiro; definição de senha e confirmação do nome/aceite somente pelo titular no consumo. Nome e aceite da solicitação anônima são provisórios. D-C2: expirar cadastros não confirmados após sete dias desde a última solicitação; remover somente o que puder ser apagado com segurança. Convites, auditoria e FKs são preservados; contas ativadas ficam fora da limpeza. D-C3: no máximo 50 novas contas pendentes por hora no sistema, contadas por criação imutável mesmo após ativação; cota cheia mantém o mesmo 202 genérico e não cria conta/job novo, sem limitar login ou substituir os limites de reenvio.
+
+Gabriel autorizou quatro fatias sequenciais: fila/worker local com reserva e fencing; backend de verificação/recuperação; cadastro pendente e limpeza; telas ocultas por flags. Uma migration por integração. Nome do app, remetente e domínio são configuráveis, com placeholders sintéticos. Transporte somente local, flags desligadas e sem dados reais. D-C4 (privacidade/termos), domínio e provedor permanecem pendentes; não inventar textos nem habilitar envio externo. A quinta fatia, links no login, aguarda Gabriel encerrar o teste manual de Emmanuel/Marcela; o visual e DOM do login publicado são preservados. Produção, IA real e QA global continuam fechados. Estado de testes/CI e bloqueios de integração ficam em [PROGRESS](PROGRESS.md).
 
 ## ADR-79 — Foco no autônomo e verificação local antes do merge
 

@@ -13,6 +13,11 @@ import CommunicationPage from "../features/comunicacao/CommunicationPage";
 import FinancePlansPage from "../features/financeiro/FinancePlansPage";
 import ProfessionalFinancePage from "../features/financeiro/ProfessionalFinancePage";
 import CompanyPaidCyclesPage from "../features/admin/CompanyPaidCyclesPage";
+import SignupPage from "../features/contas/SignupPage";
+import ForgotPasswordPage from "../features/contas/ForgotPasswordPage";
+import VerifyEmailPage from "../features/contas/VerifyEmailPage";
+import { parseAuthRoute } from "../features/contas/authRoute";
+import { useAuthResources } from "../features/contas/useAuthResources";
 import LandingPage from "../features/publico/LandingPage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -42,6 +47,15 @@ function currentRoute() {
   return route === "agenda-v2" ? "agenda" : route || "agenda";
 }
 const publicApi = makeApi(null);
+function isNewAuthRoute(hash: string) {
+  const { path, source } = parseAuthRoute(hash);
+  return (
+    path === "cadastro" ||
+    path === "esqueci-senha" ||
+    path === "verificar-email" ||
+    (path === "ativar" && source === "signup")
+  );
+}
 function validSession(value: Session) {
   return (
     typeof value?.accessToken === "string" &&
@@ -57,13 +71,23 @@ export default function App() {
   const [reason, setReason] = useState("");
   const [restoring, setRestoring] = useState(true);
   const [hash, setHash] = useState(window.location.hash);
+  const [authRouteRevision, setAuthRouteRevision] = useState(0);
+  const authRoute = parseAuthRoute(hash);
+  const authResources = useAuthResources(
+    isNewAuthRoute(hash),
+    authRouteRevision,
+  );
   useEffect(() => {
-    const changed = () => setHash(window.location.hash);
+    const changed = () => {
+      setHash(window.location.hash);
+      setAuthRouteRevision((value) => value + 1);
+    };
     window.addEventListener("hashchange", changed);
     return () => window.removeEventListener("hashchange", changed);
   }, []);
   useEffect(() => {
     if (
+      isNewAuthRoute(window.location.hash) ||
       window.location.hash.startsWith("#/ativar") ||
       window.location.hash.startsWith("#/convite-empresa") ||
       window.location.hash.startsWith("#/atendimento/")
@@ -104,7 +128,10 @@ export default function App() {
   if (hash.startsWith("#/atendimento/"))
     return <CustomerBookingPage token={hash.slice("#/atendimento/".length)} />;
   if (hash.startsWith("#/convite-empresa")) return <CompanyOnboardingPage />;
-  if (hash.startsWith("#/ativar"))
+  if (
+    hash.startsWith("#/ativar") &&
+    !(authRoute.path === "ativar" && authRoute.source === "signup")
+  )
     return (
       <AccountAccessPage
         onLogin={() => {
@@ -116,6 +143,59 @@ export default function App() {
         }}
       />
     );
+  if (isNewAuthRoute(hash)) {
+    if (authResources.loading)
+      return (
+        <main className="access-page">
+          <Spinner label="Conferindo os recursos de acesso…" />
+        </main>
+      );
+    const signupRoute =
+      authRoute.path === "cadastro" ||
+      (authRoute.path === "ativar" && authRoute.source === "signup");
+    const enabled =
+      authResources.available &&
+      (signupRoute ? authResources.cadastro : authResources.recuperacaoSenha);
+    if (enabled) {
+      const onLogin = () => {
+        setSession(null);
+        setRestoring(false);
+        setReason("");
+        window.history.replaceState(null, "", "#/login");
+        setHash("#/login");
+      };
+      if (authRoute.path === "cadastro")
+        return <SignupPage key={authRouteRevision} onLogin={onLogin} />;
+      if (authRoute.path === "esqueci-senha")
+        return <ForgotPasswordPage key={authRouteRevision} onLogin={onLogin} />;
+      if (authRoute.path === "verificar-email")
+        return <VerifyEmailPage key={authRouteRevision} onLogin={onLogin} />;
+      return (
+        <AccountAccessPage
+          key={authRouteRevision}
+          onLogin={() => {
+            setSession(null);
+            setRestoring(false);
+            setReason("Entre com seu e-mail e a senha escolhida.");
+            window.history.replaceState(null, "", "#/login");
+            setHash("#/login");
+          }}
+        />
+      );
+    }
+    return (
+      <Login
+        reason={reason}
+        loggedIn={(value) => {
+          loggingOut.current = false;
+          setReason("");
+          setSession(value);
+          window.history.replaceState(null, "", "#/agenda");
+          setHash("#/agenda");
+        }}
+      />
+    );
+  }
   if (restoring)
     return (
       <main className="access-page">
