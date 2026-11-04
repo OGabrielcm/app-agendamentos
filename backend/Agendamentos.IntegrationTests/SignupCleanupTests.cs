@@ -489,7 +489,7 @@ public sealed class SignupCleanupTests(PostgresFixture fixture) : DatabaseTest(f
     [Fact]
     public async Task UpgradeFromFilledAccountQueuePreservesEvidenceBackfillsAttemptKindsAndAddsSignupDefaults()
     {
-        const string accountMessageMigration = "20261020204107_AddAccountMessageQueue";
+        const string accountMessageMigration = "20261104191048_AddAccountMessageQueue";
         var connection = await Fixture.CreateEmptyDatabaseAsync();
         await using var baseline = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
             .UseNpgsql(connection).Options);

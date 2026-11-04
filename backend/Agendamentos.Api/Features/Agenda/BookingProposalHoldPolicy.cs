@@ -12,6 +12,10 @@ public sealed class BookingProposalHoldPolicy(AppDbContext db, TimeProvider cloc
         Guid customerId, DateTime startsAtUtc, DateTime endsAtUtc, Guid? exceptBookingId,
         CancellationToken ct)
     {
+        if (companyId is null && await db.Set<PersonalTimeBlock>().AnyAsync(x => x.OwnerId == professionalId &&
+            x.StartsAtUtc < endsAtUtc && x.EndsAtUtc > startsAtUtc, ct))
+            throw new BusinessException(409, "HORARIO_BLOQUEADO",
+                "Este horário está bloqueado na sua agenda. Remova o bloqueio ou escolha outro horário.");
         var now = clock.GetUtcNow().UtcDateTime;
         var proposals = db.BookingChangeProposals.Where(x => x.Status == BookingProposalStatus.Pending &&
             x.ExpiresAtUtc > now &&

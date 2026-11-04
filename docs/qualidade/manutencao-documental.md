@@ -5,7 +5,7 @@ O [índice](../README.md) e o [contrato JSON](../documentation-contract.json) co
 ## Fluxo de alteração
 
 1. Identifique o papel: produto, contrato, proposta, operação, qualidade, planejamento, evidência ou histórico. Não converter proposta em aprovação nem relatório em instrução atual.
-2. Adicione o Markdown ao inventário `documents`, com `path`, `role`, `domain` e `status`. Os metadados descrevem finalidade documental, nunca comprovam lançamento da aplicação.
+2. Adicione o Markdown ao inventário `documents`, com `path`, `role`, `domain` e `status`. O `status` precisa estar na lista `statuses` do contrato; o [índice](../README.md#status) explica cada valor. Os metadados descrevem finalidade documental, nunca comprovam lançamento da aplicação.
 3. Use caminhos relativos canônicos e fragmentos existentes. Em renome, reconcilie consumidores; registre `moves` e conserve atalho quando referências anteriores exigirem. Atalhos usam `canonical` e link direto; ciclos não são permitidos.
 4. Preserve originais integrais de entradas condensadas como snapshots com `source_path`, SHA Git completo e SHA-256. Nunca reescrever o conteúdo congelado. Histórico comum continua na validação corrente.
 5. Execute os comandos abaixo. Registre fonte, resultado e limites no PR/PROGRESS antes de integrar.

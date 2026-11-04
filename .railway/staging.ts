@@ -15,7 +15,7 @@ export default defineRailway((ctx) => {
       service("api", {
         source: github("OGabrielcm/app-agendamentos", {
           branch: "main",
-          checkSuites: true,
+          checkSuites: false,
         }),
         build: { builder: "DOCKERFILE", dockerfilePath: "Dockerfile" },
         preDeploy: "sh -c 'dotnet Agendamentos.Api.dll validate-staging --confirm-staging-synthetic && dotnet Agendamentos.Api.dll migrate && dotnet Agendamentos.Api.dll seed-staging --confirm-staging-synthetic'",

@@ -367,7 +367,7 @@ public sealed partial class CompanyBookingExceptionCreationTests(PostgresFixture
         var data = new ManualReceiptTestData(Fixture);
         await using var api = data.Api();
         using var scope = await data.Company(api);
-        var startInstant = data.Clock.Now.UtcDateTime.AddMinutes(20);
+        var startInstant = SoonStart(data);
         var date = DateOnly.FromDateTime(startInstant);
         var time = new TimeOnly(startInstant.Hour, startInstant.Minute);
         await using var db = Fixture.CreateContext();

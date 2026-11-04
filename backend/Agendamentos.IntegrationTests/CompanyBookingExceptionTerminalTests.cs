@@ -126,7 +126,7 @@ public sealed partial class CompanyBookingExceptionCreationTests
         var data = new ManualReceiptTestData(Fixture);
         await using var api = data.Api();
         using var scope = await data.Company(api);
-        var target = data.Clock.Now.UtcDateTime.AddMinutes(20);
+        var target = SoonStart(data);
         var date = DateOnly.FromDateTime(target);
         await using var db = Fixture.CreateContext();
         await db.ContractedPeriods.Where(x => x.InvitationId == scope.AgreementId).ExecuteUpdateAsync(s =>
@@ -254,7 +254,7 @@ public sealed partial class CompanyBookingExceptionCreationTests
         var observer = new TerminalClockObserver(() => data.Clock.Now = new DateTimeOffset(startsAt), duringObservation);
         await using var api = data.Api(observer);
         using var scope = await data.Company(api);
-        var target = data.Clock.Now.UtcDateTime.AddMinutes(20);
+        var target = SoonStart(data);
         var date = DateOnly.FromDateTime(target);
         await using var db = Fixture.CreateContext();
         await db.ContractedPeriods.Where(x => x.InvitationId == scope.AgreementId).ExecuteUpdateAsync(s =>

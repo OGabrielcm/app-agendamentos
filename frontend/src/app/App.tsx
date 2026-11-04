@@ -5,24 +5,30 @@ import AccountsPage from "../features/admin/AccountsPage";
 import MyAccountPage from "../features/contas/MyAccountPage";
 import CompaniesPage from "../features/empresas/CompaniesPage";
 import ContextWorkspacePage from "../features/clientes/ContextWorkspacePage";
+import ProfessionalClientsPage from "../features/clientes/ProfessionalClientsPage";
 import ContextCalendarPage from "../features/agenda/ContextCalendarPage";
+import ProfessionalAgendaPage from "../features/agenda/ProfessionalAgendaPage";
 import CustomerBookingPage from "../features/clientes/CustomerBookingPage";
 import CommunicationPage from "../features/comunicacao/CommunicationPage";
 import FinancePlansPage from "../features/financeiro/FinancePlansPage";
+import ProfessionalFinancePage from "../features/financeiro/ProfessionalFinancePage";
 import CompanyPaidCyclesPage from "../features/admin/CompanyPaidCyclesPage";
 import SignupPage from "../features/contas/SignupPage";
 import ForgotPasswordPage from "../features/contas/ForgotPasswordPage";
 import VerifyEmailPage from "../features/contas/VerifyEmailPage";
 import { parseAuthRoute } from "../features/contas/authRoute";
 import { useAuthResources } from "../features/contas/useAuthResources";
+import LandingPage from "../features/publico/LandingPage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { makeApi, json, message } from "../shared/api";
 import type { Session } from "../shared/types";
 import { Brand, ErrorBox, Icon, Spinner } from "../shared/components/UI";
+import { professionalMode } from "../shared/mode";
 const navigation = [
   { id: "agenda", label: "Agenda", icon: "calendar" },
   { id: "atuacao", label: "Atuação", icon: "users" },
+  { id: "servicos", label: "Serviços", icon: "service" },
   { id: "empresas", label: "Empresas", icon: "work" },
   { id: "comunicacao", label: "Comunicação", icon: "clock" },
   { id: "financeiro", label: "Planos e financeiro", icon: "work" },
@@ -31,8 +37,13 @@ const navigation = [
   { id: "conta", label: "Minha conta", icon: "users" },
   { id: "operacao", label: "Operação", icon: "clock" },
 ] as const;
+const professionalHidden = new Set<string>([
+  "empresas",
+  "comunicacao",
+  "ciclos-pagos",
+]);
 function currentRoute() {
-  const route = window.location.hash.replace("#/", "");
+  const route = window.location.hash.replace("#/", "").split("?")[0];
   return route === "agenda-v2" ? "agenda" : route || "agenda";
 }
 const publicApi = makeApi(null);
@@ -113,6 +124,7 @@ export default function App() {
     );
     return () => clearTimeout(timer);
   }, [session, expire]);
+  if (hash.startsWith("#/inicio")) return <LandingPage />;
   if (hash.startsWith("#/atendimento/"))
     return <CustomerBookingPage token={hash.slice("#/atendimento/".length)} />;
   if (hash.startsWith("#/convite-empresa")) return <CompanyOnboardingPage />;
@@ -206,6 +218,13 @@ export default function App() {
       key={session.accessToken}
       session={session}
       expire={expire}
+      renamed={(nome) =>
+        setSession((current) =>
+          current
+            ? { ...current, usuario: { ...current.usuario, nome } }
+            : current,
+        )
+      }
       logout={async () => {
         loggingOut.current = true;
         try {
@@ -291,7 +310,7 @@ function Login({
             Tudo no seu tempo.
           </div>
         </div>
-        <footer>Agenda · Gestão de atendimentos</footer>
+        <footer>Atendaly · Gestão de atendimentos</footer>
       </section>
       <section className="login-form-side">
         <div className="mobile-brand">
@@ -347,7 +366,9 @@ function Login({
           </p>
         </div>
         <p className="login-footnote">
-          Sua agenda particular e suas empresas em uma conta.
+          {professionalMode
+            ? "Atendaly · cada atendimento no seu lugar."
+            : "Sua agenda particular e suas empresas em uma conta."}
         </p>
       </section>
     </main>
@@ -357,10 +378,12 @@ function Workspace({
   session,
   expire,
   logout,
+  renamed,
 }: {
   session: Session;
   expire: () => void;
   logout: () => Promise<void>;
+  renamed: (name: string) => void;
 }) {
   const api = useMemo(
     () => makeApi(session.accessToken, expire),
@@ -368,6 +391,17 @@ function Workspace({
   );
   const [route, setRoute] = useState(() => currentRoute());
   const [toast, setToast] = useState("");
+  const [profession, setProfession] = useState<string | null>(null);
+  useEffect(() => {
+    if (!professionalMode) return;
+    const abort = new AbortController();
+    void api<{ profession: string | null }>("/api/v2/minha-conta/perfil", {
+      signal: abort.signal,
+    })
+      .then((value) => setProfession(value.profession))
+      .catch(() => {});
+    return () => abort.abort();
+  }, [api]);
   useEffect(() => {
     const listener = () => setRoute(currentRoute());
     window.addEventListener("hashchange", listener);
@@ -378,18 +412,31 @@ function Workspace({
     const timer = setTimeout(() => setToast(""), 5000);
     return () => clearTimeout(timer);
   }, [toast]);
-  const visibleNavigation = navigation.filter(
-    (item) =>
-      (item.id !== "contas" &&
-        item.id !== "operacao" &&
-        item.id !== "ciclos-pagos") ||
-      session.usuario.gerenciaContas === true,
-  );
+  const visibleNavigation = navigation
+    .filter(
+      (item) =>
+        (item.id !== "contas" &&
+          item.id !== "operacao" &&
+          item.id !== "ciclos-pagos") ||
+        session.usuario.gerenciaContas === true,
+    )
+    .filter((item) =>
+      professionalMode
+        ? !professionalHidden.has(item.id)
+        : item.id !== "servicos",
+    )
+    .map((item) =>
+      professionalMode && item.id === "atuacao"
+        ? { ...item, label: "Clientes" }
+        : professionalMode && item.id === "financeiro"
+          ? { ...item, label: "Financeiro" }
+          : item,
+    );
   const active = visibleNavigation.some((item) => item.id === route)
     ? route
     : "agenda";
   return (
-    <div className="app-shell">
+    <div className={professionalMode ? "app-shell professional" : "app-shell"}>
       <a
         className="skip-link"
         href="#main-content"
@@ -433,7 +480,9 @@ function Workspace({
             <small>
               {session.usuario.gerenciaContas
                 ? "Gestão de contas"
-                : "Minha atuação"}
+                : professionalMode
+                  ? profession || "Profissional"
+                  : "Minha atuação"}
             </small>
           </div>
           <button
@@ -449,42 +498,97 @@ function Workspace({
         </div>
       </aside>
       <div className="main-area">
-        <header className="topbar">
-          <span>
-            <span className="status-dot" />
-            Organização que acompanha você
-          </span>
-          <span className="topbar-account">Atuação particular e empresas</span>
-        </header>
+        {professionalMode ? null : (
+          <header className="topbar">
+            <span>
+              <span className="status-dot" />
+              Organização que acompanha você
+            </span>
+            <span className="topbar-account">
+              Atuação particular e empresas
+            </span>
+          </header>
+        )}
         <main id="main-content" tabIndex={-1}>
           {active === "ciclos-pagos" ? null : active === "operacao" ? (
             <OperationsPage api={api} />
           ) : active === "comunicacao" ? (
             <CommunicationPage api={api} />
           ) : active === "financeiro" ? (
-            <FinancePlansPage api={api} actorId={session.usuario.id} />
+            professionalMode ? (
+              <ProfessionalFinancePage api={api} actorId={session.usuario.id} />
+            ) : (
+              <FinancePlansPage api={api} actorId={session.usuario.id} />
+            )
           ) : active === "contas" ? (
             <AccountsPage api={api} />
           ) : active === "conta" ? (
-            <MyAccountPage api={api} user={session.usuario} logout={logout} />
+            <MyAccountPage
+              api={api}
+              user={session.usuario}
+              logout={logout}
+              renamed={(name, next) => {
+                renamed(name);
+                setProfession(next);
+              }}
+            />
           ) : active === "empresas" ? (
             <CompaniesPage api={api} userId={session.usuario.id} />
+          ) : active === "servicos" ? (
+            <ProfessionalClientsPage
+              key="servicos"
+              api={api}
+              section="servicos"
+            />
           ) : active === "atuacao" ? (
-            <ContextWorkspacePage api={api} />
+            professionalMode ? (
+              <ProfessionalClientsPage
+                key="clientes"
+                api={api}
+                section="clientes"
+              />
+            ) : (
+              <ContextWorkspacePage api={api} />
+            )
+          ) : professionalMode ? (
+            <ProfessionalAgendaPage api={api} />
           ) : (
             <ContextCalendarPage api={api} actorId={session.usuario.id} />
           )}
-          {session.usuario.gerenciaContas === true ? (
+          {session.usuario.gerenciaContas === true && !professionalMode ? (
             <div hidden={active !== "ciclos-pagos"}>
               <CompanyPaidCyclesPage api={api} />
             </div>
           ) : null}
         </main>
-        <footer className="app-footer">
-          <span>Agenda · cada atendimento no seu lugar.</span>
-          <span>Sua sessão dura até quatro horas. Use Sair para encerrar.</span>
-        </footer>
+        {professionalMode ? null : (
+          <footer className="app-footer">
+            <span>Atendaly · cada atendimento no seu lugar.</span>
+            <span>
+              Sua sessão dura até quatro horas. Use Sair para encerrar.
+            </span>
+          </footer>
+        )}
       </div>
+      {professionalMode ? (
+        <nav className="bottom-nav" aria-label="Navegação no celular">
+          {visibleNavigation.map((item) => (
+            <a
+              key={item.id}
+              className={active === item.id ? "selected" : undefined}
+              href={`#/${item.id}`}
+              aria-current={active === item.id ? "page" : undefined}
+            >
+              <Icon name={item.icon} />
+              {item.id === "atuacao"
+                ? "Clientes"
+                : item.id === "conta"
+                  ? "Conta"
+                  : item.label}
+            </a>
+          ))}
+        </nav>
+      ) : null}
       {toast ? (
         <div className="toast" role="status">
           <Icon name="check" />

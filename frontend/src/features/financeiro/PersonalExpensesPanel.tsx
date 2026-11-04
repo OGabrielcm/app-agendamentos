@@ -27,9 +27,17 @@ import type {
   PersonalExpensePage,
 } from "./personalExpenses";
 import { dateLabel } from "../../shared/time";
-import { Confirm, ErrorBox, Spinner } from "../../shared/components/UI";
+import { Confirm, ErrorBox, Modal, Spinner } from "../../shared/components/UI";
 
-type Props = { api: Api; actorId: string };
+type Props = {
+  api: Api;
+  actorId: string;
+  variant?: "full" | "form" | "list";
+  items?: PersonalExpense[];
+  close?: () => void;
+  done?: (notice: string) => void;
+  changed?: () => void;
+};
 type Rights = { canCreateFinancialEntries: boolean };
 
 const emptyForm = (): ExpenseForm => ({
@@ -45,15 +53,24 @@ function instantLabel(value: string) {
   })} (horário de Fortaleza)`;
 }
 
-export default function PersonalExpensesPanel({ api, actorId }: Props) {
+export default function PersonalExpensesPanel({
+  api,
+  actorId,
+  variant = "full",
+  items,
+  close,
+  done,
+  changed,
+}: Props) {
   const storageKey = expenseCommandStorageKey(actorId);
   const [cursor, setCursor] = useState<string | null>(null);
   const rights = useQuery<Rights>(`expense-rights:${actorId}`, (signal) =>
     api("/api/v2/particular/direitos", { signal }),
   );
-  const page = useQuery<PersonalExpensePage>(
-    `personal-expenses:${actorId}:${cursor || "first"}`,
+  const page = useQuery<PersonalExpensePage | null>(
+    `personal-expenses:${actorId}:${variant}:${cursor || "first"}`,
     async (signal) => {
+      if (variant !== "full") return null;
       const result = await api<PersonalExpensePage>(
         `/api/v2/particular/despesas?limit=50${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
         { signal },
@@ -116,17 +133,15 @@ export default function PersonalExpensesPanel({ api, actorId }: Props) {
     save(null);
     payload.current = null;
     setConfirming(null);
-    if (kind === "Create") {
-      setForm(emptyForm());
-      setNotice(
-        `Despesa registrada: ${formatBrlCents(expense.amountCents)}, ocorrida em ${dateLabel(expense.occurrenceDate)}.`,
-      );
-    } else {
-      setNotice(
-        `Despesa marcada como paga em ${instantLabel(expense.paidAtUtc!)}.`,
-      );
-    }
+    const text =
+      kind === "Create"
+        ? `Despesa registrada: ${formatBrlCents(expense.amountCents)}, ocorrida em ${dateLabel(expense.occurrenceDate)}.`
+        : `Despesa marcada como paga em ${instantLabel(expense.paidAtUtc!)}.`;
+    if (kind === "Create") setForm(emptyForm());
     page.reload();
+    changed?.();
+    if (variant === "form" && kind === "Create" && done) done(text);
+    else setNotice(text);
   }
 
   async function reconcile(command: PendingExpenseCommand) {
@@ -283,63 +298,60 @@ export default function PersonalExpensesPanel({ api, actorId }: Props) {
       setForm((current) => ({ ...current, [name]: event.target.value })),
   });
 
-  return (
-    <section className="panel access-panel" aria-label="Despesas particulares">
-      <h2>Despesas particulares</h2>
-      <p>
-        Registre uma despesa única do seu financeiro particular. Somente
-        despesas marcadas como pagas reduzem o realizado.
-      </p>
-      {rights.loading ? (
-        <Spinner label="Consultando direito ao financeiro particular…" />
-      ) : rights.error ? (
-        <ErrorBox retry={rights.reload}>{rights.error}</ErrorBox>
-      ) : !canCreate ? (
-        <p className="notice" role="status">
-          Registrar novas despesas exige direito vigente ao financeiro
-          particular pago. As despesas já registradas continuam visíveis e podem
-          ser marcadas como pagas.
-        </p>
-      ) : null}
-      <form className="form-grid" onSubmit={submit} aria-label="Nova despesa">
-        <label>
-          Valor (R$)
-          <input inputMode="decimal" placeholder="0,00" {...field("amount")} />
-        </label>
-        <label>
-          Data de ocorrência (quando a despesa aconteceu)
-          <input
-            type="date"
-            min="2000-01-01"
-            max="2099-12-31"
-            {...field("occurrenceDate")}
-          />
-        </label>
-        <label>
-          Categoria
-          <input maxLength={60} {...field("category")} />
-        </label>
-        <label>
-          Descrição
-          <input maxLength={500} {...field("description")} />
-        </label>
-        <button
-          className="button primary"
-          type="submit"
-          disabled={
-            busy ||
-            !canCreate ||
-            storageBlocked ||
-            (Boolean(pending) && (pending?.kind !== "Create" || !retryReady))
-          }
-        >
-          {busy
-            ? "Registrando…"
-            : pending?.kind === "Create" && retryReady
-              ? "Reenviar a mesma despesa"
-              : "Registrar despesa"}
-        </button>
-      </form>
+  const access = rights.loading ? (
+    <Spinner label="Consultando direito ao financeiro particular…" />
+  ) : rights.error ? (
+    <ErrorBox retry={rights.reload}>{rights.error}</ErrorBox>
+  ) : !canCreate ? (
+    <p className="notice" role="status">
+      Registrar novas despesas exige direito vigente ao financeiro particular
+      pago. As despesas já registradas continuam visíveis e podem ser marcadas
+      como pagas.
+    </p>
+  ) : null;
+  const createForm = (
+    <form className="form-grid" onSubmit={submit} aria-label="Nova despesa">
+      <label>
+        Valor (R$)
+        <input inputMode="decimal" placeholder="0,00" {...field("amount")} />
+      </label>
+      <label>
+        Data de ocorrência (quando a despesa aconteceu)
+        <input
+          type="date"
+          min="2000-01-01"
+          max="2099-12-31"
+          {...field("occurrenceDate")}
+        />
+      </label>
+      <label>
+        Categoria
+        <input maxLength={60} {...field("category")} />
+      </label>
+      <label>
+        Descrição
+        <input maxLength={500} {...field("description")} />
+      </label>
+      <button
+        className="button primary"
+        type="submit"
+        disabled={
+          busy ||
+          !canCreate ||
+          storageBlocked ||
+          (Boolean(pending) && (pending?.kind !== "Create" || !retryReady))
+        }
+      >
+        {busy
+          ? "Registrando…"
+          : pending?.kind === "Create" && retryReady
+            ? "Reenviar a mesma despesa"
+            : "Registrar despesa"}
+      </button>
+    </form>
+  );
+  const status = (
+    <>
       {pending ? (
         <div className="notice" role="status">
           <p>
@@ -360,6 +372,109 @@ export default function PersonalExpensesPanel({ api, actorId }: Props) {
       ) : null}
       {!confirming ? <ErrorBox>{error}</ErrorBox> : null}
       {notice ? <p role="status">{notice}</p> : null}
+    </>
+  );
+  const blocked = (item: PersonalExpense) =>
+    busy ||
+    storageBlocked ||
+    (Boolean(pending) &&
+      !(
+        pending?.kind === "MarkPaid" &&
+        pending.expenseId === item.id &&
+        retryReady
+      ));
+  const confirmDialog = confirming ? (
+    <Confirm
+      title="Marcar despesa como paga"
+      text={`${confirming.category}: ${formatBrlCents(confirming.amountCents)}, ocorrida em ${dateLabel(confirming.occurrenceDate)}. O instante do pagamento será registrado pelo servidor e esta ação não pode ser desfeita.`}
+      action="Confirmar pagamento"
+      busy={busy}
+      error={error}
+      close={() => {
+        if (busy) return;
+        setConfirming(null);
+        setError("");
+      }}
+      confirm={() => markPaid(confirming)}
+    />
+  ) : null;
+
+  if (variant === "form")
+    return (
+      <Modal
+        side
+        title="Registrar despesa"
+        close={() => {
+          if (!busy) close?.();
+        }}
+        busy={busy}
+      >
+        <div className="modal-body fin-form">
+          <p className="fin-help">
+            Despesas previstas não descontam do recebido. Marque como paga em
+            Movimentações quando pagar.
+          </p>
+          {access}
+          {createForm}
+          {status}
+        </div>
+      </Modal>
+    );
+
+  if (variant === "list")
+    return (
+      <section className="fin-expenses" aria-label="Despesas particulares">
+        {status}
+        {items?.length ? (
+          items.map((item) => (
+            <div className="fin-due" key={item.id}>
+              <div>
+                <strong>{item.category}</strong>
+                <small>
+                  {item.description} ·{" "}
+                  {dateLabel(item.occurrenceDate, {
+                    weekday: "short",
+                    day: "numeric",
+                    month: "short",
+                  })}
+                </small>
+              </div>
+              <span className="fin-amount">
+                − {formatBrlCents(item.amountCents)}
+              </span>
+              <div className="fin-due-actions">
+                {item.status === "Paid" ? (
+                  <span className="fin-status pago">Paga</span>
+                ) : (
+                  <button
+                    className="button secondary"
+                    type="button"
+                    disabled={blocked(item)}
+                    onClick={() => setConfirming(item)}
+                  >
+                    Marcar como paga
+                  </button>
+                )}
+              </div>
+            </div>
+          ))
+        ) : (
+          <p className="fin-empty">Nenhuma despesa neste período.</p>
+        )}
+        {confirmDialog}
+      </section>
+    );
+
+  return (
+    <section className="panel access-panel" aria-label="Despesas particulares">
+      <h2>Despesas particulares</h2>
+      <p>
+        Registre uma despesa única do seu financeiro particular. Somente
+        despesas marcadas como pagas reduzem o realizado.
+      </p>
+      {access}
+      {createForm}
+      {status}
       {page.loading ? (
         <Spinner label="Consultando despesas…" />
       ) : page.error ? (
@@ -386,16 +501,7 @@ export default function PersonalExpensesPanel({ api, actorId }: Props) {
                 <button
                   className="button"
                   type="button"
-                  disabled={
-                    busy ||
-                    storageBlocked ||
-                    (Boolean(pending) &&
-                      !(
-                        pending?.kind === "MarkPaid" &&
-                        pending.expenseId === item.id &&
-                        retryReady
-                      ))
-                  }
+                  disabled={blocked(item)}
                   onClick={() => setConfirming(item)}
                 >
                   Marcar como paga
@@ -428,21 +534,7 @@ export default function PersonalExpensesPanel({ api, actorId }: Props) {
           ) : null}
         </>
       ) : null}
-      {confirming ? (
-        <Confirm
-          title="Marcar despesa como paga"
-          text={`${confirming.category}: ${formatBrlCents(confirming.amountCents)}, ocorrida em ${dateLabel(confirming.occurrenceDate)}. O instante do pagamento será registrado pelo servidor e esta ação não pode ser desfeita.`}
-          action="Confirmar pagamento"
-          busy={busy}
-          error={error}
-          close={() => {
-            if (busy) return;
-            setConfirming(null);
-            setError("");
-          }}
-          confirm={() => markPaid(confirming)}
-        />
-      ) : null}
+      {confirmDialog}
     </section>
   );
 }

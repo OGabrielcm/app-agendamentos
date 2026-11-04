@@ -34,8 +34,6 @@ Thumbs.db
 frontend/*.tsbuildinfo
 frontend/test-results/
 frontend/playwright-report/
-.vercel/
-frontend/.vercel/
 .railway/*
 !.railway/railway.ts
 work/

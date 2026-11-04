@@ -13,6 +13,7 @@ public sealed class ContextBookingSettings
     public Guid UserId { get; set; }
     public Usuario User { get; set; } = null!;
     public int CancellationNoticeHours { get; set; } = 12;
+    public DateTime? WorkingHoursSavedAtUtc { get; set; }
 }
 
 public sealed class ContextBookingSettingsConfiguration : IEntityTypeConfiguration<ContextBookingSettings>
@@ -23,6 +24,7 @@ public sealed class ContextBookingSettingsConfiguration : IEntityTypeConfigurati
             table.HasCheckConstraint("CK_ConfigAgendaParticular_Prazo", "\"CancellationNoticeHours\" BETWEEN 0 AND 168"));
         entity.HasKey(x => x.UserId);
         entity.Property(x => x.CancellationNoticeHours).HasDefaultValue(12);
+        entity.Property(x => x.WorkingHoursSavedAtUtc).HasColumnType("timestamp with time zone");
         entity.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
     }
 }
@@ -65,6 +67,9 @@ public sealed class ContextBooking
     public string? CustomerLinkHash { get; set; }
     public bool CancelledByCustomer { get; set; }
     public string? CancellationNote { get; set; }
+    public DateTime? ConfirmedAtUtc { get; set; }
+    public DateTime? ArrivedAtUtc { get; set; }
+    public string? Note { get; set; }
 }
 
 public sealed class ContextBookingConfiguration : IEntityTypeConfiguration<ContextBooking>
@@ -90,6 +95,9 @@ public sealed class ContextBookingConfiguration : IEntityTypeConfiguration<Conte
         entity.Property(x => x.IdentityCustomerId).IsRequired();
         entity.Property(x => x.CancelledByCustomer).HasDefaultValue(false);
         entity.Property(x => x.CancellationNote).HasMaxLength(500);
+        entity.Property(x => x.Note).HasMaxLength(500);
+        entity.Property(x => x.ConfirmedAtUtc).HasColumnType("timestamp with time zone").IsConcurrencyToken();
+        entity.Property(x => x.ArrivedAtUtc).HasColumnType("timestamp with time zone").IsConcurrencyToken();
         // Impede uma transição validada no horário antigo de sobrescrever uma remarcação.
         entity.Property(x => x.StartsAtUtc).HasColumnType("timestamp with time zone").IsConcurrencyToken();
         entity.Property(x => x.EndsAtUtc).HasColumnType("timestamp with time zone").IsConcurrencyToken();

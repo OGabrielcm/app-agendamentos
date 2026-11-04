@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using Agendamentos.Api.Companies;
 using Agendamentos.Api.Contexts;
 using Agendamentos.Api.Data;
+using Agendamentos.Api.Finance;
 using Agendamentos.Api.Models;
 using Agendamentos.Api.Seed;
 using Microsoft.AspNetCore.Identity;
@@ -15,6 +16,7 @@ public sealed class StagingSyntheticSeedTests(PostgresFixture fixture) : Databas
 {
     private static readonly Guid ManagerId = Guid.Parse("10000000-0000-4000-8000-000000000001");
     private static readonly Guid TesterOneId = Guid.Parse("10000000-0000-4000-8000-000000000003");
+    private static readonly Guid IndependentProfessionalId = Guid.Parse("10000000-0000-4000-8000-000000000008");
     private static readonly Guid CompanyId = Guid.Parse("20000000-0000-4000-8000-000000000001");
     private static readonly Guid SpaceId = Guid.Parse("30000000-0000-4000-8000-000000000001");
     private static readonly Guid CompanyCustomerId = Guid.Parse("50000000-0000-4000-8000-000000000001");
@@ -24,6 +26,16 @@ public sealed class StagingSyntheticSeedTests(PostgresFixture fixture) : Databas
     private static readonly Guid KitBManagerId = Guid.Parse("10000000-0000-4000-8000-000000000005");
     private static readonly Guid KitBProfessionalId = Guid.Parse("10000000-0000-4000-8000-000000000006");
     private static readonly Guid KitBCompletionMarkerId = Guid.Parse("80000000-0000-4000-8000-000000000002");
+    private static readonly Guid IndependentProfessionalCompletionMarkerId =
+        Guid.Parse("80000000-0000-4000-8000-000000000003");
+    private static readonly Guid IndependentProfessionalPaidCycleId =
+        Guid.Parse("90000000-0000-4000-8000-000000000001");
+    private static readonly Guid ManagerPaidCycleId = Guid.Parse("90000000-0000-4000-8000-000000000002");
+    private static readonly Guid ManagerDemoMarkerId = Guid.Parse("80000000-0000-4000-8000-000000000004");
+    private const int DemoCustomers = 8;
+    private const int DemoServices = 5;
+    private const int DemoPastBookings = 24;
+    private const string IndependentProfessionalPasswordKey = "IndependentProfessionalPassword";
     private static readonly string[] KitAPasswordKeys =
         ["ManagerPassword", "ProfessionalPassword", "TesterOnePassword", "TesterTwoPassword"];
     private static readonly string[] KitBPasswordKeys =
@@ -72,20 +84,23 @@ public sealed class StagingSyntheticSeedTests(PostgresFixture fixture) : Databas
         await using (var db = Fixture.CreateContext())
         {
             firstCounts = await CountsAsync(db);
-            Assert.Equal(7, firstCounts.Users);
+            Assert.Equal(8, firstCounts.Users);
             Assert.Equal(2, firstCounts.Companies);
             Assert.Equal(2, firstCounts.Spaces);
             Assert.Equal(2, firstCounts.Memberships);
             Assert.Equal(2, firstCounts.Invitations);
             Assert.Equal(14, firstCounts.Periods);
-            Assert.Equal(4, firstCounts.Customers);
-            Assert.Equal(4, firstCounts.Services);
-            Assert.Equal(4, firstCounts.Bookings);
-            Assert.Equal(4, firstCounts.Snapshots);
+            var demoBookings = DemoPastBookings + DemoFutureBookings();
+            Assert.Equal(4 + DemoCustomers, firstCounts.Customers);
+            Assert.Equal(4 + DemoServices, firstCounts.Services);
+            Assert.Equal(4 + demoBookings, firstCounts.Bookings);
+            Assert.Equal(4 + demoBookings, firstCounts.Snapshots);
             Assert.True(firstCounts.NotificationJobs > 0);
             Assert.Equal(1, await db.AuditEvents.CountAsync(x => x.Id == CompletionMarkerId));
             Assert.Equal(1, await db.AuditEvents.CountAsync(x => x.Id == KitBCompletionMarkerId));
+            Assert.Equal(1, await db.AuditEvents.CountAsync(x => x.Id == IndependentProfessionalCompletionMarkerId));
             await AssertKitBIsolatedAsync(db);
+            await AssertIndependentProfessionalIsolatedAsync(db);
             var pilotAudit = await db.AuditEvents.SingleAsync(x => x.Action == "Empresa.PilotoAtivado" &&
                 x.EmpresaId == CompanyId);
             Assert.Null(pilotAudit.ActorId);
@@ -134,8 +149,10 @@ public sealed class StagingSyntheticSeedTests(PostgresFixture fixture) : Databas
                 NotificationJobs = afterActivity.NotificationJobs,
                 AuditEvents = afterActivity.AuditEvents
             }, afterActivity);
-            Assert.Equal(2, await db.ContextBookings.CountAsync(x => x.Status == ContextBookingStatus.Cancelado));
-            Assert.Equal(2, await db.ContextBookings.CountAsync(x => x.Status == ContextBookingStatus.Agendado));
+            Assert.Equal(2, await db.ContextBookings.CountAsync(x => x.PersonalOwnerId != ManagerId &&
+                x.Status == ContextBookingStatus.Cancelado));
+            Assert.Equal(2, await db.ContextBookings.CountAsync(x => x.PersonalOwnerId != ManagerId &&
+                x.Status == ContextBookingStatus.Agendado));
         }
 
         await RunSeedAsync(api, new ConfigurationBuilder().Build());
@@ -150,11 +167,344 @@ public sealed class StagingSyntheticSeedTests(PostgresFixture fixture) : Databas
             Assert.False((await db.EspacosEmpresa.SingleAsync(x => x.Id == SpaceId)).Ativo);
             Assert.False((await db.ContextCustomers.SingleAsync(x => x.Id == CompanyCustomerId)).Active);
             Assert.False((await db.ContextServices.SingleAsync(x => x.Id == CompanyServiceId)).Active);
-            Assert.Equal(2, await db.ContextBookings.CountAsync(x => x.Status == ContextBookingStatus.Cancelado));
+            Assert.Equal(2, await db.ContextBookings.CountAsync(x => x.PersonalOwnerId != ManagerId &&
+                x.Status == ContextBookingStatus.Cancelado));
             Assert.True(await db.AuditEvents.AnyAsync(x => x.Id == CompletionMarkerId &&
                 x.Action == "Staging.SeedConcluido"));
             Assert.True(await db.AuditEvents.AnyAsync(x => x.Id == KitBCompletionMarkerId &&
                 x.Action == "Staging.KitBConcluido"));
+            Assert.True(await db.AuditEvents.AnyAsync(x => x.Id == IndependentProfessionalCompletionMarkerId &&
+                x.Action == "Staging.ProfissionalAutonomoConcluido"));
+            await AssertIndependentProfessionalIsolatedAsync(db);
+        }
+    }
+
+    [Fact]
+    public async Task Independent_professional_is_added_after_legacy_markers_without_changing_existing_seed_data()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString,
+            services => services.AddScoped<StagingSyntheticSeed>());
+        var legacyPasswordKeys = KitAPasswordKeys.Concat(KitBPasswordKeys).ToArray();
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            RunSeedAsync(api, SeedConfiguration(legacyPasswordKeys)));
+
+        SeedCounts legacyCounts;
+        await using (var db = Fixture.CreateContext())
+        {
+            Assert.True(await db.AuditEvents.AnyAsync(x => x.Id == CompletionMarkerId));
+            Assert.True(await db.AuditEvents.AnyAsync(x => x.Id == KitBCompletionMarkerId));
+            Assert.False(await db.AuditEvents.AnyAsync(x => x.Id == IndependentProfessionalCompletionMarkerId));
+            var manager = await db.Users.SingleAsync(x => x.Id == ManagerId);
+            manager.Nome = "Gestor preservado durante a adição";
+            var company = await db.Empresas.SingleAsync(x => x.Id == CompanyId);
+            company.Nome = "Empresa preservada durante a adição";
+            await db.SaveChangesAsync();
+            legacyCounts = await CountsAsync(db);
+            Assert.Equal(7, legacyCounts.Users);
+        }
+
+        await RunSeedAsync(api, SeedConfiguration(IndependentProfessionalPasswordKey));
+
+        SeedCounts expandedCounts;
+        await using (var db = Fixture.CreateContext())
+        {
+            expandedCounts = await CountsAsync(db);
+            var demoBookings = DemoPastBookings + DemoFutureBookings();
+            Assert.Equal(legacyCounts with
+            {
+                Users = legacyCounts.Users + 1,
+                Customers = legacyCounts.Customers + DemoCustomers,
+                Services = legacyCounts.Services + DemoServices,
+                Bookings = legacyCounts.Bookings + demoBookings,
+                Snapshots = legacyCounts.Snapshots + demoBookings,
+                NotificationJobs = expandedCounts.NotificationJobs,
+                AuditEvents = expandedCounts.AuditEvents
+            }, expandedCounts);
+            Assert.True(await db.AuditEvents.AnyAsync(x => x.Id == ManagerDemoMarkerId));
+            Assert.Equal("Gestor preservado durante a adição",
+                (await db.Users.SingleAsync(x => x.Id == ManagerId)).Nome);
+            Assert.Equal("Empresa preservada durante a adição",
+                (await db.Empresas.SingleAsync(x => x.Id == CompanyId)).Nome);
+            await AssertIndependentProfessionalIsolatedAsync(db);
+        }
+
+        await RunSeedAsync(api, new ConfigurationBuilder().Build());
+
+        await using (var db = Fixture.CreateContext())
+        {
+            Assert.Equal(expandedCounts, await CountsAsync(db));
+            Assert.Equal(1, await db.AuditEvents.CountAsync(x => x.Id == IndependentProfessionalCompletionMarkerId));
+            await AssertIndependentProfessionalIsolatedAsync(db);
+        }
+    }
+
+    [Fact]
+    public async Task Manager_and_independent_professional_get_one_synthetic_paid_cycle_each_once()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString,
+            services => services.AddScoped<StagingSyntheticSeed>());
+        await RunSeedAsync(api, SeedConfiguration());
+
+        await using (var db = Fixture.CreateContext())
+        {
+            var cycles = await db.Set<SubscriptionPaidCycle>().OrderBy(x => x.Id).ToArrayAsync();
+            Assert.Equal([IndependentProfessionalPaidCycleId, ManagerPaidCycleId], cycles.Select(x => x.Id));
+            Assert.Equal([IndependentProfessionalId, ManagerId], cycles.Select(x => x.PersonalOwnerId!.Value));
+            Assert.Equal(["staging-sintetico-profissional-autonomo", "staging-sintetico-gestor"],
+                cycles.Select(x => x.EvidenceReference));
+            Assert.All(cycles, cycle =>
+            {
+                Assert.Null(cycle.CompanyId);
+                Assert.Null(cycle.SpaceLimit);
+                Assert.Equal(PaidCycleOrigin.SyntheticTest, cycle.Origin);
+                Assert.Equal(TimeSpan.FromDays(365), cycle.EndsAtUtc - cycle.StartsAtUtc);
+            });
+            foreach (var owner in new[] { IndependentProfessionalId, ManagerId })
+                Assert.True(await PlanEntitlementPolicy.HasPersonalPaidCycleAsync(db, owner, DateTime.UtcNow, default));
+            Assert.False(await PlanEntitlementPolicy.HasPersonalPaidCycleAsync(db, TesterOneId, DateTime.UtcNow, default));
+        }
+
+        await RunSeedAsync(api, new ConfigurationBuilder().Build());
+        await using (var db = Fixture.CreateContext())
+            Assert.Equal(2, await db.Set<SubscriptionPaidCycle>().IgnoreQueryFilters().CountAsync());
+    }
+
+    [Fact]
+    public async Task Manager_gets_a_frozen_demo_with_bookings_receipts_blocks_and_pix_key()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString,
+            services => services.AddScoped<StagingSyntheticSeed>());
+        await RunSeedAsync(api, SeedConfiguration());
+        var future = DemoFutureBookings();
+
+        SeedCounts counts;
+        await using (var db = Fixture.CreateContext())
+        {
+            var bookings = await db.ContextBookings.Where(x => x.PersonalOwnerId == ManagerId).ToListAsync();
+            Assert.Equal(DemoPastBookings + future, bookings.Count);
+            Assert.Equal(21, bookings.Count(x => x.Status == ContextBookingStatus.Concluido));
+            Assert.Equal(2, bookings.Count(x => x.Status == ContextBookingStatus.NaoCompareceu));
+            Assert.Equal(1, bookings.Count(x => x.Status == ContextBookingStatus.Cancelado));
+            Assert.Equal(future, bookings.Count(x => x.Status == ContextBookingStatus.Agendado));
+            Assert.Equal(future / 3, bookings.Count(x => x.ConfirmedAtUtc != null));
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            Assert.All(bookings.Where(x => x.Status != ContextBookingStatus.Agendado), x => Assert.True(x.Date < today));
+            Assert.All(bookings.Where(x => x.Status == ContextBookingStatus.Agendado), x => Assert.True(x.Date > today));
+
+            var receipts = await db.Set<ManualBookingReceipt>().Where(x => x.PersonalOwnerId == ManagerId).ToListAsync();
+            Assert.Equal(15, receipts.Count);
+            Assert.All(receipts, receipt =>
+            {
+                var booking = bookings.Single(x => x.Id == receipt.BookingId);
+                Assert.Equal(ContextBookingStatus.Concluido, booking.Status);
+                Assert.Equal(booking.EndsAtUtc.AddMinutes(10), receipt.ConfirmedAtUtc);
+            });
+            Assert.Equal(4, receipts.Select(x => x.PaymentMethod).Distinct().Count());
+            Assert.Equal(1, receipts.Count(x => x.DiscountCents > 0));
+            Assert.Equal("pix.demo@synthetic.invalid", await db.Set<ProfessionalPaymentSettings>()
+                .Where(x => x.UserId == ManagerId).Select(x => x.PixKey).SingleAsync());
+            Assert.InRange(await db.Set<PersonalTimeBlock>().CountAsync(x => x.OwnerId == ManagerId), 1, 2);
+            Assert.Equal(DemoCustomers, await db.ContextCustomers.CountAsync(x => x.PersonalOwnerId == ManagerId));
+            Assert.All(await db.ContextCustomers.Where(x => x.PersonalOwnerId == ManagerId).ToListAsync(),
+                customer => Assert.StartsWith("00000000", customer.Mobile));
+            Assert.Equal(1, await db.AuditEvents.CountAsync(x => x.Id == ManagerDemoMarkerId));
+            counts = await CountsAsync(db);
+        }
+
+        await RunSeedAsync(api, new ConfigurationBuilder().Build());
+        await using (var db = Fixture.CreateContext())
+        {
+            Assert.Equal(counts, await CountsAsync(db));
+            Assert.Equal(15, await db.Set<ManualBookingReceipt>().CountAsync(x => x.PersonalOwnerId == ManagerId));
+        }
+    }
+
+    [Fact]
+    public async Task Manager_demo_skips_slots_already_taken_without_failing_the_seed()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString,
+            services => services.AddScoped<StagingSyntheticSeed>());
+        await using (var scope = api.Services.CreateAsyncScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<Usuario>>();
+            Assert.True((await users.CreateAsync(new Usuario
+            {
+                Id = ManagerId,
+                UserName = "staging.manager@synthetic.invalid",
+                Email = "staging.manager@synthetic.invalid",
+                Nome = "QA SINTÉTICO Staging Gestor",
+                AccessEnabled = true
+            }, TestPassword())).Succeeded);
+        }
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var future = Enumerable.Range(1, 10).Select(today.AddDays)
+            .First(x => x.DayOfWeek != DayOfWeek.Sunday && (x.DayNumber - today.DayNumber) % 3 != 0);
+        var past = Enumerable.Range(1, 14).Select(x => today.AddDays(-x))
+            .First(x => x.DayOfWeek != DayOfWeek.Sunday && (today.DayNumber - x.DayNumber) % 2 == 0);
+        await using (var db = Fixture.CreateContext())
+        {
+            var customer = new ContextCustomer
+            {
+                PersonalOwnerId = ManagerId,
+                RegisteredById = ManagerId,
+                Name = "Cliente do testador",
+                Email = "cliente-do-testador@synthetic.invalid",
+                Mobile = "00000000999",
+                Active = true
+            };
+            var service = new ContextService { PersonalOwnerId = ManagerId, Name = "Serviço do testador", DurationMinutes = 60, Price = 10m, Active = true };
+            db.AddRange(customer, service);
+            foreach (var (date, start) in new[] { (past, new TimeOnly(9, 15)), (future, new TimeOnly(9, 15)) })
+            {
+                var startsAt = date.ToDateTime(start, DateTimeKind.Utc);
+                db.ContextBookings.Add(new ContextBooking
+                {
+                    PersonalOwnerId = ManagerId,
+                    ProfessionalId = ManagerId,
+                    Customer = customer,
+                    IdentityCustomer = customer,
+                    Service = service,
+                    ServiceName = service.Name,
+                    DurationMinutes = 60,
+                    Price = 10m,
+                    Date = date,
+                    StartTime = start,
+                    EndTime = start.AddMinutes(60),
+                    StartsAtUtc = startsAt,
+                    EndsAtUtc = startsAt.AddMinutes(60),
+                    CreatedAtUtc = DateTime.UtcNow.AddDays(-20)
+                });
+            }
+            await db.SaveChangesAsync();
+        }
+
+        await RunSeedAsync(api, SeedConfiguration());
+
+        await using (var db = Fixture.CreateContext())
+        {
+            Assert.True(await db.AuditEvents.AnyAsync(x => x.Id == ManagerDemoMarkerId));
+            Assert.Equal(DemoPastBookings + DemoFutureBookings(),
+                await db.ContextBookings.CountAsync(x => x.PersonalOwnerId == ManagerId));
+            Assert.False(await db.ContextBookings.AnyAsync(x => x.PersonalOwnerId == ManagerId &&
+                x.ServiceName != "Serviço do testador" && x.StartTime == new TimeOnly(9, 0) &&
+                (x.Date == past || x.Date == future)));
+        }
+    }
+
+    [Fact]
+    public async Task Divergent_synthetic_paid_cycle_stops_the_seed_without_changes()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString,
+            services => services.AddScoped<StagingSyntheticSeed>());
+        await using (var scope = api.Services.CreateAsyncScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<Usuario>>();
+            Assert.True((await users.CreateAsync(new Usuario
+            {
+                Id = IndependentProfessionalId,
+                UserName = "staging.independent.professional@synthetic.invalid",
+                Email = "staging.independent.professional@synthetic.invalid",
+                Nome = "QA SINTÉTICO Staging Profissional Autônomo",
+                AccessEnabled = true
+            }, TestPassword())).Succeeded);
+        }
+        await using (var db = Fixture.CreateContext())
+        {
+            var now = DateTime.UtcNow;
+            db.Set<SubscriptionPaidCycle>().Add(new SubscriptionPaidCycle
+            {
+                Id = IndependentProfessionalPaidCycleId,
+                PersonalOwnerId = IndependentProfessionalId,
+                StartsAtUtc = now,
+                EndsAtUtc = now.AddDays(30),
+                RecordedAtUtc = now,
+                Origin = PaidCycleOrigin.SyntheticTest,
+                EvidenceReference = "divergente"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => RunSeedAsync(api, SeedConfiguration()));
+        await using (var db = Fixture.CreateContext())
+        {
+            var cycle = await db.Set<SubscriptionPaidCycle>().IgnoreQueryFilters()
+                .SingleAsync(x => x.Id == IndependentProfessionalPaidCycleId);
+            Assert.Equal("divergente", cycle.EvidenceReference);
+        }
+    }
+
+    [Fact]
+    public async Task Independent_professional_seed_refuses_an_existing_company_invitation()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString,
+            services => services.AddScoped<StagingSyntheticSeed>());
+        var legacyPasswordKeys = KitAPasswordKeys.Concat(KitBPasswordKeys).ToArray();
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            RunSeedAsync(api, SeedConfiguration(legacyPasswordKeys)));
+
+        var now = DateTime.UtcNow;
+        string passwordHash;
+        await using (var scope = api.Services.CreateAsyncScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<Usuario>>();
+            var user = new Usuario
+            {
+                Id = IndependentProfessionalId,
+                UserName = "staging.independent.professional@synthetic.invalid",
+                Email = "staging.independent.professional@synthetic.invalid",
+                Nome = "Profissional autônomo preservado",
+                AccessEnabled = true
+            };
+            var created = await users.CreateAsync(user, TestPassword());
+            Assert.True(created.Succeeded);
+            passwordHash = user.PasswordHash!;
+        }
+
+        var invitation = new CompanyInvitation
+        {
+            Id = Guid.NewGuid(),
+            CompanyId = CompanyId,
+            InviteeId = IndependentProfessionalId,
+            Role = PapelVinculo.Profissional,
+            Status = InvitationStatus.Accepted,
+            CreatedAtUtc = now.AddDays(-1),
+            ExpiresAtUtc = now.AddDays(6),
+            ResolvedAtUtc = now
+        };
+        var membership = new VinculoEmpresa
+        {
+            Id = Guid.NewGuid(),
+            EmpresaId = CompanyId,
+            UsuarioId = IndependentProfessionalId,
+            Papel = PapelVinculo.Profissional,
+            Estado = EstadoVinculo.Ativo,
+            AcceptedInvitationId = invitation.Id
+        };
+        await using (var db = Fixture.CreateContext())
+        {
+            db.CompanyInvitations.Add(invitation);
+            db.VinculosEmpresa.Add(membership);
+            await db.SaveChangesAsync();
+        }
+
+        SeedCounts beforeRejectedRun;
+        await using (var db = Fixture.CreateContext())
+            beforeRejectedRun = await CountsAsync(db);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            RunSeedAsync(api, SeedConfiguration(IndependentProfessionalPasswordKey)));
+        Assert.Contains("vínculo empresarial", error.Message, StringComparison.OrdinalIgnoreCase);
+
+        await using (var db = Fixture.CreateContext())
+        {
+            var user = await db.Users.SingleAsync(x => x.Id == IndependentProfessionalId);
+            Assert.Equal("Profissional autônomo preservado", user.Nome);
+            Assert.False(user.CanManageUsers);
+            Assert.Equal(passwordHash, user.PasswordHash);
+            Assert.Equal(invitation.Id, (await db.CompanyInvitations.SingleAsync(x => x.InviteeId == user.Id)).Id);
+            Assert.Equal(membership.Id, (await db.VinculosEmpresa.SingleAsync(x => x.UsuarioId == user.Id)).Id);
+            Assert.False(await db.AuditEvents.AnyAsync(x => x.Id == IndependentProfessionalCompletionMarkerId));
+            Assert.Equal(beforeRejectedRun, await CountsAsync(db));
         }
     }
 
@@ -176,11 +526,12 @@ public sealed class StagingSyntheticSeedTests(PostgresFixture fixture) : Databas
             kitAAudit = await db.AuditEvents.CountAsync(x => x.EmpresaId == CompanyId);
         }
 
-        await RunSeedAsync(api, SeedConfiguration(KitBPasswordKeys));
+        await RunSeedAsync(api,
+            SeedConfiguration(KitBPasswordKeys.Concat([IndependentProfessionalPasswordKey]).ToArray()));
 
         await using (var db = Fixture.CreateContext())
         {
-            Assert.Equal(7, await db.Users.CountAsync());
+            Assert.Equal(8, await db.Users.CountAsync());
             Assert.Equal(2, await db.Empresas.CountAsync());
             Assert.Equal(kitAAudit, await db.AuditEvents.CountAsync(x => x.EmpresaId == CompanyId));
             Assert.Equal(1, await db.AuditEvents.CountAsync(x => x.Id == KitBCompletionMarkerId &&
@@ -190,7 +541,7 @@ public sealed class StagingSyntheticSeedTests(PostgresFixture fixture) : Databas
 
         await RunSeedAsync(api, new ConfigurationBuilder().Build());
         await using (var db = Fixture.CreateContext())
-            Assert.Equal(7, await db.Users.CountAsync());
+            Assert.Equal(8, await db.Users.CountAsync());
     }
 
     private static async Task AssertKitBIsolatedAsync(AppDbContext db)
@@ -206,6 +557,25 @@ public sealed class StagingSyntheticSeedTests(PostgresFixture fixture) : Databas
         Assert.False(await db.Users.AnyAsync(x => x.CanManageUsers));
     }
 
+    private static async Task AssertIndependentProfessionalIsolatedAsync(AppDbContext db)
+    {
+        var user = await db.Users.SingleAsync(x => x.Id == IndependentProfessionalId);
+        Assert.Equal("staging.independent.professional@synthetic.invalid", user.Email);
+        Assert.Equal("staging.independent.professional@synthetic.invalid", user.UserName);
+        Assert.True(user.AccessEnabled);
+        Assert.False(user.CanManageUsers);
+        Assert.False(user.PendingInvitation);
+        Assert.False(await db.Empresas.AnyAsync(x => x.ProprietarioId == IndependentProfessionalId));
+        Assert.False(await db.CompanyInvitations.AnyAsync(x => x.InviteeId == IndependentProfessionalId));
+        Assert.False(await db.VinculosEmpresa.AnyAsync(x => x.UsuarioId == IndependentProfessionalId));
+        Assert.False(await db.ContractedPeriods.AnyAsync(x => x.Invitation.InviteeId == IndependentProfessionalId));
+        var marker = await db.AuditEvents.SingleAsync(x => x.Id == IndependentProfessionalCompletionMarkerId);
+        Assert.Null(marker.ActorId);
+        Assert.Null(marker.EmpresaId);
+        Assert.Equal(IndependentProfessionalId, marker.ResourceId);
+        Assert.Equal("Staging.ProfissionalAutonomoConcluido", marker.Action);
+    }
+
     private static async Task RunSeedAsync(TestApi api, IConfiguration configuration)
     {
         await using var scope = api.Services.CreateAsyncScope();
@@ -216,10 +586,20 @@ public sealed class StagingSyntheticSeedTests(PostgresFixture fixture) : Databas
     private static IConfiguration SeedConfiguration(params string[] keys)
     {
         static string Password() => "T!a9" + Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
-        var selected = keys.Length == 0 ? KitAPasswordKeys.Concat(KitBPasswordKeys) : keys;
+        var selected = keys.Length == 0
+            ? KitAPasswordKeys.Concat(KitBPasswordKeys).Concat([IndependentProfessionalPasswordKey])
+            : keys;
         return new ConfigurationBuilder().AddInMemoryCollection(
             selected.Select(key => new KeyValuePair<string, string?>("SyntheticStaging:" + key, Password()))).Build();
     }
+
+    private static int DemoFutureBookings()
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        return 2 * Enumerable.Range(1, 10).Count(offset => today.AddDays(offset).DayOfWeek != DayOfWeek.Sunday);
+    }
+
+    private static string TestPassword() => "T!a9" + Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
 
     private static async Task<SeedCounts> CountsAsync(AppDbContext db) => new(
         await db.Users.CountAsync(),

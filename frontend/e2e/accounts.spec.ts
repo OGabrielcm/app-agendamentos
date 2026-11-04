@@ -254,6 +254,9 @@ test("E2 — convite, sessão, bloqueio, recuperação e troca de senha", async 
     member.getByRole("heading", { name: "Minha conta", exact: true }),
   ).toBeVisible();
   await member
+    .getByRole("button", { name: "Alterar senha", exact: true })
+    .click();
+  await member
     .getByLabel("Senha atual", { exact: true })
     .fill(recoveredPassword);
   await member.getByLabel("Nova senha", { exact: true }).fill(finalPassword);
@@ -262,7 +265,7 @@ test("E2 — convite, sessão, bloqueio, recuperação e troca de senha", async 
     .fill(finalPassword);
   await member
     .getByRole("button", {
-      name: "Alterar senha e entrar novamente",
+      name: "Salvar nova senha",
       exact: true,
     })
     .click();
