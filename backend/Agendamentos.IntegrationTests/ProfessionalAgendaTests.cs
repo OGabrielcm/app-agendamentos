@@ -285,16 +285,21 @@ public sealed class ProfessionalAgendaTests(PostgresFixture fixture) : DatabaseT
         await migrator.MigrateAsync(migration);
         Assert.False(db.Database.HasPendingModelChanges());
         var user = new Usuario { Id = Guid.NewGuid(), Nome = "Agenda QA", UserName = "agenda@example.test", Email = "agenda@example.test" };
-        db.Users.Add(user);
-        db.Set<ProfessionalWorkingHours>().Add(new()
+        await using (var historical = HistoricalMigrationModel.CreateContext(connection,
+            HistoricalMigrationModel.Target(db, migration)))
         {
-            UserId = user.Id,
-            DayOfWeek = 1,
-            Position = 1,
-            StartTime = new(9, 0),
-            EndTime = new(18, 0)
-        });
-        await db.SaveChangesAsync();
+            HistoricalMigrationModel.AddRow(historical, typeof(Usuario).FullName!, user);
+            HistoricalMigrationModel.AddRow(historical, typeof(ProfessionalWorkingHours).FullName!,
+                new ProfessionalWorkingHours
+                {
+                    UserId = user.Id,
+                    DayOfWeek = 1,
+                    Position = 1,
+                    StartTime = new(9, 0),
+                    EndTime = new(18, 0)
+                });
+            await historical.SaveChangesAsync();
+        }
         var error = await Assert.ThrowsAsync<PostgresException>(() => migrator.MigrateAsync(previous));
         Assert.Contains("expediente", error.MessageText);
         Assert.Contains(migration, await db.Database.GetAppliedMigrationsAsync());
