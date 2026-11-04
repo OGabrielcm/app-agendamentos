@@ -96,7 +96,8 @@ A tabela segue a ordem histórica das entradas: ADR-65–67 aparecem depois da A
 | [ADR-83](#adr-83--remarcação-direta-do-autônomo) | Remarcação direta do autônomo | vigente |
 | [ADR-84](#adr-84--servidor-mcp-interno-sem-biblioteca-nova) | Servidor MCP interno sem biblioteca nova | vigente |
 | [ADR-88](#adr-88--avisos-da-cota-e-teste-do-financeiro-no-plano-grátis) | Avisos da cota e teste do Financeiro no plano grátis | aprovada; implementação pendente |
-| [ADR-89](#adr-89--entrada-pública-cadastro-e-conversa-com-a-ia-no-mvp) | Entrada pública, cadastro e conversa com a IA no MVP | aprovada; implementação pendente |
+| [ADR-89](#adr-89--entrada-pública-cadastro-e-conversa-com-a-ia-no-mvp) | Entrada pública, cadastro e conversa com a IA no MVP | aprovada; landing page integrada; cadastro e conversa pendentes |
+| [ADR-90](#adr-90--nome-do-produto-atendaly) | Nome do produto: Atendaly | vigente |
 
 ---
 
@@ -892,3 +893,9 @@ O servidor MCP fica dentro da API, em `POST /api/v2/mcp`, como JSON-RPC 2.0 simp
 D-3 (retenção), D-4 (categorias externas) e os textos legais D-C4 (aviso de privacidade e termos de uso, com versão) continuam pendentes e bloqueiam o cadastro com dados reais. Até lá, as mensagens de conta ficam na caixa de testes local e no staging sintético.
 
 **Conversa com a IA.** Uma tela de conversa e um botão flutuante nas telas principais do modo profissional. O botão abre a mesma conversa num painel que sobe de baixo para cima. Tela e painel compartilham a conversa. A interface entra depois do backend do assistente ([#141](https://github.com/OGabrielcm/app-agendamentos/pull/141) → [#144](https://github.com/OGabrielcm/app-agendamentos/pull/144) → [#151](https://github.com/OGabrielcm/app-agendamentos/pull/151)). IA real, provedor e custo seguem os limites dessas PRs: só no staging sintético até nova decisão.
+
+## ADR-90 — Nome do produto: Atendaly
+
+**Data:** 04/11/2026. **Estado:** decisão direta de Gabriel no chat, aprovada e aplicada na interface.
+
+O produto passa a se chamar **Atendaly**, alinhado ao domínio atendaly.com da [ADR-89](#adr-89--entrada-pública-cadastro-e-conversa-com-a-ia-no-mvp). A marca na interface (`Brand`), o título da página e os rodapés trocam "agenda" por Atendaly. O símbolo "a·" e o favicon "A" continuam. Os nomes de tela e de menu, como Agenda, não mudam, porque descrevem a função e não a marca. O nome do repositório, os pacotes e os documentos históricos não mudam por esta decisão.

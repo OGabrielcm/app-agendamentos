@@ -230,7 +230,7 @@ function Login({
             Tudo no seu tempo.
           </div>
         </div>
-        <footer>Agenda · Gestão de atendimentos</footer>
+        <footer>Atendaly · Gestão de atendimentos</footer>
       </section>
       <section className="login-form-side">
         <div className="mobile-brand">
@@ -287,7 +287,7 @@ function Login({
         </div>
         <p className="login-footnote">
           {professionalMode
-            ? "Agenda · cada atendimento no seu lugar."
+            ? "Atendaly · cada atendimento no seu lugar."
             : "Sua agenda particular e suas empresas em uma conta."}
         </p>
       </section>
@@ -483,7 +483,7 @@ function Workspace({
         </main>
         {professionalMode ? null : (
           <footer className="app-footer">
-            <span>Agenda · cada atendimento no seu lugar.</span>
+            <span>Atendaly · cada atendimento no seu lugar.</span>
             <span>
               Sua sessão dura até quatro horas. Use Sair para encerrar.
             </span>

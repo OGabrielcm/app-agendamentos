@@ -132,7 +132,7 @@ export default function LandingPage() {
       </section>
 
       <footer className="landing-footer">
-        <span>Agenda · Gestão de atendimentos</span>
+        <span>Atendaly · Gestão de atendimentos</span>
         <a href="#/login">Já tenho conta</a>
       </footer>
     </main>
