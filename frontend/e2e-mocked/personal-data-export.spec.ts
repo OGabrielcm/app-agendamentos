@@ -165,7 +165,9 @@ for (const width of [1440, 390]) {
         "O arquivo contém os contatos dos seus clientes. Guarde-o em segurança.",
       ),
     ).toBeVisible();
-    await expect(page.getByLabel("Senha atual")).toBeEnabled();
+    await expect(
+      page.getByRole("button", { name: "Alterar senha" }),
+    ).toBeEnabled();
     await page.screenshot({
       path: testInfo.outputPath("personal-export.png"),
       fullPage: true,
@@ -222,9 +224,8 @@ test("falhas não baixam arquivo e permitem nova tentativa sem afetar a senha", 
     await button.click();
     await expect(page.getByRole("alert")).toContainText(failure.mensagem);
     await expect(button).toBeEnabled();
-    await expect(page.getByLabel("Senha atual")).toBeEnabled();
     await expect(
-      page.getByRole("button", { name: "Alterar senha e entrar novamente" }),
+      page.getByRole("button", { name: "Alterar senha" }),
     ).toBeEnabled();
     expect((await blobLog(page)).created).toHaveLength(0);
     expect(downloads).toEqual([]);
@@ -279,7 +280,9 @@ test("resposta atrasada após logout e troca de conta não cria Blob nem downloa
   await expect(
     page.getByRole("button", { name: "Baixar meus dados pessoais" }),
   ).toBeDisabled();
-  await expect(page.getByLabel("Senha atual")).toBeEnabled();
+  await expect(
+    page.getByRole("button", { name: "Alterar senha" }),
+  ).toBeEnabled();
   await expect(page.getByRole("status")).toContainText(
     "Preparando seus dados pessoais.",
   );

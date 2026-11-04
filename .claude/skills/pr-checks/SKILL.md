@@ -5,6 +5,8 @@ description: Pre-PR and pre-merge checks for app-agendamentos. Use the current b
 
 # Pre-PR / Pre-Merge Quality Gate
 
+Decision of 21 October 2026 ([ADR-79](../../../ADR.md#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge)) takes precedence: merge requires proportional local checks recorded by the integrator, not green GitHub CI. Workflows run manually only. Run the complete real-browser/PostgreSQL battery once before any production publication, which remains unauthorized. Frozen PRs #97/#103–#106 must not resume without Gabriel explicitly requesting it.
+
 Fast-fail on a hard failure and report the cause; continue unrelated checks only when that is authorized and useful. Preserve assertions, concurrency coverage and existing gates. [AGENTS.md](../../../AGENTS.md), the [documentation index](../../../docs/README.md), [backend/frontend CI](../../../.github/workflows/ci.yml) and [documentation CI](../../../.github/workflows/docs.yml) define the current scope. The [former guide](../../../docs/historico/continuidade/2026-10-08/.claude/skills/pr-checks/SKILL.md) is preserved as a snapshot.
 
 ## When to run this
@@ -22,7 +24,7 @@ python3 -B scripts/tests/test_documentation_validation.py
 python3 -B scripts/validate-docs.py --root . --contract docs/documentation-contract.json
 ```
 
-Review the diff, snapshot provenance, current versus historical states and the affected links. Application builds/tests are not required merely to edit Markdown. Changes to the validator or workflow also need their own regressions and configuration review. The path filters in `ci.yml` can trigger application CI for changes under scripts/ or workflows/; every required check that runs must still pass.
+Review the diff, snapshot provenance, current versus historical states and the affected links. Application builds/tests are not required merely to edit Markdown. Changes to the validator or workflow also need their own regressions and configuration review. Workflows are workflow_dispatch only; record documentation validation locally.
 
 ## Application checks
 
@@ -105,7 +107,7 @@ Use the existing .NET/Node/Docker/Playwright prerequisites and the [isolated QA 
 
 Code review remains mandatory before merge. Use `/code-review`, `/review` and a security review for sensitive authorization/concurrency changes when those tools are available; otherwise perform the corresponding source review and record its evidence. Fix confirmed findings or explicitly justify the disposition.
 
-Verify required CI against the final source and the checkout/tree actually tested. A synthetic merge, local subset and post-merge run are distinct evidence. New composition requires its own checks; earlier green runs do not certify a changed head. Merge authority and deployment limits remain those in AGENTS and the user's current instructions.
+Verify required CI against the final source and the checkout/tree actually tested. A synthetic merge, local subset and post-merge run are distinct evidence. New composition requires proportional local checks; earlier runs do not certify a changed head. Merge authority and deployment limits remain those in AGENTS and the user's current instructions.
 
 ## Reporting
 

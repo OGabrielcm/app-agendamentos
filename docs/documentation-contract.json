@@ -1,5 +1,14 @@
 {
   "version": 1,
+  "statuses": [
+    "vigente",
+    "proposta",
+    "substituido",
+    "congelado",
+    "historico",
+    "evidencia-datada",
+    "atalho"
+  ],
   "documents": [
     {
       "path": ".claude/skills/agendamentos-conventions/SKILL.md",
@@ -35,7 +44,7 @@
       "path": "ADR.md",
       "role": "registro",
       "domain": "transversal",
-      "status": "append-only"
+      "status": "vigente"
     },
     {
       "path": "AGENTS.md",
@@ -47,7 +56,7 @@
       "path": "ARCHITECTURE.md",
       "role": "arquitetura",
       "domain": "transversal",
-      "status": "implementacao-observada"
+      "status": "vigente"
     },
     {
       "path": "CHANGELOG.md",
@@ -71,19 +80,19 @@
       "path": "KNOWLEDGE.md",
       "role": "registro",
       "domain": "transversal",
-      "status": "append-only"
+      "status": "vigente"
     },
     {
       "path": "PRD-v2.md",
       "role": "produto",
       "domain": "transversal",
-      "status": "aprovado"
+      "status": "vigente"
     },
     {
       "path": "PROGRESS.md",
       "role": "estado",
       "domain": "transversal",
-      "status": "sintese-corrente"
+      "status": "vigente"
     },
     {
       "path": "README.md",
@@ -98,218 +107,148 @@
       "status": "vigente"
     },
     {
-      "path": "docs/blueprint-cutover-v2.md",
-      "role": "compatibilidade",
-      "domain": "transicao-v1-v2",
-      "status": "atalho",
-      "canonical": "docs/historico/transicao-v1-v2/blueprint-cutover-v2.md"
-    },
-    {
-      "path": "docs/contrato-auditoria-particular-2026-10-05.md",
-      "role": "compatibilidade",
-      "domain": "auditoria",
-      "status": "atalho",
-      "canonical": "docs/contratos/auditoria/contrato-auditoria-particular-2026-10-05.md"
-    },
-    {
-      "path": "docs/contrato-auditoria-profissional-2026-10-07.md",
-      "role": "compatibilidade",
-      "domain": "auditoria",
-      "status": "atalho",
-      "canonical": "docs/contratos/auditoria/contrato-auditoria-profissional-2026-10-07.md"
-    },
-    {
-      "path": "docs/contrato-exportacao-empresarial-operacional-2026-10-05.md",
-      "role": "compatibilidade",
-      "domain": "privacidade",
-      "status": "atalho",
-      "canonical": "docs/contratos/privacidade/contrato-exportacao-empresarial-operacional-2026-10-05.md"
-    },
-    {
-      "path": "docs/contrato-f1-recebimento-manual-2026-10-07.md",
-      "role": "compatibilidade",
-      "domain": "financeiro",
-      "status": "atalho",
-      "canonical": "docs/contratos/financeiro/contrato-f1-recebimento-manual-2026-10-07.md"
-    },
-    {
-      "path": "docs/contrato-m2-excecao-pontual-2026-10-07.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-07.md"
-    },
-    {
-      "path": "docs/contrato-paralelo-agenda-2026-10-05.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/contratos/agenda/contrato-paralelo-agenda-2026-10-05.md"
-    },
-    {
-      "path": "docs/contrato-paralelo-financeiro-planos-2026-10-05.md",
-      "role": "compatibilidade",
-      "domain": "financeiro",
-      "status": "atalho",
-      "canonical": "docs/contratos/financeiro/contrato-paralelo-financeiro-planos-2026-10-05.md"
-    },
-    {
-      "path": "docs/contrato-paralelo-privacidade-2026-10-05.md",
-      "role": "compatibilidade",
-      "domain": "privacidade",
-      "status": "atalho",
-      "canonical": "docs/contratos/privacidade/contrato-paralelo-privacidade-2026-10-05.md"
-    },
-    {
-      "path": "docs/contrato-termos-monetarios-snapshot-2026-10-05.md",
-      "role": "compatibilidade",
-      "domain": "financeiro",
-      "status": "atalho",
-      "canonical": "docs/contratos/financeiro/contrato-termos-monetarios-snapshot-2026-10-05.md"
-    },
-    {
       "path": "docs/contratos/agenda/contrato-agenda-g3-catalogo-2026-10-05.md",
       "role": "contrato",
       "domain": "agenda",
-      "status": "vigente-com-checkpoints-historicos"
+      "status": "vigente"
     },
     {
       "path": "docs/contratos/agenda/contrato-agenda-g3-series-2026-10-05.md",
       "role": "contrato",
       "domain": "agenda",
-      "status": "vigente-com-checkpoints-historicos"
+      "status": "vigente"
     },
     {
       "path": "docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-07.md",
       "role": "contrato",
       "domain": "agenda",
-      "status": "implementado-parcial-readonly-escrita-pendente"
+      "status": "substituido"
     },
     {
       "path": "docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.2.md",
       "role": "contrato",
       "domain": "agenda",
-      "status": "escrita-em-revisao-nao-implementada"
+      "status": "substituido"
     },
     {
       "path": "docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.3.md",
       "role": "contrato",
       "domain": "agenda",
-      "status": "proposto-sem-implementacao"
+      "status": "substituido"
     },
     {
       "path": "docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-14-v0.4.md",
       "role": "contrato",
       "domain": "agenda",
-      "status": "implementado-integrado-sem-publicacao"
+      "status": "congelado"
     },
     {
       "path": "docs/contratos/agenda/contrato-paralelo-agenda-2026-10-05.md",
       "role": "contrato",
       "domain": "agenda",
-      "status": "implementado-parcial-readonly-escrita-pendente"
+      "status": "vigente"
     },
     {
       "path": "docs/contratos/agenda/contrato-unificacao-identidade-cliente-2026-10-08.md",
       "role": "contrato",
       "domain": "agenda",
-      "status": "contrato-v04-aprovado-implementacao-em-andamento"
+      "status": "vigente"
     },
     {
       "path": "docs/contratos/agenda/plano-g1-cancelamento-serie-2026-10-01.md",
       "role": "contrato",
       "domain": "agenda",
-      "status": "vigente-com-checkpoints-historicos"
+      "status": "vigente"
     },
     {
       "path": "docs/contratos/agenda/plano-g2-pendencias-clientes-2026-10-02.md",
       "role": "contrato",
       "domain": "agenda",
-      "status": "vigente-com-checkpoints-historicos"
+      "status": "vigente"
     },
     {
       "path": "docs/contratos/agenda/plano-m4-fechamento-data-2026-10-01.md",
       "role": "contrato",
       "domain": "agenda",
-      "status": "M4.1-readonly-M4.2-4-pendentes"
+      "status": "vigente"
     },
     {
       "path": "docs/contratos/agenda/plano-retomada-cloud-2026-10-02.md",
       "role": "contrato",
       "domain": "agenda",
-      "status": "vigente-com-checkpoints-historicos"
+      "status": "vigente"
     },
     {
       "path": "docs/contratos/agenda/sdd-v2-assistente-agenda-local.md",
       "role": "contrato",
       "domain": "agenda",
-      "status": "API-UI-implementadas-inferencia-real-pendente"
+      "status": "vigente"
     },
     {
       "path": "docs/contratos/agenda/sdd-v2-calendario.md",
       "role": "contrato",
       "domain": "agenda",
-      "status": "vigente-com-checkpoints-historicos"
+      "status": "vigente"
     },
     {
       "path": "docs/contratos/agenda/sdd-v2-clientes-contextuais.md",
       "role": "contrato",
       "domain": "agenda",
-      "status": "vigente-com-checkpoints-historicos"
+      "status": "vigente"
     },
     {
       "path": "docs/contratos/agenda/sdd-v2-comunicacao-local.md",
       "role": "contrato",
       "domain": "agenda",
-      "status": "vigente-com-checkpoints-historicos"
+      "status": "congelado"
     },
     {
       "path": "docs/contratos/agenda/sdd-v2-link-cliente.md",
       "role": "contrato",
       "domain": "agenda",
-      "status": "vigente-com-checkpoints-historicos"
+      "status": "vigente"
     },
     {
       "path": "docs/contratos/agenda/sdd-v2-marcacao-empresa.md",
       "role": "contrato",
       "domain": "agenda",
-      "status": "vigente-com-checkpoints-historicos"
+      "status": "congelado"
     },
     {
       "path": "docs/contratos/agenda/sdd-v2-opcoes-agenda-empresa.md",
       "role": "contrato",
       "domain": "agenda",
-      "status": "vigente-com-checkpoints-historicos"
+      "status": "congelado"
     },
     {
       "path": "docs/contratos/agenda/sdd-v2-propostas-atendimento.md",
       "role": "contrato",
       "domain": "agenda",
-      "status": "vigente-com-checkpoints-historicos"
+      "status": "vigente"
     },
     {
       "path": "docs/contratos/agenda/sdd-v2-recorrencia-empresa.md",
       "role": "contrato",
       "domain": "agenda",
-      "status": "vigente-com-checkpoints-historicos"
+      "status": "congelado"
     },
     {
       "path": "docs/contratos/agenda/sdd-v2-recorrencia-particular.md",
       "role": "contrato",
       "domain": "agenda",
-      "status": "vigente-com-checkpoints-historicos"
+      "status": "vigente"
     },
     {
       "path": "docs/contratos/agenda/sdd-v2-servicos-contextuais.md",
       "role": "contrato",
       "domain": "agenda",
-      "status": "vigente-com-checkpoints-historicos"
+      "status": "vigente"
     },
     {
       "path": "docs/contratos/agenda/sdd-v2-transferencia-atendimento.md",
       "role": "contrato",
       "domain": "agenda",
-      "status": "vigente-com-checkpoints-historicos"
+      "status": "congelado"
     },
     {
       "path": "docs/contratos/api.md",
@@ -321,37 +260,37 @@
       "path": "docs/contratos/auditoria/contrato-auditoria-particular-2026-10-05.md",
       "role": "contrato",
       "domain": "auditoria",
-      "status": "vigente-parcial"
+      "status": "vigente"
     },
     {
       "path": "docs/contratos/auditoria/contrato-auditoria-profissional-2026-10-07.md",
       "role": "contrato",
       "domain": "auditoria",
-      "status": "consulta-temporal-readonly-parcial"
+      "status": "vigente"
     },
     {
       "path": "docs/contratos/auditoria/contrato-fatos-m2-f2-2026-10-14-v0.1.md",
       "role": "contrato",
       "domain": "auditoria",
-      "status": "proposto-sem-implementacao"
+      "status": "substituido"
     },
     {
       "path": "docs/contratos/auditoria/contrato-fatos-m2-f2-2026-10-14-v0.2.md",
       "role": "contrato",
       "domain": "auditoria",
-      "status": "implementado-integrado-sem-publicacao"
+      "status": "vigente"
     },
     {
       "path": "docs/contratos/auditoria/matriz-prova-temporal-unificacao-financeiro-2026-10-09.md",
       "role": "matriz",
       "domain": "auditoria",
-      "status": "evidencia-datada-sem-ampliar-allowlist"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/contratos/auditoria/plano-v1-auditoria-empresa-2026-10-01.md",
       "role": "contrato",
       "domain": "auditoria",
-      "status": "vigente-parcial"
+      "status": "congelado"
     },
     {
       "path": "docs/contratos/auth.md",
@@ -369,492 +308,457 @@
       "path": "docs/contratos/empresas/sdd-v2-alteracao-acordo-horarios.md",
       "role": "contrato",
       "domain": "empresas",
-      "status": "vigente-com-checkpoints-historicos"
+      "status": "congelado"
     },
     {
       "path": "docs/contratos/empresas/sdd-v2-cadastro-pelo-convite.md",
       "role": "contrato",
       "domain": "empresas",
-      "status": "vigente-com-checkpoints-historicos"
+      "status": "congelado"
     },
     {
       "path": "docs/contratos/empresas/sdd-v2-convites-horarios.md",
       "role": "contrato",
       "domain": "empresas",
-      "status": "vigente-com-checkpoints-historicos"
+      "status": "congelado"
     },
     {
       "path": "docs/contratos/empresas/sdd-v2-fundacao.md",
       "role": "contrato",
       "domain": "empresas",
-      "status": "vigente-com-checkpoints-historicos"
+      "status": "congelado"
     },
     {
       "path": "docs/contratos/empresas/sdd-v2-gestao-empresa.md",
       "role": "contrato",
       "domain": "empresas",
-      "status": "vigente-com-checkpoints-historicos"
+      "status": "congelado"
     },
     {
       "path": "docs/contratos/empresas/sdd-v2-piloto-empresarial.md",
       "role": "contrato",
       "domain": "empresas",
-      "status": "vigente-com-checkpoints-historicos"
+      "status": "congelado"
     },
     {
       "path": "docs/contratos/empresas/sdd-v2-saida-vinculo.md",
       "role": "contrato",
       "domain": "empresas",
-      "status": "vigente-com-checkpoints-historicos"
+      "status": "congelado"
     },
     {
       "path": "docs/contratos/financeiro/contrato-a2-ciclo-pago-empresa-2026-10-15.md",
       "role": "contrato",
       "domain": "financeiro",
-      "status": "proposta-tecnica-autoridade-aprovada"
+      "status": "substituido"
     },
     {
       "path": "docs/contratos/financeiro/contrato-a2-ciclo-pago-empresa-2026-10-16-v0.2.md",
       "role": "contrato",
       "domain": "financeiro",
-      "status": "implementado-integrado-sem-publicacao"
+      "status": "congelado"
     },
     {
       "path": "docs/contratos/financeiro/contrato-f1-recebimento-manual-2026-10-07.md",
       "role": "contrato",
       "domain": "financeiro",
-      "status": "primeiro-recebimento-manual-positivo-demais-fatias-pendentes"
+      "status": "vigente"
     },
     {
       "path": "docs/contratos/financeiro/contrato-f1-referencias-unificacao-privacidade-2026-10-08.md",
       "role": "contrato",
       "domain": "financeiro",
-      "status": "inventario-factual-datado"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.1.md",
       "role": "contrato",
       "domain": "financeiro",
-      "status": "primeira-despesa-em-revisao-nao-implementada"
+      "status": "substituido"
     },
     {
       "path": "docs/contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.2.md",
       "role": "contrato",
       "domain": "financeiro",
-      "status": "proposto-sem-implementacao"
+      "status": "substituido"
     },
     {
       "path": "docs/contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.3.md",
       "role": "contrato",
       "domain": "financeiro",
-      "status": "aprovado-implementacao-integrada-pos-merge-verde"
+      "status": "vigente"
     },
     {
       "path": "docs/contratos/financeiro/contrato-paralelo-financeiro-planos-2026-10-05.md",
       "role": "contrato",
       "domain": "financeiro",
-      "status": "vigente-parcial"
+      "status": "vigente"
     },
     {
       "path": "docs/contratos/financeiro/contrato-termos-monetarios-snapshot-2026-10-05.md",
       "role": "contrato",
       "domain": "financeiro",
-      "status": "vigente-parcial"
+      "status": "vigente"
     },
     {
       "path": "docs/contratos/financeiro/inventario-f1-recebimentos-manuais-2026-10-07.md",
       "role": "inventario-consumidor",
       "domain": "financeiro",
-      "status": "vigente-parcial"
+      "status": "vigente"
     },
     {
       "path": "docs/contratos/privacidade/contrato-consumidor-f1-inventario-2026-10-08.md",
       "role": "contrato",
       "domain": "privacidade",
-      "status": "revisado-implementacao-em-composicao"
+      "status": "vigente"
     },
     {
       "path": "docs/contratos/privacidade/contrato-exportacao-empresarial-operacional-2026-10-05.md",
       "role": "contrato",
       "domain": "privacidade",
-      "status": "vigente-parcial"
+      "status": "congelado"
     },
     {
       "path": "docs/contratos/privacidade/contrato-paralelo-privacidade-2026-10-05.md",
       "role": "contrato",
       "domain": "privacidade",
-      "status": "implementado-parcial-readonly-escrita-pendente"
+      "status": "vigente"
     },
     {
       "path": "docs/contratos/privacidade/sdd-v2-exportacao-pessoal.md",
       "role": "contrato",
       "domain": "privacidade",
-      "status": "vigente-parcial"
-    },
-    {
-      "path": "docs/criterios-aceite-v2-fundacao.md",
-      "role": "compatibilidade",
-      "domain": "produto",
-      "status": "atalho",
-      "canonical": "docs/produto/criterios-aceite-v2-fundacao.md"
-    },
-    {
-      "path": "docs/entrega-assistente-agenda-local.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/evidencias/entrega-assistente-agenda-local.md"
-    },
-    {
-      "path": "docs/entrega-auditoria-particular-2026-10-05.md",
-      "role": "compatibilidade",
-      "domain": "auditoria",
-      "status": "atalho",
-      "canonical": "docs/evidencias/entrega-auditoria-particular-2026-10-05.md"
-    },
-    {
-      "path": "docs/entrega-exportacao-empresarial-operacional-2026-10-05.md",
-      "role": "compatibilidade",
-      "domain": "privacidade",
-      "status": "atalho",
-      "canonical": "docs/evidencias/entrega-exportacao-empresarial-operacional-2026-10-05.md"
-    },
-    {
-      "path": "docs/entrega-m2-excecao-pontual-2026-10-07.md",
-      "role": "compatibilidade",
-      "domain": "transversal",
-      "status": "atalho",
-      "canonical": "docs/evidencias/entrega-m2-excecao-pontual-2026-10-07.md"
+      "status": "vigente"
     },
     {
       "path": "docs/evidencias/composicao-consumidor-f1-2026-10-15.md",
       "role": "evidencia",
       "domain": "privacidade",
-      "status": "validado-localmente-ci-pendente"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/composicao-fila-f1-privacidade-2026-10-15.md",
       "role": "evidencia",
       "domain": "transversal",
-      "status": "revisao-local"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/composicao-financeiro-exportacao-operacional-2026-10-05.md",
       "role": "evidencia",
       "domain": "financeiro",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/composicao-termos-monetarios-fundacao-2026-10-05.md",
       "role": "evidencia",
       "domain": "financeiro",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/correcao-entrada-monetaria-pr44-2026-10-05.md",
       "role": "evidencia",
       "domain": "financeiro",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/correcao-fixtures-exportacao-financeiro-2026-10-05.md",
       "role": "evidencia",
       "domain": "financeiro",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/ensaio-restauracao-v2-atual.md",
       "role": "evidencia",
       "domain": "operacao",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/entrega-agenda-g22-2026-10-05.md",
       "role": "evidencia",
       "domain": "agenda",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/entrega-agenda-g3-catalogo-2026-10-05.md",
       "role": "evidencia",
       "domain": "agenda",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/entrega-alerta-duplicidades-visiveis.md",
       "role": "evidencia",
       "domain": "agenda",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/entrega-assistente-agenda-local.md",
       "role": "evidencia",
       "domain": "agenda",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/entrega-auditoria-empresa.md",
       "role": "evidencia",
       "domain": "auditoria",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/entrega-auditoria-particular-2026-10-05.md",
       "role": "evidencia",
       "domain": "auditoria",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/entrega-auditoria-profissional-2026-10-07.md",
       "role": "evidencia",
       "domain": "auditoria",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/entrega-cadastro-pelo-convite.md",
       "role": "evidencia",
       "domain": "empresas",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/entrega-cancelamento-series.md",
       "role": "evidencia",
       "domain": "agenda",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/entrega-comunicacao-local.md",
       "role": "evidencia",
       "domain": "transversal",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/entrega-exportacao-empresarial-operacional-2026-10-05.md",
       "role": "evidencia",
       "domain": "privacidade",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/entrega-exportacao-pessoal.md",
       "role": "evidencia",
       "domain": "privacidade",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/entrega-f1-recebimento-manual-2026-10-07.md",
       "role": "evidencia",
       "domain": "financeiro",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/entrega-financeiro-planos-fundacao-2026-10-05.md",
       "role": "evidencia",
       "domain": "financeiro",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/entrega-gestao-empresarial.md",
       "role": "evidencia",
       "domain": "empresas",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/entrega-m2-excecao-pontual-2026-10-07.md",
       "role": "evidencia",
       "domain": "transversal",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/entrega-previa-fechamento-data.md",
       "role": "evidencia",
       "domain": "agenda",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/entrega-privacidade-inventario-2026-10-05.md",
       "role": "evidencia",
       "domain": "privacidade",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/entrega-propostas-atendimento.md",
       "role": "evidencia",
       "domain": "agenda",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/entrega-retomada-cloud-2026-10-02.md",
       "role": "evidencia",
       "domain": "transversal",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/entrega-termos-monetarios-snapshot-2026-10-05.md",
       "role": "evidencia",
       "domain": "financeiro",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/entrega-transferencia-atendimento.md",
       "role": "evidencia",
       "domain": "agenda",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/entrega-v2-interna.md",
       "role": "evidencia",
       "domain": "transversal",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/fechamento-rodada-noturna-2026-10-01.md",
       "role": "evidencia",
       "domain": "transversal",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/organizacao-repositorio-2026-10-08.md",
       "role": "guia",
       "domain": "transversal",
-      "status": "vigente"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/rascunho-pr-rodada-noturna-2026-10-01.md",
       "role": "evidencia",
       "domain": "transversal",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/recuperacao-docker-2026-10-01.md",
       "role": "evidencia",
       "domain": "operacao",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/reinicio-docker-autorizado-2026-10-01.md",
       "role": "evidencia",
       "domain": "operacao",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/relatorio-consolidado-rodada-noturna-2026-10-01.md",
       "role": "evidencia",
       "domain": "transversal",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/relatorio-manha-2026-10-01.md",
       "role": "evidencia",
       "domain": "transversal",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/relatorio-parada-obrigatoria-2026-10-17.md",
       "role": "evidencia",
       "domain": "transversal",
-      "status": "marco-integrado-testado-parada-obrigatoria"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/retomada-rodada-noturna-2026-10-01.md",
       "role": "evidencia",
       "domain": "transversal",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/revisao-concorrencia-notificacoes-2026-10-05.md",
       "role": "evidencia",
       "domain": "agenda",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/revisao-estado-inativo-empresa-2026-10-05.md",
       "role": "evidencia",
       "domain": "empresas",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/revisao-fila-documental-2026-10-15.md",
       "role": "evidencia",
       "domain": "planejamento",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/revisao-final-regras-v2.md",
       "role": "evidencia",
       "domain": "transversal",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/revisao-mocks-direitos-plano-2026-10-05.md",
       "role": "evidencia",
       "domain": "transversal",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/revisao-pr35-2026-10-01.md",
       "role": "evidencia",
       "domain": "transversal",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/revisao-pr36-2026-10-05.md",
       "role": "evidencia",
       "domain": "transversal",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/revisao-pr42-2026-10-05.md",
       "role": "evidencia",
       "domain": "financeiro",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/revisao-pr44-2026-10-05.md",
       "role": "evidencia",
       "domain": "financeiro",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/revisao-pr49-orquestrador-2026-10-07.md",
       "role": "evidencia",
       "domain": "agenda",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/revisao-pr50-orquestrador-2026-10-07.md",
       "role": "evidencia",
       "domain": "financeiro",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/revisao-pr51-orquestrador-2026-10-07.md",
       "role": "evidencia",
       "domain": "auditoria",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/revisao-rodada-noturna-2026-10-01.md",
       "role": "evidencia",
       "domain": "transversal",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/revisao-saida-vinculo.md",
       "role": "evidencia",
       "domain": "empresas",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/evidencias/validacao-retomada-docker-2026-10-01.md",
       "role": "evidencia",
       "domain": "operacao",
-      "status": "registro-datado-preservar"
+      "status": "evidencia-datada"
     },
     {
       "path": "docs/historico/continuidade/2026-10-08/.claude/skills/agendamentos-conventions/SKILL.md",
       "role": "snapshot",
       "domain": "continuity",
-      "status": "historical",
+      "status": "historico",
       "snapshot": {
         "source_path": ".claude/skills/agendamentos-conventions/SKILL.md",
         "source_sha": "a92f7ff1618556812cf22674112a1a4298c3a6f1",
@@ -865,7 +769,7 @@
       "path": "docs/historico/continuidade/2026-10-08/.claude/skills/ef-core-migrations/SKILL.md",
       "role": "snapshot",
       "domain": "continuity",
-      "status": "historical",
+      "status": "historico",
       "snapshot": {
         "source_path": ".claude/skills/ef-core-migrations/SKILL.md",
         "source_sha": "a92f7ff1618556812cf22674112a1a4298c3a6f1",
@@ -876,7 +780,7 @@
       "path": "docs/historico/continuidade/2026-10-08/.claude/skills/pr-checks/SKILL.md",
       "role": "snapshot",
       "domain": "continuity",
-      "status": "historical",
+      "status": "historico",
       "snapshot": {
         "source_path": ".claude/skills/pr-checks/SKILL.md",
         "source_sha": "a92f7ff1618556812cf22674112a1a4298c3a6f1",
@@ -887,7 +791,7 @@
       "path": "docs/historico/continuidade/2026-10-08/AGENTS.md",
       "role": "snapshot",
       "domain": "continuity",
-      "status": "historical",
+      "status": "historico",
       "snapshot": {
         "source_path": "AGENTS.md",
         "source_sha": "a92f7ff1618556812cf22674112a1a4298c3a6f1",
@@ -898,7 +802,7 @@
       "path": "docs/historico/continuidade/2026-10-08/ARCHITECTURE.md",
       "role": "snapshot",
       "domain": "continuity",
-      "status": "historical",
+      "status": "historico",
       "snapshot": {
         "source_path": "ARCHITECTURE.md",
         "source_sha": "a92f7ff1618556812cf22674112a1a4298c3a6f1",
@@ -909,7 +813,7 @@
       "path": "docs/historico/continuidade/2026-10-08/CLAUDE.md",
       "role": "snapshot",
       "domain": "continuity",
-      "status": "historical",
+      "status": "historico",
       "snapshot": {
         "source_path": "CLAUDE.md",
         "source_sha": "a92f7ff1618556812cf22674112a1a4298c3a6f1",
@@ -920,7 +824,7 @@
       "path": "docs/historico/continuidade/2026-10-08/PROGRESS.md",
       "role": "snapshot",
       "domain": "continuity",
-      "status": "historical",
+      "status": "historico",
       "snapshot": {
         "source_path": "PROGRESS.md",
         "source_sha": "a92f7ff1618556812cf22674112a1a4298c3a6f1",
@@ -931,7 +835,7 @@
       "path": "docs/historico/continuidade/2026-10-08/README.md",
       "role": "snapshot",
       "domain": "continuity",
-      "status": "historical",
+      "status": "historico",
       "snapshot": {
         "source_path": "README.md",
         "source_sha": "a92f7ff1618556812cf22674112a1a4298c3a6f1",
@@ -942,7 +846,7 @@
       "path": "docs/historico/continuidade/2026-10-08/docs/api.md",
       "role": "snapshot",
       "domain": "operation",
-      "status": "historical",
+      "status": "historico",
       "snapshot": {
         "source_path": "docs/api.md",
         "source_sha": "a92f7ff1618556812cf22674112a1a4298c3a6f1",
@@ -953,7 +857,7 @@
       "path": "docs/historico/continuidade/2026-10-08/docs/roadmap-execucao-v2.md",
       "role": "snapshot",
       "domain": "continuity",
-      "status": "historical",
+      "status": "historico",
       "snapshot": {
         "source_path": "docs/roadmap-execucao-v2.md",
         "source_sha": "a92f7ff1618556812cf22674112a1a4298c3a6f1",
@@ -964,7 +868,7 @@
       "path": "docs/historico/continuidade/2026-10-08/padroes/INDEX.md",
       "role": "snapshot",
       "domain": "continuity",
-      "status": "historical",
+      "status": "historico",
       "snapshot": {
         "source_path": "padroes/INDEX.md",
         "source_sha": "a92f7ff1618556812cf22674112a1a4298c3a6f1",
@@ -975,7 +879,7 @@
       "path": "docs/historico/continuidade/2026-10-08/padroes/agentes.md",
       "role": "snapshot",
       "domain": "continuity",
-      "status": "historical",
+      "status": "historico",
       "snapshot": {
         "source_path": "padroes/agentes.md",
         "source_sha": "a92f7ff1618556812cf22674112a1a4298c3a6f1",
@@ -986,7 +890,7 @@
       "path": "docs/historico/continuidade/2026-10-08/padroes/git.md",
       "role": "snapshot",
       "domain": "continuity",
-      "status": "historical",
+      "status": "historico",
       "snapshot": {
         "source_path": "padroes/git.md",
         "source_sha": "a92f7ff1618556812cf22674112a1a4298c3a6f1",
@@ -997,7 +901,7 @@
       "path": "docs/historico/continuidade/2026-10-08/skills/INDEX.md",
       "role": "snapshot",
       "domain": "continuity",
-      "status": "historical",
+      "status": "historico",
       "snapshot": {
         "source_path": "skills/INDEX.md",
         "source_sha": "a92f7ff1618556812cf22674112a1a4298c3a6f1",
@@ -1008,7 +912,7 @@
       "path": "docs/historico/continuidade/2026-10-08/vault-app-agendamentos/00 Inicio.md",
       "role": "snapshot",
       "domain": "continuity",
-      "status": "historical",
+      "status": "historico",
       "snapshot": {
         "source_path": "vault-app-agendamentos/00 Inicio.md",
         "source_sha": "a92f7ff1618556812cf22674112a1a4298c3a6f1",
@@ -1019,7 +923,7 @@
       "path": "docs/historico/continuidade/2026-10-08/vault-app-agendamentos/01 Estado atual.md",
       "role": "snapshot",
       "domain": "continuity",
-      "status": "historical",
+      "status": "historico",
       "snapshot": {
         "source_path": "vault-app-agendamentos/01 Estado atual.md",
         "source_sha": "a92f7ff1618556812cf22674112a1a4298c3a6f1",
@@ -1030,7 +934,7 @@
       "path": "docs/historico/continuidade/2026-10-08/vault-app-agendamentos/03 Arquitetura.md",
       "role": "snapshot",
       "domain": "continuity",
-      "status": "historical",
+      "status": "historico",
       "snapshot": {
         "source_path": "vault-app-agendamentos/03 Arquitetura.md",
         "source_sha": "a92f7ff1618556812cf22674112a1a4298c3a6f1",
@@ -1041,7 +945,7 @@
       "path": "docs/historico/continuidade/2026-10-08/vault-app-agendamentos/08 Roadmap.md",
       "role": "snapshot",
       "domain": "continuity",
-      "status": "historical",
+      "status": "historico",
       "snapshot": {
         "source_path": "vault-app-agendamentos/08 Roadmap.md",
         "source_sha": "a92f7ff1618556812cf22674112a1a4298c3a6f1",
@@ -1052,305 +956,283 @@
       "path": "docs/historico/transicao-v1-v2/arquitetura-historica-v1.md",
       "role": "historico",
       "domain": "transicao-v1-v2",
-      "status": "historico-preservar-integral"
+      "status": "historico"
     },
     {
       "path": "docs/historico/transicao-v1-v2/blueprint-cutover-v2.md",
       "role": "historico",
       "domain": "transicao-v1-v2",
-      "status": "historico-preservar-integral"
+      "status": "historico"
     },
     {
       "path": "docs/historico/transicao-v1-v2/plano-implementacao-v2.md",
       "role": "historico",
       "domain": "transicao-v1-v2",
-      "status": "historico-preservar-integral"
+      "status": "historico"
     },
     {
       "path": "docs/historico/transicao-v1-v2/revisao-integracao-v2.md",
       "role": "historico",
       "domain": "transicao-v1-v2",
-      "status": "historico-preservar-integral"
+      "status": "historico"
     },
     {
       "path": "docs/historico/v1/PROGRESS-historico-2026-09-08.md",
       "role": "historico",
       "domain": "prototipo-v1",
-      "status": "historico-preservar-integral"
+      "status": "historico"
     },
     {
       "path": "docs/historico/v1/REQUISITOS.md",
       "role": "historico",
       "domain": "prototipo-v1",
-      "status": "historico-preservar-integral"
+      "status": "historico"
     },
     {
       "path": "docs/historico/v1/RoadMap-historico-2026-09-01.md",
       "role": "historico",
       "domain": "prototipo-v1",
-      "status": "historico-preservar-integral"
+      "status": "historico"
     },
     {
       "path": "docs/historico/v1/RoadMap.md",
       "role": "historico",
       "domain": "prototipo-v1",
-      "status": "historico-preservar-integral"
+      "status": "historico"
     },
     {
       "path": "docs/historico/v1/SDD.md",
       "role": "historico",
       "domain": "prototipo-v1",
-      "status": "historico-preservar-integral"
+      "status": "historico"
     },
     {
       "path": "docs/historico/v1/agendamentos.md",
       "role": "historico",
       "domain": "prototipo-v1",
-      "status": "historico-preservar-integral"
+      "status": "historico"
     },
     {
       "path": "docs/historico/v1/assistente-ia.md",
       "role": "historico",
       "domain": "prototipo-v1",
-      "status": "historico-preservar-integral"
+      "status": "historico"
     },
     {
       "path": "docs/historico/v1/criterios-aceite.md",
       "role": "historico",
       "domain": "prototipo-v1",
-      "status": "historico-preservar-integral"
+      "status": "historico"
     },
     {
       "path": "docs/historico/v1/e1-validacao.md",
       "role": "historico",
       "domain": "prototipo-v1",
-      "status": "historico-preservar-integral"
+      "status": "historico"
     },
     {
       "path": "docs/historico/v1/e2-validacao.md",
       "role": "historico",
       "domain": "prototipo-v1",
-      "status": "historico-preservar-integral"
+      "status": "historico"
     },
     {
       "path": "docs/historico/v1/e3-validacao.md",
       "role": "historico",
       "domain": "prototipo-v1",
-      "status": "historico-preservar-integral"
+      "status": "historico"
     },
     {
       "path": "docs/historico/v1/entrega-evolucao.md",
       "role": "historico",
       "domain": "prototipo-v1",
-      "status": "historico-preservar-integral"
+      "status": "historico"
     },
     {
       "path": "docs/historico/v1/entrega-final.md",
       "role": "historico",
       "domain": "prototipo-v1",
-      "status": "historico-preservar-integral"
+      "status": "historico"
     },
     {
       "path": "docs/historico/v1/evolucao-e2-especificacao.md",
       "role": "historico",
       "domain": "prototipo-v1",
-      "status": "historico-preservar-integral"
+      "status": "historico"
     },
     {
       "path": "docs/historico/v1/fase-2-validacao.md",
       "role": "historico",
       "domain": "prototipo-v1",
-      "status": "historico-preservar-integral"
+      "status": "historico"
     },
     {
       "path": "docs/historico/v1/fase-3-validacao.md",
       "role": "historico",
       "domain": "prototipo-v1",
-      "status": "historico-preservar-integral"
+      "status": "historico"
     },
     {
       "path": "docs/historico/v1/fase-4-validacao.md",
       "role": "historico",
       "domain": "prototipo-v1",
-      "status": "historico-preservar-integral"
+      "status": "historico"
     },
     {
       "path": "docs/historico/v1/fluxo-telas.md",
       "role": "historico",
       "domain": "prototipo-v1",
-      "status": "historico-preservar-integral"
+      "status": "historico"
     },
     {
       "path": "docs/historico/v1/plano-evolucao.md",
       "role": "historico",
       "domain": "prototipo-v1",
-      "status": "historico-preservar-integral"
+      "status": "historico"
     },
     {
       "path": "docs/historico/v1/smoke-test.md",
       "role": "historico",
       "domain": "prototipo-v1",
-      "status": "historico-preservar-integral"
+      "status": "historico"
     },
     {
       "path": "docs/historico/v2/descoberta/handoff-regras-negocio.md",
       "role": "historico",
       "domain": "produto",
-      "status": "historico-preservar-integral"
+      "status": "historico"
     },
     {
       "path": "docs/historico/v2/primeiros-recortes/sdd-v2-agenda-empresa.md",
       "role": "historico",
       "domain": "agenda",
-      "status": "historico-preservar-integral"
+      "status": "historico"
     },
     {
       "path": "docs/historico/v2/primeiros-recortes/sdd-v2-agenda-particular.md",
       "role": "historico",
       "domain": "agenda",
-      "status": "historico-preservar-integral"
+      "status": "historico"
     },
     {
       "path": "docs/historico/v2/primeiros-recortes/sdd-v2-operacao-particular.md",
       "role": "historico",
       "domain": "agenda",
-      "status": "historico-preservar-integral"
+      "status": "historico"
     },
     {
       "path": "docs/historico/v2/primeiros-recortes/sdd-v2-resultado-empresa.md",
       "role": "historico",
       "domain": "agenda",
-      "status": "historico-preservar-integral"
-    },
-    {
-      "path": "docs/inventario-f1-recebimentos-manuais-2026-10-07.md",
-      "role": "compatibilidade",
-      "domain": "financeiro",
-      "status": "atalho",
-      "canonical": "docs/contratos/financeiro/inventario-f1-recebimentos-manuais-2026-10-07.md"
+      "status": "historico"
     },
     {
       "path": "docs/operacao/ci-runner-self-hosted.md",
       "role": "procedimento",
       "domain": "operacao",
-      "status": "ultima-verificacao-datada"
+      "status": "vigente"
     },
     {
       "path": "docs/operacao/demo-multicontexto-local.md",
       "role": "procedimento",
       "domain": "operacao",
-      "status": "ultima-verificacao-datada"
+      "status": "vigente"
     },
     {
       "path": "docs/operacao/migracao-vercel-railway-2026-10-15.md",
       "role": "procedimento",
       "domain": "operacao",
-      "status": "preparado-publicacao-pendente"
+      "status": "vigente"
     },
     {
       "path": "docs/operacao/operacao-automatizada.md",
       "role": "procedimento",
       "domain": "operacao",
-      "status": "ultima-verificacao-datada"
+      "status": "vigente"
     },
     {
       "path": "docs/operacao/operacao.md",
       "role": "procedimento",
       "domain": "operacao",
-      "status": "ultima-verificacao-datada"
+      "status": "vigente"
     },
     {
       "path": "docs/operacao/publicacao-acordo-horarios-pendente.md",
       "role": "procedimento",
       "domain": "operacao",
-      "status": "ultima-verificacao-datada"
+      "status": "vigente"
     },
     {
       "path": "docs/operacao/vercel-main-git-deploy-guard-2026-10-14.md",
       "role": "procedimento",
       "domain": "operacao",
-      "status": "ultima-verificacao-datada"
+      "status": "historico"
     },
     {
       "path": "docs/planejamento/checkpoint-orquestracao-2026-10-05.md",
       "role": "planejamento",
       "domain": "transversal",
-      "status": "planejamento-com-checkpoints-datados"
+      "status": "historico"
+    },
+    {
+      "path": "docs/planejamento/avaliacao-plano-mvp-2026-10-27.md",
+      "role": "planejamento",
+      "domain": "transversal",
+      "status": "vigente"
     },
     {
       "path": "docs/planejamento/coordenacao-codex-claude-2026-10-15.md",
       "role": "planejamento",
       "domain": "transversal",
-      "status": "decisao-datada"
+      "status": "vigente"
     },
     {
       "path": "docs/planejamento/handoff-claude-opus-5-5-2026-10-14.md",
       "role": "handoff",
       "domain": "planejamento",
-      "status": "checkpoint-datado-continuacao"
+      "status": "historico"
     },
     {
       "path": "docs/planejamento/organizacao-repositorio-2026-10-08.md",
       "role": "plano",
       "domain": "transversal",
-      "status": "autorizado"
+      "status": "historico"
     },
     {
       "path": "docs/planejamento/orquestracao-cloud-2026-10-05.md",
       "role": "planejamento",
       "domain": "transversal",
-      "status": "planejamento-com-checkpoints-datados"
+      "status": "vigente"
     },
     {
       "path": "docs/planejamento/plano-demo-multicontexto-local.md",
       "role": "planejamento",
       "domain": "transversal",
-      "status": "plano-executado-localmente-sem-aceite-global-presumido"
+      "status": "historico"
     },
     {
       "path": "docs/planejamento/plano-ensaio-restauracao-v2-atual.md",
       "role": "planejamento",
       "domain": "transversal",
-      "status": "plano-executado-localmente-sem-aceite-global-presumido"
+      "status": "historico"
     },
     {
       "path": "docs/planejamento/plano-rodada-noturna-2026-10-01.md",
       "role": "planejamento",
       "domain": "transversal",
-      "status": "planejamento-com-checkpoints-datados"
+      "status": "historico"
     },
     {
       "path": "docs/planejamento/protocolo-revisao-cloud-2026-10-05.md",
       "role": "planejamento",
       "domain": "transversal",
-      "status": "planejamento-com-checkpoints-datados"
+      "status": "vigente"
     },
     {
       "path": "docs/planejamento/roadmap-execucao-v2.md",
       "role": "planejamento",
       "domain": "transversal",
-      "status": "planejamento-com-checkpoints-datados"
-    },
-    {
-      "path": "docs/plano-g2-pendencias-clientes-2026-10-02.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/contratos/agenda/plano-g2-pendencias-clientes-2026-10-02.md"
-    },
-    {
-      "path": "docs/plano-implementacao-v2.md",
-      "role": "compatibilidade",
-      "domain": "transicao-v1-v2",
-      "status": "atalho",
-      "canonical": "docs/historico/transicao-v1-v2/plano-implementacao-v2.md"
-    },
-    {
-      "path": "docs/plano-retomada-cloud-2026-10-02.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/contratos/agenda/plano-retomada-cloud-2026-10-02.md"
+      "status": "vigente"
     },
     {
       "path": "docs/produto/criterios-aceite-v2-fundacao.md",
@@ -1368,49 +1250,67 @@
       "path": "docs/propostas/contrato-f1-correcao-devolucao-2026-10-08.md",
       "role": "proposta",
       "domain": "financeiro",
-      "status": "em-revisao"
+      "status": "proposta"
     },
     {
       "path": "docs/propostas/contrato-f2-despesa-unica-2026-10-08.md",
       "role": "proposta",
       "domain": "financeiro",
-      "status": "historico-nao-normativo"
+      "status": "substituido"
     },
     {
       "path": "docs/propostas/contrato-cadastro-aberto-2026-10-19.md",
       "role": "proposta",
       "domain": "transversal",
-      "status": "proposto-sem-implementacao"
+      "status": "congelado"
     },
     {
       "path": "docs/propostas/contrato-email-verificacao-recuperacao-2026-10-19.md",
       "role": "proposta",
       "domain": "transversal",
-      "status": "proposto-sem-implementacao"
+      "status": "congelado"
+    },
+    {
+      "path": "docs/propostas/contrato-perfil-profissional-2026-10-23.md",
+      "role": "proposta",
+      "domain": "contas",
+      "status": "proposta"
+    },
+    {
+      "path": "docs/propostas/contrato-agenda-expediente-bloqueios-status-2026-10-21.md",
+      "role": "proposta",
+      "domain": "agenda",
+      "status": "proposta"
+    },
+    {
+      "path": "docs/propostas/contrato-f1-forma-desconto-pix-resumo-2026-10-21.md",
+      "role": "proposta",
+      "domain": "financeiro",
+      "status": "proposta"
     },
     {
       "path": "docs/propostas/contrato-m3-ausencias-2026-10-07.md",
       "role": "proposta",
       "domain": "agenda",
-      "status": "proposto-sem-implementacao"
+      "status": "proposta"
     },
     {
       "path": "docs/propostas/contrato-transferencia-propriedade-2026-10-07.md",
       "role": "proposta",
       "domain": "empresas",
-      "status": "proposto-sem-implementacao"
+      "status": "congelado"
     },
     {
       "path": "docs/propostas/decisoes-hospedagem-ia-2026-10-02.md",
       "role": "proposta",
       "domain": "infraestrutura-ia",
-      "status": "proposto-sem-implementacao"
+      "status": "proposta"
     },
     {
       "path": "docs/propostas/preparacao-f1-correcao-devolucao-f2-2026-10-07.md",
       "role": "proposta",
       "domain": "financeiro",
-      "status": "proposto-sem-implementacao"
+      "status": "proposta"
     },
     {
       "path": "docs/qualidade/manutencao-documental.md",
@@ -1422,185 +1322,31 @@
       "path": "docs/qualidade/matriz-entrega-academica-v2.md",
       "role": "qualidade",
       "domain": "transversal",
-      "status": "procedimento-ou-matriz-vigente"
+      "status": "vigente"
     },
     {
       "path": "docs/qualidade/qa-real-isolado-2026-10-05.md",
       "role": "qualidade",
       "domain": "transversal",
-      "status": "procedimento-ou-matriz-vigente"
+      "status": "vigente"
     },
     {
       "path": "docs/qualidade/qa-ui-windows.md",
       "role": "qualidade",
       "domain": "transversal",
-      "status": "procedimento-ou-matriz-vigente"
+      "status": "vigente"
     },
     {
       "path": "docs/qualidade/roteiro-avaliacao-ia-leitura.md",
       "role": "qualidade",
       "domain": "ia",
-      "status": "preparacao-avaliacao-real-pendente"
+      "status": "vigente"
     },
     {
       "path": "docs/qualidade/roteiro-demo-academica-v2.md",
       "role": "qualidade",
       "domain": "transversal",
-      "status": "procedimento-ou-matriz-vigente"
-    },
-    {
-      "path": "docs/sdd-v2-agenda-empresa.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/historico/v2/primeiros-recortes/sdd-v2-agenda-empresa.md"
-    },
-    {
-      "path": "docs/sdd-v2-agenda-particular.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/historico/v2/primeiros-recortes/sdd-v2-agenda-particular.md"
-    },
-    {
-      "path": "docs/sdd-v2-alteracao-acordo-horarios.md",
-      "role": "compatibilidade",
-      "domain": "empresas",
-      "status": "atalho",
-      "canonical": "docs/contratos/empresas/sdd-v2-alteracao-acordo-horarios.md"
-    },
-    {
-      "path": "docs/sdd-v2-assistente-agenda-local.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/contratos/agenda/sdd-v2-assistente-agenda-local.md"
-    },
-    {
-      "path": "docs/sdd-v2-cadastro-pelo-convite.md",
-      "role": "compatibilidade",
-      "domain": "empresas",
-      "status": "atalho",
-      "canonical": "docs/contratos/empresas/sdd-v2-cadastro-pelo-convite.md"
-    },
-    {
-      "path": "docs/sdd-v2-calendario.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/contratos/agenda/sdd-v2-calendario.md"
-    },
-    {
-      "path": "docs/sdd-v2-clientes-contextuais.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/contratos/agenda/sdd-v2-clientes-contextuais.md"
-    },
-    {
-      "path": "docs/sdd-v2-comunicacao-local.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/contratos/agenda/sdd-v2-comunicacao-local.md"
-    },
-    {
-      "path": "docs/sdd-v2-convites-horarios.md",
-      "role": "compatibilidade",
-      "domain": "empresas",
-      "status": "atalho",
-      "canonical": "docs/contratos/empresas/sdd-v2-convites-horarios.md"
-    },
-    {
-      "path": "docs/sdd-v2-fundacao.md",
-      "role": "compatibilidade",
-      "domain": "empresas",
-      "status": "atalho",
-      "canonical": "docs/contratos/empresas/sdd-v2-fundacao.md"
-    },
-    {
-      "path": "docs/sdd-v2-gestao-empresa.md",
-      "role": "compatibilidade",
-      "domain": "empresas",
-      "status": "atalho",
-      "canonical": "docs/contratos/empresas/sdd-v2-gestao-empresa.md"
-    },
-    {
-      "path": "docs/sdd-v2-link-cliente.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/contratos/agenda/sdd-v2-link-cliente.md"
-    },
-    {
-      "path": "docs/sdd-v2-marcacao-empresa.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/contratos/agenda/sdd-v2-marcacao-empresa.md"
-    },
-    {
-      "path": "docs/sdd-v2-opcoes-agenda-empresa.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/contratos/agenda/sdd-v2-opcoes-agenda-empresa.md"
-    },
-    {
-      "path": "docs/sdd-v2-operacao-particular.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/historico/v2/primeiros-recortes/sdd-v2-operacao-particular.md"
-    },
-    {
-      "path": "docs/sdd-v2-propostas-atendimento.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/contratos/agenda/sdd-v2-propostas-atendimento.md"
-    },
-    {
-      "path": "docs/sdd-v2-recorrencia-empresa.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/contratos/agenda/sdd-v2-recorrencia-empresa.md"
-    },
-    {
-      "path": "docs/sdd-v2-recorrencia-particular.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/contratos/agenda/sdd-v2-recorrencia-particular.md"
-    },
-    {
-      "path": "docs/sdd-v2-resultado-empresa.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/historico/v2/primeiros-recortes/sdd-v2-resultado-empresa.md"
-    },
-    {
-      "path": "docs/sdd-v2-saida-vinculo.md",
-      "role": "compatibilidade",
-      "domain": "empresas",
-      "status": "atalho",
-      "canonical": "docs/contratos/empresas/sdd-v2-saida-vinculo.md"
-    },
-    {
-      "path": "docs/sdd-v2-servicos-contextuais.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/contratos/agenda/sdd-v2-servicos-contextuais.md"
-    },
-    {
-      "path": "docs/sdd-v2-transferencia-atendimento.md",
-      "role": "compatibilidade",
-      "domain": "agenda",
-      "status": "atalho",
-      "canonical": "docs/contratos/agenda/sdd-v2-transferencia-atendimento.md"
+      "status": "vigente"
     },
     {
       "path": "padroes/INDEX.md",
@@ -1666,79 +1412,79 @@
       "path": "vault-app-agendamentos/00 Inicio.md",
       "role": "mapa",
       "domain": "vault",
-      "status": "navegacao"
+      "status": "vigente"
     },
     {
       "path": "vault-app-agendamentos/01 Estado atual.md",
       "role": "mapa",
       "domain": "vault",
-      "status": "navegacao"
+      "status": "vigente"
     },
     {
       "path": "vault-app-agendamentos/02 Produto e público.md",
       "role": "mapa",
       "domain": "vault",
-      "status": "navegacao"
+      "status": "vigente"
     },
     {
       "path": "vault-app-agendamentos/03 Arquitetura.md",
       "role": "mapa",
       "domain": "vault",
-      "status": "navegacao"
+      "status": "vigente"
     },
     {
       "path": "vault-app-agendamentos/04 Domínio e autorização.md",
       "role": "mapa",
       "domain": "vault",
-      "status": "navegacao"
+      "status": "vigente"
     },
     {
       "path": "vault-app-agendamentos/05 Fluxos implementados.md",
       "role": "mapa",
       "domain": "vault",
-      "status": "navegacao"
+      "status": "vigente"
     },
     {
       "path": "vault-app-agendamentos/06 Publicação e operação.md",
       "role": "mapa",
       "domain": "vault",
-      "status": "navegacao"
+      "status": "vigente"
     },
     {
       "path": "vault-app-agendamentos/07 Decisões.md",
       "role": "mapa",
       "domain": "vault",
-      "status": "navegacao"
+      "status": "vigente"
     },
     {
       "path": "vault-app-agendamentos/08 Roadmap.md",
       "role": "mapa",
       "domain": "vault",
-      "status": "navegacao"
+      "status": "vigente"
     },
     {
       "path": "vault-app-agendamentos/09 Qualidade e testes.md",
       "role": "mapa",
       "domain": "vault",
-      "status": "navegacao"
+      "status": "vigente"
     },
     {
       "path": "vault-app-agendamentos/10 Guia para contribuir.md",
       "role": "mapa",
       "domain": "vault",
-      "status": "navegacao"
+      "status": "vigente"
     },
     {
       "path": "vault-app-agendamentos/90 Glossário.md",
       "role": "mapa",
       "domain": "vault",
-      "status": "navegacao"
+      "status": "vigente"
     },
     {
       "path": "vault-app-agendamentos/Modelos/Nota de decisão.md",
       "role": "mapa",
       "domain": "vault",
-      "status": "navegacao"
+      "status": "vigente"
     }
   ],
   "entrypoints": {
@@ -1838,39 +1584,11 @@
     },
     {
       "source": "docs/README.md",
-      "target": "docs/historico/v1/PROGRESS-historico-2026-09-08.md"
-    },
-    {
-      "source": "docs/README.md",
       "target": "docs/historico/v1/REQUISITOS.md"
     },
     {
       "source": "docs/README.md",
-      "target": "docs/historico/v1/RoadMap-historico-2026-09-01.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/v1/RoadMap.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/v1/SDD.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/v1/agendamentos.md"
-    },
-    {
-      "source": "docs/README.md",
       "target": "docs/contratos/api.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/transicao-v1-v2/arquitetura-historica-v1.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/v1/assistente-ia.md"
     },
     {
       "source": "docs/README.md",
@@ -1883,14 +1601,6 @@
     {
       "source": "docs/README.md",
       "target": "docs/planejamento/checkpoint-orquestracao-2026-10-05.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/composicao-financeiro-exportacao-operacional-2026-10-05.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/composicao-termos-monetarios-fundacao-2026-10-05.md"
     },
     {
       "source": "docs/README.md",
@@ -1942,6 +1652,18 @@
     },
     {
       "source": "docs/README.md",
+      "target": "docs/propostas/contrato-perfil-profissional-2026-10-23.md"
+    },
+    {
+      "source": "docs/README.md",
+      "target": "docs/propostas/contrato-agenda-expediente-bloqueios-status-2026-10-21.md"
+    },
+    {
+      "source": "docs/README.md",
+      "target": "docs/propostas/contrato-f1-forma-desconto-pix-resumo-2026-10-21.md"
+    },
+    {
+      "source": "docs/README.md",
       "target": "docs/propostas/contrato-m3-ausencias-2026-10-07.md"
     },
     {
@@ -1966,19 +1688,7 @@
     },
     {
       "source": "docs/README.md",
-      "target": "docs/evidencias/correcao-entrada-monetaria-pr44-2026-10-05.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/correcao-fixtures-exportacao-financeiro-2026-10-05.md"
-    },
-    {
-      "source": "docs/README.md",
       "target": "docs/produto/criterios-aceite-v2-fundacao.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/v1/criterios-aceite.md"
     },
     {
       "source": "docs/README.md",
@@ -1987,146 +1697,6 @@
     {
       "source": "docs/README.md",
       "target": "docs/operacao/demo-multicontexto-local.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/v1/e1-validacao.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/v1/e2-validacao.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/v1/e3-validacao.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/ensaio-restauracao-v2-atual.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-agenda-g22-2026-10-05.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-agenda-g3-catalogo-2026-10-05.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-alerta-duplicidades-visiveis.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-assistente-agenda-local.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-auditoria-empresa.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-auditoria-particular-2026-10-05.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-auditoria-profissional-2026-10-07.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-cadastro-pelo-convite.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-cancelamento-series.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-comunicacao-local.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/v1/entrega-evolucao.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-exportacao-empresarial-operacional-2026-10-05.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-exportacao-pessoal.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-f1-recebimento-manual-2026-10-07.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/v1/entrega-final.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-financeiro-planos-fundacao-2026-10-05.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-gestao-empresarial.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-m2-excecao-pontual-2026-10-07.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-previa-fechamento-data.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-privacidade-inventario-2026-10-05.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-propostas-atendimento.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-retomada-cloud-2026-10-02.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-termos-monetarios-snapshot-2026-10-05.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-transferencia-atendimento.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/entrega-v2-interna.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/v1/evolucao-e2-especificacao.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/v1/fase-2-validacao.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/v1/fase-3-validacao.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/v1/fase-4-validacao.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/fechamento-rodada-noturna-2026-10-01.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/v1/fluxo-telas.md"
     },
     {
       "source": "docs/README.md",
@@ -2162,19 +1732,11 @@
     },
     {
       "source": "docs/README.md",
-      "target": "docs/historico/v1/plano-evolucao.md"
-    },
-    {
-      "source": "docs/README.md",
       "target": "docs/contratos/agenda/plano-g1-cancelamento-serie-2026-10-01.md"
     },
     {
       "source": "docs/README.md",
       "target": "docs/contratos/agenda/plano-g2-pendencias-clientes-2026-10-02.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/transicao-v1-v2/plano-implementacao-v2.md"
     },
     {
       "source": "docs/README.md",
@@ -2214,87 +1776,7 @@
     },
     {
       "source": "docs/README.md",
-      "target": "docs/evidencias/rascunho-pr-rodada-noturna-2026-10-01.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/recuperacao-docker-2026-10-01.md"
-    },
-    {
-      "source": "docs/README.md",
       "target": "docs/produto/regras-negocio-v2.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/reinicio-docker-autorizado-2026-10-01.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/relatorio-consolidado-rodada-noturna-2026-10-01.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/relatorio-manha-2026-10-01.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/retomada-rodada-noturna-2026-10-01.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/revisao-concorrencia-notificacoes-2026-10-05.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/revisao-estado-inativo-empresa-2026-10-05.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/revisao-final-regras-v2.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/transicao-v1-v2/revisao-integracao-v2.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/revisao-mocks-direitos-plano-2026-10-05.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/revisao-pr35-2026-10-01.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/revisao-pr36-2026-10-05.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/revisao-pr42-2026-10-05.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/revisao-pr44-2026-10-05.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/revisao-pr49-orquestrador-2026-10-07.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/revisao-pr50-orquestrador-2026-10-07.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/revisao-pr51-orquestrador-2026-10-07.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/revisao-rodada-noturna-2026-10-01.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/revisao-saida-vinculo.md"
     },
     {
       "source": "docs/README.md",
@@ -2307,14 +1789,6 @@
     {
       "source": "docs/README.md",
       "target": "docs/qualidade/roteiro-demo-academica-v2.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/v2/primeiros-recortes/sdd-v2-agenda-empresa.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/v2/primeiros-recortes/sdd-v2-agenda-particular.md"
     },
     {
       "source": "docs/README.md",
@@ -2370,10 +1844,6 @@
     },
     {
       "source": "docs/README.md",
-      "target": "docs/historico/v2/primeiros-recortes/sdd-v2-operacao-particular.md"
-    },
-    {
-      "source": "docs/README.md",
       "target": "docs/contratos/empresas/sdd-v2-piloto-empresarial.md"
     },
     {
@@ -2390,10 +1860,6 @@
     },
     {
       "source": "docs/README.md",
-      "target": "docs/historico/v2/primeiros-recortes/sdd-v2-resultado-empresa.md"
-    },
-    {
-      "source": "docs/README.md",
       "target": "docs/contratos/empresas/sdd-v2-saida-vinculo.md"
     },
     {
@@ -2403,14 +1869,6 @@
     {
       "source": "docs/README.md",
       "target": "docs/contratos/agenda/sdd-v2-transferencia-atendimento.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/historico/v1/smoke-test.md"
-    },
-    {
-      "source": "docs/README.md",
-      "target": "docs/evidencias/validacao-retomada-docker-2026-10-01.md"
     }
   ],
   "moves": [
@@ -2472,7 +1930,7 @@
     {
       "source": "docs/blueprint-cutover-v2.md",
       "target": "docs/historico/transicao-v1-v2/blueprint-cutover-v2.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/checkpoint-orquestracao-2026-10-05.md",
@@ -2507,27 +1965,27 @@
     {
       "source": "docs/contrato-auditoria-particular-2026-10-05.md",
       "target": "docs/contratos/auditoria/contrato-auditoria-particular-2026-10-05.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/contrato-auditoria-profissional-2026-10-07.md",
       "target": "docs/contratos/auditoria/contrato-auditoria-profissional-2026-10-07.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/contrato-exportacao-empresarial-operacional-2026-10-05.md",
       "target": "docs/contratos/privacidade/contrato-exportacao-empresarial-operacional-2026-10-05.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/contrato-f1-recebimento-manual-2026-10-07.md",
       "target": "docs/contratos/financeiro/contrato-f1-recebimento-manual-2026-10-07.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/contrato-m2-excecao-pontual-2026-10-07.md",
       "target": "docs/contratos/agenda/contrato-m2-excecao-pontual-2026-10-07.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/contrato-m3-ausencias-2026-10-07.md",
@@ -2537,22 +1995,22 @@
     {
       "source": "docs/contrato-paralelo-agenda-2026-10-05.md",
       "target": "docs/contratos/agenda/contrato-paralelo-agenda-2026-10-05.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/contrato-paralelo-financeiro-planos-2026-10-05.md",
       "target": "docs/contratos/financeiro/contrato-paralelo-financeiro-planos-2026-10-05.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/contrato-paralelo-privacidade-2026-10-05.md",
       "target": "docs/contratos/privacidade/contrato-paralelo-privacidade-2026-10-05.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/contrato-termos-monetarios-snapshot-2026-10-05.md",
       "target": "docs/contratos/financeiro/contrato-termos-monetarios-snapshot-2026-10-05.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/contrato-transferencia-propriedade-2026-10-07.md",
@@ -2572,7 +2030,7 @@
     {
       "source": "docs/criterios-aceite-v2-fundacao.md",
       "target": "docs/produto/criterios-aceite-v2-fundacao.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/criterios-aceite.md",
@@ -2627,7 +2085,7 @@
     {
       "source": "docs/entrega-assistente-agenda-local.md",
       "target": "docs/evidencias/entrega-assistente-agenda-local.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/entrega-auditoria-empresa.md",
@@ -2637,7 +2095,7 @@
     {
       "source": "docs/entrega-auditoria-particular-2026-10-05.md",
       "target": "docs/evidencias/entrega-auditoria-particular-2026-10-05.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/entrega-auditoria-profissional-2026-10-07.md",
@@ -2667,7 +2125,7 @@
     {
       "source": "docs/entrega-exportacao-empresarial-operacional-2026-10-05.md",
       "target": "docs/evidencias/entrega-exportacao-empresarial-operacional-2026-10-05.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/entrega-exportacao-pessoal.md",
@@ -2697,7 +2155,7 @@
     {
       "source": "docs/entrega-m2-excecao-pontual-2026-10-07.md",
       "target": "docs/evidencias/entrega-m2-excecao-pontual-2026-10-07.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/entrega-previa-fechamento-data.md",
@@ -2772,7 +2230,7 @@
     {
       "source": "docs/inventario-f1-recebimentos-manuais-2026-10-07.md",
       "target": "docs/contratos/financeiro/inventario-f1-recebimentos-manuais-2026-10-07.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/matriz-entrega-academica-v2.md",
@@ -2817,12 +2275,12 @@
     {
       "source": "docs/plano-g2-pendencias-clientes-2026-10-02.md",
       "target": "docs/contratos/agenda/plano-g2-pendencias-clientes-2026-10-02.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/plano-implementacao-v2.md",
       "target": "docs/historico/transicao-v1-v2/plano-implementacao-v2.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/plano-m4-fechamento-data-2026-10-01.md",
@@ -2832,7 +2290,7 @@
     {
       "source": "docs/plano-retomada-cloud-2026-10-02.md",
       "target": "docs/contratos/agenda/plano-retomada-cloud-2026-10-02.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/plano-rodada-noturna-2026-10-01.md",
@@ -2992,47 +2450,47 @@
     {
       "source": "docs/sdd-v2-agenda-empresa.md",
       "target": "docs/historico/v2/primeiros-recortes/sdd-v2-agenda-empresa.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-agenda-particular.md",
       "target": "docs/historico/v2/primeiros-recortes/sdd-v2-agenda-particular.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-alteracao-acordo-horarios.md",
       "target": "docs/contratos/empresas/sdd-v2-alteracao-acordo-horarios.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-assistente-agenda-local.md",
       "target": "docs/contratos/agenda/sdd-v2-assistente-agenda-local.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-cadastro-pelo-convite.md",
       "target": "docs/contratos/empresas/sdd-v2-cadastro-pelo-convite.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-calendario.md",
       "target": "docs/contratos/agenda/sdd-v2-calendario.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-clientes-contextuais.md",
       "target": "docs/contratos/agenda/sdd-v2-clientes-contextuais.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-comunicacao-local.md",
       "target": "docs/contratos/agenda/sdd-v2-comunicacao-local.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-convites-horarios.md",
       "target": "docs/contratos/empresas/sdd-v2-convites-horarios.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-exportacao-pessoal.md",
@@ -3042,32 +2500,32 @@
     {
       "source": "docs/sdd-v2-fundacao.md",
       "target": "docs/contratos/empresas/sdd-v2-fundacao.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-gestao-empresa.md",
       "target": "docs/contratos/empresas/sdd-v2-gestao-empresa.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-link-cliente.md",
       "target": "docs/contratos/agenda/sdd-v2-link-cliente.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-marcacao-empresa.md",
       "target": "docs/contratos/agenda/sdd-v2-marcacao-empresa.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-opcoes-agenda-empresa.md",
       "target": "docs/contratos/agenda/sdd-v2-opcoes-agenda-empresa.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-operacao-particular.md",
       "target": "docs/historico/v2/primeiros-recortes/sdd-v2-operacao-particular.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-piloto-empresarial.md",
@@ -3077,37 +2535,37 @@
     {
       "source": "docs/sdd-v2-propostas-atendimento.md",
       "target": "docs/contratos/agenda/sdd-v2-propostas-atendimento.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-recorrencia-empresa.md",
       "target": "docs/contratos/agenda/sdd-v2-recorrencia-empresa.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-recorrencia-particular.md",
       "target": "docs/contratos/agenda/sdd-v2-recorrencia-particular.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-resultado-empresa.md",
       "target": "docs/historico/v2/primeiros-recortes/sdd-v2-resultado-empresa.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-saida-vinculo.md",
       "target": "docs/contratos/empresas/sdd-v2-saida-vinculo.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-servicos-contextuais.md",
       "target": "docs/contratos/agenda/sdd-v2-servicos-contextuais.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/sdd-v2-transferencia-atendimento.md",
       "target": "docs/contratos/agenda/sdd-v2-transferencia-atendimento.md",
-      "compatibility": true
+      "compatibility": false
     },
     {
       "source": "docs/smoke-test.md",

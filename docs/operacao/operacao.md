@@ -4,7 +4,7 @@ O estado operacional abaixo é o último verificado em 29/09/2026. O registro da
 
 ## Arquitetura de hospedagem
 
-Frontend estático na Vercel; API .NET em Docker no Railway; PostgreSQL 18.6 em serviço privado com volume persistente. Não há porta pública do banco. Configuração parcial da API em .railway/railway.ts usa o SDK Railway; ela preserva banco/volume existentes. Segredos são configurados no provedor, nunca no repositório.
+Interface React/Vite e API .NET na mesma imagem Docker no Railway (a Vercel foi retirada em 23/10/2026: projeto apagado e `vercel.json` removido); hoje só o staging publica essa imagem, e a produção da Railway ainda roda apenas a API até o corte autorizado; PostgreSQL 18.6 em serviço privado com volume persistente. Não há porta pública do banco. Configuração parcial da API em .railway/railway.ts usa o SDK Railway; ela preserva banco/volume existentes. Segredos são configurados no provedor, nunca no repositório.
 
 A base v2 `5614a97` foi publicada para teste interno em 28/09/2026. A implantação foi conferida por UI, API, SQL e restauração de backup; ver [relatório de entrega](../evidencias/entrega-v2-interna.md). O piloto, a [gestão empresarial](../evidencias/entrega-gestao-empresarial.md), o [cadastro por convite](../evidencias/entrega-cadastro-pelo-convite.md), a [comunicação local](../evidencias/entrega-comunicacao-local.md), a [proposta de horário](../evidencias/entrega-propostas-atendimento.md) e a [transferência empresarial](../evidencias/entrega-transferencia-atendimento.md) foram publicados depois. A alteração da escala está integrada em `c4f7328`, mas **não foi publicada**; [estado e recuperação](publicacao-acordo-horarios-pendente.md). As migrations de links, comunicação e propostas bloqueiam `Down` para preservar autorização e histórico. O roteiro de corte abaixo permanece como histórico operacional. Novas migrations seguem revisão própria e não devem reativar migração automática indiscriminadamente.
 
@@ -28,7 +28,7 @@ O [procedimento Vercel → Railway de 15/10](migracao-vercel-railway-2026-10-15.
 - PORT: porta exposta pela plataforma. A aplicação a respeita e não depende de porta local fixa.
 - Session__SecureCookie: `true` na publicação HTTPS; `false` apenas em QA local HTTP.
 
-CORS não aceita wildcard, origem HTTP externa ou caminho e só permite credenciais de origens exatas. Na publicação, a Vercel encaminha `/api` ao Railway para que o navegador use a mesma origem. O JWT fica em memória; o cookie `AgendaSession` é HttpOnly, Secure e SameSite=Strict e restaura a sessão após recarga. A Vercel aplica CSP, bloqueio de frames, HSTS, nosniff e Referrer-Policy. Proxies confiáveis e limites devem ser revistos se o tráfego ou a topologia crescerem; o limitador de login usa o endereço da conexão e não confia em cabeçalho enviado diretamente pelo cliente. Ver [contas e sessões](../contratos/contas-e-sessoes.md).
+CORS não aceita wildcard, origem HTTP externa ou caminho e só permite credenciais de origens exatas. Interface e `/api` saem da mesma origem, sem proxy. O JWT fica em memória; o cookie `AgendaSession` é HttpOnly, Secure e SameSite=Strict e restaura a sessão após recarga. A própria API aplica CSP, bloqueio de frames, HSTS, nosniff, Referrer-Policy e Permissions-Policy ([host estático](../../backend/Agendamentos.Api/Configuration/FrontendHosting.cs)). Proxies confiáveis e limites devem ser revistos se o tráfego ou a topologia crescerem; o limitador de login usa o endereço da conexão e não confia em cabeçalho enviado diretamente pelo cliente. Ver [contas e sessões](../contratos/contas-e-sessoes.md).
 
 ## Corte da v1 e publicação da v2
 
@@ -36,7 +36,7 @@ CORS não aceita wildcard, origem HTTP externa ou caminho e só permite credenci
 2. Obter backup atualizado do serviço e comprovar restauração em banco isolado. No Mac configurado, `python3 scripts/rehearse-cutover.py` ensaia a migration `RetireLegacyPrototype` numa cópia descartável do último backup verificado e grava `work/cutover/migration-rehearsal.json`. Conferir remoção das cinco tabelas fictícias, preservação de contas/sessões e reaplicação idempotente. `Down` é bloqueado explicitamente antes de produzir DDL (ADR-37): dados eliminados não ressurgem. A pasta do relatório é criada no primeiro uso.
 3. Planejar janela de manutenção. Impedir que a API antiga receba novas escritas e aguardar requisições ativas terminarem **antes** da mudança de schema. A configuração versionada da Railway deixa de usar migration automática em *pre-deploy*: ela poderia modificar as tabelas enquanto a instância v1 ainda atende. Revisar `npm run infra:plan` antes de aplicar configuração; não confirmar mudanças em volume/banco não previstas.
 4. Executar `dotnet Agendamentos.Api.dll migrate` a partir da imagem nova em execução controlada na rede privada, com a API antiga parada. Validar o plano exato desse comando no ambiente Railway antes de usá-lo; a ordem importa mais que um comando presumido. Só então liberar a API nova e confirmar `/health/ready` 200.
-5. Publicar a interface com `VITE_API_BASE_URL` ausente ou vazio para usar `/api` na mesma origem; conferir `frontend/vercel.json`. Usar Node 22 e o lockfile. Não colocar JWT, chave ou conexão em variáveis VITE_.
+5. Publicar a interface com `VITE_API_BASE_URL` ausente ou vazio para usar `/api` na mesma origem; a imagem única já compila a interface assim. Usar Node 22 e o lockfile. Não colocar JWT, chave ou conexão em variáveis VITE_.
 6. No domínio canônico, validar login, restauração após recarga, logout, permissões por empresa, cadastro particular, agendamentos particular/empresarial, proteção de conflitos, cancelamento por link e inexistência das rotas antigas. Atualizar o agente de backup do Mac para a validação por versão antes de depender do monitoramento pós-corte.
 
 O corte de dados antigos não exige atribuição de clientes ou reservas fictícios a uma pessoa/empresa. A conta do Identity é compartilhada e permanece. O [ADR-36](../../ADR.md) registra a decisão do responsável; este guia só é executável depois do ensaio e da revisão da ordem operacional real.
@@ -76,7 +76,7 @@ Evidências de publicação, backup e restauração serão registradas no relat�
 
 Os IDs abaixo documentam a primeira publicação do MVP em 08/09/2026. A publicação posterior da evolução E1–E4, no commit de aplicação `2424497`, e seus IDs de deploy estão em [entrega da evolução](../historico/v1/entrega-evolucao.md). A implantação v2 posterior está registrada no relatório de entrega citado acima.
 
-- Interface: https://app-agendamentos-alpha.vercel.app
+- Interface: https://app-agendamentos-alpha.vercel.app (retirada em 23/10/2026 junto com o projeto Vercel)
 - API: https://api-production-ef992.up.railway.app
 - Projeto Railway app-agendamentos; PostgreSQL 18.6 privado, volume de 500 MB, sem TCP público.
 - Aplicação no commit f245898: API deployment 939a8f92-486a-4f2b-823c-4121044080ed; frontend deployment dpl_mAaJLyU6AxYxMBW5TzU6y691UCdd.

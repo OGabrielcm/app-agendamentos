@@ -3,7 +3,13 @@ import type { Api } from "../../shared/api";
 import { message } from "../../shared/api";
 import { ErrorBox, Spinner } from "../../shared/components/UI";
 
-export default function PersonalDataExport({ api }: { api: Api }) {
+export default function PersonalDataExport({
+  api,
+  professional = false,
+}: {
+  api: Api;
+  professional?: boolean;
+}) {
   const request = useRef<AbortController | null>(null);
   const currentApi = useRef(api);
   currentApi.current = api;
@@ -70,22 +76,36 @@ export default function PersonalDataExport({ api }: { api: Api }) {
   }
 
   return (
-    <div className="panel access-panel">
-      <h2>Exportar dados pessoais</h2>
-      <p>
-        Baixe um arquivo JSON com seu perfil, cadastros e agenda particular.
-        Dados da empresa e relatórios financeiros não estão incluídos.
-      </p>
-      <p>
-        O arquivo contém os contatos dos seus clientes. Guarde-o em segurança.
-      </p>
+    <div className={professional ? "privacy-block" : "panel access-panel"}>
+      {professional ? (
+        <>
+          <h3>Arquivo para levar a outro sistema</h3>
+          <p>
+            Cópia completa em JSON, um formato que outros sistemas conseguem
+            ler. Para consultar, use Ver meus dados. O arquivo contém os
+            contatos dos seus clientes. Guarde-o em segurança.
+          </p>
+        </>
+      ) : (
+        <>
+          <h2>Exportar dados pessoais</h2>
+          <p>
+            Baixe um arquivo JSON com seu perfil, cadastros e agenda particular.
+            Dados da empresa e relatórios financeiros não estão incluídos.
+          </p>
+          <p>
+            O arquivo contém os contatos dos seus clientes. Guarde-o em
+            segurança.
+          </p>
+        </>
+      )}
       <button
         type="button"
-        className="button primary"
+        className={professional ? "button secondary" : "button primary"}
         disabled={busy}
         onClick={() => void download()}
       >
-        Baixar meus dados pessoais
+        {professional ? "Baixar arquivo (JSON)" : "Baixar meus dados pessoais"}
       </button>
       {busy ? <Spinner label="Preparando seus dados pessoais." /> : null}
       <ErrorBox>{error}</ErrorBox>

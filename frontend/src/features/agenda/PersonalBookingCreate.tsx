@@ -16,6 +16,7 @@ import {
 } from "./recurrence";
 import { dateLabel, moveDay } from "../../shared/time";
 import { ErrorBox, Spinner } from "../../shared/components/UI";
+import { professionalMode } from "../../shared/mode";
 
 type Customer = { id: string; name: string; active: boolean };
 type Service = {
@@ -41,11 +42,19 @@ const weekdayNames = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 export default function PersonalBookingCreate({
   api,
   initialDate,
+  initialTime,
+  initialCustomerId,
+  embedded = false,
   onCreated,
+  onDone,
 }: {
   api: Api;
   initialDate: string;
+  initialTime?: string;
+  initialCustomerId?: string;
+  embedded?: boolean;
   onCreated: (date: string) => void;
+  onDone?: () => void;
 }) {
   const catalogs = useQuery<{ customers: Customer[]; services: Service[] }>(
     "v2-personal-booking-catalogs",
@@ -57,10 +66,10 @@ export default function PersonalBookingCreate({
       return { customers, services };
     },
   );
-  const [customerId, setCustomerId] = useState("");
+  const [customerId, setCustomerId] = useState(initialCustomerId ?? "");
   const [serviceId, setServiceId] = useState("");
   const [date, setDate] = useState(initialDate);
-  const [startTime, setStartTime] = useState("09:00");
+  const [startTime, setStartTime] = useState(initialTime ?? "09:00");
   const [repeat, setRepeat] = useState(false);
   const [frequency, setFrequency] = useState<RecurrenceFrequency>("weekly");
   const [countInput, setCountInput] = useState("4");
@@ -78,6 +87,9 @@ export default function PersonalBookingCreate({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   useEffect(() => setDate(initialDate), [initialDate]);
+  useEffect(() => {
+    if (initialTime) setStartTime(initialTime);
+  }, [initialTime]);
   useEffect(() => {
     setOccurrences([]);
     setPreview(null);
@@ -208,11 +220,16 @@ export default function PersonalBookingCreate({
           "/api/v2/particular/agendamentos",
           json("POST", { customerId, serviceId, date, startTime }),
         );
-        setNotice("Atendimento criado na sua agenda particular.");
+        setNotice(
+          professionalMode
+            ? "Atendimento criado."
+            : "Atendimento criado na sua agenda particular.",
+        );
       }
       setCustomerId("");
       setServiceId("");
       onCreated(date);
+      onDone?.();
     } catch (cause) {
       const uncertain = cause instanceof ApiError && cause.uncertain;
       setUnknown(uncertain);
@@ -226,13 +243,21 @@ export default function PersonalBookingCreate({
   }
 
   return (
-    <div className="panel access-panel">
-      <h2>Novo atendimento particular</h2>
-      <p>
-        Escolha um cliente e um serviço da sua atuação particular. O aplicativo
-        confere horário, vínculos com empresas e limite do plano antes de
-        salvar.
-      </p>
+    <div className={embedded ? "modal-body" : "panel access-panel"}>
+      {embedded ? null : (
+        <>
+          <h2>
+            {professionalMode
+              ? "Novo atendimento"
+              : "Novo atendimento particular"}
+          </h2>
+          <p>
+            {professionalMode
+              ? "Escolha o cliente, o serviço e o horário."
+              : "Escolha um cliente e um serviço da sua atuação particular. O aplicativo confere horário, vínculos com empresas e limite do plano antes de salvar."}
+          </p>
+        </>
+      )}
       {catalogs.loading ? <Spinner /> : null}
       {catalogs.error ? (
         <ErrorBox retry={catalogs.reload}>{catalogs.error}</ErrorBox>
@@ -534,8 +559,9 @@ export default function PersonalBookingCreate({
       ) : null}
       {catalogs.data && (!activeCustomers.length || !activeServices.length) ? (
         <p>
-          Cadastre um cliente e um serviço particular na área Atuação para
-          começar.
+          {professionalMode
+            ? "Cadastre um cliente e um serviço em Clientes e serviços para começar."
+            : "Cadastre um cliente e um serviço particular na área Atuação para começar."}
         </p>
       ) : null}
       <ErrorBox>{error}</ErrorBox>
@@ -559,8 +585,9 @@ export default function PersonalBookingCreate({
       ) : null}
       {notice ? <p role="status">{notice}</p> : null}
       <p>
-        Os e-mails ao cliente ainda não estão ativos neste recorte. Avise o
-        cliente pelo seu canal habitual.
+        {professionalMode
+          ? "O app ainda não envia mensagens. Avise o cliente pelo WhatsApp ou envie o link do atendimento."
+          : "Os e-mails ao cliente ainda não estão ativos neste recorte. Avise o cliente pelo seu canal habitual."}
       </p>
     </div>
   );

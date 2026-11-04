@@ -114,7 +114,7 @@ public sealed partial class CompanyBookingExceptionCreationTests
         await using var api = data.Api();
         using var scope = await data.Company(api);
         var future = await Create(scope, await Input(scope));
-        var target = data.Clock.Now.UtcDateTime.AddMinutes(20);
+        var target = SoonStart(data);
         var date = DateOnly.FromDateTime(target);
         await using var db = Fixture.CreateContext();
         await db.ContractedPeriods.Where(x => x.InvitationId == scope.AgreementId).ExecuteUpdateAsync(s =>
