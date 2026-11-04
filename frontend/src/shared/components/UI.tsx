@@ -69,7 +69,7 @@ export function Brand() {
         a<span>·</span>
       </span>
       <span>
-        agenda<small>gestão de atendimentos</small>
+        atendaly<small>gestão de atendimentos</small>
       </span>
     </div>
   );
