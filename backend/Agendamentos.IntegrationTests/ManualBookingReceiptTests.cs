@@ -439,9 +439,10 @@ public sealed class ManualBookingReceiptTests(PostgresFixture fixture) : Databas
         }
         await baseline.GetService<IMigrator>().MigrateAsync(PreExpenseMigration);
         Assert.False(baseline.Database.HasPendingModelChanges());
-        Assert.Empty(await baseline.Set<ManualBookingReceipt>().ToArrayAsync());
+        Assert.Empty(await baseline.Set<ManualBookingReceipt>().Select(x => x.Id).ToArrayAsync());
         Assert.Equal(7001L, (await baseline.Set<BookingFinancialSnapshot>().SingleAsync(x => x.BookingId == booking)).PriceCents);
-        Assert.Equal(ContextBookingStatus.Concluido, (await baseline.ContextBookings.SingleAsync(x => x.Id == booking)).Status);
+        Assert.Equal(ContextBookingStatus.Concluido, await baseline.ContextBookings.Where(x => x.Id == booking)
+            .Select(x => x.Status).SingleAsync());
         var applied = (await baseline.Database.GetAppliedMigrationsAsync()).ToArray();
         await baseline.GetService<IMigrator>().MigrateAsync(PreExpenseMigration);
         Assert.Equal(applied, await baseline.Database.GetAppliedMigrationsAsync());

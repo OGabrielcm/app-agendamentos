@@ -274,6 +274,26 @@ namespace Agendamentos.Api.Data.Migrations
                     b.ToTable("BrowserSessions");
                 });
 
+            modelBuilder.Entity("Agendamentos.Api.Accounts.ProfessionalProfile", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Profession")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("PerfisProfissionais", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PerfilProfissional_Profissao", "\"Profession\" IS NULL OR (length(\"Profession\") BETWEEN 1 AND 60 AND \"Profession\" = btrim(\"Profession\"))");
+                        });
+                });
+
             modelBuilder.Entity("Agendamentos.Api.Communications.LocalInboxEntry", b =>
                 {
                     b.Property<Guid>("JobId")
@@ -1105,6 +1125,10 @@ namespace Agendamentos.Api.Data.Migrations
                         .HasColumnType("boolean")
                         .HasDefaultValue(false);
 
+                    b.Property<DateTime?>("ArrivedAtUtc")
+                        .IsConcurrencyToken()
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("CancellationNote")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
@@ -1119,6 +1143,10 @@ namespace Agendamentos.Api.Data.Migrations
 
                     b.Property<Guid?>("CompanyId")
                         .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ConfirmedAtUtc")
+                        .IsConcurrencyToken()
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
@@ -1149,6 +1177,10 @@ namespace Agendamentos.Api.Data.Migrations
 
                     b.Property<bool?>("LateCancellation")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
 
                     b.Property<Guid?>("PersonalOwnerId")
                         .HasColumnType("uuid");
@@ -1248,6 +1280,9 @@ namespace Agendamentos.Api.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
                         .HasDefaultValue(12);
+
+                    b.Property<DateTime?>("WorkingHoursSavedAtUtc")
+                        .HasColumnType("timestamp with time zone");
 
                     b.HasKey("UserId");
 
@@ -1480,6 +1515,84 @@ namespace Agendamentos.Api.Data.Migrations
                     b.ToTable("CustomerIdentityMergeMember", null, t =>
                         {
                             t.HasCheckConstraint("CK_CustomerIdentityMergeMember_Role", "\"Role\" IN ('Source', 'Survivor')");
+                        });
+                });
+
+            modelBuilder.Entity("Agendamentos.Api.Contexts.PersonalTimeBlock", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly>("EndTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<DateTime>("EndsAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<TimeOnly>("StartTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<DateTime>("StartsAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<NpgsqlRange<DateTime>>("TimeRange")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("tstzrange")
+                        .HasComputedColumnSql("tstzrange(\"StartsAtUtc\", \"EndsAtUtc\", '[)')", true);
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId", "Date");
+
+                    b.ToTable("BloqueiosHorario", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_BloqueioHorario_Motivo", "length(\"Reason\") BETWEEN 1 AND 60 AND \"Reason\" = btrim(\"Reason\")");
+
+                            t.HasCheckConstraint("CK_BloqueioHorario_Periodo", "\"StartsAtUtc\" < \"EndsAtUtc\" AND \"StartTime\" < \"EndTime\"");
+                        });
+                });
+
+            modelBuilder.Entity("Agendamentos.Api.Contexts.ProfessionalWorkingHours", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("DayOfWeek")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<TimeOnly>("EndTime")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<TimeOnly>("StartTime")
+                        .HasColumnType("time without time zone");
+
+                    b.HasKey("UserId", "DayOfWeek", "Position");
+
+                    b.ToTable("HorariosAtendimento", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_HorarioAtendimento_Dia", "\"DayOfWeek\" BETWEEN 0 AND 6");
+
+                            t.HasCheckConstraint("CK_HorarioAtendimento_Periodo", "\"StartTime\" < \"EndTime\"");
+
+                            t.HasCheckConstraint("CK_HorarioAtendimento_Posicao", "\"Position\" BETWEEN 1 AND 2");
                         });
                 });
 
@@ -1839,6 +1952,11 @@ namespace Agendamentos.Api.Data.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)");
 
+                    b.Property<long>("DiscountCents")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L);
+
                     b.Property<Guid?>("FinancialOwnerUserId")
                         .HasColumnType("uuid");
 
@@ -1847,6 +1965,10 @@ namespace Agendamentos.Api.Data.Migrations
 
                     b.Property<Guid>("OriginalProfessionalId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("PaymentMethod")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<Guid?>("PersonalOwnerId")
                         .HasColumnType("uuid");
@@ -1908,6 +2030,8 @@ namespace Agendamentos.Api.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_ManualReceipt_Context", "num_nonnulls(\"PersonalOwnerId\", \"CompanyId\") = 1");
 
+                            t.HasCheckConstraint("CK_ManualReceipt_Discount", "\"DiscountCents\" >= 0 AND \"DiscountCents\" < \"PriceCents\"");
+
                             t.HasCheckConstraint("CK_ManualReceipt_Identity", "\"Id\" <> '00000000-0000-0000-0000-000000000000'::uuid AND \"CommandId\" <> '00000000-0000-0000-0000-000000000000'::uuid");
 
                             t.HasCheckConstraint("CK_ManualReceipt_KnownVersion", "\"SnapshotState\" <> 'Known' OR \"FinancialTermsVersionId\" IS NOT NULL");
@@ -1915,6 +2039,8 @@ namespace Agendamentos.Api.Data.Migrations
                             t.HasCheckConstraint("CK_ManualReceipt_Mode", "(\"ReceiverKind\" = 'Personal' AND \"CompanyId\" IS NULL AND \"PersonalOwnerId\" = \"ActorId\" AND \"OriginalProfessionalId\" = \"ActorId\" AND \"FinancialOwnerUserId\" = \"ActorId\" AND \"FinancialOwnerUserId\" IS NOT NULL AND \"SnapshotState\" = 'Personal' AND \"FinancialTermsVersionId\" IS NULL) OR (\"ReceiverKind\" = 'ProfessionalDirect' AND \"CompanyId\" IS NOT NULL AND \"PersonalOwnerId\" IS NULL AND \"OriginalProfessionalId\" = \"ActorId\" AND \"FinancialOwnerUserId\" = \"ActorId\" AND \"FinancialOwnerUserId\" IS NOT NULL AND \"SnapshotState\" IN ('Known', 'Unknown')) OR (\"ReceiverKind\" = 'CompanyCash' AND \"CompanyId\" IS NOT NULL AND \"PersonalOwnerId\" IS NULL AND \"FinancialOwnerUserId\" IS NULL AND \"SnapshotState\" IN ('Known', 'Unknown'))");
 
                             t.HasCheckConstraint("CK_ManualReceipt_Names", "length(btrim(\"CustomerName\")) > 0 AND length(btrim(\"ServiceName\")) > 0 AND length(btrim(\"ReceiverName\")) > 0");
+
+                            t.HasCheckConstraint("CK_ManualReceipt_PaymentMethod", "\"PaymentMethod\" IS NULL OR \"PaymentMethod\" IN ('Pix', 'Credito', 'Debito', 'Dinheiro')");
 
                             t.HasCheckConstraint("CK_ManualReceipt_Price", "\"PriceCents\" BETWEEN 1 AND 999999999999 AND \"Currency\" = 'BRL'");
 
@@ -2022,6 +2148,26 @@ namespace Agendamentos.Api.Data.Migrations
                             t.HasCheckConstraint("CK_PersonalExpensePayment_Author", "\"PaidById\" = \"PersonalOwnerId\"");
 
                             t.HasCheckConstraint("CK_PersonalExpensePayment_Identity", "\"Id\" <> '00000000-0000-0000-0000-000000000000'::uuid AND \"CommandId\" <> '00000000-0000-0000-0000-000000000000'::uuid AND \"ExpenseId\" <> '00000000-0000-0000-0000-000000000000'::uuid AND \"PersonalOwnerId\" <> '00000000-0000-0000-0000-000000000000'::uuid");
+                        });
+                });
+
+            modelBuilder.Entity("Agendamentos.Api.Finance.ProfessionalPaymentSettings", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PixKey")
+                        .HasMaxLength(77)
+                        .HasColumnType("character varying(77)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("ProfessionalPaymentSettings", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_PaymentSettings_PixKey", "\"PixKey\" IS NULL OR (length(\"PixKey\") BETWEEN 1 AND 77 AND \"PixKey\" = btrim(\"PixKey\"))");
                         });
                 });
 
@@ -2395,6 +2541,15 @@ namespace Agendamentos.Api.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Agendamentos.Api.Accounts.ProfessionalProfile", b =>
+                {
+                    b.HasOne("Agendamentos.Api.Models.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Agendamentos.Api.Communications.LocalInboxEntry", b =>
@@ -2943,6 +3098,24 @@ namespace Agendamentos.Api.Data.Migrations
                     b.Navigation("Review");
                 });
 
+            modelBuilder.Entity("Agendamentos.Api.Contexts.PersonalTimeBlock", b =>
+                {
+                    b.HasOne("Agendamentos.Api.Models.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Agendamentos.Api.Contexts.ProfessionalWorkingHours", b =>
+                {
+                    b.HasOne("Agendamentos.Api.Models.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Agendamentos.Api.Finance.BookingFinancialSnapshot", b =>
                 {
                     b.HasOne("Agendamentos.Api.Companies.CompanyInvitation", null)
@@ -3170,6 +3343,15 @@ namespace Agendamentos.Api.Data.Migrations
                         .WithMany()
                         .HasForeignKey("ExpenseId", "PersonalOwnerId")
                         .HasPrincipalKey("Id", "PersonalOwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Agendamentos.Api.Finance.ProfessionalPaymentSettings", b =>
+                {
+                    b.HasOne("Agendamentos.Api.Models.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

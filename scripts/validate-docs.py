@@ -348,6 +348,10 @@ def load_contract(path):
             raise ConfigurationError('Contract field must be a list: ' + name)
     if not value['documents'] or not value['required'] or not isinstance(value.get('entrypoints'), dict) or not value['entrypoints']:
         raise ConfigurationError('Contract documents, required paths and entrypoints cannot be empty')
+    if 'statuses' in value:
+        statuses = value['statuses']
+        if not isinstance(statuses, list) or not statuses or any(not isinstance(name, str) or not name.strip() for name in statuses) or len(set(statuses)) != len(statuses):
+            raise ConfigurationError('Contract statuses must be a nonempty list of unique nonempty strings')
     records = {}
     for record in value['documents']:
         if not isinstance(record, dict):
@@ -435,6 +439,8 @@ def validate(root, contract_path=None, links_only=False, files=None):
         for path in sorted(records):
             record = records[path]
             report['inventory'].append({name: record[name] for name in ('path', 'role', 'domain', 'status')})
+            if 'statuses' in contract and record['status'] not in contract['statuses']:
+                errors.append(error(path, 1, 'status-unknown', 'Document status is not listed in the contract statuses', record['status']))
             target = record.get('canonical')
             if target is not None and target not in records:
                 errors.append(error(path, 1, 'canonical-missing', 'Canonical target is absent from the document inventory', target))

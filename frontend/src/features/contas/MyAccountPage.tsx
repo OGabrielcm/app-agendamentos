@@ -1,56 +1,31 @@
-import { useState } from "react";
-import type { FormEvent } from "react";
-import { ApiError, json, message } from "../../shared/api";
 import type { Api } from "../../shared/api";
 import type { User } from "../../shared/types";
-import { ErrorBox } from "../../shared/components/UI";
+import PasswordChange from "./PasswordChange";
 import PersonalDataExport from "../privacidade/PersonalDataExport";
 import PrivacyInventoryPreview from "../privacidade/PrivacyInventoryPreview";
 import PersonalAudit from "../privacidade/PersonalAudit";
+import ProfessionalAccountPage from "./ProfessionalAccountPage";
+import { professionalMode } from "../../shared/mode";
 export default function MyAccountPage({
   api,
   user,
   logout,
+  renamed = () => {},
 }: {
   api: Api;
   user: User;
   logout: () => Promise<void>;
+  renamed?: (name: string, profession: string | null) => void;
 }) {
-  const [current, setCurrent] = useState("");
-  const [password, setPassword] = useState("");
-  const [repeat, setRepeat] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [unknown, setUnknown] = useState(false);
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (password !== repeat) {
-      setError("As senhas precisam ser iguais.");
-      return;
-    }
-    setBusy(true);
-    setError("");
-    try {
-      await api(
-        "/api/acesso/senha",
-        json("PUT", { senhaAtual: current, novaSenha: password }),
-      );
-      setCurrent("");
-      setPassword("");
-      setRepeat("");
-      await logout();
-    } catch (e) {
-      const uncertain = e instanceof ApiError && e.uncertain;
-      setUnknown(uncertain);
-      setError(
-        uncertain
-          ? "Não conseguimos confirmar a troca. Tente entrar com a nova senha antes de repetir."
-          : message(e),
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
+  if (professionalMode)
+    return (
+      <ProfessionalAccountPage
+        api={api}
+        user={user}
+        logout={logout}
+        renamed={renamed}
+      />
+    );
   return (
     <section className="page">
       <header className="page-header">
@@ -62,66 +37,7 @@ export default function MyAccountPage({
           </p>
         </div>
       </header>
-      <div className="panel access-panel">
-        <h2>Alterar senha</h2>
-        <p>
-          Após a alteração, entre novamente. Os acessos anteriores serão
-          encerrados.
-        </p>
-        <form className="form-grid" onSubmit={submit}>
-          <label>
-            Senha atual
-            <input
-              required
-              type="password"
-              autoComplete="current-password"
-              maxLength={1024}
-              value={current}
-              onChange={(e) => setCurrent(e.target.value)}
-            />
-          </label>
-          <label>
-            Nova senha
-            <input
-              required
-              type="password"
-              autoComplete="new-password"
-              minLength={12}
-              maxLength={1024}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </label>
-          <label>
-            Repita a nova senha
-            <input
-              required
-              type="password"
-              autoComplete="new-password"
-              minLength={12}
-              maxLength={1024}
-              value={repeat}
-              onChange={(e) => setRepeat(e.target.value)}
-            />
-          </label>
-          <p>
-            Use ao menos 12 caracteres, maiúscula, minúscula, número e símbolo.
-          </p>
-          <ErrorBox>{error}</ErrorBox>
-          {unknown ? (
-            <button
-              type="button"
-              className="text-button"
-              onClick={() => window.location.reload()}
-            >
-              Conferir meu acesso
-            </button>
-          ) : null}
-          <button className="button primary" disabled={busy || unknown}>
-            {busy ? "Alterando…" : "Alterar senha e entrar novamente"}
-          </button>
-        </form>
-      </div>
+      <PasswordChange api={api} logout={logout} />
       <PersonalDataExport key={`export-${user.id}`} api={api} />
       <PrivacyInventoryPreview api={api} scope="conta" subjectId={user.id} />
       <PersonalAudit key={`audit-${user.id}`} api={api} />

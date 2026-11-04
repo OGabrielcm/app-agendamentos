@@ -4,6 +4,12 @@
 
 Fechamento aprovado em 23/09/2026; análise da implementação e ordem de trabalho em [../evidencias/revisao-final-regras-v2.md](../evidencias/revisao-final-regras-v2.md).
 
+## Nota de escopo — 21/10/2026
+
+Decisão de Gabriel em [ADR-79](../../ADR.md#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge): foco atual somente no profissional autônomo. Empresa, dono, atendente, vínculos, M2, A2, transferência, escala, comunicação e planos empresariais ficam congelados na interface, sem abrir novas frentes. As regras e contratos abaixo são preservados; esta nota não apaga nem muda a autorização, os bloqueios ou os dados existentes do backend.
+
+Modo profissional é aplicado por etapas apenas na interface, com `VITE_PROFESSIONAL_MODE=false` por padrão; false mantém a interface atual. Remarcar usa proposta e link do cliente já existentes. Remarcar direto fica para mudança futura de backend revisada por Codex. PRs #97 e #103–#106 ficam congeladas até pedido explícito. Implementação, integração e publicação somente conforme [PROGRESS](../../PROGRESS.md); produção e e-mail externo continuam fechados.
+
 ## 1. Visão do produto
 
 O produto atende dois contextos sem exigir identidades separadas:
@@ -21,11 +27,12 @@ Públicos principais incluem barbearias, salões, manicure, sobrancelhas e cíli
 
 - Pode manter atividade particular e vínculos com várias empresas, desde que os horários não conflitem.
 - O plano gratuito permite **30 agendamentos particulares por mês**.
+- A agenda avisa ao chegar a 25 agendamentos no mês e explica o limite ao tentar marcar o 31º, decisão de 27/10/2026 ([ADR-88](../../ADR.md#adr-88--avisos-da-cota-e-teste-do-financeiro-no-plano-grátis)).
 - O plano pessoal pago tem preço inicial de **R$ 50,00 por mês**, decisão de 19/10/2026 ([ADR-75](../../ADR.md#adr-75--planos-mensais-e-contratação-manual)).
 - Atendimentos feitos dentro de empresas não consomem essa cota.
 - O calendário unificado é gratuito e reúne os próprios compromissos particulares e empresariais.
-- O financeiro pessoal, relatórios e lançamentos de despesas são benefícios do plano pessoal pago.
-- Ao voltar do plano pago para o gratuito, dados financeiros antigos continuam disponíveis para consulta e exportação, mas novos lançamentos ficam bloqueados.
+- O financeiro pessoal, relatórios e lançamentos de despesas são benefícios do plano pessoal pago. No plano gratuito, ficam liberados como teste nos primeiros 30 dias depois da criação da conta ([ADR-88](../../ADR.md#adr-88--avisos-da-cota-e-teste-do-financeiro-no-plano-grátis)).
+- Sem ciclo pago ativo e fora do teste, consulta e novos lançamentos do financeiro ficam bloqueados no servidor; a exportação dos dados continua disponível em qualquer plano.
 
 ### 2.2 Empresa
 

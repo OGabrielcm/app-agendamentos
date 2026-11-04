@@ -13,6 +13,7 @@ using Agendamentos.Api.Health;
 using Agendamentos.Api.Interfaces;
 using Agendamentos.Api.Services;
 using Agendamentos.Api.Seed;
+using Agendamentos.Api.Mcp;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -83,6 +84,11 @@ builder.Services.AddScoped<FinancialTermsService>();
 builder.Services.AddScoped<BookingFinancialSnapshotService>();
 builder.Services.AddScoped<ManualBookingReceiptService>();
 builder.Services.AddScoped<PersonalExpenseService>();
+builder.Services.AddScoped<ProfessionalFinanceSummaryService>();
+builder.Services.AddScoped<ProfessionalPaymentSettingsService>();
+builder.Services.AddScoped<ProfessionalProfileService>();
+builder.Services.AddScoped<WorkingHoursService>();
+builder.Services.AddScoped<PersonalTimeBlockService>();
 builder.Services.AddScoped<CompanyPaidCycleService>();
 builder.Services.AddScoped<CompanyOperationalDataExportService>();
 builder.Services.AddScoped<CompanyPilotAdministration>();
@@ -117,6 +123,9 @@ builder.Services.AddOptions<AgendaAssistantOptions>().BindConfiguration("AgendaA
 builder.Services.AddSingleton<IValidateOptions<AgendaAssistantOptions>, AgendaAssistantOptionsValidator>();
 builder.Services.AddSingleton<AgendaAssistantQuota>();
 builder.Services.AddScoped<AgendaAssistantService>();
+builder.Services.AddScoped<IMcpTool, FinanceSummaryTool>();
+builder.Services.AddScoped<IMcpTool, LoyalCustomersTool>();
+builder.Services.AddScoped<McpServer>();
 builder.Services.AddHttpClient<IAgendaAssistantModel, OllamaAgendaAssistantModel>()
     .ConfigureHttpClient(client => client.Timeout = Timeout.InfiniteTimeSpan)
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false });

@@ -12,10 +12,11 @@ using Npgsql;
 namespace Agendamentos.Api.Contexts;
 
 public sealed record CreateContextBookingInput([Required] Guid? CustomerId, [Required] Guid? ServiceId,
-    [Required] DateOnly? Date, [Required] TimeOnly? StartTime);
+    [Required] DateOnly? Date, [Required] TimeOnly? StartTime, string? Note = null);
 public sealed record ContextBookingDto(Guid Id, Guid CustomerId, string CustomerName, Guid ServiceId,
     string ServiceName, int DurationMinutes, decimal Price, DateOnly Date, TimeOnly StartTime,
-    TimeOnly EndTime, string Status, bool? LateCancellation, Guid? SeriesId, int? SeriesIndex);
+    TimeOnly EndTime, string Status, bool? LateCancellation, Guid? SeriesId, int? SeriesIndex,
+    string? Note, DateTime? ConfirmedAtUtc, DateTime? ArrivedAtUtc);
 public sealed record SeriesOccurrenceInput([Required] DateOnly? Date, [Required] TimeOnly? StartTime);
 public sealed record PersonalSeriesInput([Required] Guid? CustomerId, [Required] Guid? ServiceId,
     [Required] IReadOnlyList<SeriesOccurrenceInput>? Occurrences);
@@ -64,20 +65,24 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
             .OrderBy(x => x.Date).ThenBy(x => x.StartTime).ThenBy(x => x.Id)
             .Select(x => new ContextBookingDto(x.Id, x.CustomerId, x.Customer.Name, x.ServiceId,
                 x.ServiceName, x.DurationMinutes, x.Price, x.Date, x.StartTime, x.EndTime,
-                x.Status.ToString(), x.LateCancellation, x.SeriesId, x.SeriesIndex)).ToListAsync(ct);
+                x.Status.ToString(), x.LateCancellation, x.SeriesId, x.SeriesIndex, x.Note,
+                x.ConfirmedAtUtc, x.ArrivedAtUtc)).ToListAsync(ct);
     }
 
     public async Task<ContextBookingDto> PersonalGetAsync(Guid actor, Guid id, CancellationToken ct) =>
         await db.ContextBookings.AsNoTracking().Where(x => x.PersonalOwnerId == actor && x.Id == id)
             .Select(x => new ContextBookingDto(x.Id, x.CustomerId, x.Customer.Name, x.ServiceId,
                 x.ServiceName, x.DurationMinutes, x.Price, x.Date, x.StartTime, x.EndTime,
-                x.Status.ToString(), x.LateCancellation, x.SeriesId, x.SeriesIndex)).SingleOrDefaultAsync(ct) ?? throw BusinessException.NotFound();
+                x.Status.ToString(), x.LateCancellation, x.SeriesId, x.SeriesIndex, x.Note,
+                x.ConfirmedAtUtc, x.ArrivedAtUtc)).SingleOrDefaultAsync(ct) ?? throw BusinessException.NotFound();
 
     public async Task<ContextBookingDto> PersonalCreateAsync(Guid actor, CreateContextBookingInput input, CancellationToken ct)
     {
         if (input.CustomerId is not Guid customerId || input.ServiceId is not Guid serviceId ||
             input.Date is not DateOnly date || input.StartTime is not TimeOnly start)
             throw BusinessException.Invalid();
+        var note = string.IsNullOrWhiteSpace(input.Note) ? null : input.Note.Trim();
+        if (note is { Length: > 500 }) throw BusinessException.Invalid();
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         try
         {
@@ -112,7 +117,8 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
                 EndTime = slot.End,
                 StartsAtUtc = slot.StartsAtUtc,
                 EndsAtUtc = slot.EndsAtUtc,
-                CreatedAtUtc = time.GetUtcNow().UtcDateTime
+                CreatedAtUtc = time.GetUtcNow().UtcDateTime,
+                Note = note
             };
             db.ContextBookings.Add(booking);
             await financialSnapshots.CaptureAsync(actor, booking, null, ct);
@@ -168,6 +174,9 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
             .Where(x => x.ProfessionalId == actor && x.Date >= firstDate && x.Date <= lastDate &&
                 x.Status == BookingProposalStatus.Pending && x.ExpiresAtUtc > now)
             .Select(x => new { x.StartsAtUtc, x.EndsAtUtc }).ToListAsync(ct);
+        var blocked = await db.Set<PersonalTimeBlock>().AsNoTracking()
+            .Where(x => x.OwnerId == actor && x.Date >= firstDate && x.Date <= lastDate)
+            .Select(x => new { x.StartsAtUtc, x.EndsAtUtc }).ToListAsync(ct);
         var contracted = await db.ContractedPeriods.AsNoTracking()
             .Where(x => x.Invitation.InviteeId == actor &&
                 x.Invitation.Status == InvitationStatus.Accepted &&
@@ -201,6 +210,11 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
             {
                 issueCode = "HORARIO_CONTRATADO";
                 issue = "Este horário está reservado para uma empresa vinculada.";
+            }
+            else if (blocked.Any(x => x.StartsAtUtc < endsAtUtc && x.EndsAtUtc > startsAtUtc))
+            {
+                issueCode = "HORARIO_BLOQUEADO";
+                issue = "Este horário está bloqueado na sua agenda.";
             }
             else if (occupied.Any(x => x.StartsAtUtc < endsAtUtc && x.EndsAtUtc > startsAtUtc) ||
                 held.Any(x => x.StartsAtUtc < endsAtUtc && x.EndsAtUtc > startsAtUtc) ||
@@ -320,7 +334,9 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
             var booking = await PersonalScheduled(actor, id, ct);
             await CustomerIdentityResolver.EnsureProjectionAsync(db, booking.CustomerId,
                 booking.IdentityCustomerId, actor, null, ct);
-            if (booking.StartsAtUtc > time.GetUtcNow().UtcDateTime)
+            if (status == ContextBookingStatus.NaoCompareceu && booking.ArrivedAtUtc is not null)
+                throw new BusinessException(409, "TRANSICAO_INVALIDA", "O cliente já chegou para este atendimento.");
+            if (booking.StartsAtUtc > time.GetUtcNow().UtcDateTime && booking.ArrivedAtUtc is null)
                 throw new BusinessException(409, "ATENDIMENTO_FUTURO", "O resultado só pode ser registrado após o início do atendimento.");
             booking.Status = status;
             Audit(actor, status == ContextBookingStatus.Concluido ? "AgendamentoContextual.Concluido" : "AgendamentoContextual.NaoCompareceu", id);
@@ -330,6 +346,36 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
             return Map(booking, await CustomerName(booking.CustomerId, ct));
         }, ct);
     }
+
+    public Task<ContextBookingDto> PersonalConfirmAsync(Guid actor, Guid id, CancellationToken ct)
+        => RunCancellationAsync(db, async () =>
+        {
+            var booking = await PersonalScheduled(actor, id, ct);
+            if (booking.ArrivedAtUtc is not null)
+                throw new BusinessException(409, "TRANSICAO_INVALIDA", "O cliente já chegou para este atendimento.");
+            if (booking.ConfirmedAtUtc is null)
+            {
+                booking.ConfirmedAtUtc = Truncate(time.GetUtcNow());
+                Audit(actor, "AgendamentoContextual.Confirmado", id);
+                await SaveTransition(ct);
+            }
+            return Map(booking, await CustomerName(booking.CustomerId, ct));
+        }, ct);
+
+    public Task<ContextBookingDto> PersonalArriveAsync(Guid actor, Guid id, CancellationToken ct)
+        => RunCancellationAsync(db, async () =>
+        {
+            var booking = await PersonalScheduled(actor, id, ct);
+            if (booking.ArrivedAtUtc is null)
+            {
+                if (booking.Date != DateOnly.FromDateTime(agendaClock.LocalNow))
+                    throw new BusinessException(409, "CHEGADA_FORA_DO_DIA", "A chegada só pode ser marcada no dia do atendimento.");
+                booking.ArrivedAtUtc = Truncate(time.GetUtcNow());
+                Audit(actor, "AgendamentoContextual.ClienteChegou", id);
+                await SaveTransition(ct);
+            }
+            return Map(booking, await CustomerName(booking.CustomerId, ct));
+        }, ct);
 
     private async Task EnsurePersonalActor(Guid actor, CancellationToken ct)
     {
@@ -428,8 +474,12 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
         return null;
     }
 
+    private static DateTime Truncate(DateTimeOffset instant) =>
+        new(instant.UtcTicks - instant.UtcTicks % 10, DateTimeKind.Utc);
+
     private static ContextBookingDto Map(ContextBooking booking, string customerName) =>
         new(booking.Id, booking.CustomerId, customerName, booking.ServiceId, booking.ServiceName,
             booking.DurationMinutes, booking.Price, booking.Date, booking.StartTime, booking.EndTime,
-            booking.Status.ToString(), booking.LateCancellation, booking.SeriesId, booking.SeriesIndex);
+            booking.Status.ToString(), booking.LateCancellation, booking.SeriesId, booking.SeriesIndex,
+            booking.Note, booking.ConfirmedAtUtc, booking.ArrivedAtUtc);
 }

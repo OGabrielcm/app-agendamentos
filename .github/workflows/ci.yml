@@ -1,42 +1,6 @@
 name: Backend CI
 on:
-  push:
-    branches: ['main', 'staging', 'feat/**']
-    paths:
-      - '.github/workflows/**'
-      - 'backend/**'
-      - 'frontend/**'
-      - 'vercel.json'
-      - 'scripts/**'
-      - 'Dockerfile'
-      - '.dockerignore'
-      - '.railway/**'
-      - 'global.json'
-      - 'Directory.Build.props'
-      - 'Agendamentos.slnx'
-      - 'dotnet-tools.json'
-      - 'docker-compose.yml'
-      - 'infra/**'
-      - 'package*.json'
-      - '.editorconfig'
-  pull_request:
-    paths:
-      - '.github/workflows/**'
-      - 'backend/**'
-      - 'frontend/**'
-      - 'vercel.json'
-      - 'scripts/**'
-      - 'Dockerfile'
-      - '.dockerignore'
-      - '.railway/**'
-      - 'global.json'
-      - 'Directory.Build.props'
-      - 'Agendamentos.slnx'
-      - 'dotnet-tools.json'
-      - 'docker-compose.yml'
-      - 'infra/**'
-      - 'package*.json'
-      - '.editorconfig'
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -90,6 +54,7 @@ jobs:
           name: resultados-testes
           path: TestResults/**/*.trx
           if-no-files-found: error
+          retention-days: 14
   frontend:
     runs-on: [self-hosted, linux, x64, agendamentos-ci]
     timeout-minutes: 30
@@ -126,9 +91,10 @@ jobs:
       - run: python3 scripts/start-ui-qa.py
       - run: python3 scripts/run-ui-qa-tests.py
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: failure()
         with:
           name: evidencias-interface
+          retention-days: 7
           path: |
             work/qa/
             frontend/test-results/

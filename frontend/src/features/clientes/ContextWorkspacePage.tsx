@@ -11,6 +11,7 @@ import {
 import CustomerDuplicateReviewPanel from "./CustomerDuplicateReviewPanel";
 import { ErrorBox, Spinner } from "../../shared/components/UI";
 import { visibleCustomerDuplicates } from "./customerDuplicates";
+import { professionalMode } from "../../shared/mode";
 
 type Company = {
   id: string;
@@ -46,7 +47,9 @@ type CatalogAccess = {
 
 export default function ContextWorkspacePage({ api }: { api: Api }) {
   const companies = useQuery<Company[]>("client-contexts", (signal) =>
-    api("/api/v2/empresas", { signal }),
+    professionalMode
+      ? Promise.resolve([])
+      : api("/api/v2/empresas", { signal }),
   );
   const [contextId, setContextId] = useState("personal");
   const selected = companies.data?.find((company) => company.id === contextId);
@@ -124,8 +127,12 @@ export default function ContextWorkspacePage({ api }: { api: Api }) {
       );
       setServiceNotice(
         editingService
-          ? "Serviço atualizado neste contexto."
-          : "Serviço cadastrado neste contexto.",
+          ? professionalMode
+            ? "Serviço atualizado."
+            : "Serviço atualizado neste contexto."
+          : professionalMode
+            ? "Serviço cadastrado."
+            : "Serviço cadastrado neste contexto.",
       );
       clearServiceForm();
       services.reload();
@@ -179,7 +186,11 @@ export default function ContextWorkspacePage({ api }: { api: Api }) {
       setName("");
       setEmail("");
       setMobile("");
-      setNotice("Cliente cadastrado neste contexto.");
+      setNotice(
+        professionalMode
+          ? "Cliente cadastrado."
+          : "Cliente cadastrado neste contexto.",
+      );
       customers.reload();
       setCustomerReviewRevision((value) => value + 1);
     } catch (cause) {
@@ -199,13 +210,22 @@ export default function ContextWorkspacePage({ api }: { api: Api }) {
     <section className="page">
       <header className="page-header">
         <div>
-          <h1>Atuação</h1>
-          <p>Escolha onde o cliente será atendido antes de cadastrá-lo.</p>
+          {professionalMode ? (
+            <>
+              <h1>Clientes e serviços</h1>
+              <p>Cadastre seus clientes e os serviços que você oferece.</p>
+            </>
+          ) : (
+            <>
+              <h1>Atuação</h1>
+              <p>Escolha onde o cliente será atendido antes de cadastrá-lo.</p>
+            </>
+          )}
         </div>
       </header>
       <div className="panel access-panel">
-        <h2>Contexto dos clientes</h2>
-        {companies.loading ? (
+        <h2>{professionalMode ? "Novo cliente" : "Contexto dos clientes"}</h2>
+        {professionalMode ? null : companies.loading ? (
           <Spinner />
         ) : companies.error ? (
           <ErrorBox retry={companies.reload}>{companies.error}</ErrorBox>
@@ -232,11 +252,13 @@ export default function ContextWorkspacePage({ api }: { api: Api }) {
             </select>
           </label>
         )}
-        <p>
-          {contextId === "personal"
-            ? "Estes contatos pertencem apenas à sua atuação particular."
-            : `Estes contatos pertencem à empresa ${selected?.nome ?? "selecionada"}. Você vê apenas os que sua função permite.`}
-        </p>
+        {professionalMode ? null : (
+          <p>
+            {contextId === "personal"
+              ? "Estes contatos pertencem apenas à sua atuação particular."
+              : `Estes contatos pertencem à empresa ${selected?.nome ?? "selecionada"}. Você vê apenas os que sua função permite.`}
+          </p>
+        )}
         {selected && !selected.operacaoHabilitada ? (
           <div className="notice" role="status">
             Esta empresa está em rascunho. O cadastro empresarial será liberado
@@ -327,7 +349,9 @@ export default function ContextWorkspacePage({ api }: { api: Api }) {
                         heading?.focus({ preventScroll: true });
                       }}
                     >
-                      Revisar os clientes neste contexto
+                      {professionalMode
+                        ? "Revisar meus clientes"
+                        : "Revisar os clientes neste contexto"}
                     </button>
                     <p>
                       A consulta considera apenas os cadastros que você pode
@@ -349,7 +373,8 @@ export default function ContextWorkspacePage({ api }: { api: Api }) {
         <ErrorBox>{error}</ErrorBox>
         {notice ? <p role="status">{notice}</p> : null}
       </div>
-      {contextId === "personal" || selected?.podeGerirClientes ? (
+      {!professionalMode &&
+      (contextId === "personal" || selected?.podeGerirClientes) ? (
         <CustomerDuplicateReviewPanel
           api={api}
           basePath={basePath}
@@ -358,7 +383,7 @@ export default function ContextWorkspacePage({ api }: { api: Api }) {
       ) : null}
       <div className="panel access-panel">
         <h2 id="visible-context-customers" tabIndex={-1}>
-          Clientes neste contexto
+          {professionalMode ? "Seus clientes" : "Clientes neste contexto"}
         </h2>
         {customers.loading ? (
           <Spinner />
@@ -375,17 +400,23 @@ export default function ContextWorkspacePage({ api }: { api: Api }) {
             ))}
           </ul>
         ) : (
-          <p>Nenhum cliente cadastrado neste contexto.</p>
+          <p>
+            {professionalMode
+              ? "Nenhum cliente cadastrado."
+              : "Nenhum cliente cadastrado neste contexto."}
+          </p>
         )}
       </div>
       <div className="panel access-panel">
-        <h2>Serviços neste contexto</h2>
+        <h2>{professionalMode ? "Serviços" : "Serviços neste contexto"}</h2>
         <p>
-          {contextId === "personal"
-            ? "Você administra os preços e a duração dos serviços particulares."
-            : selected?.modoCatalogo === "PorProfissional"
-              ? "Cada profissional administra os próprios serviços; a equipe consulta os preços para agendar."
-              : "O catálogo da empresa é centralizado. A edição depende da função concedida pelo empreendedor."}
+          {professionalMode
+            ? "Você define o preço e a duração de cada serviço."
+            : contextId === "personal"
+              ? "Você administra os preços e a duração dos serviços particulares."
+              : selected?.modoCatalogo === "PorProfissional"
+                ? "Cada profissional administra os próprios serviços; a equipe consulta os preços para agendar."
+                : "O catálogo da empresa é centralizado. A edição depende da função concedida pelo empreendedor."}
         </p>
         {selected && catalogAccess.data?.canChangeMode ? (
           <div>
@@ -527,13 +558,19 @@ export default function ContextWorkspacePage({ api }: { api: Api }) {
             ))}
           </ul>
         ) : (
-          <p>Nenhum serviço cadastrado neste contexto.</p>
+          <p>
+            {professionalMode
+              ? "Nenhum serviço cadastrado."
+              : "Nenhum serviço cadastrado neste contexto."}
+          </p>
         )}
       </div>
-      <p>
-        A agenda mostra os atendimentos de cada contexto; os avisos ao cliente
-        ainda não estão ativos.
-      </p>
+      {professionalMode ? null : (
+        <p>
+          A agenda mostra os atendimentos de cada contexto; os avisos ao cliente
+          ainda não estão ativos.
+        </p>
+      )}
     </section>
   );
 }

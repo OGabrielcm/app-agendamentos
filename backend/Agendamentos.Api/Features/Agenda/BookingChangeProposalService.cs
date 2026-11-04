@@ -87,6 +87,65 @@ public sealed class BookingChangeProposalService(AppDbContext db, CompanyService
         }
     }
 
+    public async Task<ContextBookingDto> ReschedulePersonalAsync(Guid actor, Guid bookingId,
+        CreateBookingChangeProposalInput input, CancellationToken ct)
+    {
+        if (input.Date is not DateOnly date || input.StartTime is not TimeOnly start)
+            throw BusinessException.Invalid();
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        try
+        {
+            var booking = await db.ContextBookings.Include(x => x.Customer)
+                .SingleOrDefaultAsync(x => x.Id == bookingId && x.PersonalOwnerId == actor &&
+                    x.CompanyId == null, ct) ?? throw BusinessException.NotFound();
+            await EnsureIdentityCurrentAsync(booking, ct);
+            await EnsureOperatorAsync(actor, null, booking, ct);
+            var now = clock.GetUtcNow().UtcDateTime;
+            if (booking.Status != ContextBookingStatus.Agendado || booking.StartsAtUtc <= now)
+                throw new BusinessException(409, "REMARCACAO_INDISPONIVEL",
+                    "Somente um atendimento futuro agendado pode mudar de horário.");
+            var slot = BookingSlotValidator.Validate(date, start, booking.DurationMinutes, agendaClock);
+            if (slot.StartsAtUtc == booking.StartsAtUtc && slot.EndsAtUtc == booking.EndsAtUtc)
+                throw new BusinessException(409, "SEM_ALTERACAO", "Escolha outro horário.");
+            await EnsureSlotAllowedAsync(booking, booking.ProfessionalId, null, date, start, slot.End,
+                slot.StartsAtUtc, slot.EndsAtUtc, ct);
+            await holds.InvalidateForBookingAsync(booking.Id, ct);
+            await holds.EnsureAvailableAsync(booking.ProfessionalId, null, null, booking.IdentityCustomerId,
+                slot.StartsAtUtc, slot.EndsAtUtc, booking.Id, ct);
+            booking.Date = date;
+            booking.StartTime = start;
+            booking.EndTime = slot.End;
+            booking.StartsAtUtc = slot.StartsAtUtc;
+            booking.EndsAtUtc = slot.EndsAtUtc;
+            booking.CustomerLinkHash = null;
+            booking.ConfirmedAtUtc = null;
+            booking.ArrivedAtUtc = null;
+            db.AuditEvents.Add(new AuditEvent
+            {
+                ActorId = actor,
+                Action = "AgendamentoContextual.Remarcado",
+                ResourceId = booking.Id,
+                OccurredAt = now
+            });
+            await notifications.BookingRescheduledAsync(booking, booking.Customer, ct);
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+            return new(booking.Id, booking.CustomerId, booking.Customer.Name, booking.ServiceId,
+                booking.ServiceName, booking.DurationMinutes, booking.Price, booking.Date, booking.StartTime,
+                booking.EndTime, booking.Status.ToString(), booking.LateCancellation, booking.SeriesId,
+                booking.SeriesIndex, booking.Note, booking.ConfirmedAtUtc, booking.ArrivedAtUtc);
+        }
+        catch (Exception error) when (ContextBookingService.DatabaseConflict(error) is { } conflict)
+        {
+            throw conflict;
+        }
+        catch (Exception error) when (Concurrent(error))
+        {
+            throw new BusinessException(409, "CONCORRENCIA_REPETIR",
+                "A agenda mudou ao mesmo tempo. Atualize e tente novamente.");
+        }
+    }
+
     public Task<BookingChangeProposalDto> AcceptAsync(string token, CancellationToken ct) =>
         DecideAsync(token, true, ct);
 
@@ -130,6 +189,8 @@ public sealed class BookingChangeProposalService(AppDbContext db, CompanyService
                 booking.ProfessionalId = proposal.ProfessionalId;
                 booking.SpaceId = proposal.SpaceId;
                 booking.CustomerLinkHash = null;
+                booking.ConfirmedAtUtc = null;
+                booking.ArrivedAtUtc = null;
                 proposal.Status = BookingProposalStatus.Accepted;
                 db.AuditEvents.Add(new AuditEvent
                 {
