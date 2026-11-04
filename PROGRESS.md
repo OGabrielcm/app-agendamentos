@@ -14,16 +14,19 @@ Estado em 04/11/2026, após a integração de [#164](https://github.com/OGabriel
 | --- | --- | --- |
 | 1 | Data de pagamento da despesa | Proposta [#156](https://github.com/OGabrielcm/app-agendamentos/pull/156) → implementação [#159](https://github.com/OGabrielcm/app-agendamentos/pull/159); a #159 precisa decidir o `PaidOn` das despesas já pagas antes da migration ([#161](https://github.com/OGabrielcm/app-agendamentos/pull/161)) |
 | 2 | Teste de 30 dias do Financeiro | [#160](https://github.com/OGabrielcm/app-agendamentos/pull/160), implementa a [ADR-88](ADR.md#adr-88--avisos-da-cota-e-teste-do-financeiro-no-plano-grátis) |
-| 3 | Propostas de vários serviços, foto e planos | [#143](https://github.com/OGabrielcm/app-agendamentos/pull/143), decisão de Gabriel |
-| 4 | Assistente sobre MCP | [#141](https://github.com/OGabrielcm/app-agendamentos/pull/141) → [#144](https://github.com/OGabrielcm/app-agendamentos/pull/144) → [#151](https://github.com/OGabrielcm/app-agendamentos/pull/151), aguardam Codex; IA só no staging sintético |
+| 3 | Landing page | PR nova, [ADR-89](ADR.md#adr-89--entrada-pública-cadastro-e-conversa-com-a-ia-no-mvp) |
+| 4 | Cadastro, verificação e recuperação de senha | [#103](https://github.com/OGabrielcm/app-agendamentos/pull/103) → [#104](https://github.com/OGabrielcm/app-agendamentos/pull/104) → [#105](https://github.com/OGabrielcm/app-agendamentos/pull/105) → [#106](https://github.com/OGabrielcm/app-agendamentos/pull/106), descongeladas pela ADR-89 e a recompor sobre a main; depois o adaptador Resend |
+| 5 | Propostas de vários serviços, foto e planos | [#143](https://github.com/OGabrielcm/app-agendamentos/pull/143), decisão de Gabriel |
+| 6 | Assistente sobre MCP | [#141](https://github.com/OGabrielcm/app-agendamentos/pull/141) → [#144](https://github.com/OGabrielcm/app-agendamentos/pull/144) → [#151](https://github.com/OGabrielcm/app-agendamentos/pull/151), aguardam Codex; IA só no staging sintético. Depois, tela de conversa e painel flutuante (ADR-89) |
 
-Frentes congeladas pela [ADR-79](ADR.md#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge): [#97](https://github.com/OGabrielcm/app-agendamentos/pull/97), [#103](https://github.com/OGabrielcm/app-agendamentos/pull/103), [#104](https://github.com/OGabrielcm/app-agendamentos/pull/104), [#105](https://github.com/OGabrielcm/app-agendamentos/pull/105) e [#106](https://github.com/OGabrielcm/app-agendamentos/pull/106). Não retomar sem pedido explícito de Gabriel. [Lista atual de PRs abertas](https://github.com/OGabrielcm/app-agendamentos/pulls?q=is%3Apr+is%3Aopen).
+Frentes congeladas pela [ADR-79](ADR.md#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge): [#97](https://github.com/OGabrielcm/app-agendamentos/pull/97). As PRs #103 a #106 saíram do congelamento pela [ADR-89](ADR.md#adr-89--entrada-pública-cadastro-e-conversa-com-a-ia-no-mvp). Não retomar a #97 sem pedido explícito de Gabriel. [Lista atual de PRs abertas](https://github.com/OGabrielcm/app-agendamentos/pulls?q=is%3Apr+is%3Aopen).
 
 ## Bloqueios e limites
 
 - Runner self-hosted offline desde antes de 04/11/2026. A checagem local da [ADR-79](ADR.md#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) segue no container da sessão cloud, com a imagem `mcr.microsoft.com/dotnet/sdk:10.0` e o PostgreSQL do Testcontainers; o comando e o resultado ficam no comentário de cada PR. [Religar o runner](docs/operacao/ci-runner-self-hosted.md).
 - Staging sintético: [abrir ambiente](https://app-agendamento-staging.up.railway.app). Configuração não comprova deployment ou seed publicados.
-- Produção, patch de produção, e-mail externo, IA real, QA global e custo novo continuam fechados conforme [AGENTS](AGENTS.md), [ADR-79](ADR.md#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) e [operação](docs/operacao/operacao.md).
+- E-mail externo: Resend e o domínio atendaly.com foram decididos na [ADR-89](ADR.md#adr-89--entrada-pública-cadastro-e-conversa-com-a-ia-no-mvp). O envio fica fechado até a compra do domínio, SPF/DKIM/DMARC válidos, retenção (D-3), categorias (D-4) e textos legais (D-C4).
+- Produção, patch de produção, IA real, QA global e custo novo continuam fechados conforme [AGENTS](AGENTS.md), [ADR-79](ADR.md#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) e [operação](docs/operacao/operacao.md).
 - Decisões de produto e dependências preservadas no [roadmap](docs/planejamento/roadmap-execucao-v2.md) e no [relatório da parada](docs/evidencias/relatorio-parada-obrigatoria-2026-10-17.md).
 
 ## Marcos e histórico
