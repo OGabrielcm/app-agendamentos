@@ -13,6 +13,7 @@ import CommunicationPage from "../features/comunicacao/CommunicationPage";
 import FinancePlansPage from "../features/financeiro/FinancePlansPage";
 import ProfessionalFinancePage from "../features/financeiro/ProfessionalFinancePage";
 import CompanyPaidCyclesPage from "../features/admin/CompanyPaidCyclesPage";
+import LandingPage from "../features/publico/LandingPage";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { makeApi, json, message } from "../shared/api";
@@ -99,6 +100,7 @@ export default function App() {
     );
     return () => clearTimeout(timer);
   }, [session, expire]);
+  if (hash.startsWith("#/inicio")) return <LandingPage />;
   if (hash.startsWith("#/atendimento/"))
     return <CustomerBookingPage token={hash.slice("#/atendimento/".length)} />;
   if (hash.startsWith("#/convite-empresa")) return <CompanyOnboardingPage />;
