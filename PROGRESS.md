@@ -8,24 +8,28 @@ Profissional autônomo: [ADR-79](ADR.md#adr-79--foco-no-autônomo-e-verificaçã
 
 ## PRs abertas e sequência
 
-| Frente | Fonte de estado e próximo passo |
-| --- | --- |
-| Backend Agenda | [PR #116](https://github.com/OGabrielcm/app-agendamentos/pull/116), [revisão do orquestrador](https://github.com/OGabrielcm/app-agendamentos/pull/116#pullrequestreview-5604411655) |
-| Interface Agenda, após #116 | [PR #117](https://github.com/OGabrielcm/app-agendamentos/pull/117) |
-| Organização documental | [PR #121](https://github.com/OGabrielcm/app-agendamentos/pull/121); retirada dos atalhos em PR posterior do Claude |
-| Plano das 2 sprints até o MVP | [Avaliação e estado](docs/planejamento/avaliacao-plano-mvp-2026-10-27.md#execução-em-27102026); remarcação direta [#138](https://github.com/OGabrielcm/app-agendamentos/pull/138) e MCP [#140](https://github.com/OGabrielcm/app-agendamentos/pull/140) → [#141](https://github.com/OGabrielcm/app-agendamentos/pull/141) → [#144](https://github.com/OGabrielcm/app-agendamentos/pull/144) aguardam Codex |
+Estado em 04/11/2026, após a integração de [#164](https://github.com/OGabrielcm/app-agendamentos/pull/164), [#161](https://github.com/OGabrielcm/app-agendamentos/pull/161) e [#145](https://github.com/OGabrielcm/app-agendamentos/pull/145). Ordem combinada com Gabriel no chat:
+
+| Ordem | Frente | Fonte de estado e próximo passo |
+| --- | --- | --- |
+| 1 | Data de pagamento da despesa | Proposta [#156](https://github.com/OGabrielcm/app-agendamentos/pull/156) → implementação [#159](https://github.com/OGabrielcm/app-agendamentos/pull/159); a #159 precisa decidir o `PaidOn` das despesas já pagas antes da migration ([#161](https://github.com/OGabrielcm/app-agendamentos/pull/161)) |
+| 2 | Teste de 30 dias do Financeiro | [#160](https://github.com/OGabrielcm/app-agendamentos/pull/160), implementa a [ADR-88](ADR.md#adr-88--avisos-da-cota-e-teste-do-financeiro-no-plano-grátis) |
+| 3 | Propostas de vários serviços, foto e planos | [#143](https://github.com/OGabrielcm/app-agendamentos/pull/143), decisão de Gabriel |
+| 4 | Assistente sobre MCP | [#141](https://github.com/OGabrielcm/app-agendamentos/pull/141) → [#144](https://github.com/OGabrielcm/app-agendamentos/pull/144) → [#151](https://github.com/OGabrielcm/app-agendamentos/pull/151), aguardam Codex; IA só no staging sintético |
 
 Frentes congeladas pela [ADR-79](ADR.md#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge): [#97](https://github.com/OGabrielcm/app-agendamentos/pull/97), [#103](https://github.com/OGabrielcm/app-agendamentos/pull/103), [#104](https://github.com/OGabrielcm/app-agendamentos/pull/104), [#105](https://github.com/OGabrielcm/app-agendamentos/pull/105) e [#106](https://github.com/OGabrielcm/app-agendamentos/pull/106). Não retomar sem pedido explícito de Gabriel. [Lista atual de PRs abertas](https://github.com/OGabrielcm/app-agendamentos/pulls?q=is%3Apr+is%3Aopen).
 
 ## Bloqueios e limites
 
-- Agenda: pendências e critérios de integração na [revisão da #116](https://github.com/OGabrielcm/app-agendamentos/pull/116#pullrequestreview-5604411655); ordem #116 → #117.
-- Staging sintético: [abrir ambiente](https://app-agendamento-staging.up.railway.app). Publicação: acompanhar o [bilhete da #107](https://github.com/OGabrielcm/app-agendamentos/pull/107#issuecomment-6323872327); configuração não comprova deployment ou seed publicados.
+- Runner self-hosted offline desde antes de 04/11/2026. A checagem local da [ADR-79](ADR.md#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) segue no container da sessão cloud, com a imagem `mcr.microsoft.com/dotnet/sdk:10.0` e o PostgreSQL do Testcontainers; o comando e o resultado ficam no comentário de cada PR. [Religar o runner](docs/operacao/ci-runner-self-hosted.md).
+- Staging sintético: [abrir ambiente](https://app-agendamento-staging.up.railway.app). Configuração não comprova deployment ou seed publicados.
 - Produção, patch de produção, e-mail externo, IA real, QA global e custo novo continuam fechados conforme [AGENTS](AGENTS.md), [ADR-79](ADR.md#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) e [operação](docs/operacao/operacao.md).
 - Decisões de produto e dependências preservadas no [roadmap](docs/planejamento/roadmap-execucao-v2.md) e no [relatório da parada](docs/evidencias/relatorio-parada-obrigatoria-2026-10-17.md).
 
 ## Marcos e histórico
 
+- Base estabilizada em 04/11/2026: testes de exceção sem dependência da hora do dia ([#164](https://github.com/OGabrielcm/app-agendamentos/pull/164)) nem da lista de migrations ([#161](https://github.com/OGabrielcm/app-agendamentos/pull/161)), e retenção de artefatos do CI ([#145](https://github.com/OGabrielcm/app-agendamentos/pull/145)).
+- Plano das 2 sprints até o MVP: [avaliação e estado](docs/planejamento/avaliacao-plano-mvp-2026-10-27.md#execução-em-27102026). Integradas entre 27 e 28/10 a Agenda ([#116](https://github.com/OGabrielcm/app-agendamentos/pull/116), [#117](https://github.com/OGabrielcm/app-agendamentos/pull/117)), a remarcação direta ([#138](https://github.com/OGabrielcm/app-agendamentos/pull/138)), as ferramentas MCP de leitura ([#140](https://github.com/OGabrielcm/app-agendamentos/pull/140)), a ADR-88 ([#154](https://github.com/OGabrielcm/app-agendamentos/pull/154)) e as PRs de interface até [#173](https://github.com/OGabrielcm/app-agendamentos/pull/173).
 - [QA móvel do modo profissional — PR #125](https://github.com/OGabrielcm/app-agendamentos/pull/125).
 - [Ciclo pago sintético do autônomo — PR #126](https://github.com/OGabrielcm/app-agendamentos/pull/126), [ciclo sintético do gestor — PR #127](https://github.com/OGabrielcm/app-agendamentos/pull/127) e [demonstração congelada do gestor — PR #128](https://github.com/OGabrielcm/app-agendamentos/pull/128). Gabriel dispensou a revisão Codex dessas três PRs; evidências e bilhetes permanecem nas fontes.
 - [Retirada da Vercel e novo domínio do staging — PR #129](https://github.com/OGabrielcm/app-agendamentos/pull/129); [decisão de hospedagem e limite do corte — ADR-81](ADR.md#adr-81--retirada-da-vercel-e-centralização-da-hospedagem-no-railway).
