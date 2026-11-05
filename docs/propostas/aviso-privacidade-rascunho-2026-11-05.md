@@ -1,14 +1,14 @@
 # Aviso de privacidade do Atendaly — rascunho
 
-05/11/2026. Versão **0.1-rascunho**. Maturidade: **rascunho preparado pelo Claude para revisão de Gabriel** (D-C4, [ADR-93](../../ADR.md#adr-93--textos-legais-por-rascunho-revisado-por-gabriel)). Não é texto vigente e não tem revisão jurídica. Os trechos entre colchetes precisam ser preenchidos antes da publicação.
+05/11/2026. Versão **0.1-rascunho**. Maturidade: **rascunho preparado pelo Claude para revisão de Gabriel** (D-C4, [ADR-93](../../ADR.md#adr-93--textos-legais-por-rascunho-revisado-por-gabriel)). Não é texto vigente e não tem revisão jurídica. Responsável, contato, região e foro preenchidos em 05/11/2026; os trechos entre colchetes restantes (versão, data e URLs) são completados na publicação.
 
 ---
 
 ## 1. Quem somos
 
-O Atendaly é um serviço de agenda e financeiro para profissionais autônomos, oferecido em atendaly.com. É um projeto acadêmico mantido por **[NOME COMPLETO DO RESPONSÁVEL]**, que é o controlador dos dados pessoais descritos neste aviso.
+O Atendaly é um serviço de agenda e financeiro para profissionais autônomos, oferecido em atendaly.com. É um projeto acadêmico mantido por **Gabriel Cartaxo Mercês**, que é o controlador dos dados pessoais descritos neste aviso.
 
-Contato para assuntos de privacidade: **[E-MAIL DE CONTATO]**.
+Contato para assuntos de privacidade: **contato@atendaly.com**.
 
 ## 2. Dados que tratamos
 
@@ -51,7 +51,7 @@ Usamos fornecedores para operar o serviço. Eles só recebem o necessário para 
 
 | Fornecedor | Função | Onde |
 | --- | --- | --- |
-| Railway | Hospedagem da aplicação e do banco de dados | [REGIÃO DO SERVIÇO NO RAILWAY] |
+| Railway | Hospedagem da aplicação e do banco de dados | Estados Unidos (leste, Virgínia) |
 | Resend | Envio dos e-mails de conta | Envio pela região de São Paulo; empresa nos Estados Unidos |
 | Cloudflare | Domínio e DNS | Global |
 
@@ -77,7 +77,7 @@ Pela LGPD (art. 18), você pode pedir:
 - informação sobre com quem compartilhamos;
 - revisão de decisões tomadas só por meios automáticos.
 
-Faça o pedido por **[E-MAIL DE CONTATO]**. Respondemos em até 15 dias. Você também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD).
+Faça o pedido por **contato@atendaly.com**. Respondemos em até 15 dias. Você também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD).
 
 ## 8. Segurança
 

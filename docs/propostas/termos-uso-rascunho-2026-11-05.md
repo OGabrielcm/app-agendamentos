@@ -1,6 +1,6 @@
 # Termos de uso do Atendaly — rascunho
 
-05/11/2026. Versão **0.1-rascunho**. Maturidade: **rascunho preparado pelo Claude para revisão de Gabriel** (D-C4, [ADR-93](../../ADR.md#adr-93--textos-legais-por-rascunho-revisado-por-gabriel)). Não é texto vigente e não tem revisão jurídica. Os trechos entre colchetes precisam ser preenchidos antes da publicação.
+05/11/2026. Versão **0.1-rascunho**. Maturidade: **rascunho preparado pelo Claude para revisão de Gabriel** (D-C4, [ADR-93](../../ADR.md#adr-93--textos-legais-por-rascunho-revisado-por-gabriel)). Não é texto vigente e não tem revisão jurídica. Responsável, contato, região e foro preenchidos em 05/11/2026; os trechos entre colchetes restantes (versão, data e URLs) são completados na publicação.
 
 ---
 
@@ -8,7 +8,7 @@
 
 Ao criar uma conta no Atendaly, você declara que leu e aceita estes termos e o [aviso de privacidade]([URL DO AVISO DE PRIVACIDADE]). Se não concordar, não use o serviço.
 
-O Atendaly é um projeto acadêmico mantido por **[NOME COMPLETO DO RESPONSÁVEL]**. Contato: **[E-MAIL DE CONTATO]**.
+O Atendaly é um projeto acadêmico mantido por **Gabriel Cartaxo Mercês**. Contato: **contato@atendaly.com**.
 
 ## 2. O serviço
 
@@ -18,7 +18,7 @@ O Atendaly oferece agenda, controle de atendimentos e financeiro para profission
 
 - Você precisa ter 18 anos ou mais e informar dados verdadeiros.
 - A conta é pessoal. Você é responsável por manter a senha em segredo e por tudo o que for feito com ela.
-- Avise-nos em **[E-MAIL DE CONTATO]** se suspeitar de uso indevido.
+- Avise-nos em **contato@atendaly.com** se suspeitar de uso indevido.
 
 ## 4. Planos
 
@@ -59,6 +59,6 @@ Podemos atualizar estes termos. A versão nova é publicada nesta página com a 
 
 ## 11. Lei e foro
 
-Estes termos seguem a lei brasileira. Fica eleito o foro do domicílio do consumidor ou, se não aplicável, o de **[CIDADE/UF]**.
+Estes termos seguem a lei brasileira. Fica eleito o foro do domicílio do consumidor ou, se não aplicável, o de **João Pessoa/PB**.
 
 Versão [VERSÃO PUBLICADA], de [DATA DA PUBLICAÇÃO].
