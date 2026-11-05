@@ -99,6 +99,7 @@ A tabela segue a ordem histórica das entradas: ADR-65–67 aparecem depois da A
 | [ADR-88](#adr-88--avisos-da-cota-e-teste-do-financeiro-no-plano-grátis) | Avisos da cota e teste do Financeiro no plano grátis | aprovada; implementação pendente |
 | [ADR-89](#adr-89--entrada-pública-cadastro-e-conversa-com-a-ia-no-mvp) | Entrada pública, cadastro e conversa com a IA no MVP | aprovada; landing page integrada; cadastro e conversa pendentes |
 | [ADR-90](#adr-90--nome-do-produto-atendaly) | Nome do produto: Atendaly | vigente |
+| [ADR-91](#adr-91--período-personalizado-do-financeiro-sem-limite-de-31-dias) | Período personalizado do Financeiro sem limite de 31 dias | aprovada; implementação pendente |
 
 ---
 
@@ -908,3 +909,11 @@ D-3 (retenção), D-4 (categorias externas) e os textos legais D-C4 (aviso de pr
 **Data:** 04/11/2026. **Estado:** decisão direta de Gabriel no chat, aprovada e aplicada na interface.
 
 O produto passa a se chamar **Atendaly**, alinhado ao domínio atendaly.com da [ADR-89](#adr-89--entrada-pública-cadastro-e-conversa-com-a-ia-no-mvp). A marca na interface (`Brand`), o título da página e os rodapés trocam "agenda" por Atendaly. O símbolo "a·" e o favicon "A" continuam. Os nomes de tela e de menu, como Agenda, não mudam, porque descrevem a função e não a marca. O nome do repositório, os pacotes e os documentos históricos não mudam por esta decisão.
+
+## ADR-91 — Período personalizado do Financeiro sem limite de 31 dias
+
+**Data:** 05/11/2026. **Estado:** decisão direta de Gabriel no chat, aprovada; implementação pendente em PR própria.
+
+O período personalizado do Financeiro do modo profissional deixa de ter o limite de 31 dias entre as datas. A pessoa escolhe qualquer intervalo, desde que a data final não seja anterior à inicial. A decisão substitui o "intervalo de até 31 dias" do [contrato F1 v1.3](docs/propostas/contrato-f1-forma-desconto-pix-resumo-2026-10-21.md) para `GET /api/v2/financeiro/resumo` e o limite correspondente na tela (`maxDays`).
+
+A regra de plano não muda: no plano grátis, a consulta segue a [ADR-88](#adr-88--avisos-da-cota-e-teste-do-financeiro-no-plano-grátis). A implementação deve manter o resumo rápido em períodos longos, por exemplo agrupando o gráfico por mês quando o intervalo for grande, e cobrir isso com testes. Os outros limites de 31 dias, como agenda, bloqueios e calendário, não mudam por esta decisão.
