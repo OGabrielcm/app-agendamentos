@@ -100,6 +100,7 @@ A tabela segue a ordem histórica das entradas: ADR-65–67 aparecem depois da A
 | [ADR-89](#adr-89--entrada-pública-cadastro-e-conversa-com-a-ia-no-mvp) | Entrada pública, cadastro e conversa com a IA no MVP | aprovada; landing page integrada; cadastro e conversa pendentes |
 | [ADR-90](#adr-90--nome-do-produto-atendaly) | Nome do produto: Atendaly | vigente |
 | [ADR-91](#adr-91--remetente-subdomínio-e-transporte-provider-do-resend) | Remetente, subdomínio e transporte provider do Resend | aprovada; adaptador implementado, envio externo desligado |
+| [ADR-92](#adr-92--retenção-de-90-dias-e-só-e-mails-de-conta-no-envio-externo) | Retenção de 90 dias e só e-mails de conta no envio externo | aprovada; limpeza da retenção pendente |
 
 ---
 
@@ -921,3 +922,13 @@ O produto passa a se chamar **Atendaly**, alinhado ao domínio atendaly.com da [
 **Transporte `provider`.** `ResendEmailTransport` chama `POST https://api.resend.com/emails` com `HttpClient`, sem pacote novo, envia o corpo em texto e manda o `Id` da tentativa no cabeçalho `Idempotency-Key`. Respostas 400, 401, 403, 404, 405 e 422 contam como `Falhou`; 409, 429, 5xx, timeout e erro de conexão contam como `Ambigua`, como pede a proposta de e-mail. Com `Email__Transport=provider`, a API não inicia sem `Email__ProviderApiKey`, nome exibido válido, remetente fora do domínio sintético e `Email__FrontendOrigin` HTTPS exato, mesmo com `Email__AccountMessages=false`. A chave fica só em variável de ambiente, fora do Git e dos logs.
 
 **O que continua fechado.** O padrão segue `Email__Transport=local` em todos os ambientes. A elegibilidade da fila continua restrita ao domínio sintético, então o adaptador ainda não alcança destinatários reais. Ligar destinatários reais, `Email__ExternalCategories` e o ensaio no staging exigem autorização própria e as decisões D-3, D-4 e D-C4.
+
+## ADR-92 — Retenção de 90 dias e só e-mails de conta no envio externo
+
+**Data:** 05/11/2026. **Estado:** decisão direta de Gabriel no chat, aprovada; a limpeza automática da retenção fica para PR própria. Decide a D-3 e a D-4 da [proposta de e-mail](docs/propostas/contrato-email-verificacao-recuperacao-2026-10-19.md), pendentes desde a [ADR-89](#adr-89--entrada-pública-cadastro-e-conversa-com-a-ia-no-mvp).
+
+**D-3, retenção.** `AccountMessageJobs`, `AccountMessageAttempts`, as capturas de conta e os IDs do provedor ficam guardados por 90 dias depois de encerrados e então são apagados. Essas linhas não têm corpo, link nem endereço de e-mail. Do lado do Resend vale a retenção de logs do plano gratuito. Até a limpeza existir, o envio para destinatários reais continua fechado.
+
+**D-4, categorias externas.** Só as mensagens de conta saem pelo provedor: confirmação de cadastro, verificação de e-mail, recuperação de senha, aviso de senha alterada e aviso de cadastro existente. Confirmações e lembretes para clientes continuam na caixa local; levá-los ao provedor exige contrato próprio, porque os clientes não têm conta nem e-mail verificado.
+
+**Continua pendente.** D-C4 (aviso de privacidade e termos de uso, com versão), a limpeza da retenção e a autorização própria para destinatários reais.
