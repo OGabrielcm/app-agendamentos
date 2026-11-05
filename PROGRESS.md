@@ -14,7 +14,7 @@ Estado em 04/11/2026, após a integração de [#164](https://github.com/OGabriel
 | --- | --- | --- |
 | 1 | Data de pagamento da despesa | Proposta [#156](https://github.com/OGabrielcm/app-agendamentos/pull/156) → implementação [#159](https://github.com/OGabrielcm/app-agendamentos/pull/159); a #159 precisa decidir o `PaidOn` das despesas já pagas antes da migration ([#161](https://github.com/OGabrielcm/app-agendamentos/pull/161)) |
 | 2 | Teste de 30 dias do Financeiro | [#160](https://github.com/OGabrielcm/app-agendamentos/pull/160), implementa a [ADR-88](ADR.md#adr-88--avisos-da-cota-e-teste-do-financeiro-no-plano-grátis) |
-| 3 | Envio de e-mail real | Adaptador Resend para a fila da [#103](https://github.com/OGabrielcm/app-agendamentos/pull/103). Bloqueado até a compra do atendaly.com e SPF/DKIM/DMARC; ligar o cadastro com dados reais exige ainda D-3, D-4 e D-C4 ([ADR-89](ADR.md#adr-89--entrada-pública-cadastro-e-conversa-com-a-ia-no-mvp)) |
+| 3 | Envio de e-mail real | atendaly.com comprado e verificado no Resend em 05/11/2026; adaptador `provider` na PR desta frente ([ADR-91](ADR.md#adr-91--remetente-subdomínio-e-transporte-provider-do-resend)), com envio externo desligado. Ligar o cadastro com dados reais exige ainda D-3, D-4 e D-C4 ([ADR-89](ADR.md#adr-89--entrada-pública-cadastro-e-conversa-com-a-ia-no-mvp)) |
 | 4 | Propostas de vários serviços, foto e planos | [#143](https://github.com/OGabrielcm/app-agendamentos/pull/143), decisão de Gabriel |
 | 5 | Assistente sobre MCP | [#141](https://github.com/OGabrielcm/app-agendamentos/pull/141) → [#144](https://github.com/OGabrielcm/app-agendamentos/pull/144) → [#151](https://github.com/OGabrielcm/app-agendamentos/pull/151), aguardam Codex; IA só no staging sintético. Depois, tela de conversa e painel flutuante (ADR-89) |
 
@@ -24,7 +24,7 @@ Frente congelada pela [ADR-79](ADR.md#adr-79--foco-no-autônomo-e-verificação-
 
 - Runner self-hosted offline desde antes de 04/11/2026. A checagem local da [ADR-79](ADR.md#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) segue no container da sessão cloud, com a imagem `mcr.microsoft.com/dotnet/sdk:10.0` e o PostgreSQL do Testcontainers; o comando e o resultado ficam no comentário de cada PR. [Religar o runner](docs/operacao/ci-runner-self-hosted.md).
 - Staging sintético: [abrir ambiente](https://app-agendamento-staging.up.railway.app). Configuração não comprova deployment ou seed publicados.
-- E-mail externo: Resend e o domínio atendaly.com foram decididos na [ADR-89](ADR.md#adr-89--entrada-pública-cadastro-e-conversa-com-a-ia-no-mvp). O envio fica fechado até a compra do domínio, SPF/DKIM/DMARC válidos, retenção (D-3), categorias (D-4) e textos legais (D-C4).
+- E-mail externo: Resend e o domínio atendaly.com foram decididos na [ADR-89](ADR.md#adr-89--entrada-pública-cadastro-e-conversa-com-a-ia-no-mvp); domínio, SPF/DKIM/DMARC e remetente na [ADR-91](ADR.md#adr-91--remetente-subdomínio-e-transporte-provider-do-resend). O envio fica fechado até retenção (D-3), categorias (D-4), textos legais (D-C4) e autorização própria para destinatários reais.
 - Produção, patch de produção, IA real, QA global e custo novo continuam fechados conforme [AGENTS](AGENTS.md), [ADR-79](ADR.md#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) e [operação](docs/operacao/operacao.md).
 - Decisões de produto e dependências preservadas no [roadmap](docs/planejamento/roadmap-execucao-v2.md) e no [relatório da parada](docs/evidencias/relatorio-parada-obrigatoria-2026-10-17.md).
 

@@ -99,6 +99,7 @@ A tabela segue a ordem histórica das entradas: ADR-65–67 aparecem depois da A
 | [ADR-88](#adr-88--avisos-da-cota-e-teste-do-financeiro-no-plano-grátis) | Avisos da cota e teste do Financeiro no plano grátis | aprovada; implementação pendente |
 | [ADR-89](#adr-89--entrada-pública-cadastro-e-conversa-com-a-ia-no-mvp) | Entrada pública, cadastro e conversa com a IA no MVP | aprovada; landing page integrada; cadastro e conversa pendentes |
 | [ADR-90](#adr-90--nome-do-produto-atendaly) | Nome do produto: Atendaly | vigente |
+| [ADR-91](#adr-91--remetente-subdomínio-e-transporte-provider-do-resend) | Remetente, subdomínio e transporte provider do Resend | aprovada; adaptador implementado, envio externo desligado |
 
 ---
 
@@ -908,3 +909,15 @@ D-3 (retenção), D-4 (categorias externas) e os textos legais D-C4 (aviso de pr
 **Data:** 04/11/2026. **Estado:** decisão direta de Gabriel no chat, aprovada e aplicada na interface.
 
 O produto passa a se chamar **Atendaly**, alinhado ao domínio atendaly.com da [ADR-89](#adr-89--entrada-pública-cadastro-e-conversa-com-a-ia-no-mvp). A marca na interface (`Brand`), o título da página e os rodapés trocam "agenda" por Atendaly. O símbolo "a·" e o favicon "A" continuam. Os nomes de tela e de menu, como Agenda, não mudam, porque descrevem a função e não a marca. O nome do repositório, os pacotes e os documentos históricos não mudam por esta decisão.
+
+## ADR-91 — Remetente, subdomínio e transporte provider do Resend
+
+**Data:** 05/11/2026. **Estado:** configuração do domínio feita por Gabriel no chat, aprovada; adaptador implementado com o envio externo desligado. Completa a D-2 da [ADR-89](#adr-89--entrada-pública-cadastro-e-conversa-com-a-ia-no-mvp).
+
+**Domínio e DNS.** O atendaly.com foi comprado na Cloudflare, por 1 ano e sem renovação automática, e o DNS fica na própria Cloudflare. O domínio está verificado no Resend, na região `sa-east-1` (São Paulo), com DKIM em `resend._domainkey`, MX e SPF de retorno no subdomínio `send` e o CNAME `rsend`. O DMARC começa em `p=none`, só monitoramento, com os relatórios no DMARC Management da Cloudflare. A raiz do domínio fica livre para um e-mail de recebimento futuro. Rastreamento de abertura e de clique fica desligado no Resend, para não reescrever os links de verificação e recuperação.
+
+**Remetente.** `nao-responda@atendaly.com`, com o nome exibido vindo de `Email__AppName` (Atendaly).
+
+**Transporte `provider`.** `ResendEmailTransport` chama `POST https://api.resend.com/emails` com `HttpClient`, sem pacote novo, envia o corpo em texto e manda o `Id` da tentativa no cabeçalho `Idempotency-Key`. Respostas 400, 401, 403, 404, 405 e 422 contam como `Falhou`; 409, 429, 5xx, timeout e erro de conexão contam como `Ambigua`, como pede a proposta de e-mail. Com `Email__Transport=provider`, a API não inicia sem `Email__ProviderApiKey`, nome exibido válido, remetente fora do domínio sintético e `Email__FrontendOrigin` HTTPS exato, mesmo com `Email__AccountMessages=false`. A chave fica só em variável de ambiente, fora do Git e dos logs.
+
+**O que continua fechado.** O padrão segue `Email__Transport=local` em todos os ambientes. A elegibilidade da fila continua restrita ao domínio sintético, então o adaptador ainda não alcança destinatários reais. Ligar destinatários reais, `Email__ExternalCategories` e o ensaio no staging exigem autorização própria e as decisões D-3, D-4 e D-C4.

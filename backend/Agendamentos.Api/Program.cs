@@ -70,7 +70,12 @@ builder.Services.AddScoped<AgendaClock>();
 builder.Services.AddScoped<AccountProvisioner>();
 builder.Services.AddOptions<AccountEmailOptions>().BindConfiguration("Email").ValidateOnStart();
 builder.Services.AddSingleton<IValidateOptions<AccountEmailOptions>, AccountEmailOptionsValidator>();
-builder.Services.AddSingleton<IEmailTransport, LocalAccountEmailTransport>();
+if (builder.Configuration["Email:Transport"] == "provider")
+    builder.Services.AddHttpClient<IEmailTransport, ResendEmailTransport>()
+        .ConfigureHttpClient(client => client.Timeout = TimeSpan.FromSeconds(30))
+        .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+else
+    builder.Services.AddSingleton<IEmailTransport, LocalAccountEmailTransport>();
 builder.Services.AddScoped<AccountMessageQueue>();
 builder.Services.AddScoped<AccountMessageDispatcher>();
 builder.Services.AddHostedService<AccountMessageWorker>();
