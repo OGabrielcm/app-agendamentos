@@ -99,9 +99,10 @@ A tabela segue a ordem histórica das entradas: ADR-65–67 aparecem depois da A
 | [ADR-88](#adr-88--avisos-da-cota-e-teste-do-financeiro-no-plano-grátis) | Avisos da cota e teste do Financeiro no plano grátis | aprovada; implementação pendente |
 | [ADR-89](#adr-89--entrada-pública-cadastro-e-conversa-com-a-ia-no-mvp) | Entrada pública, cadastro e conversa com a IA no MVP | aprovada; landing page integrada; cadastro e conversa pendentes |
 | [ADR-90](#adr-90--nome-do-produto-atendaly) | Nome do produto: Atendaly | vigente |
-| [ADR-91](#adr-91--remetente-subdomínio-e-transporte-provider-do-resend) | Remetente, subdomínio e transporte provider do Resend | aprovada; adaptador implementado, envio externo desligado |
-| [ADR-92](#adr-92--retenção-de-90-dias-e-só-e-mails-de-conta-no-envio-externo) | Retenção de 90 dias e só e-mails de conta no envio externo | aprovada; limpeza da retenção pendente |
-| [ADR-93](#adr-93--textos-legais-por-rascunho-revisado-por-gabriel) | Textos legais por rascunho revisado por Gabriel | aprovada; rascunhos 0.1 aguardam revisão |
+| [ADR-91](#adr-91--período-personalizado-do-financeiro-sem-limite-de-31-dias) | Período personalizado do Financeiro sem limite de 31 dias | aprovada; implementação pendente |
+| [ADR-92](#adr-92--remetente-subdomínio-e-transporte-provider-do-resend) | Remetente, subdomínio e transporte provider do Resend | aprovada; adaptador implementado, envio externo desligado |
+| [ADR-93](#adr-93--retenção-de-90-dias-e-só-e-mails-de-conta-no-envio-externo) | Retenção de 90 dias e só e-mails de conta no envio externo | aprovada; limpeza da retenção pendente |
+| [ADR-94](#adr-94--textos-legais-por-rascunho-revisado-por-gabriel) | Textos legais por rascunho revisado por Gabriel | aprovada; rascunhos 0.1 aguardam revisão |
 
 ---
 
@@ -912,7 +913,15 @@ D-3 (retenção), D-4 (categorias externas) e os textos legais D-C4 (aviso de pr
 
 O produto passa a se chamar **Atendaly**, alinhado ao domínio atendaly.com da [ADR-89](#adr-89--entrada-pública-cadastro-e-conversa-com-a-ia-no-mvp). A marca na interface (`Brand`), o título da página e os rodapés trocam "agenda" por Atendaly. O símbolo "a·" e o favicon "A" continuam. Os nomes de tela e de menu, como Agenda, não mudam, porque descrevem a função e não a marca. O nome do repositório, os pacotes e os documentos históricos não mudam por esta decisão.
 
-## ADR-91 — Remetente, subdomínio e transporte provider do Resend
+## ADR-91 — Período personalizado do Financeiro sem limite de 31 dias
+
+**Data:** 05/11/2026. **Estado:** decisão direta de Gabriel no chat, aprovada; implementação pendente em PR própria.
+
+O período personalizado do Financeiro do modo profissional deixa de ter o limite de 31 dias entre as datas. A pessoa escolhe qualquer intervalo, desde que a data final não seja anterior à inicial. A decisão substitui o "intervalo de até 31 dias" do [contrato F1 v1.3](docs/propostas/contrato-f1-forma-desconto-pix-resumo-2026-10-21.md) para `GET /api/v2/financeiro/resumo` e o limite correspondente na tela (`maxDays`).
+
+A regra de plano não muda: no plano grátis, a consulta segue a [ADR-88](#adr-88--avisos-da-cota-e-teste-do-financeiro-no-plano-grátis). A implementação deve manter o resumo rápido em períodos longos, por exemplo agrupando o gráfico por mês quando o intervalo for grande, e cobrir isso com testes. Os outros limites de 31 dias, como agenda, bloqueios e calendário, não mudam por esta decisão.
+
+## ADR-92 — Remetente, subdomínio e transporte provider do Resend
 
 **Data:** 05/11/2026. **Estado:** configuração do domínio feita por Gabriel no chat, aprovada; adaptador implementado com o envio externo desligado. Completa a D-2 da [ADR-89](#adr-89--entrada-pública-cadastro-e-conversa-com-a-ia-no-mvp).
 
@@ -924,7 +933,7 @@ O produto passa a se chamar **Atendaly**, alinhado ao domínio atendaly.com da [
 
 **O que continua fechado.** O padrão segue `Email__Transport=local` em todos os ambientes. A elegibilidade da fila continua restrita ao domínio sintético, então o adaptador ainda não alcança destinatários reais. Ligar destinatários reais, `Email__ExternalCategories` e o ensaio no staging exigem autorização própria e as decisões D-3, D-4 e D-C4.
 
-## ADR-92 — Retenção de 90 dias e só e-mails de conta no envio externo
+## ADR-93 — Retenção de 90 dias e só e-mails de conta no envio externo
 
 **Data:** 05/11/2026. **Estado:** decisão direta de Gabriel no chat, aprovada; a limpeza automática da retenção fica para PR própria. Decide a D-3 e a D-4 da [proposta de e-mail](docs/propostas/contrato-email-verificacao-recuperacao-2026-10-19.md), pendentes desde a [ADR-89](#adr-89--entrada-pública-cadastro-e-conversa-com-a-ia-no-mvp).
 
@@ -934,7 +943,7 @@ O produto passa a se chamar **Atendaly**, alinhado ao domínio atendaly.com da [
 
 **Continua pendente.** D-C4 (aviso de privacidade e termos de uso, com versão), a limpeza da retenção e a autorização própria para destinatários reais.
 
-## ADR-93 — Textos legais por rascunho revisado por Gabriel
+## ADR-94 — Textos legais por rascunho revisado por Gabriel
 
 **Data:** 05/11/2026. **Estado:** decisão direta de Gabriel no chat, aprovada; rascunhos na versão 0.1 aguardam a revisão dele. Decide o caminho da D-C4 da [proposta de cadastro aberto](docs/propostas/contrato-cadastro-aberto-2026-10-19.md).
 

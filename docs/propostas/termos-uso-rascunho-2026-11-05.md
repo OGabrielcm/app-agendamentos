@@ -1,6 +1,6 @@
 # Termos de uso do Atendaly — rascunho
 
-05/11/2026. Versão **0.1-rascunho**. Maturidade: **rascunho preparado pelo Claude para revisão de Gabriel** (D-C4, [ADR-93](../../ADR.md#adr-93--textos-legais-por-rascunho-revisado-por-gabriel)). Não é texto vigente e não tem revisão jurídica. Responsável, contato, região e foro preenchidos em 05/11/2026; os trechos entre colchetes restantes (versão, data e URLs) são completados na publicação.
+05/11/2026. Versão **0.1-rascunho**. Maturidade: **rascunho preparado pelo Claude para revisão de Gabriel** (D-C4, [ADR-94](../../ADR.md#adr-94--textos-legais-por-rascunho-revisado-por-gabriel)). Não é texto vigente e não tem revisão jurídica. Responsável, contato, região e foro preenchidos em 05/11/2026; os trechos entre colchetes restantes (versão, data e URLs) são completados na publicação.
 
 ---
 
