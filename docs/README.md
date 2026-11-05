@@ -146,6 +146,8 @@ Todos com status historico.
 
 ### propostas
 
+- [Aviso de privacidade 0.1](propostas/aviso-privacidade-rascunho-2026-11-05.md) — rascunho para revisão de Gabriel (D-C4, ADR-93).
+- [Termos de uso 0.1](propostas/termos-uso-rascunho-2026-11-05.md) — rascunho para revisão de Gabriel (D-C4, ADR-93).
 - [Perfil do profissional v1.0](propostas/contrato-perfil-profissional-2026-10-23.md) — proposta. Nome, WhatsApp e profissão em Minha conta; plano lido dos direitos atuais.
 - [Agenda do profissional v1.0: expediente, bloqueios, status e observação](propostas/contrato-agenda-expediente-bloqueios-status-2026-10-21.md) — proposta. Base da Agenda do modo profissional; revisão Codex.
 - [F1 v1.3: forma de pagamento, desconto, chave Pix e resumo](propostas/contrato-f1-forma-desconto-pix-resumo-2026-10-21.md) — proposta. Estende o F1 para a página Financeiro do modo profissional; revisão Codex.

@@ -101,6 +101,7 @@ A tabela segue a ordem histórica das entradas: ADR-65–67 aparecem depois da A
 | [ADR-90](#adr-90--nome-do-produto-atendaly) | Nome do produto: Atendaly | vigente |
 | [ADR-91](#adr-91--remetente-subdomínio-e-transporte-provider-do-resend) | Remetente, subdomínio e transporte provider do Resend | aprovada; adaptador implementado, envio externo desligado |
 | [ADR-92](#adr-92--retenção-de-90-dias-e-só-e-mails-de-conta-no-envio-externo) | Retenção de 90 dias e só e-mails de conta no envio externo | aprovada; limpeza da retenção pendente |
+| [ADR-93](#adr-93--textos-legais-por-rascunho-revisado-por-gabriel) | Textos legais por rascunho revisado por Gabriel | aprovada; rascunhos 0.1 aguardam revisão |
 
 ---
 
@@ -932,3 +933,11 @@ O produto passa a se chamar **Atendaly**, alinhado ao domínio atendaly.com da [
 **D-4, categorias externas.** Só as mensagens de conta saem pelo provedor: confirmação de cadastro, verificação de e-mail, recuperação de senha, aviso de senha alterada e aviso de cadastro existente. Confirmações e lembretes para clientes continuam na caixa local; levá-los ao provedor exige contrato próprio, porque os clientes não têm conta nem e-mail verificado.
 
 **Continua pendente.** D-C4 (aviso de privacidade e termos de uso, com versão), a limpeza da retenção e a autorização própria para destinatários reais.
+
+## ADR-93 — Textos legais por rascunho revisado por Gabriel
+
+**Data:** 05/11/2026. **Estado:** decisão direta de Gabriel no chat, aprovada; rascunhos na versão 0.1 aguardam a revisão dele. Decide o caminho da D-C4 da [proposta de cadastro aberto](docs/propostas/contrato-cadastro-aberto-2026-10-19.md).
+
+**Decisão.** O Claude prepara o aviso de privacidade e os termos de uso, e Gabriel revisa, completa e aprova. Os rascunhos ficam em [aviso de privacidade](docs/propostas/aviso-privacidade-rascunho-2026-11-05.md) e [termos de uso](docs/propostas/termos-uso-rascunho-2026-11-05.md). Não há revisão jurídica; o Atendaly é um projeto acadêmico.
+
+**Para valer.** Gabriel preenche os campos entre colchetes (responsável, contato, região do Railway, foro) e aprova o texto. Depois, os textos são publicados como páginas com versão e data, e `Signup__PrivacyNoticeVersion`, `Signup__PrivacyNoticeUrl` e `Signup__TermsUrl` passam a apontar para elas. Até lá, a D-C4 continua bloqueando o cadastro com dados reais.
