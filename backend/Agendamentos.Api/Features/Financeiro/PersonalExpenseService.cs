@@ -2,21 +2,25 @@ using System.Data;
 using System.Globalization;
 using System.Text;
 using Agendamentos.Api.Accounts;
+using Agendamentos.Api.Configuration;
 using Agendamentos.Api.Data;
 using Agendamentos.Api.Services;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace Agendamentos.Api.Finance;
 
-public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> contexts, TimeProvider clock)
+public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> contexts, TimeProvider clock,
+    IOptions<AgendaOptions> options)
 {
     public const string CreatedAction = "DespesaPessoal.Criada";
     public const string MarkedPaidAction = "DespesaPessoal.MarcadaPaga";
     private static readonly DateOnly FirstDate = new(2000, 1, 1);
     private static readonly DateOnly LastDate = new(2099, 12, 31);
 
-    private sealed record Candidate(long AmountCents, DateOnly OccurrenceDate, string Category, string Description);
+    private sealed record Candidate(long AmountCents, DateOnly OccurrenceDate, string Category, string Description,
+        DateOnly? PaidOn);
     private sealed record OwnCommand(PersonalExpense? Expense, PersonalExpensePayment? Payment)
     {
         public bool Exists => Expense is not null || Payment is not null;
@@ -53,6 +57,7 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
             if (!await ManualBookingReceiptService.HoldsPaidProofAsync(check, credential.Actor, null,
                     ManualReceiptReceiverKind.Personal, proof, instant.UtcDateTime, ct)) throw RightRequired();
             var createdAt = Truncate(instant);
+            if (candidate.PaidOn > LocalDay(createdAt)) throw PaidOnInvalid();
             var expense = new PersonalExpense
             {
                 CommandId = command,
@@ -73,6 +78,26 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
                 Action = CreatedAction,
                 OccurredAt = createdAt
             });
+            if (candidate.PaidOn is DateOnly paidOn)
+            {
+                db.Set<PersonalExpensePayment>().Add(new PersonalExpensePayment
+                {
+                    CommandId = command,
+                    ExpenseId = expense.Id,
+                    PersonalOwnerId = credential.Actor,
+                    PaidById = credential.Actor,
+                    PaidAtUtc = createdAt,
+                    PaidOn = paidOn
+                });
+                db.AuditEvents.Add(new AuditEvent
+                {
+                    ActorId = credential.Actor,
+                    EmpresaId = null,
+                    ResourceId = expense.Id,
+                    Action = MarkedPaidAction,
+                    OccurredAt = createdAt
+                });
+            }
             await db.SaveChangesAsync(ct);
             var result = await ReadAsync(db, credential.Actor, expense.Id, ct);
             committing = true;
@@ -93,7 +118,8 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
     public async Task<PersonalExpenseDto> MarkPaidAsync(PersonalExportCredential credential, Guid expenseId,
         MarkPersonalExpensePaidInput input, CancellationToken ct)
     {
-        if (input.CommandId is not Guid command || command == Guid.Empty) throw BusinessException.Invalid();
+        if (input.CommandId is not Guid command || command == Guid.Empty ||
+            input.PaidOn < FirstDate || input.PaidOn > LastDate) throw BusinessException.Invalid();
         await using var db = await contexts.CreateDbContextAsync(ct);
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         var committing = false;
@@ -104,7 +130,7 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
             var own = await OwnCommandAsync(db, credential.Actor, command, ct);
             if (own.Exists)
             {
-                var replay = await ReplayPaymentAsync(db, credential, own, expenseId, ct);
+                var replay = await ReplayPaymentAsync(db, credential, own, expenseId, input.PaidOn, ct);
                 committing = true;
                 await transaction.CommitAsync(ct);
                 return replay;
@@ -119,13 +145,16 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
             var instant = clock.GetUtcNow();
             await credential.VerifyAsync(check, new ManualBookingReceiptService.FixedClock(instant), ct);
             var paidAt = Truncate(instant);
+            var today = LocalDay(paidAt);
+            if (input.PaidOn > today) throw PaidOnInvalid();
             db.Set<PersonalExpensePayment>().Add(new PersonalExpensePayment
             {
                 CommandId = command,
                 ExpenseId = expenseId,
                 PersonalOwnerId = credential.Actor,
                 PaidById = credential.Actor,
-                PaidAtUtc = paidAt
+                PaidAtUtc = paidAt,
+                PaidOn = input.PaidOn ?? today
             });
             db.AuditEvents.Add(new AuditEvent
             {
@@ -147,7 +176,7 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
             await using var reconcile = await contexts.CreateDbContextAsync(ct);
             await credential.VerifyAsync(reconcile, clock, ct);
             var own = await OwnCommandAsync(reconcile, credential.Actor, command, ct);
-            if (own.Exists) return await ReplayPaymentAsync(reconcile, credential, own, expenseId, ct);
+            if (own.Exists) return await ReplayPaymentAsync(reconcile, credential, own, expenseId, input.PaidOn, ct);
             if (await reconcile.Set<PersonalExpensePayment>().AsNoTracking().AnyAsync(x =>
                     x.ExpenseId == expenseId && x.PersonalOwnerId == credential.Actor, ct)) throw AlreadyPaid();
             throw Conflict("EXPENSE_CONCURRENCY_RETRY", "A despesa ou a autorização mudou ao mesmo tempo. Consulte o comando antes de tentar novamente.");
@@ -196,7 +225,7 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
                 .Select(x => new
                 {
                     Expense = x,
-                    PaidAtUtc = payments.Where(p => p.ExpenseId == x.Id).Select(p => (DateTime?)p.PaidAtUtc).FirstOrDefault()
+                    Payment = payments.Where(p => p.ExpenseId == x.Id).FirstOrDefault()
                 }).ToListAsync(ct);
             string? next = null;
             if (rows.Count > limit)
@@ -205,7 +234,7 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
                 var last = rows[^1].Expense;
                 next = EncodeCursor(credential.Actor, status, last.OccurrenceDate, last.Id);
             }
-            result = new(rows.Select(x => Map(x.Expense, x.PaidAtUtc)).ToArray(), next);
+            result = new(rows.Select(x => Map(x.Expense, x.Payment)).ToArray(), next);
             await transaction.CommitAsync(ct);
         }
         await using var check = await contexts.CreateDbContextAsync(ct);
@@ -244,7 +273,8 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
         if (own.Expense is not { } expense || expense.AmountCents != candidate.AmountCents ||
             expense.OccurrenceDate != candidate.OccurrenceDate ||
             !string.Equals(expense.Category, candidate.Category, StringComparison.Ordinal) ||
-            !string.Equals(expense.Description, candidate.Description, StringComparison.Ordinal)) throw Mismatch();
+            !string.Equals(expense.Description, candidate.Description, StringComparison.Ordinal) ||
+            (own.Payment?.ExpenseId == expense.Id ? own.Payment.PaidOn : null) != candidate.PaidOn) throw Mismatch();
         var result = await ReadAsync(db, credential.Actor, expense.Id, ct);
         await using var check = await contexts.CreateDbContextAsync(ct);
         await credential.VerifyAsync(check, clock, ct);
@@ -252,9 +282,9 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
     }
 
     private async Task<PersonalExpenseDto> ReplayPaymentAsync(AppDbContext db, PersonalExportCredential credential,
-        OwnCommand own, Guid expenseId, CancellationToken ct)
+        OwnCommand own, Guid expenseId, DateOnly? paidOn, CancellationToken ct)
     {
-        if (own.Payment?.ExpenseId != expenseId) throw Mismatch();
+        if (own.Payment?.ExpenseId != expenseId || (paidOn is not null && own.Payment.PaidOn != paidOn)) throw Mismatch();
         var result = await ReadAsync(db, credential.Actor, expenseId, ct);
         await using var check = await contexts.CreateDbContextAsync(ct);
         await credential.VerifyAsync(check, clock, ct);
@@ -265,27 +295,32 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
         new(await db.Set<PersonalExpense>().AsNoTracking().SingleOrDefaultAsync(x => x.PersonalOwnerId == actor && x.CommandId == command, ct),
             await db.Set<PersonalExpensePayment>().AsNoTracking().SingleOrDefaultAsync(x => x.PersonalOwnerId == actor && x.CommandId == command, ct));
 
-    private static async Task<PersonalExpenseDto> ReadAsync(AppDbContext db, Guid actor, Guid expenseId, CancellationToken ct)
+    private async Task<PersonalExpenseDto> ReadAsync(AppDbContext db, Guid actor, Guid expenseId, CancellationToken ct)
     {
         var row = await db.Set<PersonalExpense>().AsNoTracking().Where(x => x.Id == expenseId && x.PersonalOwnerId == actor)
             .Select(x => new
             {
                 Expense = x,
-                PaidAtUtc = db.Set<PersonalExpensePayment>().Where(p => p.ExpenseId == x.Id).Select(p => (DateTime?)p.PaidAtUtc).FirstOrDefault()
+                Payment = db.Set<PersonalExpensePayment>().Where(p => p.ExpenseId == x.Id).FirstOrDefault()
             }).SingleOrDefaultAsync(ct) ?? throw BusinessException.NotFound();
-        return Map(row.Expense, row.PaidAtUtc);
+        return Map(row.Expense, row.Payment);
     }
 
-    private static PersonalExpenseDto Map(PersonalExpense expense, DateTime? paidAtUtc) => new(expense.Id,
+    private PersonalExpenseDto Map(PersonalExpense expense, PersonalExpensePayment? payment) => new(expense.Id,
         expense.AmountCents, expense.Currency, expense.OccurrenceDate, expense.Category, expense.Description,
-        paidAtUtc is null ? "Planned" : "Paid", expense.CreatedAtUtc, paidAtUtc);
+        payment is null ? "Planned" : "Paid", expense.CreatedAtUtc, payment?.PaidAtUtc,
+        payment is null ? null : payment.PaidOn ?? LocalDay(payment.PaidAtUtc));
+
+    private DateOnly LocalDay(DateTime utc) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(
+        DateTime.SpecifyKind(utc, DateTimeKind.Utc), TimeZoneInfo.FindSystemTimeZoneById(options.Value.TimeZoneId)));
 
     private static Candidate ValidateCreate(CreatePersonalExpenseInput input)
     {
         if (input.CommandId is not Guid command || command == Guid.Empty ||
             input.AmountCents is not long amount || amount < 1 || amount > FinancialMonetaryTerms.MaximumCents ||
-            input.OccurrenceDate is not DateOnly date || date < FirstDate || date > LastDate) throw BusinessException.Invalid();
-        return new(amount, date, Text(input.Category, 60), Text(input.Description, 500));
+            input.OccurrenceDate is not DateOnly date || date < FirstDate || date > LastDate ||
+            input.PaidOn < FirstDate || input.PaidOn > LastDate) throw BusinessException.Invalid();
+        return new(amount, date, Text(input.Category, 60), Text(input.Description, 500), input.PaidOn);
     }
 
     private static string Text(string? value, int max) =>
@@ -314,6 +349,9 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
     }
 
     private static BusinessException RightRequired() => PlanEntitlementPolicy.FinanceBlocked();
+
+    private static BusinessException PaidOnInvalid() => new(400, "EXPENSE_PAID_ON_INVALID",
+        "A data do pagamento não pode ser depois de hoje.");
 
     private static BusinessException Mismatch() => Conflict("EXPENSE_COMMAND_MISMATCH", "A chave já foi usada com dados ou comando diferentes.");
 

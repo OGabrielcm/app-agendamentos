@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Agendamentos.Api.Accounts;
 using Agendamentos.Api.Companies;
+using Agendamentos.Api.Configuration;
 using Agendamentos.Api.Data;
 using Agendamentos.Api.Finance;
 using Agendamentos.Api.Models;
@@ -15,6 +16,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
 using static Agendamentos.IntegrationTests.ManualReceiptTestData;
 
@@ -727,7 +729,8 @@ public sealed class PersonalExpenseTests(PostgresFixture fixture) : DatabaseTest
         var applied = (await baseline.Database.GetAppliedMigrationsAsync()).ToArray();
         Assert.EndsWith("_AddPersonalExpenses", applied[^1]);
         Assert.Empty(await baseline.Set<PersonalExpense>().ToArrayAsync());
-        Assert.Empty(await baseline.Set<PersonalExpensePayment>().ToArrayAsync());
+        Assert.Equal(0, await baseline.Database.SqlQueryRaw<int>(
+            "SELECT count(*)::int AS \"Value\" FROM \"PersonalExpensePayments\"").SingleAsync());
         Assert.True(await baseline.Users.AnyAsync(x => x.Id == actor.Id));
         var error = await Assert.ThrowsAsync<NotSupportedException>(() => baseline.GetService<IMigrator>().MigrateAsync(PreExpenseMigration));
         Assert.Contains("despesas", error.Message, StringComparison.OrdinalIgnoreCase);
@@ -736,6 +739,136 @@ public sealed class PersonalExpenseTests(PostgresFixture fixture) : DatabaseTest
         await baseline.GetService<IMigrator>().MigrateAsync(ExpenseMigration);
         Assert.Equal(applied, await baseline.Database.GetAppliedMigrationsAsync());
     }
+
+    [Fact]
+    public async Task PaidOnMigrationIsAdditiveAndRefusesRollbackOnceADateIsStored()
+    {
+        var connection = await Fixture.CreateEmptyDatabaseAsync();
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connection).Options);
+        var migrator = db.GetService<IMigrator>();
+        var target = db.Database.GetMigrations().Single(x => x.EndsWith("_AddPersonalExpensePaymentPaidOn"));
+        var previous = db.Database.GetMigrations().TakeWhile(x => x != target).Last();
+        await migrator.MigrateAsync(previous);
+        await migrator.MigrateAsync(target);
+        Assert.Equal(target, (await db.Database.GetAppliedMigrationsAsync()).Last());
+        await migrator.MigrateAsync(previous);
+        await migrator.MigrateAsync(target);
+        var owner = Guid.NewGuid();
+        var expense = Guid.NewGuid();
+        await db.Database.ExecuteSqlRawAsync("""
+            INSERT INTO "AspNetUsers" ("Id", "Nome", "AccessFailedCount", "EmailConfirmed", "LockoutEnabled", "PhoneNumberConfirmed", "TwoFactorEnabled")
+            VALUES ({0}, 'Titular sintético', 0, false, false, false, false);
+            INSERT INTO "PersonalExpenses" ("Id", "CommandId", "PersonalOwnerId", "CreatedById", "AmountCents", "Currency", "OccurrenceDate", "Category", "Description", "CreatedAtUtc")
+            VALUES ({1}, {2}, {0}, {0}, 100, 'BRL', DATE '2026-10-10', 'Teste', 'Sintético', TIMESTAMPTZ '2026-10-10 12:00:00+00');
+            INSERT INTO "PersonalExpensePayments" ("Id", "CommandId", "ExpenseId", "PersonalOwnerId", "PaidById", "PaidAtUtc", "PaidOn")
+            VALUES ({3}, {4}, {1}, {0}, {0}, TIMESTAMPTZ '2026-10-10 13:00:00+00', DATE '2026-10-10');
+            """, owner, expense, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var applied = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
+        var error = await Assert.ThrowsAsync<PostgresException>(() => migrator.MigrateAsync(previous));
+        Assert.Contains("data de pagamento", error.MessageText);
+        Assert.Equal(applied, await db.Database.GetAppliedMigrationsAsync());
+    }
+
+    [Fact]
+    public async Task CreationCanCarryThePaymentDateInOneCommandAndLocalToday()
+    {
+        var data = new ManualReceiptTestData(Fixture);
+        await using var api = FortalezaApi(data);
+        using var actor = await User(api);
+        data.Clock.Now = new DateTimeOffset(2026, 10, 1, 2, 30, 0, TimeSpan.Zero);
+        await data.Paid(actor.Id, null, data.Clock.Now.UtcDateTime.AddDays(5));
+        var payload = Payload(date: "2026-09-30");
+        payload["paidOn"] = "2026-09-30";
+        var command = payload["commandId"]!.GetValue<Guid>();
+        var response = await Send(actor, Path, payload);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var created = await response.Content.ReadAsStringAsync();
+        var expense = JsonSerializer.Deserialize<PersonalExpenseDto>(created, Web)!;
+        Assert.Equal("Paid", expense.Status);
+        Assert.Equal(new DateOnly(2026, 9, 30), expense.PaidOn);
+        Assert.Equal(expense.CreatedAtUtc, expense.PaidAtUtc);
+        await AssertSameEverywhere(actor, expense.Id, command, created, payload);
+        foreach (var changed in new[] { "2026-09-29", null })
+        {
+            var other = Payload(command, date: "2026-09-30");
+            if (changed is not null) other["paidOn"] = changed;
+            await AssertCode(await Send(actor, Path, other), HttpStatusCode.Conflict, "EXPENSE_COMMAND_MISMATCH");
+        }
+        await AssertCode(await Pay(actor, expense.Id, Guid.NewGuid()), HttpStatusCode.Conflict, "EXPENSE_ALREADY_PAID");
+        var tomorrow = Payload(date: "2026-09-30");
+        tomorrow["paidOn"] = "2026-10-01";
+        await AssertCode(await Send(actor, Path, tomorrow), HttpStatusCode.BadRequest, "EXPENSE_PAID_ON_INVALID");
+        var ancient = Payload(date: "2026-09-30");
+        ancient["paidOn"] = "1999-12-31";
+        Assert.Equal(HttpStatusCode.BadRequest, (await Send(actor, Path, ancient)).StatusCode);
+        var advance = Payload(date: "2026-10-10");
+        advance["paidOn"] = "2026-09-20";
+        Assert.Equal(new DateOnly(2026, 9, 20), (await Create(actor, advance)).PaidOn);
+        await using var db = Fixture.CreateContext();
+        Assert.Equal(2, await db.Set<PersonalExpense>().CountAsync());
+        var payment = await db.Set<PersonalExpensePayment>().SingleAsync(x => x.ExpenseId == expense.Id);
+        Assert.Equal(command, payment.CommandId);
+        Assert.Equal(new DateOnly(2026, 9, 30), payment.PaidOn);
+        Assert.Equal(2, await db.AuditEvents.CountAsync(x => x.ResourceId == expense.Id));
+        Assert.Equal(payment.PaidAtUtc, (await db.AuditEvents.SingleAsync(x =>
+            x.ResourceId == expense.Id && x.Action == PersonalExpenseService.MarkedPaidAction)).OccurredAt);
+    }
+
+    [Fact]
+    public async Task MarkingPaidAcceptsAPastDateDefaultsToLocalTodayAndReadsLegacyRows()
+    {
+        var data = new ManualReceiptTestData(Fixture);
+        await using var api = FortalezaApi(data);
+        using var actor = await User(api);
+        data.Clock.Now = new DateTimeOffset(2026, 10, 1, 2, 30, 0, TimeSpan.Zero);
+        await data.Paid(actor.Id, null, data.Clock.Now.UtcDateTime.AddDays(5));
+        var first = await Create(actor, Payload(date: "2026-09-10"));
+        var second = await Create(actor, Payload(date: "2026-09-11"));
+        var legacy = await Create(actor, Payload(date: "2026-09-12"));
+        await AssertCode(await PayOn(actor, first.Id, Guid.NewGuid(), "2026-10-01"), HttpStatusCode.BadRequest, "EXPENSE_PAID_ON_INVALID");
+        var pay = Guid.NewGuid();
+        var dated = await PayOn(actor, first.Id, pay, "2026-09-15");
+        Assert.Equal(HttpStatusCode.OK, dated.StatusCode);
+        var body = await dated.Content.ReadAsStringAsync();
+        Assert.Contains("\"paidOn\":\"2026-09-15\"", body);
+        Assert.Equal(body, await (await PayOn(actor, first.Id, pay, "2026-09-15")).Content.ReadAsStringAsync());
+        Assert.Equal(body, await (await Pay(actor, first.Id, pay)).Content.ReadAsStringAsync());
+        await AssertCode(await PayOn(actor, first.Id, pay, "2026-09-16"), HttpStatusCode.Conflict, "EXPENSE_COMMAND_MISMATCH");
+        var today = (await (await Pay(actor, second.Id, Guid.NewGuid())).Content.ReadFromJsonAsync<PersonalExpenseDto>())!;
+        Assert.Equal(new DateOnly(2026, 9, 30), today.PaidOn);
+        await using (var db = Fixture.CreateContext())
+        {
+            db.Set<PersonalExpensePayment>().Add(new PersonalExpensePayment
+            {
+                CommandId = Guid.NewGuid(),
+                ExpenseId = legacy.Id,
+                PersonalOwnerId = actor.Id,
+                PaidById = actor.Id,
+                PaidAtUtc = new DateTime(2026, 10, 1, 2, 40, 0, DateTimeKind.Utc)
+            });
+            await db.SaveChangesAsync();
+        }
+        var read = (await actor.Client.GetFromJsonAsync<PersonalExpenseDto>($"{Path}/{legacy.Id}"))!;
+        Assert.Equal("Paid", read.Status);
+        Assert.Null(await LegacyPaidOn(legacy.Id));
+        Assert.Equal(new DateOnly(2026, 9, 30), read.PaidOn);
+    }
+
+    private TestApi FortalezaApi(ManualReceiptTestData data) => new(Fixture.ConnectionString, services =>
+    {
+        services.RemoveAll<TimeProvider>();
+        services.AddSingleton<TimeProvider>(data.Clock);
+        services.PostConfigure<AgendaOptions>(options => options.TimeZoneId = "America/Fortaleza");
+    });
+
+    private async Task<DateOnly?> LegacyPaidOn(Guid expense)
+    {
+        await using var db = Fixture.CreateContext();
+        return (await db.Set<PersonalExpensePayment>().SingleAsync(x => x.ExpenseId == expense)).PaidOn;
+    }
+
+    private static Task<HttpResponseMessage> PayOn(Actor actor, Guid expense, Guid command, string paidOn) =>
+        actor.Client.PostAsJsonAsync($"{Path}/{expense}/marcar-paga", new { commandId = command, paidOn });
 
     private async Task AssertSameEverywhere(Actor actor, Guid id, Guid command, string expected, JsonObject payload)
     {

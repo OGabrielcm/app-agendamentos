@@ -123,6 +123,11 @@ export default function ProfessionalAgendaPage({ api }: { api: Api }) {
   useEffect(() => {
     if (!zoneId) return;
     const open = () => {
+      if (/[?&]bloquear=1(&|$)/.test(window.location.hash)) {
+        window.history.replaceState(null, "", "#/agenda");
+        setPanel({ kind: "block-new", date: today(zoneId) });
+        return;
+      }
       const match = /[?&]cliente=([0-9a-fA-F-]{36})/.exec(window.location.hash);
       if (!match) return;
       window.history.replaceState(null, "", "#/agenda");

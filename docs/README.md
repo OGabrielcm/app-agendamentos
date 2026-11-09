@@ -153,8 +153,8 @@ Todos com status historico.
 - [preparacao-f1-correcao-devolucao-f2-2026-10-07](propostas/preparacao-f1-correcao-devolucao-f2-2026-10-07.md) — proposta.
 - [contrato-m3-ausencias-2026-10-07](propostas/contrato-m3-ausencias-2026-10-07.md) — proposta.
 - [decisoes-hospedagem-ia-2026-10-02](propostas/decisoes-hospedagem-ia-2026-10-02.md) — proposta.
-- [Cadastro aberto, entrada e esqueci minha senha v0.1](propostas/contrato-cadastro-aberto-2026-10-19.md) — congelado. D-C1 a D-C3 decididas; D-C4 (textos legais) pendente.
-- [E-mail real, verificação e recuperação de senha v0.1](propostas/contrato-email-verificacao-recuperacao-2026-10-19.md) — congelado. Domínio próprio é pré-requisito; provedor, retenção e categorias pendentes.
+- [Cadastro aberto, entrada e esqueci minha senha v0.1](propostas/contrato-cadastro-aberto-2026-10-19.md) — vigente; implementado nas #103 a #106 (ADR-78, ADR-89). D-C1 a D-C3 decididas; D-C4 (textos legais) pendente.
+- [E-mail real, verificação e recuperação de senha v0.1](propostas/contrato-email-verificacao-recuperacao-2026-10-19.md) — vigente; implementado nas #103 a #106 com transporte local; Resend e atendaly.com decididos na ADR-89. Domínio próprio é pré-requisito; provedor, retenção e categorias pendentes.
 - [contrato-transferencia-propriedade-2026-10-07](propostas/contrato-transferencia-propriedade-2026-10-07.md) — congelado.
 - [Primeira despesa F2, proposta de 13/10](propostas/contrato-f2-despesa-unica-2026-10-08.md) — substituido pelo [F2 v0.3](contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.3.md).
 

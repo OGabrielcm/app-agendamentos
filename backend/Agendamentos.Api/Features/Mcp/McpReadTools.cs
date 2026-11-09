@@ -121,7 +121,9 @@ public sealed class FinanceSummaryTool(ProfessionalFinanceSummaryService summari
         var endUtc = TimeZoneInfo.ConvertTimeToUtc(to.AddDays(1).ToDateTime(TimeOnly.MinValue), agendaClock.Zone);
         await using var db = await contexts.CreateDbContextAsync(ct);
         return await db.Set<PersonalExpensePayment>().AsNoTracking()
-            .Where(x => x.PersonalOwnerId == actor && x.PaidAtUtc >= startUtc && x.PaidAtUtc < endUtc)
+            .Where(x => x.PersonalOwnerId == actor && (x.PaidOn != null
+                ? x.PaidOn >= from && x.PaidOn <= to
+                : x.PaidAtUtc >= startUtc && x.PaidAtUtc < endUtc))
             .Join(db.Set<PersonalExpense>().AsNoTracking(), payment => payment.ExpenseId, expense => expense.Id,
                 (_, expense) => expense.AmountCents)
             .SumAsync(ct);

@@ -108,6 +108,25 @@ public sealed class McpServerTests(PostgresFixture fixture) : DatabaseTest(fixtu
         Assert.Equal(1, months.Sum(x => x.GetProperty("recebimentos").GetInt32()));
         Assert.Contains("R$", result.GetProperty("content")[0].GetProperty("text").GetString());
 
+        var paidOn = today.AddDays(-35);
+        Assert.Equal(HttpStatusCode.OK, (await scope.Owner.Client.PostAsJsonAsync("/api/v2/particular/despesas", new
+        {
+            commandId = Guid.NewGuid(),
+            amountCents = 1250,
+            occurrenceDate = paidOn.ToString("yyyy-MM-dd"),
+            category = "Material",
+            description = "Despesa lançada depois",
+            paidOn = paidOn.ToString("yyyy-MM-dd")
+        })).StatusCode);
+        var late = (await CallAsync(scope.Owner.Client, "resumo_financeiro", arguments)).GetProperty("structuredContent");
+        Assert.Equal(1250L, late.GetProperty("despesasPagasCentavos").GetInt64());
+        Assert.Equal(1250L, late.GetProperty("meses").EnumerateArray()
+            .Single(x => x.GetProperty("mes").GetString() == paidOn.ToString("yyyy-MM"))
+            .GetProperty("despesasPagasCentavos").GetInt64());
+        var recent = await CallAsync(scope.Owner.Client, "resumo_financeiro",
+            new { de = today.AddDays(-5).ToString("yyyy-MM-dd"), ate = today.ToString("yyyy-MM-dd") });
+        Assert.Equal(0L, recent.GetProperty("structuredContent").GetProperty("despesasPagasCentavos").GetInt64());
+
         var otherResult = await CallAsync(other.Owner.Client, "resumo_financeiro", arguments);
         Assert.Equal(0L, otherResult.GetProperty("structuredContent").GetProperty("recebidoCentavos").GetInt64());
 

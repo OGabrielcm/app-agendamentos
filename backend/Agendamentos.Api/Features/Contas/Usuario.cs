@@ -9,4 +9,9 @@ public sealed class Usuario : IdentityUser<Guid>
     public bool CanManageUsers { get; set; }
     public bool PendingInvitation { get; set; }
     public DateTime CreatedAtUtc { get; set; }
+    public bool PendingSignup { get; set; }
+    public DateTime? SignupRequestedAtUtc { get; set; }
+    public DateTime? SignupCreatedAtUtc { get; set; }
+    public string? PrivacyNoticeVersion { get; set; }
+    public DateTime? PrivacyAcceptedAtUtc { get; set; }
 }

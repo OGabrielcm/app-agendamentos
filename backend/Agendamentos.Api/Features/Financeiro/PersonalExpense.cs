@@ -27,6 +27,7 @@ public sealed class PersonalExpensePayment
     public Guid PersonalOwnerId { get; set; }
     public Guid PaidById { get; set; }
     public DateTime PaidAtUtc { get; set; }
+    public DateOnly? PaidOn { get; set; }
 }
 
 public sealed class PersonalExpenseConfiguration : IEntityTypeConfiguration<PersonalExpense>
@@ -66,12 +67,14 @@ public sealed class PersonalExpensePaymentConfiguration : IEntityTypeConfigurati
         {
             table.HasCheckConstraint("CK_PersonalExpensePayment_Identity", "\"Id\" <> '00000000-0000-0000-0000-000000000000'::uuid AND \"CommandId\" <> '00000000-0000-0000-0000-000000000000'::uuid AND \"ExpenseId\" <> '00000000-0000-0000-0000-000000000000'::uuid AND \"PersonalOwnerId\" <> '00000000-0000-0000-0000-000000000000'::uuid");
             table.HasCheckConstraint("CK_PersonalExpensePayment_Author", "\"PaidById\" = \"PersonalOwnerId\"");
+            table.HasCheckConstraint("CK_PersonalExpensePayment_PaidOn", "\"PaidOn\" IS NULL OR \"PaidOn\" BETWEEN DATE '2000-01-01' AND DATE '2099-12-31'");
         });
         entity.HasKey(x => x.Id);
         entity.HasIndex(x => x.ExpenseId).IsUnique();
         entity.HasIndex(x => new { x.PersonalOwnerId, x.CommandId }).IsUnique();
         entity.HasIndex(x => x.PaidById);
         entity.Property(x => x.PaidAtUtc).HasColumnType("timestamp with time zone");
+        entity.Property(x => x.PaidOn).HasColumnType("date");
         entity.HasOne<PersonalExpense>().WithMany().HasForeignKey(x => new { x.ExpenseId, x.PersonalOwnerId })
             .HasPrincipalKey(x => new { x.Id, x.PersonalOwnerId }).OnDelete(DeleteBehavior.Restrict);
         entity.HasOne<Usuario>().WithMany().HasForeignKey(x => x.PaidById).OnDelete(DeleteBehavior.Restrict);
