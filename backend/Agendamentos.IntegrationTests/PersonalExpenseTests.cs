@@ -27,7 +27,6 @@ public sealed class PersonalExpenseTests(PostgresFixture fixture) : DatabaseTest
     private const string Path = "/api/v2/particular/despesas";
     private const string PreExpenseMigration = "20261008221200_AddCustomerIdentityMerges";
     private const string ExpenseMigration = "20261015230548_AddPersonalExpenses";
-    private const string ProfileMigration = "20261023143750_AddProfessionalProfiles";
     private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
 
     [Theory]
@@ -745,10 +744,11 @@ public sealed class PersonalExpenseTests(PostgresFixture fixture) : DatabaseTest
         var connection = await Fixture.CreateEmptyDatabaseAsync();
         await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connection).Options);
         var migrator = db.GetService<IMigrator>();
-        await migrator.MigrateAsync(ProfileMigration);
+        var previous = db.Database.GetMigrations().TakeWhile(x => !x.EndsWith("_AddPersonalExpensePaymentPaidOn")).Last();
+        await migrator.MigrateAsync(previous);
         await migrator.MigrateAsync();
         Assert.EndsWith("_AddPersonalExpensePaymentPaidOn", (await db.Database.GetAppliedMigrationsAsync()).Last());
-        await migrator.MigrateAsync(ProfileMigration);
+        await migrator.MigrateAsync(previous);
         await migrator.MigrateAsync();
         var owner = Guid.NewGuid();
         var expense = Guid.NewGuid();
@@ -761,7 +761,7 @@ public sealed class PersonalExpenseTests(PostgresFixture fixture) : DatabaseTest
             VALUES ({3}, {4}, {1}, {0}, {0}, TIMESTAMPTZ '2026-10-10 13:00:00+00', DATE '2026-10-10');
             """, owner, expense, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
         var applied = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
-        var error = await Assert.ThrowsAsync<PostgresException>(() => migrator.MigrateAsync(ProfileMigration));
+        var error = await Assert.ThrowsAsync<PostgresException>(() => migrator.MigrateAsync(previous));
         Assert.Contains("data de pagamento", error.MessageText);
         Assert.Equal(applied, await db.Database.GetAppliedMigrationsAsync());
     }

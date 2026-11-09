@@ -463,6 +463,7 @@ public sealed class CompanyBookingExceptionSchemaTests(PostgresFixture fixture) 
             var storedPayment = await source.Set<PersonalExpensePayment>().SingleAsync(x => x.ExpenseId == expense.Id);
             expenseValues = Values(source, storedExpense);
             paymentValues = Values(source, storedPayment);
+            paymentValues[nameof(PersonalExpensePayment.PaidOn)] = null;
             bookingValues = Values(source, booking);
             snapshotValues = Values(source, snapshot);
             receiptValues = Values(source, storedReceipt);
@@ -484,15 +485,18 @@ public sealed class CompanyBookingExceptionSchemaTests(PostgresFixture fixture) 
         EqualValues(snapshotValues, Values(migrated, await migrated.Set<BookingFinancialSnapshot>().SingleAsync()));
         EqualValues(receiptValues, Values(migrated, await migrated.Set<ManualBookingReceipt>().SingleAsync()));
         EqualValues(expenseValues, Values(migrated, await migrated.Set<PersonalExpense>().SingleAsync()));
-        EqualValues(paymentValues, Values(migrated, await migrated.Set<PersonalExpensePayment>().SingleAsync()));
+        EqualValues(paymentValues, Values(migrated, await migrated.Set<PersonalExpensePayment>()
+            .FromSqlRaw("SELECT *, NULL::date AS \"PaidOn\" FROM \"PersonalExpensePayments\"").SingleAsync()));
         await migrated.GetService<IMigrator>().MigrateAsync(previous);
         Assert.Single(await migrated.ContextBookings.Select(x => x.Id).ToArrayAsync());
         Assert.Single(await migrated.Set<ManualBookingReceipt>().Select(x => x.Id).ToArrayAsync());
         EqualValues(expenseValues, Values(migrated, await migrated.Set<PersonalExpense>().SingleAsync()));
-        EqualValues(paymentValues, Values(migrated, await migrated.Set<PersonalExpensePayment>().SingleAsync()));
+        EqualValues(paymentValues, Values(migrated, await migrated.Set<PersonalExpensePayment>()
+            .FromSqlRaw("SELECT *, NULL::date AS \"PaidOn\" FROM \"PersonalExpensePayments\"").SingleAsync()));
         await migrated.Database.MigrateAsync();
         Assert.Empty(await migrated.Database.GetPendingMigrationsAsync());
         Assert.False(migrated.Database.HasPendingModelChanges());
+        EqualValues(paymentValues, Values(migrated, await migrated.Set<PersonalExpensePayment>().SingleAsync()));
     }
 
     [Theory]
