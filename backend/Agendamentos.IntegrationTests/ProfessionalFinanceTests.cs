@@ -382,12 +382,17 @@ public sealed class ProfessionalFinanceTests(PostgresFixture fixture) : Database
         var connection = await Fixture.CreateEmptyDatabaseAsync();
         await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connection).Options);
         var migrator = db.GetService<IMigrator>();
-        await migrator.MigrateAsync();
+        await migrator.MigrateAsync("20261021142353_AddReceiptPaymentDetailsAndPixKey");
         Assert.False(db.Database.HasPendingModelChanges());
         var user = new Usuario { Id = Guid.NewGuid(), Nome = "Pix QA", UserName = "pix@example.test", Email = "pix@example.test" };
-        db.Users.Add(user);
-        db.Set<ProfessionalPaymentSettings>().Add(new() { UserId = user.Id, PixKey = "pix@example.test", UpdatedAtUtc = DateTime.UtcNow });
-        await db.SaveChangesAsync();
+        await using (var historical = HistoricalMigrationModel.CreateContext(connection,
+            HistoricalMigrationModel.Target(db, "20261021142353_AddReceiptPaymentDetailsAndPixKey")))
+        {
+            HistoricalMigrationModel.AddRow(historical, typeof(Usuario).FullName!, user);
+            HistoricalMigrationModel.AddRow(historical, typeof(ProfessionalPaymentSettings).FullName!,
+                new ProfessionalPaymentSettings { UserId = user.Id, PixKey = "pix@example.test", UpdatedAtUtc = DateTime.UtcNow });
+            await historical.SaveChangesAsync();
+        }
         var error = await Assert.ThrowsAsync<PostgresException>(() => migrator.MigrateAsync(previous));
         Assert.Contains("chave Pix", error.MessageText);
         Assert.Contains("20261021142353_AddReceiptPaymentDetailsAndPixKey", await db.Database.GetAppliedMigrationsAsync());

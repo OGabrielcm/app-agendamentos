@@ -50,7 +50,10 @@ internal sealed class ManualReceiptTestData(PostgresFixture fixture)
         ? $"/api/v2/financeiro/recebimentos/atendimentos?context=Company&companyId={id}"
         : "/api/v2/financeiro/recebimentos/atendimentos?context=Personal";
 
-    public TestApi Api(params IInterceptor[] observers) => new(fixture.ConnectionString, services =>
+    public TestApi Api(params IInterceptor[] observers) => Api(null, observers);
+
+    public TestApi Api(Action<IServiceCollection>? configure, params IInterceptor[] observers) =>
+        new(fixture.ConnectionString, services =>
     {
         services.RemoveAll<TimeProvider>();
         services.AddSingleton<TimeProvider>(Clock);
@@ -64,11 +67,14 @@ internal sealed class ManualReceiptTestData(PostgresFixture fixture)
             provider.GetRequiredService<Agendamentos.Api.Communications.NotificationPlanner>(),
             provider.GetRequiredService<BookingProposalHoldPolicy>(), provider.GetRequiredService<MembershipExitPolicy>(),
             AgendaTime, provider.GetRequiredService<BookingFinancialSnapshotService>()));
-        if (observers.Length == 0) return;
-        services.RemoveAll<IDbContextFactory<AppDbContext>>();
-        services.AddSingleton<IDbContextFactory<AppDbContext>>(new ObservedFactory(fixture.ConnectionString, observers));
-        services.RemoveAll<AppDbContext>();
-        services.AddScoped(provider => provider.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContext());
+        if (observers.Length > 0)
+        {
+            services.RemoveAll<IDbContextFactory<AppDbContext>>();
+            services.AddSingleton<IDbContextFactory<AppDbContext>>(new ObservedFactory(fixture.ConnectionString, observers));
+            services.RemoveAll<AppDbContext>();
+            services.AddScoped(provider => provider.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContext());
+        }
+        configure?.Invoke(services);
     });
 
     public static async Task<Actor> User(TestApi api, bool browser = false)

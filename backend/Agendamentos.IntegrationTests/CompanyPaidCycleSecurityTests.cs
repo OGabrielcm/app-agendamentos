@@ -260,7 +260,8 @@ public sealed partial class CompanyPaidCycleTests
     {
         var rendezvous = new Rendezvous(2);
         var data = NewData();
-        await using var api = data.Api(rendezvous);
+        var diagnostics = new SafeApiErrorDiagnostics();
+        await using var api = data.Api(diagnostics.Register, rendezvous);
         using var admin = await Admin(api);
         using var owner = await ManualReceiptTestData.User(api);
         var company = await Company(owner);
@@ -269,6 +270,10 @@ public sealed partial class CompanyPaidCycleTests
             Post(admin, CyclesPath(company), Registration(Now(data), Now(data).AddDays(10))),
             Post(admin, CyclesPath(company), Registration(Now(data), Now(data).AddDays(5))));
         rendezvous.Enabled = false;
+        var serverErrors = responses.Where(response => (int)response.StatusCode >= 500).ToArray();
+        Assert.True(serverErrors.Length == 0,
+            "Unexpected API 5xx. Safe ApiExceptionHandler diagnostic: " +
+            (diagnostics.Codes.Length == 0 ? "no safe log captured" : diagnostics.Codes));
         Assert.Equal(new[] { HttpStatusCode.OK, HttpStatusCode.Conflict }, responses.Select(x => x.StatusCode).Order());
         Assert.Contains(await Code(responses.Single(x => x.StatusCode == HttpStatusCode.Conflict)),
             new[] { "PAID_CYCLE_OVERLAP", "PAID_CYCLE_CONCURRENCY_RETRY" });

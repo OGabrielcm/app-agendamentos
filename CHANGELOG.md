@@ -14,6 +14,12 @@
 
 - Vercel retirada em 23/10/2026: projeto apagado, `vercel.json`, `frontend/vercel.json` e `frontend/.vercelignore` removidos; o monitor local deixa de checar a interface antiga. Staging renomeado para `app-agendamento-staging.up.railway.app`.
 
+- Backend de cadastro aberto sintético, desligado por padrão: senha e aceite só após link, cota global de 50 contas novas/hora e prazo de sete dias com limpeza que preserva histórico/FKs. Textos legais, dados reais e links na tela de login continuam bloqueados.
+
+- Verificação e recuperação self-service sintéticas, desligadas por padrão: finalidade exata, consumo/auditoria atômicos, revogação após troca de senha e aviso local; limite por IP com suporte a proxies explicitamente confiáveis. Recuperação administrativa e login publicados preservados; envio externo fechado.
+
+- Fila sintética de mensagens de conta: reserva serializável, orçamento de três tentativas, fencing e captura só de metadados. Transporte exclusivamente local, flags desligadas e sem endpoints novos nesta etapa; verificação, recuperação e cadastro seguem em PRs próprias.
+
 - Hospedagem unificada preparada: React/Vite na imagem ASP.NET do Railway, fallback público restrito, headers e cache sem dependência do proxy Vercel; testes e gate de imagem. [Plano de corte e rollback](docs/operacao/migracao-vercel-railway-2026-10-15.md). Integração e publicação pendentes.
 
 - M2 #82, em draft: prévia v0.2 com digest dos fatos de consentimento, criação Serializable com decisão/auditoria atômicas, replay e consultas de detalhe/comando/lista com visibilidade atual, filtros e paginação vinculada ao ator/contexto. Recusa/desistência e materialização de expiração/invalidação são atômicas; sem reserva/hold na criação. Worker expira em lotes serializáveis, com causal no início e registro tardio. Aceites explícitos/efetivação atômica estão em validação, com snapshot consentido e aviso apenas local; consumidor profissional e UI de escrita continuam pendentes. Sem integração/publicação. [Estado e evidências](PROGRESS.md).

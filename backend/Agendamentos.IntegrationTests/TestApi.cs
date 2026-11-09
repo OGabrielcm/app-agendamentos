@@ -46,6 +46,12 @@ public sealed class TestApi(string connectionString, Action<IServiceCollection>?
                 x.ImplementationType == typeof(MembershipExitWorker));
             if (exits is not null) services.Remove(exits);
             configure?.Invoke(services);
+            var accountMessages = services.SingleOrDefault(x => x.ServiceType == typeof(IHostedService) &&
+                x.ImplementationType == typeof(Agendamentos.Api.Accounts.AccountMessageWorker));
+            if (accountMessages is not null) services.Remove(accountMessages);
+            var signupCleanup = services.SingleOrDefault(x => x.ServiceType == typeof(IHostedService) &&
+                x.ImplementationType == typeof(Agendamentos.Api.Accounts.SignupCleanupWorker));
+            if (signupCleanup is not null) services.Remove(signupCleanup);
         });
     }
     public async Task<(UserDto User, string Email, string Password)> AccountAsync()
