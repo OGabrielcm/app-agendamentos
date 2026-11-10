@@ -103,6 +103,7 @@ A tabela segue a ordem histórica das entradas: ADR-65–67 aparecem depois da A
 | [ADR-90](#adr-90--nome-do-produto-atendaly) | Nome do produto: Atendaly | vigente |
 | [ADR-91](#adr-91--período-personalizado-do-financeiro-sem-limite-de-31-dias) | Período personalizado do Financeiro sem limite de 31 dias | vigente |
 | [ADR-95](#adr-95--revisão-sem-codex-por-agente-revisor-independente) | Revisão sem Codex, por agente revisor independente | vigente |
+| [ADR-96](#adr-96--ciclo-pago-pessoal-registrado-pelo-administrador) | Ciclo pago pessoal registrado pelo administrador | vigente |
 
 ---
 
@@ -942,3 +943,9 @@ A regra de plano não muda: no plano grátis, a consulta segue a [ADR-88](#adr-8
 O acesso ao Codex expirou e ele sai do fluxo de revisão. Onde AGENTS, protocolos e bilhetes pedem "revisão do Codex", vale agora uma revisão por um agente revisor independente, aberto pelo integrador na própria sessão, que lê o diff completo e o contrato sem receber a conclusão do autor e devolve achados com arquivo, linha, cenário de falha e grau de certeza. Achado confirmado é corrigido na mesma PR antes do merge; achado sem correção fica registrado no bilhete. Os gates de concorrência, criação contextual, autenticação e permissões continuam obrigatórios e passam por essa revisão.
 
 Com essa revisão registrada, a checagem local proporcional da [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge), o SHA esperado e a conferência dos provedores, Claude integra sem esperar janela de outro revisor. Decisão de produto, dependência nova de produção, IA real, custo novo e produção continuam com Gabriel.
+
+## ADR-96 — Ciclo pago pessoal registrado pelo administrador
+
+**Data:** 10/11/2026. **Estado:** vigente; Fase 2 do [plano de lançamento](docs/planejamento/plano-lancamento-2026-11-10.md), que Gabriel mandou seguir em 10/11.
+
+O plano pessoal pago da [ADR-75](#adr-75--planos-mensais-e-contratação-manual) passa a ser ativado pelo administrador global atual, como já acontece com empresas (ADR-70/73): o profissional paga fora do app, o administrador registra o ciclo com a referência do pagamento e pode anulá-lo com motivo. Mesmas garantias do registro de empresa: idempotência por comando, transação serializável, auditoria na mesma transação, fatos somente de inserção e prova de anulação no banco. Contrato: [ciclo pago pessoal](docs/contratos/financeiro/contrato-ciclo-pago-pessoal-2026-11-10.md). Um gateway de pagamento pode substituir o registro manual depois, por decisão própria.

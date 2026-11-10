@@ -25,6 +25,30 @@ public static partial class CompanyPaidCyclePayload
     public static string AnnulmentHash(Guid companyId, Guid cycleId, string reason) =>
         Hash(string.Join('\n', "a2-paid-cycle-annulment-v1", companyId.ToString("D"), cycleId.ToString("D"), reason));
 
+    public static string PersonalRegistrationHash(Guid userId, DateTime startsAtUtc, DateTime endsAtUtc,
+        string evidenceReference) => Hash(string.Join('\n', "personal-paid-cycle-command-v1",
+            userId.ToString("D"), Format(startsAtUtc), Format(endsAtUtc), evidenceReference));
+
+    public static string PersonalAnnulmentHash(Guid userId, Guid cycleId, string reason) =>
+        Hash(string.Join('\n', "personal-paid-cycle-annulment-v1", userId.ToString("D"), cycleId.ToString("D"), reason));
+
+    internal static string? AnnulmentReason(string? value)
+    {
+        if (value is null) return null;
+        var span = value.AsSpan();
+        for (var index = 0; index < span.Length;)
+        {
+            if (Rune.DecodeFromUtf16(span[index..], out var rune, out var consumed) != OperationStatus.Done ||
+                Rune.IsControl(rune) || Rune.GetUnicodeCategory(rune) is UnicodeCategory.LineSeparator or
+                    UnicodeCategory.ParagraphSeparator) return null;
+            index += consumed;
+        }
+        var reason = value.Trim();
+        var length = 0;
+        foreach (var _ in reason.EnumerateRunes()) length++;
+        return length is < 10 or > 500 ? null : reason;
+    }
+
     internal static DateTime? ParseInstant(string? value)
     {
         if (value is null) return null;
