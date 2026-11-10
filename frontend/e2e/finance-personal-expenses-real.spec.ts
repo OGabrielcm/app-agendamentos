@@ -285,9 +285,21 @@ for (const width of [1440, 390]) {
       { headers: owner.headers },
     );
     expect(await detail.json()).toEqual(paidExpense);
-    const foreign = await request.get(
+    const blocked = await request.get(
       env.apiUrl + `/api/v2/particular/despesas/${expense.id}`,
       { headers: expired.headers },
+    );
+    expect(blocked.status()).toBe(403);
+    expect((await blocked.json()).codigo).toBe("FINANCEIRO_BLOQUEADO");
+    const stranger = await createActor(
+      request,
+      managerHeaders,
+      suffix,
+      "stranger",
+    );
+    const foreign = await request.get(
+      env.apiUrl + `/api/v2/particular/despesas/${expense.id}`,
+      { headers: stranger.headers },
     );
     expect(foreign.status()).toBe(404);
     await page.screenshot({
@@ -316,11 +328,13 @@ for (const width of [1440, 390]) {
           exact: true,
         }),
       ).toBeDisabled();
-      const seededCard = panel(expiredPage).getByRole("article", {
-        name: `Despesa ${seededExpense.category}`,
-        exact: true,
-      });
-      await expect(seededCard).toContainText("Prevista, ainda não paga");
+      await expect(panel(expiredPage).getByRole("alert")).toBeVisible();
+      await expect(
+        panel(expiredPage).getByRole("article", {
+          name: `Despesa ${seededExpense.category}`,
+          exact: true,
+        }),
+      ).toHaveCount(0);
       await expect(panel(expiredPage)).not.toContainText(category);
       const denied = await request.post(
         env.apiUrl + "/api/v2/particular/despesas",
@@ -336,17 +350,14 @@ for (const width of [1440, 390]) {
         },
       );
       expect(denied.status()).toBe(403);
-      expect((await denied.json()).codigo).toBe(
-        "PERSONAL_FINANCIAL_RIGHT_REQUIRED",
+      expect((await denied.json()).codigo).toBe("FINANCEIRO_BLOQUEADO");
+      const settled = await request.post(
+        env.apiUrl +
+          `/api/v2/particular/despesas/${seededExpense.id}/marcar-paga`,
+        { headers: expired.headers, data: { commandId: randomUUID() } },
       );
-      await seededCard
-        .getByRole("button", { name: "Marcar como paga", exact: true })
-        .click();
-      await expiredPage
-        .getByRole("dialog", { name: "Marcar despesa como paga", exact: true })
-        .getByRole("button", { name: "Confirmar pagamento", exact: true })
-        .click();
-      await expect(seededCard).toContainText("Situação: Paga em");
+      expect(settled.status()).toBe(200);
+      expect((await settled.json()).status).toBe("Paid");
       await expiredPage.screenshot({
         path: testInfo.outputPath(`expense-expired-${width}.png`),
         fullPage: true,

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { SubscribeOffer } from "./subscribe";
 import type { FormEvent } from "react";
 import type { Api } from "../../shared/api";
 import {
@@ -320,7 +321,7 @@ export default function ProfessionalFinancePage({
             <li>ver quem ainda não pagou e cobrar pelo WhatsApp;</li>
             <li>acompanhar o recebido por dia e por forma de pagamento.</li>
           </ul>
-          <p>Para contratar, fale com o administrador da sua conta.</p>
+          <SubscribeOffer />
           <p>
             Seus dados continuam seus: a exportação fica liberada em{" "}
             <a href="#/conta">Minha conta</a>, na aba Segurança e dados.

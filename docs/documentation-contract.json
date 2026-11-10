@@ -1175,6 +1175,12 @@
       "status": "historico"
     },
     {
+      "path": "docs/contratos/financeiro/contrato-ciclo-pago-pessoal-2026-11-10.md",
+      "role": "contrato",
+      "domain": "financeiro",
+      "status": "vigente"
+    },
+    {
       "path": "docs/planejamento/plano-lancamento-2026-11-10.md",
       "role": "planejamento",
       "domain": "transversal",

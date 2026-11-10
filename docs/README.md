@@ -159,6 +159,7 @@ Todos com status historico.
 - [E-mail real, verificação e recuperação de senha v0.1](propostas/contrato-email-verificacao-recuperacao-2026-10-19.md) — vigente; implementado nas #103 a #106 com transporte local; Resend e atendaly.com decididos na ADR-89. Domínio próprio é pré-requisito; provedor, retenção e categorias pendentes.
 - [contrato-transferencia-propriedade-2026-10-07](propostas/contrato-transferencia-propriedade-2026-10-07.md) — congelado.
 - [Primeira despesa F2, proposta de 13/10](propostas/contrato-f2-despesa-unica-2026-10-08.md) — substituido pelo [F2 v0.3](contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.3.md).
+- [Ciclo pago pessoal registrado pelo administrador v1.0](contratos/financeiro/contrato-ciclo-pago-pessoal-2026-11-10.md) — vigente. Registro, renovação e anulação do plano pessoal pelo administrador (ADR-96).
 
 ### qualidade
 
