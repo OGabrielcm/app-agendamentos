@@ -113,13 +113,19 @@ public sealed class FreeFinanceTrialTests(PostgresFixture fixture) : DatabaseTes
         var openCommand = Guid.NewGuid();
         var paid = await (await owner.PostAsJsonAsync(Expenses, new
         {
-            commandId = paidCommand, amountCents = 4000, occurrenceDate = DateTime.UtcNow.ToString("yyyy-MM-dd"),
-            category = "Material", description = "Paga no teste"
+            commandId = paidCommand,
+            amountCents = 4000,
+            occurrenceDate = DateTime.UtcNow.ToString("yyyy-MM-dd"),
+            category = "Material",
+            description = "Paga no teste"
         })).Content.ReadFromJsonAsync<JsonElement>();
         var open = await (await owner.PostAsJsonAsync(Expenses, new
         {
-            commandId = openCommand, amountCents = 1500, occurrenceDate = DateTime.UtcNow.ToString("yyyy-MM-dd"),
-            category = "Material", description = "Em aberto"
+            commandId = openCommand,
+            amountCents = 1500,
+            occurrenceDate = DateTime.UtcNow.ToString("yyyy-MM-dd"),
+            category = "Material",
+            description = "Em aberto"
         })).Content.ReadFromJsonAsync<JsonElement>();
         var payment = Guid.NewGuid();
         Assert.Equal(HttpStatusCode.OK, (await owner.PostAsJsonAsync(
