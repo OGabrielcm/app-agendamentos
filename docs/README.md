@@ -147,6 +147,7 @@ Todos com status historico.
 
 ### propostas
 
+- [Gateway de pagamento do plano pessoal](propostas/proposta-gateway-pagamento-2026-11-10.md) — proposta. Pesquisa de taxas (D3), recomendação Asaas em sandbox ou Mercado Pago e desenho do webhook idempotente sem dependência nova.
 - [Data do pagamento da despesa v1.0](propostas/contrato-data-pagamento-despesa-2026-10-27.md) — proposta. Despesa já paga na criação e data do pagamento separada do instante do servidor; revisão Codex.
 - [Perfil do profissional v1.0](propostas/contrato-perfil-profissional-2026-10-23.md) — proposta. Nome, WhatsApp e profissão em Minha conta; plano lido dos direitos atuais.
 - [Agenda do profissional v1.0: expediente, bloqueios, status e observação](propostas/contrato-agenda-expediente-bloqueios-status-2026-10-21.md) — proposta. Base da Agenda do modo profissional; revisão Codex.
