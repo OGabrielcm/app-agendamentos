@@ -137,7 +137,7 @@ for (const width of [1440, 390]) {
     const authorization = headers(session.accessToken);
     const exportPath = "/api/v2/minha-conta/exportacao";
     const before = await read(request, exportPath, authorization);
-    expect(before.schemaVersion).toBe(3);
+    expect(before.schemaVersion).toBe(4);
     expect(
       before.bookings.some(
         (item: { id: string }) => item.id === env.personalBookingId,
@@ -261,7 +261,9 @@ for (const width of [1440, 390]) {
     const { exportedAtUtc: afterTime, ...afterData } = after;
     expect(Number.isFinite(Date.parse(afterTime))).toBe(true);
     expect(afterData).toEqual(beforeData);
-    await expect(page.getByLabel("Senha atual", { exact: true })).toBeEnabled();
+    await expect(
+      page.getByRole("button", { name: "Alterar senha" }),
+    ).toBeEnabled();
     await expect(
       panel.getByRole("button", { name: /Confirmar|Excluir conta|Executar/ }),
     ).toHaveCount(0);

@@ -238,7 +238,7 @@ for (const width of [1440, 390]) {
     );
     await download.saveAs(filename);
     const data = JSON.parse(await readFile(filename, "utf8"));
-    expect(data.schemaVersion).toBe(3);
+    expect(data.schemaVersion).toBe(4);
     expect(data.scope).toBe("personal-basic");
     expect(data.profile.id).toBe(session.usuario.id);
     expect(data.profile.nome).toBe(session.usuario.nome);
@@ -330,7 +330,9 @@ for (const width of [1440, 390]) {
         }),
       ]),
     );
-    await expect(page.getByLabel("Senha atual")).toBeEnabled();
+    await expect(
+      page.getByRole("button", { name: "Alterar senha" }),
+    ).toBeEnabled();
     await page.screenshot({
       path: testInfo.outputPath("continuity-real-account.png"),
       fullPage: true,
