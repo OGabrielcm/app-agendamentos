@@ -103,7 +103,7 @@ public sealed class AssistantChatTests(PostgresFixture fixture) : DatabaseTest(f
 
         var free = await SendAsync(scope.Owner.Client, new { mensagem = "Como foi meu balanço nos últimos 3 meses?" });
         Assert.True(free.GetProperty("erro").GetBoolean());
-        Assert.Equal("RECURSO_PAGO", free.GetProperty("situacao").GetString());
+        Assert.Equal("FINANCEIRO_BLOQUEADO", free.GetProperty("situacao").GetString());
 
         await data.Paid(scope.Owner.Id, null);
         var paid = await SendAsync(scope.Owner.Client, new { mensagem = "Como foi meu balanço nos últimos 3 meses?" });
