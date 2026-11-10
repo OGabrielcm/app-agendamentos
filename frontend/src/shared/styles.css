@@ -6191,3 +6191,19 @@ button.ag-month-cell:hover {
     animation: none;
   }
 }
+.login-forgot {
+  justify-self: end;
+  align-self: flex-end;
+  margin-top: -4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--pine-ink);
+}
+.login-signup {
+  margin-top: 18px;
+  font-size: 13px;
+}
+.login-signup a {
+  color: var(--pine-ink);
+  font-weight: 750;
+}

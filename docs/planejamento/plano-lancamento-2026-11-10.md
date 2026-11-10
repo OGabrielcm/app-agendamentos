@@ -15,9 +15,9 @@ O produto do autônomo está implementado e integrado: agenda, clientes, serviç
 
 | # | Decisão | Recomendação |
 | --- | --- | --- |
-| D1 | Os dados do banco de produção atual precisam ser preservados? | Se só há contas internas e de QA, começar com banco novo e guardar o volume antigo como retorno. Evita atualizar um banco cujo schema publicado ainda precisa ser conferido, passando por todas as migrations criadas desde então, várias com reversão bloqueada. Se houver gente real, fazer upgrade com ensaio em cópia do backup. |
-| D2 | Textos de privacidade e termos de uso (rascunhos 0.1 na #179) | Ler e aprovar ou pedir ajustes. É o caminho crítico do cadastro. |
-| D3 | Como o autônomo contrata o plano pago no lançamento | Manual, como na ADR-75: botão "Quero assinar" abre o WhatsApp de contato, e o administrador registra o ciclo. Definir o número de contato. |
+| D1 | Os dados do banco de produção atual precisam ser preservados? **Decidido em 10/11: só há contas de teste; a produção começa com banco novo e o volume antigo fica como retorno.** | Se só há contas internas e de QA, começar com banco novo e guardar o volume antigo como retorno. Evita atualizar um banco cujo schema publicado ainda precisa ser conferido, passando por todas as migrations criadas desde então, várias com reversão bloqueada. Se houver gente real, fazer upgrade com ensaio em cópia do backup. |
+| D2 | Textos de privacidade e termos de uso (rascunhos 0.1 na #179). **Em revisão numa sessão própria desde 10/11.** | Ler e aprovar ou pedir ajustes. É o caminho crítico do cadastro. |
+| D3 | Como o autônomo contrata o plano pago no lançamento. **Gabriel pediu em 10/11 uma pesquisa de gateway de pagamento, em sessão própria; até lá, o contato é `contato@atendaly.com`.** | Manual, como na ADR-75: botão "Quero assinar" abre o WhatsApp de contato, e o administrador registra o ciclo. Definir o número de contato. |
 | D4 | IA real no chat ([#151](https://github.com/OGabrielcm/app-agendamentos/pull/151)) | Aprovar só para o staging, com a cota diária que a PR já tem, e decidir a produção depois de testar. Sem ela, o chat entende apenas frases próximas dos exemplos. |
 | D5 | CI automático no GitHub | Liberar minutos do GitHub Actions para um CI mínimo por PR (build, testes unitários, documentação). A suíte completa com PostgreSQL continua local antes do merge. |
 | D6 | Vários serviços e foto de perfil ([#143](https://github.com/OGabrielcm/app-agendamentos/pull/143)) | Deixar para depois do lançamento. |
