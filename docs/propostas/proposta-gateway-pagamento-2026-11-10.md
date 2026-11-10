@@ -122,12 +122,15 @@ A migration segue a skill `ef-core-migrations` e o gate de revisão de seguranç
 - A leitura dos direitos (`PlanEntitlementService`) não muda: ela já lê ciclos ativos, sem importar a origem.
 - Estorno e chargeback: na primeira versão, o webhook de estorno **não** anula o ciclo sozinho. Ele gera um alerta e o administrador anula pelo fluxo manual, que já tem auditoria.
 
-## Decisões necessárias de Gabriel
+## Decisões de Gabriel
 
-1. Aprovar a abordagem (cobrança avulsa por ciclo, gateway só confirma o pagamento).
-2. Escolher o provedor do sandbox: Asaas (recomendado) ou Mercado Pago.
-3. Autorizar a criação da conta de sandbox. É gratuita, mas é conta nova e quem cria é Gabriel.
-4. Mais tarde, se for cobrar de verdade: CPF ou MEI, e o provedor de produção. Isso é custo novo e precisa de autorização própria (AGENTS.md).
+Respondidas por Gabriel em 10/11/2026:
+
+1. **Abordagem aprovada:** cobrança avulsa por ciclo, e o gateway só confirma o pagamento.
+2. **Provedor escolhido: Mercado Pago**, já no sandbox. O adaptador implementado primeiro é o do Mercado Pago (preferência de checkout, webhook com `x-signature` em HMAC-SHA256, consulta em `GET /v1/payments/{id}`). O Asaas fica como alternativa documentada.
+3. **Conta de sandbox:** Gabriel cria a conta e a aplicação de teste no Mercado Pago em 11/11/2026. As credenciais de teste (Access Token e segredo do webhook) ficam só em variáveis do Railway do staging, nunca no Git nem no chat. A implementação que precisa de credencial espera essa etapa.
+
+Ainda em aberto: se for cobrar de verdade, CPF ou MEI e a conta de produção. Isso é custo novo e precisa de autorização própria (AGENTS.md).
 
 ## Fontes
 
