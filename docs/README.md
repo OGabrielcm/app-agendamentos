@@ -133,6 +133,7 @@ Todos com status historico.
 ### planejamento
 
 - [roadmap-execucao-v2](planejamento/roadmap-execucao-v2.md) — vigente.
+- [Plano de lançamento do Atendaly](planejamento/plano-lancamento-2026-11-10.md) — vigente. Fases e decisões de 10/11 até abrir a produção; não autoriza publicação.
 - [Avaliação do plano das 2 sprints até o MVP](planejamento/avaliacao-plano-mvp-2026-10-27.md) — vigente. Avaliação técnica de 27/10 contra a main; não decide produto.
 - [protocolo-revisao-cloud-2026-10-05](planejamento/protocolo-revisao-cloud-2026-10-05.md) — vigente.
 - [orquestracao-cloud-2026-10-05](planejamento/orquestracao-cloud-2026-10-05.md) — vigente.
