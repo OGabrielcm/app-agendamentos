@@ -1,6 +1,6 @@
 ---
 tags: [agenda, estado]
-atualizado_em: 2026-11-04
+atualizado_em: 2026-11-10
 ---
 
 # Estado atual
