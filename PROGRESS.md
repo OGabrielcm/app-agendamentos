@@ -10,6 +10,8 @@ Profissional autônomo: [ADR-79](ADR.md#adr-79--foco-no-autônomo-e-verificaçã
 
 Estado em 10/11/2026, depois de integrar as frentes 3 a 7 do plano ([#156](https://github.com/OGabrielcm/app-agendamentos/pull/156), [#159](https://github.com/OGabrielcm/app-agendamentos/pull/159), [#160](https://github.com/OGabrielcm/app-agendamentos/pull/160), [#181](https://github.com/OGabrielcm/app-agendamentos/pull/181), [#141](https://github.com/OGabrielcm/app-agendamentos/pull/141), [#144](https://github.com/OGabrielcm/app-agendamentos/pull/144) e [#182](https://github.com/OGabrielcm/app-agendamentos/pull/182)). A revisão segue a [ADR-95](ADR.md#adr-95--revisão-sem-codex-por-agente-revisor-independente).
 
+Próximas fases e decisões pendentes: [plano de lançamento](docs/planejamento/plano-lancamento-2026-11-10.md).
+
 | Ordem | Frente | Fonte de estado e próximo passo |
 | --- | --- | --- |
 | 1 | Envio de e-mail real | [#179](https://github.com/OGabrielcm/app-agendamentos/pull/179), em rascunho na sessão do domínio: atendaly.com comprado e verificado no Resend, transporte desligado por padrão. Faltam aprovação dos textos legais (D-C4), limpeza da retenção e autorização para destinatários reais |

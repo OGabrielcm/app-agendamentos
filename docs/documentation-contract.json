@@ -1175,6 +1175,12 @@
       "status": "historico"
     },
     {
+      "path": "docs/planejamento/plano-lancamento-2026-11-10.md",
+      "role": "planejamento",
+      "domain": "transversal",
+      "status": "vigente"
+    },
+    {
       "path": "docs/planejamento/avaliacao-plano-mvp-2026-10-27.md",
       "role": "planejamento",
       "domain": "transversal",
