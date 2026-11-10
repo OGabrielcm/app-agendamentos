@@ -28,11 +28,15 @@ Cada fase termina num estado que pode ser demonstrado. As fases 1 e 2 não depen
 
 ### Fase 1 — Fechar o fluxo de entrada (sem decisão pendente)
 
+**Estado em 10/11:** integrada na [#185](https://github.com/OGabrielcm/app-agendamentos/pull/185). O e2e real das telas de autenticação passou (5/5). A jornada completa de cadastro no staging depende do e-mail real (Fase 3): com o transporte local, o link não chega à pessoa.
+
 - Login com links "Criar conta" e "Esqueci minha senha", visíveis só quando `/api/acesso/recursos` diz que o recurso está ligado. Landing page como página inicial para quem não tem sessão, com os testes que entram pela raiz ajustados.
 - Ligar cadastro e recuperação no **staging sintético**, com a caixa de testes local, e percorrer a jornada inteira: landing → cadastro → link → senha → agenda → esqueci a senha.
 - Rodar o e2e real `auth-features-disabled-real.spec.ts`, que ainda não rodou em nenhum ambiente.
 
 ### Fase 2 — Plano pago pessoal (bloqueador de receita)
+
+**Estado em 10/11:** integrada na [#187](https://github.com/OGabrielcm/app-agendamentos/pull/187) ([ADR-96](../../ADR.md#adr-96--ciclo-pago-pessoal-registrado-pelo-administrador)). Contratação por e-mail para `contato@atendaly.com` até o gateway da [#186](https://github.com/OGabrielcm/app-agendamentos/pull/186) (Mercado Pago, sandbox).
 
 - Contrato curto e implementação do registro de ciclo pago pessoal pelo administrador global, espelhando o de empresas (ADR-70/75): registrar, renovar e anular, com auditoria. Gate de permissões e revisão independente (ADR-95).
 - Tela administrativa simples para isso e, na conta do autônomo, "Ver planos" com o botão de contato (D3).

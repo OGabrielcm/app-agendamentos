@@ -10,7 +10,7 @@ Profissional autônomo: [ADR-79](ADR.md#adr-79--foco-no-autônomo-e-verificaçã
 
 Estado em 10/11/2026, depois de integrar as frentes 3 a 7 do plano ([#156](https://github.com/OGabrielcm/app-agendamentos/pull/156), [#159](https://github.com/OGabrielcm/app-agendamentos/pull/159), [#160](https://github.com/OGabrielcm/app-agendamentos/pull/160), [#181](https://github.com/OGabrielcm/app-agendamentos/pull/181), [#141](https://github.com/OGabrielcm/app-agendamentos/pull/141), [#144](https://github.com/OGabrielcm/app-agendamentos/pull/144) e [#182](https://github.com/OGabrielcm/app-agendamentos/pull/182)). A revisão segue a [ADR-95](ADR.md#adr-95--revisão-sem-codex-por-agente-revisor-independente).
 
-Próximas fases e decisões pendentes: [plano de lançamento](docs/planejamento/plano-lancamento-2026-11-10.md).
+Próximas fases e decisões pendentes: [plano de lançamento](docs/planejamento/plano-lancamento-2026-11-10.md). Fases 1 e 2 integradas em 10/11 ([#185](https://github.com/OGabrielcm/app-agendamentos/pull/185), [#187](https://github.com/OGabrielcm/app-agendamentos/pull/187)); a suíte real de navegador voltou a passar inteira. Próxima: Fase 3 (e-mail real), que depende dos textos legais em revisão. Gateway: [#186](https://github.com/OGabrielcm/app-agendamentos/pull/186).
 
 | Ordem | Frente | Fonte de estado e próximo passo |
 | --- | --- | --- |
