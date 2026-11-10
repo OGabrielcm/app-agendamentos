@@ -102,6 +102,7 @@ test("não avisa antes dos 25 nem no plano pago", async ({ page }) => {
   await app(page, 30, 24);
   await expect(page.locator(".ag-quota")).toHaveCount(0);
   await page.unrouteAll({ behavior: "ignoreErrors" });
+  await page.goto("about:blank");
   await app(page, null, 40);
   await expect(page.locator(".ag-quota")).toHaveCount(0);
 });
