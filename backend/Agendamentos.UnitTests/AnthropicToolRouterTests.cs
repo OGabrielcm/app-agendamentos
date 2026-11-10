@@ -71,9 +71,13 @@ public sealed class AnthropicToolRouterTests
 
     private static HttpResponseMessage ToolUse(string name, object input) => Json(new
     {
-        id = "msg_1", type = "message", role = "assistant", model = "claude-haiku-5-5",
+        id = "msg_1",
+        type = "message",
+        role = "assistant",
+        model = "claude-haiku-5-5",
         content = new object[] { new { type = "tool_use", id = "toolu_1", name, input, caller = new { type = "direct" } } },
-        stop_reason = "tool_use", stop_sequence = (string?)null,
+        stop_reason = "tool_use",
+        stop_sequence = (string?)null,
         usage = new { input_tokens = 10, output_tokens = 5 }
     });
 
@@ -157,14 +161,59 @@ public sealed class AnthropicToolRouterTests
             .RouteAsync("apaga tudo", Today, Tools, CancellationToken.None);
         var text = await Router(new FakeApi(() => Json(new
         {
-            id = "msg_2", type = "message", role = "assistant", model = "claude-haiku-5-5",
+            id = "msg_2",
+            type = "message",
+            role = "assistant",
+            model = "claude-haiku-5-5",
             content = new object[] { new { type = "text", text = "Não sei ajudar com isso." } },
-            stop_reason = "end_turn", stop_sequence = (string?)null,
+            stop_reason = "end_turn",
+            stop_sequence = (string?)null,
             usage = new { input_tokens = 10, output_tokens = 5 }
         }))).RouteAsync("qual a capital da França?", Today, Tools, CancellationToken.None);
 
         Assert.Null(unknown);
         Assert.Null(text);
+    }
+
+    private sealed class FailingQuota : IAssistantModelQuota
+    {
+        public Task<bool> TryConsumeAsync(int dailyLimit, CancellationToken ct) =>
+            throw new InvalidOperationException("banco indisponível");
+    }
+
+    [Fact]
+    public async Task Quota_failure_falls_back_to_the_local_router_without_calling_the_api()
+    {
+        var api = new FakeApi(() => ToolUse("criar_atendimento", new { cliente = "Bruno" }));
+        var options = new AnthropicRouterOptions { Enabled = true };
+        var router = new AnthropicToolRouter(AnthropicToolRouter.Client("test", options, new HttpClient(api)), options,
+            new LocalKeywordRouter(), new FailingQuota(), NullLogger<AnthropicToolRouter>.Instance);
+
+        var route = await router.RouteAsync("resultado deste mês", Today, Tools, CancellationToken.None);
+
+        Assert.Empty(api.Bodies);
+        Assert.Equal("resumo_financeiro", route!.Tool);
+    }
+
+    [Fact]
+    public async Task Answer_without_a_tool_lets_the_local_router_try()
+    {
+        var api = new FakeApi(() => Json(new
+        {
+            id = "msg_3",
+            type = "message",
+            role = "assistant",
+            model = "claude-haiku-5-5",
+            content = new object[] { new { type = "text", text = "..." } },
+            stop_reason = "max_tokens",
+            stop_sequence = (string?)null,
+            usage = new { input_tokens = 10, output_tokens = 1024 }
+        }));
+
+        var route = await Router(api).RouteAsync("resultado deste mês", Today, Tools, CancellationToken.None);
+
+        Assert.Single(api.Bodies);
+        Assert.Equal("resumo_financeiro", route!.Tool);
     }
 
     [Fact]

@@ -86,18 +86,18 @@ public sealed class AnthropicToolRouter(IAnthropicClient? client, AnthropicRoute
     public async Task<AssistantRoute?> RouteAsync(string message, DateOnly today, IReadOnlyCollection<IMcpTool> tools,
         CancellationToken ct, string? expectedTool = null)
     {
-        if (client is null || !await quota.TryConsumeAsync(options.DailyRequestLimit, ct))
-            return await fallback.RouteAsync(message, today, tools, ct, expectedTool);
+        if (client is null) return await fallback.RouteAsync(message, today, tools, ct, expectedTool);
         var offered = expectedTool is null ? tools : tools.Where(x => x.Name == expectedTool).ToList();
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
         deadline.CancelAfter(TimeSpan.FromSeconds(options.TimeoutSeconds));
         try
         {
+            if (!await quota.TryConsumeAsync(options.DailyRequestLimit, deadline.Token))
+                return await fallback.RouteAsync(message, today, tools, ct, expectedTool);
             var response = await client.Messages.Create(BuildRequest(message, today, offered), deadline.Token);
-            return ReadRoute(response, offered);
+            return ReadRoute(response, offered) ?? await fallback.RouteAsync(message, today, tools, ct, expectedTool);
         }
-        catch (Exception error) when (!ct.IsCancellationRequested &&
-            error is AnthropicException or HttpRequestException or OperationCanceledException or JsonException)
+        catch (Exception error) when (!ct.IsCancellationRequested)
         {
             logger.LogWarning("Roteador Anthropic indisponível ({Error}); usando o roteador local.", error.GetType().Name);
             return await fallback.RouteAsync(message, today, tools, ct, expectedTool);
