@@ -184,10 +184,47 @@ test("login mantém o DOM de referência quando recursos estão desligados", asy
   await expect(
     page.getByRole("button", { name: "Entrar na agenda" }),
   ).toBeVisible();
+  await expect
+    .poll(
+      () =>
+        requests.filter((request) => request.path === "/api/acesso/recursos")
+          .length,
+    )
+    .toBe(1);
   expect(await loginSnapshot(page)).toEqual(loginBaseline);
-  expect(
-    requests.filter((request) => request.path === "/api/acesso/recursos"),
-  ).toHaveLength(0);
+});
+
+test("login mostra os links somente dos recursos ligados", async ({ page }) => {
+  await installAuthMocks(page, {
+    resources: { cadastro: true, recuperacaoSenha: true },
+  });
+  await page.goto("/#/login");
+  const forgot = page.getByRole("link", { name: "Esqueci minha senha" });
+  await expect(forgot).toBeVisible();
+  await expect(page.getByRole("link", { name: "Criar conta" })).toBeVisible();
+  await expect(page.locator(".login-help")).toHaveText(
+    /Entrou por convite e ainda não confirmou seu e-mail\?\s*Fale com o responsável pela sua conta\./,
+  );
+  await page.getByRole("link", { name: "Criar conta" }).click();
+  await expect(page).toHaveURL(/#\/cadastro$/);
+  await expect(page.getByLabel("Nome")).toBeVisible();
+  await page.goto("/#/login");
+  await page.getByRole("link", { name: "Esqueci minha senha" }).click();
+  await expect(page).toHaveURL(/#\/esqueci-senha$/);
+  await expect(page.getByRole("button", { name: "Enviar link" })).toBeVisible();
+});
+
+test("login com só a recuperação ligada não oferece cadastro", async ({
+  page,
+}) => {
+  await installAuthMocks(page, {
+    resources: { cadastro: false, recuperacaoSenha: true },
+  });
+  await page.goto("/#/login");
+  await expect(
+    page.getByRole("link", { name: "Esqueci minha senha" }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Criar conta" })).toHaveCount(0);
 });
 
 test("rota de cadastro desligada mostra o login original sem consultar configuração", async ({
@@ -246,7 +283,10 @@ test("verificação de e-mail exige recuperação de senha", async ({ page }) =>
   await expect(
     page.getByRole("button", { name: "Entrar na agenda" }),
   ).toBeVisible();
-  expect(await loginSnapshot(page)).toEqual(loginBaseline);
+  await expect(page.getByRole("link", { name: "Criar conta" })).toBeVisible();
+  const snapshot = await loginSnapshot(page);
+  expect({ ...snapshot, links: [] }).toEqual(loginBaseline);
+  expect(snapshot.links).toEqual([expect.stringMatching(/#\/cadastro$/)]);
   expect(
     requests.some((request) => request.path === "/api/acesso/verificar-email"),
   ).toBe(false);

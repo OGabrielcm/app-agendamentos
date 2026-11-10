@@ -208,6 +208,8 @@ export default function App() {
         <Spinner label="Conferindo seu acesso…" />
       </main>
     );
+  if (!session && professionalMode && !reason && /^#?\/?$/.test(hash))
+    return <LandingPage />;
   if (!session)
     return (
       <Login
@@ -254,6 +256,7 @@ function Login({
 }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const resources = useAuthResources(true, 0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function submit(event: FormEvent) {
@@ -360,16 +363,34 @@ function Login({
                 placeholder="Sua senha"
               />
             </label>
+            {resources.recuperacaoSenha ? (
+              <a className="login-forgot" href="#/esqueci-senha">
+                Esqueci minha senha
+              </a>
+            ) : null}
             <button className="button primary" disabled={busy}>
               {busy ? "Entrando…" : "Entrar na agenda"}
               <Icon name="arrow" size={17} />
             </button>
           </form>
-          <p className="login-help">
-            Precisa de acesso ou esqueceu a senha?
-            <br />
-            Fale com o responsável pela sua conta.
-          </p>
+          {resources.cadastro ? (
+            <p className="login-signup">
+              Não tem conta? <a href="#/cadastro">Criar conta</a>
+            </p>
+          ) : null}
+          {resources.recuperacaoSenha ? (
+            <p className="login-help">
+              Entrou por convite e ainda não confirmou seu e-mail?
+              <br />
+              Fale com o responsável pela sua conta.
+            </p>
+          ) : (
+            <p className="login-help">
+              Precisa de acesso ou esqueceu a senha?
+              <br />
+              Fale com o responsável pela sua conta.
+            </p>
+          )}
         </div>
         <p className="login-footnote">
           {professionalMode

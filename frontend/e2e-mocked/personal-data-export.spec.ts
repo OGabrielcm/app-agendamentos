@@ -131,6 +131,8 @@ async function mockAccount(
       await route.fulfill({ status: 204 });
     } else if (path === "/api/auth/login") {
       await respond(route, session(accountB));
+    } else if (path === "/api/acesso/recursos") {
+      await respond(route, { cadastro: false, recuperacaoSenha: false });
     } else {
       throw new Error(`Endpoint não previsto no teste: ${path}`);
     }
