@@ -633,7 +633,7 @@ public sealed class CustomerMergePreviewTests(PostgresFixture fixture) : Databas
     {
         var connection = await Fixture.CreateEmptyDatabaseAsync();
         await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connection).Options);
-        await db.GetService<IMigrator>().MigrateAsync("20261008221200_AddCustomerIdentityMerges");
+        await db.Database.MigrateAsync();
         await using var api = new TestApi(connection);
         var (owner, _) = await Account(api);
         using var account = owner;
@@ -672,8 +672,15 @@ public sealed class CustomerMergePreviewTests(PostgresFixture fixture) : Databas
         Assert.Empty(await db.ContextBookings.AsNoTracking().Select(x => x.IdentityCustomerId).ToArrayAsync());
         Assert.Empty(await db.BookingChangeProposals.AsNoTracking().Select(x => x.IdentityCustomerId).ToArrayAsync());
 
-        var error = await Assert.ThrowsAnyAsync<Exception>(() => db.GetService<IMigrator>()
-            .MigrateAsync("20261007133522_AddManualBookingReceipts"));
+        var script = db.GetService<IMigrator>().GenerateScript("20261008221200_AddCustomerIdentityMerges",
+            "20261007133522_AddManualBookingReceipts", MigrationsSqlGenerationOptions.NoTransactions);
+        Exception? error;
+        await using (var transaction = await db.Database.BeginTransactionAsync())
+        {
+            error = await Record.ExceptionAsync(() => db.Database.ExecuteSqlRawAsync(script));
+            await transaction.RollbackAsync();
+        }
+        Assert.NotNull(error);
         var postgres = Assert.IsType<PostgresException>(ExceptionChain(error).FirstOrDefault(x => x is PostgresException));
         Assert.Contains("Cannot roll back persisted customer identity merges", postgres.MessageText);
 

@@ -38,6 +38,7 @@ public sealed class ProfessionalFinanceSummaryService(IDbContextFactory<AppDbCon
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
         await db.Database.ExecuteSqlRawAsync("SET TRANSACTION READ ONLY", ct);
         await credential.VerifyAsync(db, clock, ct);
+        await PlanEntitlementPolicy.EnsurePersonalFinanceAsync(db, credential.Actor, clock.GetUtcNow().UtcDateTime, ct);
         var receipts = db.Set<ManualBookingReceipt>().AsNoTracking()
             .Where(x => x.ReceiverKind == ManualReceiptReceiverKind.Personal && x.PersonalOwnerId == actor);
         var rows = await db.ContextBookings.AsNoTracking()

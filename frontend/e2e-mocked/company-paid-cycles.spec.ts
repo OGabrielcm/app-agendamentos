@@ -316,7 +316,7 @@ for (const commandState of ["Applied", "NotFound"] as const) {
     const created = cycle({
       id: "00000000-0000-4000-8000-000000000a06",
     });
-    const log = await app(page, {
+    await app(page, {
       register: (route, body) => {
         posts.push(body);
         if (posts.length === 1) return route.fulfill({ status: 502, body: "" });
@@ -368,13 +368,17 @@ for (const commandState of ["Applied", "NotFound"] as const) {
     await expect(
       page.getByRole("button", { name: "Verificar registro", exact: true }),
     ).toBeVisible();
+    const firstCommandId = posts[0].commandId as string;
+    const expectedCommandPath = `${base}/comandos/${firstCommandId}`;
+    const lookupRequest = page.waitForRequest(
+      (request) =>
+        request.method() === "GET" &&
+        new URL(request.url()).pathname === expectedCommandPath,
+    );
     await page.getByRole("button", { name: "Verificar registro" }).click();
 
-    const firstCommandId = posts[0].commandId as string;
-    const lookup = log.requests.find((request) =>
-      request.path.includes("/comandos/"),
-    );
-    expect(lookup?.path).toBe(`${base}/comandos/${firstCommandId}`);
+    const lookup = await lookupRequest;
+    expect(new URL(lookup.url()).pathname).toBe(expectedCommandPath);
     if (commandState === "Applied") {
       await expect(page.getByText(/^Ciclo registrado:/)).toBeVisible();
       expect(posts).toHaveLength(1);

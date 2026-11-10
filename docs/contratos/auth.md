@@ -20,6 +20,16 @@ JWT permanece em memória. Na E2, uma sessão opaca em cookie HttpOnly permite r
 
 ## Criar a primeira conta
 
+### Cadastro aberto sintético, desligado por padrão
+
+O backend de cadastro exige `Signup__Enabled=true` e `Email__AccountMessages=true`, somente com contas no domínio sintético configurado. Ambos permanecem falsos no staging. `GET /api/acesso/recursos` informa as duas capacidades públicas; `cadastro/configuracao` fornece nome do app e versão/URLs dos avisos configurados somente quando o cadastro está habilitado. A configuração legal começa vazia: D-C4 continua bloqueante para dados reais, sem texto de privacidade ou termos inventado pelo código.
+
+`POST /api/acesso/cadastro` recebe `{nome,email,aceiteVersao}` e retorna um `202` genérico. Nome e versão são provisórios; nenhum aceite é persistido no pedido anônimo. A conta pendente não tem senha nem privilégios e não pode entrar, verificar e-mail ou recuperar senha por outra finalidade. A cota global é de 50 contas novas por hora, contada por `SignupCreatedAtUtc` imutável, inclusive depois da ativação. Reenvios e login não consomem essa cota; com a cota cheia, endereço novo recebe o mesmo `202`, sem conta ou job novo.
+
+O link nasce no despacho, no fragmento `#/ativar?source=signup&token=...`. `POST /api/acesso/cadastro/consultar` recebe `{token}` sem consumi-lo. No consumo em `definir-senha`, nome e `aceiteVersao` são exigidos novamente; senha, nome confirmado, prova de aceite, confirmação do e-mail, ativação e auditoria são gravados na mesma transação. Aviso desatualizado recebe `409 AVISO_DESATUALIZADO` com a versão vigente, sem consumir o link.
+
+O prazo é de sete dias desde o último pedido, revalidado pelo relógio do banco na reserva, consulta, consumo e limpeza. O link vale no máximo 24 horas e nunca ultrapassa esse prazo. A rotina diária percorre lotes: preserva contas com convites, auditoria ou outras FKs, expirando o cadastro e cancelando/cercando jobs; só remove conta sem histórico e com todos os jobs finais, junto das próprias mensagens e links. Contas ativadas não entram na limpeza. [Contrato aprovado na #102](../propostas/contrato-cadastro-aberto-2026-10-19.md).
+
 Depois de aplicar as migrations, com as variáveis carregadas e build Release atualizado:
 
 ```bash
@@ -35,6 +45,16 @@ Uma pessoa pode atuar como profissional em uma empresa mediante convite e aceite
 Publicado para teste interno em `681e9e5`: o proprietário pode convidar alguém **sem conta** para sua empresa por um link vinculado ao acordo. Esse link cria apenas uma conta pendente, sem `CanManageUsers`; a pessoa vê horários e função antes de definir senha, entra e aceita ou recusa o vínculo separadamente. Um e-mail já cadastrado nunca recebe link empresarial para redefinir senha. O compartilhamento ainda é manual e não verifica o e-mail; [contrato e limites](empresas/sdd-v2-cadastro-pelo-convite.md).
 
 ## Recuperar acesso
+
+### Fluxos sintéticos de verificação e recuperação
+
+Com `Email__AccountMessages=true` somente em testes sintéticos, `POST /api/acesso/recuperar-senha` recebe `{email}` e devolve o mesmo `202` genérico para contas elegíveis ou não. Apenas conta habilitada, sem convite pendente, com e-mail confirmado no domínio sintético configurado gera job. A política por instância permite cinco pedidos por IP em 15 minutos; excesso recebe `429` com `Retry-After`. A fila impõe três jobs do mesmo tipo por conta em uma hora, com intervalo de 60 segundos, compartilhados pelo banco entre instâncias.
+
+`POST /api/acesso/solicitar-verificacao-email` exige autenticação e só enfileira; `POST /api/acesso/verificar-email` recebe `{token}`, aceita exclusivamente finalidade `verificacao` e confirma o e-mail junto do consumo e da auditoria, sem mudar senha ou revogar sessões. Recuperação continua em `POST /api/acesso/definir-senha`: troca senha/stamp, revoga credenciais anteriores e enfileira aviso local na mesma transação. A recuperação administrativa continua funcionando para e-mails não confirmados, inclusive com a flag desligada.
+
+As três rotas novas ficam desligadas por padrão e respondem `404` com a flag desativada. Nenhum endpoint devolve segredo de mensagem self-service. Não há provedor externo ou mudança no login publicado nesta etapa. Regras completas: [contrato aprovado na #96](../propostas/contrato-email-verificacao-recuperacao-2026-10-19.md).
+
+O encaminhamento de IP/protocolo fica desligado por padrão (`TrustedProxies__Enabled=false`). Antes de habilitá-lo em um ambiente autorizado, configure somente os IPs dos proxies de fato confiáveis em `TrustedProxies__Addresses__0`, etc. A lista vazia ou inválida bloqueia o startup quando habilitado; não se confia em headers de peers fora da lista. O limite é de um salto. Não usar uma faixa universal nem presumir IPs do Railway; a configuração operacional continua pendente de inspeção antes da ativação dos fluxos.
 
 O operador do ambiente pode redefinir explicitamente a senha:
 

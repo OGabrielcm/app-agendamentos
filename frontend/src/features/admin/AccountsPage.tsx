@@ -17,6 +17,7 @@ type Account = {
   habilitada: boolean;
   gerenciaContas: boolean;
   convitePendente: boolean;
+  cadastroPendente?: boolean;
 };
 type Link = { token: string; expiraEm: string; finalidade: string };
 function checkedLink(link: Link) {
@@ -98,13 +99,15 @@ export default function AccountsPage({ api }: { api: Api }) {
                   </p>
                 </div>
                 <span
-                  className={`badge ${account.habilitada ? "active" : "neutral"}`}
+                  className={`badge ${account.habilitada && !account.cadastroPendente ? "active" : "neutral"}`}
                 >
                   {!account.habilitada
                     ? "Bloqueada"
-                    : account.convitePendente
-                      ? "Convite pendente"
-                      : "Habilitada"}
+                    : account.cadastroPendente
+                      ? "Cadastro pendente"
+                      : account.convitePendente
+                        ? "Convite pendente"
+                        : "Habilitada"}
                 </span>
                 <div className="row-actions">
                   <button
@@ -114,14 +117,16 @@ export default function AccountsPage({ api }: { api: Api }) {
                   >
                     Editar acesso
                   </button>
-                  <button
-                    className="text-button"
-                    disabled={!account.habilitada || Boolean(busyId)}
-                    aria-label={`Gerar link para ${account.nome}`}
-                    onClick={() => void newLink(account)}
-                  >
-                    {busyId === account.id ? "Gerando…" : "Gerar link"}
-                  </button>
+                  {!account.cadastroPendente ? (
+                    <button
+                      className="text-button"
+                      disabled={!account.habilitada || Boolean(busyId)}
+                      aria-label={`Gerar link para ${account.nome}`}
+                      onClick={() => void newLink(account)}
+                    >
+                      {busyId === account.id ? "Gerando…" : "Gerar link"}
+                    </button>
+                  ) : null}
                 </div>
               </article>
             ))}

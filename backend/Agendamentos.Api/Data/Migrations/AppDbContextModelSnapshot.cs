@@ -71,6 +71,143 @@ namespace Agendamentos.Api.Data.Migrations
                     b.ToTable("AccountLinks");
                 });
 
+            modelBuilder.Entity("Agendamentos.Api.Accounts.AccountMessageAttempt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("AccountLinkId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("FailureCode")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<DateTime?>("FinishedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Generation")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("JobId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("ProviderMessageId")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime>("ReservedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountLinkId")
+                        .IsUnique();
+
+                    b.HasIndex("JobId", "Generation")
+                        .IsUnique();
+
+                    b.HasIndex("JobId", "Kind");
+
+                    b.ToTable("AccountMessageAttempts", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AccountMessageAttempt_Generation", "\"Generation\" BETWEEN 1 AND 3");
+
+                            t.HasCheckConstraint("CK_AccountMessageAttempt_LinkKind", "(\"Kind\" IN ('SenhaAlterada','AvisoCadastroExistente') AND \"AccountLinkId\" IS NULL) OR (\"Kind\" IN ('VerificacaoEmail','RecuperacaoSenha','ConfirmacaoCadastro') AND \"AccountLinkId\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_AccountMessageAttempt_Outcome", "\"Outcome\" IN ('Reservada','Aceita','Capturada','Falhou','Ambigua','Substituida')");
+                        });
+                });
+
+            modelBuilder.Entity("Agendamentos.Api.Accounts.AccountMessageCapture", b =>
+                {
+                    b.Property<Guid>("AttemptId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CapturedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("AttemptId");
+
+                    b.ToTable("AccountMessageCaptures", (string)null);
+                });
+
+            modelBuilder.Entity("Agendamentos.Api.Accounts.AccountMessageJob", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CurrentAttemptId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("FailureCode")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTime?>("LeaseUntilUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("NextAttemptAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("SentAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CurrentAttemptId", "Id");
+
+                    b.HasIndex("Status", "NextAttemptAtUtc");
+
+                    b.HasIndex("UserId", "Kind")
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 'Queued'");
+
+                    b.HasIndex("UserId", "Kind", "CreatedAtUtc");
+
+                    b.ToTable("AccountMessageJobs", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AccountMessageJob_Budget", "\"AttemptCount\" BETWEEN 0 AND 3");
+
+                            t.HasCheckConstraint("CK_AccountMessageJob_Kind", "\"Kind\" IN ('VerificacaoEmail','RecuperacaoSenha','SenhaAlterada','ConfirmacaoCadastro','AvisoCadastroExistente')");
+
+                            t.HasCheckConstraint("CK_AccountMessageJob_Lease", "(\"Status\" = 'Sending' AND \"CurrentAttemptId\" IS NOT NULL AND \"LeaseUntilUtc\" IS NOT NULL) OR (\"Status\" <> 'Sending' AND \"CurrentAttemptId\" IS NULL AND \"LeaseUntilUtc\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_AccountMessageJob_Status", "\"Status\" IN ('Queued','Sending','Sent','Captured','Failed','Cancelled')");
+                        });
+                });
+
             modelBuilder.Entity("Agendamentos.Api.Accounts.AuditEvent", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2000,6 +2137,9 @@ namespace Agendamentos.Api.Data.Migrations
                     b.Property<Guid>("PaidById")
                         .HasColumnType("uuid");
 
+                    b.Property<DateOnly?>("PaidOn")
+                        .HasColumnType("date");
+
                     b.Property<Guid>("PersonalOwnerId")
                         .HasColumnType("uuid");
 
@@ -2020,6 +2160,8 @@ namespace Agendamentos.Api.Data.Migrations
                             t.HasCheckConstraint("CK_PersonalExpensePayment_Author", "\"PaidById\" = \"PersonalOwnerId\"");
 
                             t.HasCheckConstraint("CK_PersonalExpensePayment_Identity", "\"Id\" <> '00000000-0000-0000-0000-000000000000'::uuid AND \"CommandId\" <> '00000000-0000-0000-0000-000000000000'::uuid AND \"ExpenseId\" <> '00000000-0000-0000-0000-000000000000'::uuid AND \"PersonalOwnerId\" <> '00000000-0000-0000-0000-000000000000'::uuid");
+
+                            t.HasCheckConstraint("CK_PersonalExpensePayment_PaidOn", "\"PaidOn\" IS NULL OR \"PaidOn\" BETWEEN DATE '2000-01-01' AND DATE '2099-12-31'");
                         });
                 });
 
@@ -2125,6 +2267,11 @@ namespace Agendamentos.Api.Data.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("text");
 
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("now()");
+
                     b.Property<string>("Email")
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
@@ -2157,14 +2304,30 @@ namespace Agendamentos.Api.Data.Migrations
                     b.Property<bool>("PendingInvitation")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("PendingSignup")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("PhoneNumber")
                         .HasColumnType("text");
 
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("boolean");
 
+                    b.Property<DateTime?>("PrivacyAcceptedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("PrivacyNoticeVersion")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("text");
+
+                    b.Property<DateTime?>("SignupCreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("SignupRequestedAtUtc")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<bool>("TwoFactorEnabled")
                         .HasColumnType("boolean");
@@ -2183,8 +2346,18 @@ namespace Agendamentos.Api.Data.Migrations
                         .IsUnique()
                         .HasDatabaseName("UserNameIndex");
 
+                    b.HasIndex("SignupCreatedAtUtc");
+
+                    b.HasIndex("PendingSignup", "SignupRequestedAtUtc");
+
                     b.ToTable("AspNetUsers", null, t =>
                         {
+                            t.HasCheckConstraint("CK_Account_PrivacyConsent", "(\"PrivacyNoticeVersion\" IS NULL) = (\"PrivacyAcceptedAtUtc\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_Account_SignupInvitation", "NOT (\"PendingInvitation\" AND \"PendingSignup\")");
+
+                            t.HasCheckConstraint("CK_Account_SignupState", "(\"PendingSignup\" AND \"SignupRequestedAtUtc\" IS NOT NULL AND \"SignupCreatedAtUtc\" IS NOT NULL AND \"PasswordHash\" IS NULL AND NOT \"EmailConfirmed\" AND NOT \"CanManageUsers\") OR (NOT \"PendingSignup\" AND \"SignupRequestedAtUtc\" IS NULL)");
+
                             t.HasCheckConstraint("CK_Usuario_Nome", "length(btrim(\"Nome\")) > 0");
                         });
                 });
@@ -2364,6 +2537,45 @@ namespace Agendamentos.Api.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Agendamentos.Api.Accounts.AccountMessageAttempt", b =>
+                {
+                    b.HasOne("Agendamentos.Api.Accounts.AccountLink", null)
+                        .WithMany()
+                        .HasForeignKey("AccountLinkId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Agendamentos.Api.Accounts.AccountMessageJob", null)
+                        .WithMany()
+                        .HasForeignKey("JobId", "Kind")
+                        .HasPrincipalKey("Id", "Kind")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Agendamentos.Api.Accounts.AccountMessageCapture", b =>
+                {
+                    b.HasOne("Agendamentos.Api.Accounts.AccountMessageAttempt", null)
+                        .WithMany()
+                        .HasForeignKey("AttemptId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Agendamentos.Api.Accounts.AccountMessageJob", b =>
+                {
+                    b.HasOne("Agendamentos.Api.Models.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Agendamentos.Api.Accounts.AccountMessageAttempt", null)
+                        .WithMany()
+                        .HasForeignKey("CurrentAttemptId", "Id")
+                        .HasPrincipalKey("Id", "JobId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Agendamentos.Api.Accounts.BrowserSession", b =>

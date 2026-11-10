@@ -115,6 +115,8 @@ const statusLabel: Record<Item["status"], string> = {
   Faltou: "Faltou",
 };
 const reasonText: Record<string, string> = {
+  FINANCEIRO_BLOQUEADO:
+    "O Financeiro está bloqueado sem plano pago ou teste vigente.",
   PERSONAL_FINANCIAL_RIGHT_REQUIRED:
     "Registrar pagamento faz parte do plano pago.",
   FINANCIAL_SNAPSHOT_REQUIRED: "Este atendimento não tem preço registrado.",
@@ -209,9 +211,12 @@ export default function ProfessionalFinancePage({
   const zone = useQuery<{ timeZoneId: string }>("finance-zone", (signal) =>
     api("/api/v2/fuso-horario", { signal }),
   );
-  const rights = useQuery<{ canCreateFinancialEntries: boolean }>(
-    "finance-rights",
-    (signal) => api("/api/v2/particular/direitos", { signal }),
+  const rights = useQuery<{
+    state?: string;
+    canCreateFinancialEntries: boolean;
+    financeTrialEndsAtUtc?: string | null;
+  }>("finance-rights", (signal) =>
+    api("/api/v2/particular/direitos", { signal }),
   );
   const pix = useQuery<{ pixKey: string | null }>("pix-key", (signal) =>
     api(pixKeyPath, { signal }),
@@ -306,7 +311,11 @@ export default function ProfessionalFinancePage({
           </div>
         </header>
         <div className="panel access-panel fin-offer">
-          <h2>O Financeiro faz parte do plano pago</h2>
+          <h2>
+            {rights.data?.state === "Expired"
+              ? "Seu plano pago venceu"
+              : "O teste grátis do Financeiro terminou"}
+          </h2>
           <p>Por R$ 50,00 por mês, você passa a:</p>
           <ul>
             <li>registrar pagamentos com Pix, cartão ou dinheiro;</li>
@@ -314,9 +323,17 @@ export default function ProfessionalFinancePage({
             <li>acompanhar o recebido por dia e por forma de pagamento.</li>
           </ul>
           <p>Para contratar, fale com o administrador da sua conta.</p>
+          <p>
+            Seus dados continuam seus: a exportação fica liberada em{" "}
+            <a href="#/conta">Minha conta</a>, na aba Segurança e dados.
+          </p>
         </div>
       </section>
     );
+  const trialEnds = rights.data?.financeTrialEndsAtUtc;
+  const trialDays = trialEnds
+    ? Math.max(1, Math.ceil((Date.parse(trialEnds) - Date.now()) / 86400000))
+    : null;
   const data = summary.data;
   const monthName = current
     ? dateLabel(current, { month: "long" }).replace(/^./, (c) =>
@@ -373,10 +390,9 @@ export default function ProfessionalFinancePage({
       ? expenses.data
           .filter((item) => {
             if (!item.paidAtUtc) return false;
-            const day = officeStamp(zoneId, new Date(item.paidAtUtc)).slice(
-              0,
-              10,
-            );
+            const day =
+              item.paidOn ??
+              officeStamp(zoneId, new Date(item.paidAtUtc)).slice(0, 10);
             return day >= from && day <= to;
           })
           .reduce((total, item) => total + item.amountCents, 0)
@@ -469,6 +485,14 @@ export default function ProfessionalFinancePage({
           <p>Quanto entrou, quanto falta receber e como seus clientes pagam.</p>
         </div>
       </header>
+      {trialDays !== null ? (
+        <p className="ag-check warn fin-trial" role="status">
+          {trialDays <= 1
+            ? "Último dia do teste grátis do Financeiro."
+            : `Teste grátis do Financeiro: faltam ${trialDays} dias.`}{" "}
+          Depois, o Financeiro passa a ser do plano pago.
+        </p>
+      ) : null}
       <div className="pro-tabs" role="tablist" aria-label="Financeiro">
         {tabs.map((item) => (
           <button
@@ -843,6 +867,7 @@ export default function ProfessionalFinancePage({
                       api={api}
                       actorId={actorId}
                       variant="list"
+                      today={current}
                       items={periodSpent}
                       changed={() => setExpenseVersion((value) => value + 1)}
                     />
@@ -947,6 +972,7 @@ export default function ProfessionalFinancePage({
           api={api}
           actorId={actorId}
           variant="form"
+          today={current}
           close={() => setRegistering(false)}
           changed={() => {
             setExpenseVersion((value) => value + 1);

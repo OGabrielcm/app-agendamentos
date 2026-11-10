@@ -75,7 +75,7 @@ public static class AuthenticationSetup
                         var principal = context.Principal!;
                         var manager = context.HttpContext.RequestServices.GetRequiredService<UserManager<Usuario>>();
                         var user = Guid.TryParse(principal.FindFirstValue("sub"), out var id) ? await manager.FindByIdAsync(id.ToString()) : null;
-                        if (user is null || !user.AccessEnabled || user.PendingInvitation || user.CanManageUsers != (principal.FindFirstValue("manageUsers") == "true") || user.SecurityStamp != principal.FindFirstValue("sst"))
+                        if (user is null || !user.AccessEnabled || user.PendingInvitation || user.PendingSignup || user.CanManageUsers != (principal.FindFirstValue("manageUsers") == "true") || user.SecurityStamp != principal.FindFirstValue("sst"))
                             context.Fail("Credencial inválida.");
                         else if (principal.FindFirstValue("sid") is string rawSession)
                         {
@@ -96,13 +96,20 @@ public static class AuthenticationSetup
             options.AddPolicy("login", context => RateLimitPartition.GetFixedWindowLimiter(
                 context.Connection.RemoteIpAddress?.ToString() ?? "local",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+            options.AddPolicy("password-recovery", context => RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "local",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(15), QueueLimit = 0 }));
+            options.AddPolicy("signup", context => RateLimitPartition.GetFixedWindowLimiter(
+                context.Connection.RemoteIpAddress?.ToString() ?? "local",
+                _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromHours(1), QueueLimit = 0 }));
             options.AddPolicy("client-link", context => RateLimitPartition.GetFixedWindowLimiter(
                 context.Connection.RemoteIpAddress?.ToString() ?? "local",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
             options.OnRejected = async (context, ct) =>
             {
                 context.HttpContext.Response.StatusCode = 429;
-                context.HttpContext.Response.Headers.RetryAfter = "60";
+                context.HttpContext.Response.Headers.RetryAfter = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter)
+                    ? Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(System.Globalization.CultureInfo.InvariantCulture) : "60";
                 await context.HttpContext.Response.WriteAsJsonAsync(new ApiError("TENTATIVAS_EXCEDIDAS", "Aguarde antes de tentar novamente."), ct);
             };
         });

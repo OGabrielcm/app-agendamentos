@@ -37,15 +37,20 @@ type Props = {
   close?: () => void;
   done?: (notice: string) => void;
   changed?: () => void;
+  today?: string;
 };
 type Rights = { canCreateFinancialEntries: boolean };
 
-const emptyForm = (): ExpenseForm => ({
+const emptyForm = (paid = false): ExpenseForm => ({
   amount: "",
   occurrenceDate: "",
   category: "",
   description: "",
+  ...(paid ? { paid: true, paidOn: "" } : {}),
 });
+
+const shortDate = (date: string) =>
+  dateLabel(date, { day: "numeric", month: "short" });
 
 function instantLabel(value: string) {
   return `${new Date(value).toLocaleString("pt-BR", {
@@ -61,6 +66,7 @@ export default function PersonalExpensesPanel({
   close,
   done,
   changed,
+  today,
 }: Props) {
   const storageKey = expenseCommandStorageKey(actorId);
   const [cursor, setCursor] = useState<string | null>(null);
@@ -88,7 +94,10 @@ export default function PersonalExpensesPanel({
   const request = useRef<AbortController | null>(null);
   const running = useRef(false);
   const payload = useRef<CreatePersonalExpensePayload | null>(null);
-  const [form, setForm] = useState<ExpenseForm>(emptyForm);
+  const [form, setForm] = useState<ExpenseForm>(() =>
+    emptyForm(variant === "form"),
+  );
+  const [paidOn, setPaidOn] = useState(today ?? "");
   const [pending, setPending] = useState<PendingExpenseCommand | null>(null);
   const [retryReady, setRetryReady] = useState(false);
   const [storageBlocked, setStorageBlocked] = useState(false);
@@ -135,9 +144,13 @@ export default function PersonalExpensesPanel({
     setConfirming(null);
     const text =
       kind === "Create"
-        ? `Despesa registrada: ${formatBrlCents(expense.amountCents)}, ocorrida em ${dateLabel(expense.occurrenceDate)}.`
-        : `Despesa marcada como paga em ${instantLabel(expense.paidAtUtc!)}.`;
-    if (kind === "Create") setForm(emptyForm());
+        ? expense.status === "Paid" && expense.paidOn
+          ? `Despesa registrada como paga: ${formatBrlCents(expense.amountCents)}, paga em ${dateLabel(expense.paidOn)}.`
+          : `Despesa registrada: ${formatBrlCents(expense.amountCents)}, ocorrida em ${dateLabel(expense.occurrenceDate)}.`
+        : variant === "list" && expense.paidOn
+          ? `Despesa marcada como paga em ${dateLabel(expense.paidOn)}.`
+          : `Despesa marcada como paga em ${instantLabel(expense.paidAtUtc!)}.`;
+    if (kind === "Create") setForm(emptyForm(variant === "form"));
     page.reload();
     changed?.();
     if (variant === "form" && kind === "Create" && done) done(text);
@@ -210,7 +223,7 @@ export default function PersonalExpensesPanel({
   async function send(
     kind: "Create" | "MarkPaid",
     expenseId: string | null,
-    body: CreatePersonalExpensePayload | { commandId: string },
+    body: CreatePersonalExpensePayload | { commandId: string; paidOn?: string },
   ) {
     const controller = begin();
     if (!controller) return;
@@ -240,7 +253,9 @@ export default function PersonalExpensesPanel({
       if (
         kind === "Create"
           ? !sameCreatedExpense(expense, body as CreatePersonalExpensePayload)
-          : expense.id !== expenseId || expense.status !== "Paid"
+          : expense.id !== expenseId ||
+            expense.status !== "Paid" ||
+            (body.paidOn !== undefined && expense.paidOn !== body.paidOn)
       )
         throw new Error("O resultado não corresponde ao registro enviado.");
       complete(expense, kind);
@@ -274,24 +289,39 @@ export default function PersonalExpensesPanel({
     );
     if (!current) {
       setError(
-        "Confira o valor positivo em reais, a data de ocorrência e os textos sem quebras de linha.",
+        form.paid
+          ? "Confira o valor positivo em reais, as datas e os textos sem quebras de linha."
+          : "Confira o valor positivo em reais, a data de ocorrência e os textos sem quebras de linha.",
       );
+      return;
+    }
+    if (current.paidOn && today && current.paidOn > today) {
+      setError("A data do pagamento não pode ser depois de hoje.");
       return;
     }
     payload.current = current;
     void send("Create", null, current);
   }
 
-  function markPaid(expense: PersonalExpense) {
+  function markPaid(expense: PersonalExpense, date?: string) {
     if (pending && (pending.kind !== "MarkPaid" || !retryReady)) return;
+    if (date && today && date > today) {
+      setError("A data do pagamento não pode ser depois de hoje.");
+      return;
+    }
     const commandId =
       pending?.kind === "MarkPaid" && pending.expenseId === expense.id
         ? pending.commandId
         : crypto.randomUUID();
-    void send("MarkPaid", expense.id, { commandId });
+    void send("MarkPaid", expense.id, {
+      commandId,
+      ...(date ? { paidOn: date } : {}),
+    });
   }
 
-  const field = (name: keyof ExpenseForm) => ({
+  const field = (
+    name: "amount" | "occurrenceDate" | "category" | "description",
+  ) => ({
     value: form[name],
     disabled: busy || !canCreate || storageBlocked,
     onChange: (event: { target: { value: string } }) =>
@@ -310,7 +340,12 @@ export default function PersonalExpensesPanel({
     </p>
   ) : null;
   const createForm = (
-    <form className="form-grid" onSubmit={submit} aria-label="Nova despesa">
+    <form
+      className="form-grid"
+      onSubmit={submit}
+      aria-label="Nova despesa"
+      noValidate
+    >
       <label>
         Valor (R$)
         <input inputMode="decimal" placeholder="0,00" {...field("amount")} />
@@ -332,6 +367,53 @@ export default function PersonalExpensesPanel({
         Descrição
         <input maxLength={500} {...field("description")} />
       </label>
+      {variant === "form" ? (
+        <div className="fin-paid">
+          <span id="fin-paid-label">Já foi paga?</span>
+          <div
+            className="fin-seg"
+            role="group"
+            aria-labelledby="fin-paid-label"
+          >
+            {(
+              [
+                [true, "Sim"],
+                [false, "Não"],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={Boolean(form.paid) === value}
+                disabled={busy || !canCreate || storageBlocked}
+                onClick={() =>
+                  setForm((current) => ({ ...current, paid: value }))
+                }
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {form.paid ? (
+            <label>
+              Paga em
+              <input
+                type="date"
+                min="2000-01-01"
+                max={today || "2099-12-31"}
+                value={form.paidOn || form.occurrenceDate}
+                disabled={busy || !canCreate || storageBlocked}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    paidOn: event.target.value,
+                  }))
+                }
+              />
+            </label>
+          ) : null}
+        </div>
+      ) : null}
       <button
         className="button primary"
         type="submit"
@@ -384,19 +466,71 @@ export default function PersonalExpensesPanel({
         retryReady
       ));
   const confirmDialog = confirming ? (
-    <Confirm
-      title="Marcar despesa como paga"
-      text={`${confirming.category}: ${formatBrlCents(confirming.amountCents)}, ocorrida em ${dateLabel(confirming.occurrenceDate)}. O instante do pagamento será registrado pelo servidor e esta ação não pode ser desfeita.`}
-      action="Confirmar pagamento"
-      busy={busy}
-      error={error}
-      close={() => {
-        if (busy) return;
-        setConfirming(null);
-        setError("");
-      }}
-      confirm={() => markPaid(confirming)}
-    />
+    variant === "list" ? (
+      <Modal
+        title="Marcar despesa como paga"
+        close={() => {
+          if (busy) return;
+          setConfirming(null);
+          setError("");
+        }}
+        busy={busy}
+      >
+        <div className="modal-body fin-form">
+          <p>
+            {confirming.category}: {formatBrlCents(confirming.amountCents)},
+            ocorrida em {dateLabel(confirming.occurrenceDate)}. Esta ação não
+            pode ser desfeita.
+          </p>
+          <label>
+            Paga em
+            <input
+              type="date"
+              min="2000-01-01"
+              max={today || "2099-12-31"}
+              value={paidOn}
+              onChange={(event) => setPaidOn(event.target.value)}
+            />
+          </label>
+          <ErrorBox>{error}</ErrorBox>
+        </div>
+        <footer className="modal-footer">
+          <button
+            type="button"
+            className="button secondary"
+            onClick={() => {
+              setConfirming(null);
+              setError("");
+            }}
+            disabled={busy}
+          >
+            Voltar
+          </button>
+          <button
+            type="button"
+            className="button primary"
+            onClick={() => markPaid(confirming, paidOn || undefined)}
+            disabled={busy || !paidOn}
+          >
+            {busy ? "Salvando…" : "Confirmar pagamento"}
+          </button>
+        </footer>
+      </Modal>
+    ) : (
+      <Confirm
+        title="Marcar despesa como paga"
+        text={`${confirming.category}: ${formatBrlCents(confirming.amountCents)}, ocorrida em ${dateLabel(confirming.occurrenceDate)}. O instante do pagamento será registrado pelo servidor e esta ação não pode ser desfeita.`}
+        action="Confirmar pagamento"
+        busy={busy}
+        error={error}
+        close={() => {
+          if (busy) return;
+          setConfirming(null);
+          setError("");
+        }}
+        confirm={() => markPaid(confirming)}
+      />
+    )
   ) : null;
 
   if (variant === "form")
@@ -411,8 +545,9 @@ export default function PersonalExpensesPanel({
       >
         <div className="modal-body fin-form">
           <p className="fin-help">
-            Despesas previstas não descontam do recebido. Marque como paga em
-            Movimentações quando pagar.
+            {form.paid
+              ? "Despesas pagas descontam do balanço na data do pagamento."
+              : "Despesas previstas não descontam do balanço. Marque como paga em Movimentações quando pagar."}
           </p>
           {access}
           {createForm}
@@ -444,13 +579,18 @@ export default function PersonalExpensesPanel({
               </span>
               <div className="fin-due-actions">
                 {item.status === "Paid" ? (
-                  <span className="fin-status pago">Paga</span>
+                  <span className="fin-status pago">
+                    {item.paidOn ? `Paga em ${shortDate(item.paidOn)}` : "Paga"}
+                  </span>
                 ) : (
                   <button
                     className="button secondary"
                     type="button"
                     disabled={blocked(item)}
-                    onClick={() => setConfirming(item)}
+                    onClick={() => {
+                      setPaidOn(today ?? "");
+                      setConfirming(item);
+                    }}
                   >
                     Marcar como paga
                   </button>
