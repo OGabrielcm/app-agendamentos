@@ -96,6 +96,7 @@ A tabela segue a ordem histórica das entradas: ADR-65–67 aparecem depois da A
 | [ADR-82](#adr-82--financeiro-do-autônomo-em-abas) | Financeiro do autônomo em abas | vigente |
 | [ADR-83](#adr-83--remarcação-direta-do-autônomo) | Remarcação direta do autônomo | vigente |
 | [ADR-84](#adr-84--servidor-mcp-interno-sem-biblioteca-nova) | Servidor MCP interno sem biblioteca nova | vigente |
+| [ADR-85](#adr-85--criar-atendimento-pela-ia-só-com-confirmação) | Criar atendimento pela IA só com confirmação | vigente; ferramenta MCP integrada |
 | [ADR-88](#adr-88--avisos-da-cota-e-teste-do-financeiro-no-plano-grátis) | Avisos da cota e teste do Financeiro no plano grátis | vigente; avisos e teste do Financeiro integrados |
 | [ADR-89](#adr-89--entrada-pública-cadastro-e-conversa-com-a-ia-no-mvp) | Entrada pública, cadastro e conversa com a IA no MVP | aprovada; landing page integrada; cadastro e conversa pendentes |
 | [ADR-90](#adr-90--nome-do-produto-atendaly) | Nome do produto: Atendaly | vigente |
@@ -877,6 +878,12 @@ O profissional autônomo pode mudar o horário de um atendimento particular futu
 O servidor MCP fica dentro da API, em `POST /api/v2/mcp`, como JSON-RPC 2.0 simples (`initialize`, `ping`, `tools/list`, `tools/call`), sem pacote novo. A rota exige a mesma autenticação das telas (JWT ou sessão do navegador, com a guarda de origem) e cada chamada revalida a credencial no banco (conta ativa, carimbo de segurança e sessão); toda ferramenta lê somente dados do usuário logado no contexto particular. Erro de regra volta como resultado da ferramenta com `isError` e `codigo`; credencial inválida volta 401.
 
 `resumo_financeiro(de, ate)` exige ciclo pago ativo no servidor (`RECURSO_PAGO` sem ele), aceita até 12 meses e devolve, por mês, recebido, despesas pagas pela data do pagamento, resultado, agendado e faltas, além do total em aberto; reaproveita o resumo do Financeiro mês a mês. `clientes_assiduos(de, ate, limite)` ordena por atendimentos concluídos e devolve só nome, quantidade e data do último, sem telefone ou e-mail. Os QAs validam as ferramentas por chamadas fixas e dados sintéticos, não pelo texto de um modelo.
+
+## ADR-85 — Criar atendimento pela IA só com confirmação
+
+**Data:** 27/10/2026. **Estado:** proposta em PR, pendente da revisão do Codex (agenda, ADR-72/79); depende da ADR-84. Ferramenta 3 do [plano das 2 sprints](docs/planejamento/avaliacao-plano-mvp-2026-10-27.md), com linha de corte em 13/11.
+
+`criar_atendimento` nunca grava na primeira chamada. Com cliente, serviço, data e horário, devolve uma prévia validada pela mesma regra da série (cota, bloqueio, choque, período empresarial) e um código de confirmação protegido pelo Data Protection do ASP.NET, válido por 10 minutos e ligado à conta. Só a chamada com esse código cria o atendimento, pelo caminho normal de criação, que revalida tudo; cada prévia tem um identificador próprio e o código vale uma vez: a criação registra `Mcp.ConfirmacaoUsada` na auditoria dentro da mesma transação serializável, e repetir o código, mesmo depois de cancelar ou remarcar, devolve `CONFIRMACAO_USADA`, sem afetar outras prévias do mesmo cliente e serviço. A criação exige a duração mostrada na prévia (`PREVIA_DESATUALIZADA` se o serviço mudou), e clientes unificados são resolvidos para o sobrevivente, por nome ou por identificador. Sem data ou horário, a ferramenta pergunta; o horário não é proposto automaticamente (pendência de produto para Gabriel). Nome de cliente ou serviço repetido, inclusive com diferença só de acento, maiúscula ou espaço, devolve as opções para escolha por identificador, nunca um palpite. Cliente ou serviço de outra conta é tratado como inexistente.
 
 ## ADR-88 — Avisos da cota e teste do Financeiro no plano grátis
 
