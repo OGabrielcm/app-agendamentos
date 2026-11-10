@@ -1,8 +1,63 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { FormEvent } from "react";
 import { ApiError, json, message } from "../../shared/api";
 import type { Api } from "../../shared/api";
-import { ErrorBox } from "../../shared/components/UI";
+import { ErrorBox, Icon } from "../../shared/components/UI";
+
+const rules: [string, (value: string) => boolean][] = [
+  ["Ao menos 12 caracteres", (value) => value.length >= 12],
+  ["Uma letra maiúscula", (value) => /\p{Lu}/u.test(value)],
+  ["Uma letra minúscula", (value) => /\p{Ll}/u.test(value)],
+  ["Um número", (value) => /\p{Nd}/u.test(value)],
+  ["Um símbolo, como ! @ # ou -", (value) => /[^\p{L}\p{N}]/u.test(value)],
+];
+
+function SecretField({
+  label,
+  value,
+  change,
+  autoComplete,
+  autoFocus,
+}: {
+  label: string;
+  value: string;
+  change: (value: string) => void;
+  autoComplete: string;
+  autoFocus?: boolean;
+}) {
+  const id = useId();
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="pw-field">
+      <label htmlFor={id}>{label}</label>
+      <div className="pw-input">
+        <input
+          id={id}
+          required
+          type={shown ? "text" : "password"}
+          autoComplete={autoComplete}
+          autoFocus={autoFocus}
+          maxLength={1024}
+          value={value}
+          onChange={(e) => change(e.target.value)}
+        />
+        <button
+          type="button"
+          className="pw-eye"
+          aria-label={
+            shown
+              ? `Ocultar ${label.toLowerCase()}`
+              : `Mostrar ${label.toLowerCase()}`
+          }
+          aria-pressed={shown}
+          onClick={() => setShown(!shown)}
+        >
+          <Icon name={shown ? "eyeOff" : "eye"} size={18} />
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export default function PasswordChange({
   api,
@@ -11,14 +66,33 @@ export default function PasswordChange({
   api: Api;
   logout: () => Promise<void>;
 }) {
+  const [open, setOpen] = useState(false);
   const [current, setCurrent] = useState("");
   const [password, setPassword] = useState("");
   const [repeat, setRepeat] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [unknown, setUnknown] = useState(false);
+  const passed = rules.map(([, test]) => test(password));
+
+  function close() {
+    setOpen(false);
+    setCurrent("");
+    setPassword("");
+    setRepeat("");
+    setError("");
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (!current) {
+      setError("Informe a senha atual.");
+      return;
+    }
+    if (passed.includes(false)) {
+      setError("A nova senha ainda não cumpre todos os requisitos.");
+      return;
+    }
     if (password !== repeat) {
       setError("As senhas precisam ser iguais.");
       return;
@@ -46,66 +120,85 @@ export default function PasswordChange({
       setBusy(false);
     }
   }
+
   return (
     <div className="panel access-panel">
-      <h2>Alterar senha</h2>
-      <p>
-        Após a alteração, entre novamente. Os acessos anteriores serão
-        encerrados.
-      </p>
-      <form className="form-grid" onSubmit={submit}>
-        <label>
-          Senha atual
-          <input
-            required
-            type="password"
-            autoComplete="current-password"
-            maxLength={1024}
-            value={current}
-            onChange={(e) => setCurrent(e.target.value)}
-          />
-        </label>
-        <label>
-          Nova senha
-          <input
-            required
-            type="password"
-            autoComplete="new-password"
-            minLength={12}
-            maxLength={1024}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </label>
-        <label>
-          Repita a nova senha
-          <input
-            required
-            type="password"
-            autoComplete="new-password"
-            minLength={12}
-            maxLength={1024}
-            value={repeat}
-            onChange={(e) => setRepeat(e.target.value)}
-          />
-        </label>
-        <p>
-          Use ao menos 12 caracteres, maiúscula, minúscula, número e símbolo.
-        </p>
-        <ErrorBox>{error}</ErrorBox>
-        {unknown ? (
+      <div className="pw-head">
+        <span className="pw-lock" aria-hidden="true">
+          <Icon name="lock" size={18} />
+        </span>
+        <h2>Senha</h2>
+        {open ? null : (
           <button
             type="button"
-            className="text-button"
-            onClick={() => window.location.reload()}
+            className="button secondary"
+            onClick={() => setOpen(true)}
           >
-            Conferir meu acesso
+            Alterar senha
           </button>
-        ) : null}
-        <button className="button primary" disabled={busy || unknown}>
-          {busy ? "Alterando…" : "Alterar senha e entrar novamente"}
-        </button>
-      </form>
+        )}
+      </div>
+      {open ? (
+        <form className="pw-form" onSubmit={submit} noValidate>
+          <SecretField
+            label="Senha atual"
+            value={current}
+            change={setCurrent}
+            autoComplete="current-password"
+            autoFocus
+          />
+          <SecretField
+            label="Nova senha"
+            value={password}
+            change={setPassword}
+            autoComplete="new-password"
+          />
+          <ul className="pw-rules" aria-label="Requisitos da nova senha">
+            {rules.map(([label], index) => (
+              <li key={label} className={passed[index] ? "ok" : ""}>
+                <Icon name={passed[index] ? "check" : "circle"} size={16} />
+                {label}
+                <span className="sr-only">
+                  {passed[index] ? " (cumprido)" : " (pendente)"}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <SecretField
+            label="Repita a nova senha"
+            value={repeat}
+            change={setRepeat}
+            autoComplete="new-password"
+          />
+          <p className="pw-warning">
+            Ao salvar, todas as sessões são encerradas, inclusive esta, e você
+            entra de novo com a nova senha.
+          </p>
+          <ErrorBox>{error}</ErrorBox>
+          {unknown ? (
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => window.location.reload()}
+            >
+              Conferir meu acesso
+            </button>
+          ) : null}
+          <div className="pw-actions">
+            <button className="button primary" disabled={busy || unknown}>
+              {busy ? "Salvando…" : "Salvar nova senha"}
+            </button>
+            <button
+              type="button"
+              className="button secondary"
+              disabled={busy}
+              onClick={close}
+            >
+              Cancelar
+            </button>
+          </div>
+        </form>
+      ) : null}
     </div>
   );
 }

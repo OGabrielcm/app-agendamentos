@@ -15,7 +15,7 @@ namespace Agendamentos.Api.Finance;
 public sealed class ManualBookingReceiptService(IDbContextFactory<AppDbContext> contexts, TimeProvider clock)
 {
     private sealed record BookingData(ContextBooking Booking, BookingFinancialEvidence Evidence);
-    internal sealed record PaidProof(Guid CycleId, Guid? BenefitCompanyId);
+    internal sealed record PaidProof(Guid? CycleId, Guid? BenefitCompanyId, DateTime? TrialEndsAtUtc = null);
     private sealed record Cursor(DateOnly Date, Guid BookingId);
 
     public async Task<ManualBookingReceiptPreviewDto> PreviewAsync(PersonalExportCredential credential,
@@ -28,6 +28,7 @@ public sealed class ManualBookingReceiptService(IDbContextFactory<AppDbContext> 
             await db.Database.ExecuteSqlRawAsync("SET TRANSACTION READ ONLY", ct);
             await credential.VerifyAsync(db, clock, ct);
             var data = await ReadBookingAsync(db, credential.Actor, bookingId, ct);
+            if (data.Booking.CompanyId is null) await PlanEntitlementPolicy.EnsurePersonalFinanceAsync(db, credential.Actor, clock.GetUtcNow().UtcDateTime, ct);
             await EnsureVisibleAsync(db, credential.Actor, data, ct);
             result = await PreviewAsync(db, credential.Actor, data, ct);
             await transaction.CommitAsync(ct);
@@ -56,6 +57,7 @@ public sealed class ManualBookingReceiptService(IDbContextFactory<AppDbContext> 
         {
             await db.Database.ExecuteSqlRawAsync("SET TRANSACTION READ ONLY", ct);
             await credential.VerifyAsync(db, clock, ct);
+            if (context == "Personal") await PlanEntitlementPolicy.EnsurePersonalFinanceAsync(db, credential.Actor, clock.GetUtcNow().UtcDateTime, ct);
             if (companyId is Guid company) await EnsureCompanyListAsync(db, credential.Actor, company, ct);
             var query = db.ContextBookings.AsNoTracking().Where(x => x.Status == ContextBookingStatus.Concluido);
             query = context == "Company" ? query.Where(x => x.CompanyId == companyId) : query.Where(x =>
@@ -346,12 +348,17 @@ public sealed class ManualBookingReceiptService(IDbContextFactory<AppDbContext> 
         var benefit = await cycles.Where(x => x.CompanyId != null &&
                 db.Empresas.Any(c => c.Id == x.CompanyId && c.ProprietarioId == actor))
             .OrderBy(x => x.CompanyId).FirstOrDefaultAsync(ct);
-        return benefit is null ? null : new(benefit.Id, benefit.CompanyId);
+        if (benefit is not null) return new(benefit.Id, benefit.CompanyId);
+        return await PlanEntitlementPolicy.FinanceTrialEndsAsync(db, actor, now, ct) is DateTime trial
+            ? new(null, null, trial) : null;
     }
 
     internal static async Task<bool> HoldsPaidProofAsync(AppDbContext db, Guid actor, Guid? company,
         ManualReceiptReceiverKind kind, PaidProof proof, DateTime now, CancellationToken ct)
     {
+        if (proof.CycleId is null)
+            return kind != ManualReceiptReceiverKind.CompanyCash && proof.TrialEndsAtUtc > now &&
+                await PlanEntitlementPolicy.FinanceTrialEndsAsync(db, actor, now, ct) == proof.TrialEndsAtUtc;
         var cycle = await db.Set<SubscriptionPaidCycle>().AsNoTracking().SingleOrDefaultAsync(x =>
             x.Id == proof.CycleId && x.StartsAtUtc <= now && x.EndsAtUtc > now, ct);
         return cycle is not null && (kind == ManualReceiptReceiverKind.CompanyCash
@@ -383,7 +390,8 @@ public sealed class ManualBookingReceiptService(IDbContextFactory<AppDbContext> 
     {
         if (proof.BenefitCompanyId is Guid company)
             await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"Empresas\" WHERE \"Id\" = {company} FOR SHARE", ct);
-        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"SubscriptionPaidCycles\" WHERE \"Id\" = {proof.CycleId} FOR SHARE", ct);
+        if (proof.CycleId is Guid cycle)
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"SubscriptionPaidCycles\" WHERE \"Id\" = {cycle} FOR SHARE", ct);
     }
 
     private static IEnumerable<string> BlockingReasons(BookingData data)
@@ -490,9 +498,9 @@ public sealed class ManualBookingReceiptService(IDbContextFactory<AppDbContext> 
         return new(DateOnly.FromDayNumber(day), booking);
     }
 
-    private static BusinessException PaidRequired(ManualReceiptReceiverKind kind) => new(403,
-        kind == ManualReceiptReceiverKind.CompanyCash ? "COMPANY_PAID_CYCLE_REQUIRED" : "PERSONAL_FINANCIAL_RIGHT_REQUIRED",
-        "Uma nova declaração exige o direito financeiro pago da modalidade escolhida.");
+    private static BusinessException PaidRequired(ManualReceiptReceiverKind kind) => kind == ManualReceiptReceiverKind.CompanyCash
+        ? new(403, "COMPANY_PAID_CYCLE_REQUIRED", "Uma nova declaração exige o direito financeiro pago da modalidade escolhida.")
+        : PlanEntitlementPolicy.FinanceBlocked();
 
     private static BusinessException Conflict(string code, string message) => new(409, code, message);
 

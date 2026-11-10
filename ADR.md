@@ -8,7 +8,7 @@ Estados: **vigente**; **parcial** (parte particular vigente, parte empresarial c
 
 Substituições de trechos específicos são indicadas na própria linha e preservam as demais regras. As [ADR-51](#adr-51--revisão-de-contato-coincidente-preserva-cadastros-e-decisão-explícita), [ADR-52](#adr-52--prévia-de-unificação-mantém-a-decisão-e-as-associações-intactas) e [ADR-76](#adr-76--registro-aberto-exige-contrato-próprio) ficam sem nova classificação (—), aguardando decisão de Gabriel; isso não desliga a detecção de duplicados existente nem reabre as PRs de autenticação congeladas.
 
-A tabela segue a ordem histórica das entradas: ADR-65–67 aparecem depois da ADR-69. O número ADR-78 está reservado e não tem entrada integrada.
+A tabela segue a ordem histórica das entradas: ADR-65–67 aparecem depois da ADR-69. A ADR-78 registra a frente de autenticação das PRs #103 a #106, retomada pela [ADR-89](#adr-89--entrada-pública-cadastro-e-conversa-com-a-ia-no-mvp).
 
 | ADR | Título curto | Situação |
 | --- | --- | --- |
@@ -89,15 +89,19 @@ A tabela segue a ordem histórica das entradas: ADR-65–67 aparecem depois da A
 | [ADR-75](#adr-75--planos-mensais-e-contratação-manual) | Planos mensais e contratação manual | parcial; plano pessoal preservado, planos empresariais congelados pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge); PR #97 continua congelada |
 | [ADR-76](#adr-76--registro-aberto-exige-contrato-próprio) | Cadastro aberto com contrato próprio | — |
 | [ADR-77](#adr-77--staging-sintético-isolado-no-railway) | Staging sintético isolado | vigente; Wait for CI substituído pelo [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge), que define flag profissional e seed sem vínculo |
+| [ADR-78](#adr-78--cadastro-confirmado-e-implementação-sintética-de-autenticação) | Cadastro confirmado e autenticação sintética | vigente; integrada pelas #103 a #106 após a [ADR-89](#adr-89--entrada-pública-cadastro-e-conversa-com-a-ia-no-mvp); envio externo e dados reais seguem fechados |
 | [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) | Foco no autônomo e verificação local | vigente |
 | [ADR-80](#adr-80--agenda-profissional-expediente-fatos-de-presença-e-bloqueios-pessoais) | Expediente, presença e bloqueios pessoais | vigente |
 | [ADR-81](#adr-81--retirada-da-vercel-e-centralização-da-hospedagem-no-railway) | Retirada da Vercel e hospedagem Railway | vigente; corte de produção continua fechado |
 | [ADR-82](#adr-82--financeiro-do-autônomo-em-abas) | Financeiro do autônomo em abas | vigente |
 | [ADR-83](#adr-83--remarcação-direta-do-autônomo) | Remarcação direta do autônomo | vigente |
 | [ADR-84](#adr-84--servidor-mcp-interno-sem-biblioteca-nova) | Servidor MCP interno sem biblioteca nova | vigente |
-| [ADR-85](#adr-85--criar-atendimento-pela-ia-só-com-confirmação) | Criar atendimento pela IA só com confirmação | proposta |
-| [ADR-86](#adr-86--conversa-com-roteador-trocável-e-sem-modelo-externo) | Conversa com roteador trocável e sem modelo externo | proposta |
-| [ADR-88](#adr-88--avisos-da-cota-e-teste-do-financeiro-no-plano-grátis) | Avisos da cota e teste do Financeiro no plano grátis | aprovada; implementação pendente |
+| [ADR-85](#adr-85--criar-atendimento-pela-ia-só-com-confirmação) | Criar atendimento pela IA só com confirmação | vigente; ferramenta MCP integrada |
+| [ADR-86](#adr-86--conversa-com-roteador-trocável-e-sem-modelo-externo) | Conversa com roteador trocável e sem modelo externo | vigente; backend integrado, tela pendente |
+| [ADR-88](#adr-88--avisos-da-cota-e-teste-do-financeiro-no-plano-grátis) | Avisos da cota e teste do Financeiro no plano grátis | vigente; avisos e teste do Financeiro integrados |
+| [ADR-89](#adr-89--entrada-pública-cadastro-e-conversa-com-a-ia-no-mvp) | Entrada pública, cadastro e conversa com a IA no MVP | aprovada; landing page integrada; cadastro e conversa pendentes |
+| [ADR-90](#adr-90--nome-do-produto-atendaly) | Nome do produto: Atendaly | vigente |
+| [ADR-91](#adr-91--período-personalizado-do-financeiro-sem-limite-de-31-dias) | Período personalizado do Financeiro sem limite de 31 dias | aprovada; implementação pendente |
 
 ---
 
@@ -810,6 +814,14 @@ A autorização inclui migrations controladas do staging e autodeploy da main co
 IA e e-mail externo ficam desligados. Validação humana por Emmanuel e Marcela precede qualquer publicação de produção. Produção mantém source Git ausente, guarda Vercel main=false e patch 62fc9e15-d4d7-4912-a94b-337ca74807ad apenas STAGED; não aplicar esse patch. Esta exceção permite CD somente do staging sintético: produção, IA real, e-mail externo, QA global e dados reais conservam seus limites. [Estado corrente](PROGRESS.md), [composição de staging](https://github.com/OGabrielcm/app-agendamentos/pull/100).
 
 
+## ADR-78 — Cadastro confirmado e implementação sintética de autenticação
+
+**Data:** 20/10/2026. **Estado:** decisões de Gabriel e contratos aprovados; implementação nas PRs #103–#106 em revisão, sem integração/publicação por este registro. Complementa ADR-76 e preserva ADR-72/77. Fontes: contratos [#96](https://github.com/OGabrielcm/app-agendamentos/pull/96) e [#102](https://github.com/OGabrielcm/app-agendamentos/pull/102), integrados respectivamente em 945cdd6 e 685a859.
+
+D-C1: link enviado ao e-mail primeiro; definição de senha e confirmação do nome/aceite somente pelo titular no consumo. Nome e aceite da solicitação anônima são provisórios. D-C2: expirar cadastros não confirmados após sete dias desde a última solicitação; remover somente o que puder ser apagado com segurança. Convites, auditoria e FKs são preservados; contas ativadas ficam fora da limpeza. D-C3: no máximo 50 novas contas pendentes por hora no sistema, contadas por criação imutável mesmo após ativação; cota cheia mantém o mesmo 202 genérico e não cria conta/job novo, sem limitar login ou substituir os limites de reenvio.
+
+Gabriel autorizou quatro fatias sequenciais: fila/worker local com reserva e fencing; backend de verificação/recuperação; cadastro pendente e limpeza; telas ocultas por flags. Uma migration por integração. Nome do app, remetente e domínio são configuráveis, com placeholders sintéticos. Transporte somente local, flags desligadas e sem dados reais. D-C4 (privacidade/termos), domínio e provedor permanecem pendentes; não inventar textos nem habilitar envio externo. A quinta fatia, links no login, aguarda Gabriel encerrar o teste manual de Emmanuel/Marcela; o visual e DOM do login publicado são preservados. Produção, IA real e QA global continuam fechados. Estado de testes/CI e bloqueios de integração ficam em [PROGRESS](PROGRESS.md).
+
 ## ADR-79 — Foco no autônomo e verificação local antes do merge
 
 **Data:** 21/10/2026. **Estado:** decisão direta de Gabriel, vigente; prevalece sobre trechos conflitantes de ADR-72/77 e instruções anteriores. Número 78 preservado para o registro da frente de autenticação na PR #106 congelada; não incorporar seu código ou reabrir a frente por este ADR.
@@ -882,10 +894,42 @@ O servidor MCP fica dentro da API, em `POST /api/v2/mcp`, como JSON-RPC 2.0 simp
 
 ## ADR-88 — Avisos da cota e teste do Financeiro no plano grátis
 
-**Data:** 27/10/2026. **Estado:** decisão direta de Gabriel, aprovada; implementação pendente em PRs próprias. Muda o PRD v2 congelado para o MVP, por isso fica registrada aqui. Os números ADR-85 a ADR-87 estão reservados para as PRs #141, #144 e #151.
+**Data:** 27/10/2026. **Estado:** decisão direta de Gabriel, aprovada; avisos integrados na #158, teste do Financeiro em PR pendente da revisão do Codex (dinheiro, permissão e migration). Muda o PRD v2 congelado para o MVP, por isso fica registrada aqui. Os números ADR-85 a ADR-87 estão reservados para as PRs #141, #144 e #151.
 
 **Avisos da cota de 30.** O plano grátis continua com 30 agendamentos particulares por mês. A agenda avisa em dois momentos:
 - ao chegar a 25 no mês: "Faltam 5 atendimentos do plano grátis neste mês.";
 - ao tentar marcar o 31º: "Você chegou aos 30 atendimentos do plano grátis deste mês. Os já marcados continuam valendo. Para marcar mais, assine o plano pago ou aguarde o dia 1º."
 
 **Financeiro no plano grátis.** O Financeiro completo fica liberado nos primeiros 30 dias depois da criação da conta, como teste. Passado esse prazo, sem ciclo pago ativo, a consulta e os novos lançamentos ficam bloqueados no servidor, não só na tela. A exportação dos dados pessoais, financeiros inclusive, continua liberada em qualquer plano. A regra substitui a consulta permanente do histórico financeiro no plano grátis (§2.1 das regras de negócio); o prazo conta da criação da conta, não do uso, porque o limite de 30 atendimentos zera todo mês e não serve como marco único.
+
+**Implementação do teste.** A conta passa a guardar `CreatedAtUtc`; a migration preenche as contas existentes com o momento da publicação, então elas ganham 30 dias a partir dela (escolha de Gabriel em 27/10). O teste vale só para conta que nunca teve ciclo pago pessoal; quem teve e venceu não ganha teste. Durante o teste, `direitos` devolve leitura e lançamentos liberados e `financeTrialEndsAtUtc`. As gravações (recebimento pessoal e despesa) aceitam o teste como prova no lugar do ciclo, revalidada no instante final como o ciclo. Fora do teste e sem ciclo pago (próprio ou benefício de empresa própria), resumo, despesas, recebimentos pessoais e a ferramenta MCP `resumo_financeiro` devolvem 403 `FINANCEIRO_BLOQUEADO`. Criar despesa e declarar recebimento pessoal são lançamentos novos e ficam bloqueados fora do teste e sem ciclo pago, com o mesmo `FINANCEIRO_BLOQUEADO`. Marcar como paga uma despesa já registrada continua permitido depois do teste: o [contrato F2](docs/contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.3.md) já a trata como resolução de registro existente, que não exige ciclo vigente, e a ADR-88 não muda essa decisão. A reconciliação também continua: repetir um comando já aplicado devolve o resultado gravado, e a consulta de comando segue liberada, para que quem perdeu a resposta no limite do teste saiba o que foi gravado. A exportação pessoal (versão 4) passa a incluir despesas, pagamentos de despesa e recebimentos pessoais, em qualquer plano. Ficam fora do bloqueio também a chave Pix e o snapshot financeiro do atendimento.
+
+## ADR-89 — Entrada pública, cadastro e conversa com a IA no MVP
+
+**Data:** 04/11/2026. **Estado:** decisão direta de Gabriel no chat, aprovada; implementação pendente em PRs próprias. Amplia o PRD v2 congelado para o MVP, por isso fica registrada aqui, como a [ADR-88](#adr-88--avisos-da-cota-e-teste-do-financeiro-no-plano-grátis). Os números ADR-85 a ADR-87 continuam reservados para as PRs #141, #144 e #151.
+
+**Landing page.** Página pública que apresenta o serviço e os planos e leva para "Criar conta". Mostra os planos do autônomo da [ADR-75](#adr-75--planos-mensais-e-contratação-manual) e da [ADR-88](#adr-88--avisos-da-cota-e-teste-do-financeiro-no-plano-grátis): grátis com 30 agendamentos por mês e Financeiro liberado nos primeiros 30 dias; pago por R$ 50,00 por mês. As faixas de empresa aparecem como "em breve", sem preço, contratação ou cadastro, porque empresas seguem congeladas pela [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge). Fica no próprio app, sem hospedagem nova.
+
+**Cadastro, verificação e recuperação de senha.** Entram no MVP. As PRs [#103](https://github.com/OGabrielcm/app-agendamentos/pull/103), [#104](https://github.com/OGabrielcm/app-agendamentos/pull/104), [#105](https://github.com/OGabrielcm/app-agendamentos/pull/105) e [#106](https://github.com/OGabrielcm/app-agendamentos/pull/106) saem do congelamento da ADR-79 e são recompostas sobre a main antes da revisão. Seguem as propostas de [e-mail e recuperação](docs/propostas/contrato-email-verificacao-recuperacao-2026-10-19.md) e de [cadastro aberto](docs/propostas/contrato-cadastro-aberto-2026-10-19.md), com os gates de autenticação da [AGENTS](AGENTS.md). A [#97](https://github.com/OGabrielcm/app-agendamentos/pull/97), tela de planos e contratação, continua congelada.
+
+**E-mail.** Decisões da proposta de e-mail:
+- D-1: provedor **Resend**, no plano gratuito, por API HTTP. Nenhum custo novo enquanto o volume couber no plano gratuito; passar para plano pago é nova decisão.
+- D-2: domínio **atendaly.com**, com disponibilidade conferida e compra pendente por Gabriel. O envio externo só começa com o domínio comprado e com SPF, DKIM e DMARC válidos. Remetente e subdomínio de envio ficam para a configuração do domínio.
+
+D-3 (retenção), D-4 (categorias externas) e os textos legais D-C4 (aviso de privacidade e termos de uso, com versão) continuam pendentes e bloqueiam o cadastro com dados reais. Até lá, as mensagens de conta ficam na caixa de testes local e no staging sintético.
+
+**Conversa com a IA.** Uma tela de conversa e um botão flutuante nas telas principais do modo profissional. O botão abre a mesma conversa num painel que sobe de baixo para cima. Tela e painel compartilham a conversa. A interface entra depois do backend do assistente ([#141](https://github.com/OGabrielcm/app-agendamentos/pull/141) → [#144](https://github.com/OGabrielcm/app-agendamentos/pull/144) → [#151](https://github.com/OGabrielcm/app-agendamentos/pull/151)). IA real, provedor e custo seguem os limites dessas PRs: só no staging sintético até nova decisão.
+
+## ADR-90 — Nome do produto: Atendaly
+
+**Data:** 04/11/2026. **Estado:** decisão direta de Gabriel no chat, aprovada e aplicada na interface.
+
+O produto passa a se chamar **Atendaly**, alinhado ao domínio atendaly.com da [ADR-89](#adr-89--entrada-pública-cadastro-e-conversa-com-a-ia-no-mvp). A marca na interface (`Brand`), o título da página e os rodapés trocam "agenda" por Atendaly. O símbolo "a·" e o favicon "A" continuam. Os nomes de tela e de menu, como Agenda, não mudam, porque descrevem a função e não a marca. O nome do repositório, os pacotes e os documentos históricos não mudam por esta decisão.
+
+## ADR-91 — Período personalizado do Financeiro sem limite de 31 dias
+
+**Data:** 05/11/2026. **Estado:** decisão direta de Gabriel no chat, aprovada; implementação pendente em PR própria.
+
+O período personalizado do Financeiro do modo profissional deixa de ter o limite de 31 dias entre as datas. A pessoa escolhe qualquer intervalo, desde que a data final não seja anterior à inicial. A decisão substitui o "intervalo de até 31 dias" do [contrato F1 v1.3](docs/propostas/contrato-f1-forma-desconto-pix-resumo-2026-10-21.md) para `GET /api/v2/financeiro/resumo` e o limite correspondente na tela (`maxDays`).
+
+A regra de plano não muda: no plano grátis, a consulta segue a [ADR-88](#adr-88--avisos-da-cota-e-teste-do-financeiro-no-plano-grátis). A implementação deve manter o resumo rápido em períodos longos, por exemplo agrupando o gráfico por mês quando o intervalo for grande, e cobrir isso com testes. Os outros limites de 31 dias, como agenda, bloqueios e calendário, não mudam por esta decisão.

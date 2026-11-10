@@ -12,6 +12,7 @@ export type PersonalExpense = {
   status: PersonalExpenseStatus;
   createdAtUtc: string;
   paidAtUtc: string | null;
+  paidOn?: string | null;
 };
 
 export type PersonalExpensePage = {
@@ -31,6 +32,7 @@ export type CreatePersonalExpensePayload = {
   occurrenceDate: string;
   category: string;
   description: string;
+  paidOn?: string;
 };
 
 export type PendingExpenseCommand = {
@@ -45,6 +47,8 @@ export type ExpenseForm = {
   occurrenceDate: string;
   category: string;
   description: string;
+  paid?: boolean;
+  paidOn?: string;
 };
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -87,12 +91,15 @@ export function expensePayload(
     description === null
   )
     return null;
+  const paidOn = form.paidOn || form.occurrenceDate;
+  if (form.paid && !validDate(paidOn)) return null;
   return {
     commandId,
     amountCents,
     occurrenceDate: form.occurrenceDate,
     category,
     description,
+    ...(form.paid ? { paidOn } : {}),
   };
 }
 
@@ -114,7 +121,11 @@ export function validPersonalExpense(value: unknown): value is PersonalExpense {
     ((expense.status === "Planned" && expense.paidAtUtc === null) ||
       (expense.status === "Paid" &&
         typeof expense.paidAtUtc === "string" &&
-        Number.isFinite(Date.parse(expense.paidAtUtc))))
+        Number.isFinite(Date.parse(expense.paidAtUtc)))) &&
+    (expense.paidOn === undefined ||
+      (expense.status === "Planned"
+        ? expense.paidOn === null
+        : typeof expense.paidOn === "string" && validDate(expense.paidOn)))
   );
 }
 
@@ -126,17 +137,21 @@ export function sameCreatedExpense(
     expense.amountCents === payload.amountCents &&
     expense.occurrenceDate === payload.occurrenceDate &&
     expense.category === payload.category &&
-    expense.description === payload.description
+    expense.description === payload.description &&
+    (payload.paidOn === undefined ||
+      (expense.status === "Paid" && expense.paidOn === payload.paidOn))
   );
 }
 
 export async function expenseCommandHash(
   kind: PendingExpenseCommand["kind"],
   expenseId: string | null,
-  payload: CreatePersonalExpensePayload | { commandId: string },
+  payload:
+    | CreatePersonalExpensePayload
+    | { commandId: string; paidOn?: string },
 ) {
-  const canonical = JSON.stringify(
-    "amountCents" in payload
+  const canonical = JSON.stringify([
+    ...("amountCents" in payload
       ? [
           kind,
           payload.commandId,
@@ -145,8 +160,9 @@ export async function expenseCommandHash(
           payload.category,
           payload.description,
         ]
-      : [kind, payload.commandId, expenseId],
-  );
+      : [kind, payload.commandId, expenseId]),
+    ...(payload.paidOn ? [payload.paidOn] : []),
+  ]);
   const digest = await crypto.subtle.digest(
     "SHA-256",
     new TextEncoder().encode(canonical),

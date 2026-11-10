@@ -2,6 +2,7 @@ using System.Data;
 using System.Text.Json;
 using Agendamentos.Api.Contexts;
 using Agendamentos.Api.Data;
+using Agendamentos.Api.Finance;
 using Agendamentos.Api.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -86,7 +87,21 @@ public sealed class PersonalDataExportService(IDbContextFactory<AppDbContext> fa
                 x.DecidedAtUtc, x.SurvivorCustomerId, x.NameSourceCustomerId, x.EmailSourceCustomerId,
                 x.MobileSourceCustomerId, x.ActiveSourceCustomerId)).ToListAsync(ct);
         CheckCount(reviews.Count);
-        return new(3, exportedAt, "personal-basic", profile, settings, customers, services, bookings, proposals, reviews);
+        var expenses = await db.Set<PersonalExpense>().AsNoTracking().Where(x => x.PersonalOwnerId == actor)
+            .OrderBy(x => x.OccurrenceDate).ThenBy(x => x.Id).Take(CollectionLimit + 1)
+            .Select(x => new PersonalExportExpense(x.Id, x.AmountCents, x.Currency, x.OccurrenceDate, x.Category,
+                x.Description, x.CreatedAtUtc, db.Set<PersonalExpensePayment>().Where(p => p.ExpenseId == x.Id)
+                    .Select(p => (DateTime?)p.PaidAtUtc).SingleOrDefault())).ToListAsync(ct);
+        CheckCount(expenses.Count);
+        var receiptRows = await db.Set<ManualBookingReceipt>().AsNoTracking()
+            .Where(x => x.PersonalOwnerId == actor && x.CompanyId == null)
+            .OrderBy(x => x.ConfirmedAtUtc).ThenBy(x => x.Id).Take(CollectionLimit + 1).ToListAsync(ct);
+        CheckCount(receiptRows.Count);
+        var receipts = receiptRows.Select(x => new PersonalExportReceipt(x.Id, x.BookingId, x.CustomerId,
+            x.CustomerName, x.ServiceId, x.ServiceName, x.PriceCents, x.DiscountCents, x.Currency,
+            x.PaymentMethod?.ToString(), x.ConfirmedAtUtc)).ToList();
+        return new(4, exportedAt, "personal-basic", profile, settings, customers, services, bookings, proposals, reviews,
+            expenses, receipts);
     }
 
     private static void CheckCount(int count)

@@ -31,7 +31,7 @@ public sealed class BrowserSessions(AppDbContext db, TimeProvider time, IOptions
     public async Task<LoginDto> CreateAsync(Guid userId, DateTime expiresAt, HttpContext context, CancellationToken ct)
     {
         var user = await db.Users.SingleOrDefaultAsync(x => x.Id == userId, ct);
-        if (user is null || !user.AccessEnabled || user.PendingInvitation) throw BusinessException.Forbidden();
+        if (user is null || !user.AccessEnabled || user.PendingInvitation || user.PendingSignup) throw BusinessException.Forbidden();
         var secret = AccountSecrets.Create();
         await RevokeAsync(context, ct);
         var session = new BrowserSession { UserId = user.Id, TokenHash = AccountSecrets.Hash(secret)!, SecurityStamp = user.SecurityStamp!, ExpiresAt = expiresAt };
@@ -49,7 +49,7 @@ public sealed class BrowserSessions(AppDbContext db, TimeProvider time, IOptions
         var now = time.GetUtcNow().UtcDateTime;
         return db.BrowserSessions.AsNoTracking().Include(x => x.User).SingleOrDefaultAsync(x =>
             x.TokenHash == hash && x.RevokedAt == null && x.ExpiresAt > now && x.User.AccessEnabled &&
-            !x.User.PendingInvitation && x.SecurityStamp == x.User.SecurityStamp, ct);
+            !x.User.PendingInvitation && !x.User.PendingSignup && x.SecurityStamp == x.User.SecurityStamp, ct);
     }
 
     public async Task RevokeAsync(HttpContext context, CancellationToken ct)

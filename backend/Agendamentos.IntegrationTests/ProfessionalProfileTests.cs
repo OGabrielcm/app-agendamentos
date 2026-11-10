@@ -69,12 +69,17 @@ public sealed class ProfessionalProfileTests(PostgresFixture fixture) : Database
         var connection = await Fixture.CreateEmptyDatabaseAsync();
         await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connection).Options);
         var migrator = db.GetService<IMigrator>();
-        await migrator.MigrateAsync();
+        await migrator.MigrateAsync(migration);
         Assert.False(db.Database.HasPendingModelChanges());
         var user = new Usuario { Id = Guid.NewGuid(), Nome = "Perfil QA", UserName = "perfil@example.test", Email = "perfil@example.test" };
-        db.Users.Add(user);
-        db.Set<ProfessionalProfile>().Add(new() { UserId = user.Id, Profession = "Manicure", UpdatedAtUtc = DateTime.UtcNow });
-        await db.SaveChangesAsync();
+        await using (var historical = HistoricalMigrationModel.CreateContext(connection,
+            HistoricalMigrationModel.Target(db, migration)))
+        {
+            HistoricalMigrationModel.AddRow(historical, typeof(Usuario).FullName!, user);
+            HistoricalMigrationModel.AddRow(historical, typeof(ProfessionalProfile).FullName!,
+                new ProfessionalProfile { UserId = user.Id, Profession = "Manicure", UpdatedAtUtc = DateTime.UtcNow });
+            await historical.SaveChangesAsync();
+        }
         var error = await Assert.ThrowsAsync<PostgresException>(() => migrator.MigrateAsync(previous));
         Assert.Contains("profissão", error.MessageText);
         Assert.Contains(migration, await db.Database.GetAppliedMigrationsAsync());

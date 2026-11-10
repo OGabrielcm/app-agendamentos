@@ -1,43 +1,75 @@
 import { useEffect, useState } from "react";
 
-export type Theme = "claro" | "escuro" | "sistema";
-const key = "agenda-tema";
+export type Mode = "claro" | "escuro" | "sistema";
+export type Visual = "tersk" | "twitter" | "elegant-luxury" | "great-lab";
+export const visuals = [
+  ["tersk", "tersk"],
+  ["twitter", "Twitter"],
+  ["elegant-luxury", "Elegant Luxury"],
+  ["great-lab", "great lab."],
+] as const satisfies readonly (readonly [Visual, string])[];
+export const modes = [
+  ["claro", "Claro"],
+  ["escuro", "Escuro"],
+  ["sistema", "Igual ao aparelho"],
+] as const satisfies readonly (readonly [Mode, string])[];
+const modeKey = "agenda-tema";
+const visualKey = "agenda-visual";
 const query = "(prefers-color-scheme: dark)";
 
-export function storedTheme(): Theme {
+function read(key: string) {
   try {
-    const value = localStorage.getItem(key);
-    return value === "escuro" || value === "sistema" ? value : "claro";
+    return localStorage.getItem(key);
   } catch {
-    return "claro";
+    return null;
   }
 }
 
-export function applyTheme(theme: Theme) {
+function write(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {}
+}
+
+export function storedMode(): Mode {
+  const value = read(modeKey);
+  return modes.find(([id]) => id === value)?.[0] ?? "sistema";
+}
+
+export function storedVisual(): Visual {
+  const value = read(visualKey);
+  return visuals.find(([id]) => id === value)?.[0] ?? "tersk";
+}
+
+export function applyTheme(visual: Visual, mode: Mode) {
   const dark =
-    theme === "escuro" ||
-    (theme === "sistema" && window.matchMedia(query).matches);
-  document.documentElement.dataset.theme = dark ? "dark" : "light";
+    mode === "escuro" ||
+    (mode === "sistema" && window.matchMedia(query).matches);
+  const root = document.documentElement;
+  root.dataset.theme = visual;
+  root.dataset.mode = dark ? "dark" : "light";
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute("content", dark ? "#0f1714" : "#173d35");
+    ?.setAttribute("content", getComputedStyle(root).backgroundColor);
+}
+
+export function startTheme() {
+  const update = () => applyTheme(storedVisual(), storedMode());
+  update();
+  window.matchMedia(query).addEventListener("change", update);
 }
 
 export function useTheme() {
-  const [theme, setTheme] = useState<Theme>(() => storedTheme());
-  useEffect(() => {
-    applyTheme(theme);
-    if (theme !== "sistema") return;
-    const media = window.matchMedia(query);
-    const update = () => applyTheme(theme);
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, [theme]);
-  const choose = (next: Theme) => {
-    try {
-      localStorage.setItem(key, next);
-    } catch {}
-    setTheme(next);
+  const [visual, setVisual] = useState<Visual>(() => storedVisual());
+  const [mode, setMode] = useState<Mode>(() => storedMode());
+  useEffect(() => applyTheme(visual, mode), [visual, mode]);
+  const chooseVisual = (next: Visual) => {
+    write(visualKey, next);
+    setVisual(next);
   };
-  return [theme, choose] as const;
+  const chooseMode = (next: Mode) => {
+    write(modeKey, next);
+    setMode(next);
+  };
+  return { visual, mode, chooseVisual, chooseMode };
 }

@@ -8,6 +8,8 @@
 
 ## Ainda não lançado
 
+- Teste de 30 dias do Financeiro no plano grátis (ADR-88, aguardando Codex): data de criação da conta (migration `AddUserCreatedAt`), leitura e lançamentos liberados no teste, bloqueio no servidor depois (`FINANCEIRO_BLOQUEADO`), exportação sempre liberada; aviso de dias restantes e tela de bloqueio no Financeiro.
+
 - Conversa com o assistente (ADR-86, aguardando Codex): `POST /api/v2/assistente/conversa` escolhe a ferramenta MCP por um roteador local trocável, sem modelo externo; resposta sempre escrita pelo servidor.
 
 - Ferramenta MCP `criar_atendimento` (ADR-85, aguardando Codex): prévia e código de confirmação de 10 minutos; só grava com o código; pergunta horário e nome repetido em vez de adivinhar.
@@ -17,6 +19,12 @@
 - Remarcação direta do autônomo (ADR-83, aguardando Codex): `POST /api/v2/particular/agendamentos/{id}/remarcar` move o mesmo atendimento com as validações da criação, cota só ao mudar de mês, limpeza de confirmação/chegada, link e proposta anulados, avisos locais refeitos e auditoria. `PUT .../reagendar` segue 409.
 
 - Vercel retirada em 23/10/2026: projeto apagado, `vercel.json`, `frontend/vercel.json` e `frontend/.vercelignore` removidos; o monitor local deixa de checar a interface antiga. Staging renomeado para `app-agendamento-staging.up.railway.app`.
+
+- Backend de cadastro aberto sintético, desligado por padrão: senha e aceite só após link, cota global de 50 contas novas/hora e prazo de sete dias com limpeza que preserva histórico/FKs. Textos legais, dados reais e links na tela de login continuam bloqueados.
+
+- Verificação e recuperação self-service sintéticas, desligadas por padrão: finalidade exata, consumo/auditoria atômicos, revogação após troca de senha e aviso local; limite por IP com suporte a proxies explicitamente confiáveis. Recuperação administrativa e login publicados preservados; envio externo fechado.
+
+- Fila sintética de mensagens de conta: reserva serializável, orçamento de três tentativas, fencing e captura só de metadados. Transporte exclusivamente local, flags desligadas e sem endpoints novos nesta etapa; verificação, recuperação e cadastro seguem em PRs próprias.
 
 - Hospedagem unificada preparada: React/Vite na imagem ASP.NET do Railway, fallback público restrito, headers e cache sem dependência do proxy Vercel; testes e gate de imagem. [Plano de corte e rollback](docs/operacao/migracao-vercel-railway-2026-10-15.md). Integração e publicação pendentes.
 

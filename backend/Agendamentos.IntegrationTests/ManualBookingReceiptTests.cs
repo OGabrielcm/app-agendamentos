@@ -149,12 +149,24 @@ public sealed class ManualBookingReceiptTests(PostgresFixture fixture) : Databas
     [Theory]
     [InlineData("Personal")]
     [InlineData("CompanyCash")]
-    public async Task FreeOrPilotHistoryRemainsReadableButCannotCreateReceipt(string kind)
+    public async Task FreeHistoryIsBlockedAndPilotHistoryStaysReadableButNeitherCreatesReceipt(string kind)
     {
         var data = new ManualReceiptTestData(Fixture);
         await using var api = data.Api();
         using var scope = kind == "Personal" ? await data.Personal(api) : await data.Company(api);
         var booking = await data.Book(scope);
+        if (kind == "Personal")
+        {
+            foreach (var path in new[] { ManualReceiptTestData.ReceiptPath(booking), ManualReceiptTestData.ListPath(scope.CompanyId) })
+            {
+                var blocked = await scope.Owner.Client.GetAsync(path);
+                Assert.Equal(HttpStatusCode.Forbidden, blocked.StatusCode);
+                Assert.Equal("FINANCEIRO_BLOQUEADO",
+                    (await blocked.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("codigo").GetString());
+            }
+            await AssertNoReceipt();
+            return;
+        }
         var preview = await ManualReceiptTestData.Preview(scope.Owner, booking);
         Assert.False(Assert.Single(preview.Receivers, x => x.ReceiverKind == kind).CanConfirm);
         Assert.Equal(HttpStatusCode.OK, (await scope.Owner.Client.GetAsync(ManualReceiptTestData.ListPath(scope.CompanyId))).StatusCode);
