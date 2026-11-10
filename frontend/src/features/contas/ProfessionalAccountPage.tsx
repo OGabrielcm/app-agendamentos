@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { SubscribeOffer } from "../financeiro/subscribe";
 import type { FormEvent } from "react";
 import type { Api } from "../../shared/api";
 import {
@@ -464,7 +465,7 @@ function PlanCard({ api, rights }: { api: Api; rights?: Rights }) {
               por dia.
             </li>
           </ul>
-          <p>Para contratar, fale com o responsável pela sua conta.</p>
+          <SubscribeOffer />
         </div>
       ) : null}
     </section>

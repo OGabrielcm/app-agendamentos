@@ -6207,3 +6207,42 @@ button.ag-month-cell:hover {
   color: var(--pine-ink);
   font-weight: 750;
 }
+.subscribe-offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+.subscribe-offer p {
+  margin: 0;
+  flex: 1 1 220px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.personal-cycles-state {
+  font-weight: 700;
+}
+.personal-cycles-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.personal-cycles-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) * 0.6);
+}
+.personal-cycles-list li div {
+  display: grid;
+  gap: 2px;
+}
+.personal-cycles-list small {
+  color: var(--muted);
+}

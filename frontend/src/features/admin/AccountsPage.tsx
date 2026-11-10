@@ -1,4 +1,5 @@
 import { useState } from "react";
+import PersonalPaidCyclesModal from "./PersonalPaidCyclesModal";
 import type { FormEvent } from "react";
 import {
   ApiError,
@@ -40,6 +41,7 @@ export default function AccountsPage({ api }: { api: Api }) {
     (signal) => api(`/api/contas?pagina=${page}`, { signal }),
   );
   const [editing, setEditing] = useState<Account | "new" | null>(null);
+  const [planFor, setPlanFor] = useState<Account | null>(null);
   const [link, setLink] = useState<Link | null>(null);
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
@@ -120,6 +122,15 @@ export default function AccountsPage({ api }: { api: Api }) {
                   {!account.cadastroPendente ? (
                     <button
                       className="text-button"
+                      aria-label={`Plano de ${account.nome}`}
+                      onClick={() => setPlanFor(account)}
+                    >
+                      Plano
+                    </button>
+                  ) : null}
+                  {!account.cadastroPendente ? (
+                    <button
+                      className="text-button"
                       disabled={!account.habilitada || Boolean(busyId)}
                       aria-label={`Gerar link para ${account.nome}`}
                       onClick={() => void newLink(account)}
@@ -172,6 +183,13 @@ export default function AccountsPage({ api }: { api: Api }) {
               setCopied(false);
             }
           }}
+        />
+      ) : null}
+      {planFor ? (
+        <PersonalPaidCyclesModal
+          api={api}
+          account={planFor}
+          close={() => setPlanFor(null)}
         />
       ) : null}
       {link ? (
