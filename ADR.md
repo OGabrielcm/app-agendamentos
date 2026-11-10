@@ -102,6 +102,7 @@ A tabela segue a ordem histórica das entradas: ADR-65–67 aparecem depois da A
 | [ADR-89](#adr-89--entrada-pública-cadastro-e-conversa-com-a-ia-no-mvp) | Entrada pública, cadastro e conversa com a IA no MVP | vigente; landing page, cadastro sintético e conversa integrados; envio externo e dados reais pendentes |
 | [ADR-90](#adr-90--nome-do-produto-atendaly) | Nome do produto: Atendaly | vigente |
 | [ADR-91](#adr-91--período-personalizado-do-financeiro-sem-limite-de-31-dias) | Período personalizado do Financeiro sem limite de 31 dias | vigente |
+| [ADR-95](#adr-95--revisão-sem-codex-por-agente-revisor-independente) | Revisão sem Codex, por agente revisor independente | vigente |
 
 ---
 
@@ -933,3 +934,11 @@ O produto passa a se chamar **Atendaly**, alinhado ao domínio atendaly.com da [
 O período personalizado do Financeiro do modo profissional deixa de ter o limite de 31 dias entre as datas. A pessoa escolhe qualquer intervalo, desde que a data final não seja anterior à inicial. A decisão substitui o "intervalo de até 31 dias" do [contrato F1 v1.3](docs/propostas/contrato-f1-forma-desconto-pix-resumo-2026-10-21.md) para `GET /api/v2/financeiro/resumo` e o limite correspondente na tela (`maxDays`).
 
 A regra de plano não muda: no plano grátis, a consulta segue a [ADR-88](#adr-88--avisos-da-cota-e-teste-do-financeiro-no-plano-grátis). A implementação deve manter o resumo rápido em períodos longos, por exemplo agrupando o gráfico por mês quando o intervalo for grande, e cobrir isso com testes. Os outros limites de 31 dias, como agenda, bloqueios e calendário, não mudam por esta decisão.
+
+## ADR-95 — Revisão sem Codex, por agente revisor independente
+
+**Data:** 10/11/2026. **Estado:** decisão direta de Gabriel no chat, vigente. Os números ADR-92 a ADR-94 estão reservados para a PR #179 (e-mail pelo Resend).
+
+O acesso ao Codex expirou e ele sai do fluxo de revisão. Onde AGENTS, protocolos e bilhetes pedem "revisão do Codex", vale agora uma revisão por um agente revisor independente, aberto pelo integrador na própria sessão, que lê o diff completo e o contrato sem receber a conclusão do autor e devolve achados com arquivo, linha, cenário de falha e grau de certeza. Achado confirmado é corrigido na mesma PR antes do merge; achado sem correção fica registrado no bilhete. Os gates de concorrência, criação contextual, autenticação e permissões continuam obrigatórios e passam por essa revisão.
+
+Com essa revisão registrada, a checagem local proporcional da [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge), o SHA esperado e a conferência dos provedores, Claude integra sem esperar janela de outro revisor. Decisão de produto, dependência nova de produção, IA real, custo novo e produção continuam com Gabriel.

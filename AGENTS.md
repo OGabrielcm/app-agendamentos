@@ -16,7 +16,7 @@ O [ADR-79](ADR.md#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge
 
 ## Autorização vigente e limites
 
-Gabriel autorizou o orquestrador a revisar, corrigir, integrar e fechar justificadamente PRs de **OGabrielcm/app-agendamentos**. A divisão de risco de 17/10 rege Codex/Claude; Dev01/02/03 externos preservam suas frentes. [Plano](docs/planejamento/orquestracao-cloud-2026-10-05.md).
+Gabriel autorizou o orquestrador a revisar, corrigir, integrar e fechar justificadamente PRs de **OGabrielcm/app-agendamentos**. A divisão de risco de 17/10 foi substituída pela [ADR-95](ADR.md#adr-95--revisão-sem-codex-por-agente-revisor-independente): o Codex saiu do fluxo; Dev01/02/03 externos preservam suas frentes. [Plano](docs/planejamento/orquestracao-cloud-2026-10-05.md).
 
 - Trabalhar em branch própria e compor mudanças concorrentes sem sobrescrever trabalho dos Devs. Nesta sessão, não criar worktree, não usar reset/force-push e não trocar, apagar ou alterar branches alheias.
 - Commits em **inglês**, conforme autorização vigente; orientações antigas de idioma em `padroes/git.md` não prevalecem sobre ela.
@@ -29,7 +29,7 @@ Autorizações antigas de outros repositórios e HOLDs históricos não ampliam 
 
 ## Continuidade e integrador reserva
 
-Commit/push por etapa; draft desde o primeiro commit. Bilhete final na PR: Estado/Feito/Próximo passo/Bloqueios, com revisão e evidências. Risco: Claude integra como reserva somente com janela Codex esgotada e revisão registrada, checagem local proporcional, SHA esperado e providers; comentar “integrado como reserva”. Não aprova contratos nem decide produto. Reconciliar API/bilhetes ao retomar, sem integração paralela. [Coordenação](docs/planejamento/coordenacao-codex-claude-2026-10-15.md), com precedência de 21/10 e congelamento das PRs acima.
+Commit/push por etapa; draft desde o primeiro commit. Bilhete final na PR: Estado/Feito/Próximo passo/Bloqueios, com revisão e evidências. Risco: Claude integra com a revisão independente da [ADR-95](ADR.md#adr-95--revisão-sem-codex-por-agente-revisor-independente) registrada, checagem local proporcional, SHA esperado e providers; comentar “integrado como reserva”. Não aprova contratos nem decide produto. Reconciliar API/bilhetes ao retomar, sem integração paralela. [Coordenação](docs/planejamento/coordenacao-codex-claude-2026-10-15.md), com precedência de 21/10 e congelamento das PRs acima.
 
 ## Consulta, delegação e encerramento
 
