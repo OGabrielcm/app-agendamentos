@@ -192,6 +192,7 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
         {
             await db.Database.ExecuteSqlRawAsync("SET TRANSACTION READ ONLY", ct);
             await credential.VerifyAsync(db, clock, ct);
+            await PlanEntitlementPolicy.EnsurePersonalFinanceAsync(db, credential.Actor, clock.GetUtcNow().UtcDateTime, ct);
             result = await ReadAsync(db, credential.Actor, expenseId, ct);
             await transaction.CommitAsync(ct);
         }
@@ -212,6 +213,7 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
         {
             await db.Database.ExecuteSqlRawAsync("SET TRANSACTION READ ONLY", ct);
             await credential.VerifyAsync(db, clock, ct);
+            await PlanEntitlementPolicy.EnsurePersonalFinanceAsync(db, credential.Actor, clock.GetUtcNow().UtcDateTime, ct);
             var payments = db.Set<PersonalExpensePayment>().AsNoTracking();
             var query = db.Set<PersonalExpense>().AsNoTracking().Where(x => x.PersonalOwnerId == credential.Actor);
             if (status == "Planned") query = query.Where(x => !payments.Any(p => p.ExpenseId == x.Id));
@@ -346,8 +348,7 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
         return new(DateOnly.FromDayNumber(day), id);
     }
 
-    private static BusinessException RightRequired() => new(403, "PERSONAL_FINANCIAL_RIGHT_REQUIRED",
-        "Uma nova despesa exige direito vigente ao financeiro particular pago.");
+    private static BusinessException RightRequired() => PlanEntitlementPolicy.FinanceBlocked();
 
     private static BusinessException PaidOnInvalid() => new(400, "EXPENSE_PAID_ON_INVALID",
         "A data do pagamento não pode ser depois de hoje.");

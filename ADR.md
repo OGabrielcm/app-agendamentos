@@ -96,7 +96,7 @@ A tabela segue a ordem histórica das entradas: ADR-65–67 aparecem depois da A
 | [ADR-82](#adr-82--financeiro-do-autônomo-em-abas) | Financeiro do autônomo em abas | vigente |
 | [ADR-83](#adr-83--remarcação-direta-do-autônomo) | Remarcação direta do autônomo | vigente |
 | [ADR-84](#adr-84--servidor-mcp-interno-sem-biblioteca-nova) | Servidor MCP interno sem biblioteca nova | vigente |
-| [ADR-88](#adr-88--avisos-da-cota-e-teste-do-financeiro-no-plano-grátis) | Avisos da cota e teste do Financeiro no plano grátis | aprovada; implementação pendente |
+| [ADR-88](#adr-88--avisos-da-cota-e-teste-do-financeiro-no-plano-grátis) | Avisos da cota e teste do Financeiro no plano grátis | vigente; avisos e teste do Financeiro integrados |
 | [ADR-89](#adr-89--entrada-pública-cadastro-e-conversa-com-a-ia-no-mvp) | Entrada pública, cadastro e conversa com a IA no MVP | aprovada; landing page integrada; cadastro e conversa pendentes |
 | [ADR-90](#adr-90--nome-do-produto-atendaly) | Nome do produto: Atendaly | vigente |
 | [ADR-91](#adr-91--período-personalizado-do-financeiro-sem-limite-de-31-dias) | Período personalizado do Financeiro sem limite de 31 dias | aprovada; implementação pendente |
@@ -880,13 +880,15 @@ O servidor MCP fica dentro da API, em `POST /api/v2/mcp`, como JSON-RPC 2.0 simp
 
 ## ADR-88 — Avisos da cota e teste do Financeiro no plano grátis
 
-**Data:** 27/10/2026. **Estado:** decisão direta de Gabriel, aprovada; implementação pendente em PRs próprias. Muda o PRD v2 congelado para o MVP, por isso fica registrada aqui. Os números ADR-85 a ADR-87 estão reservados para as PRs #141, #144 e #151.
+**Data:** 27/10/2026. **Estado:** decisão direta de Gabriel, aprovada; avisos integrados na #158, teste do Financeiro em PR pendente da revisão do Codex (dinheiro, permissão e migration). Muda o PRD v2 congelado para o MVP, por isso fica registrada aqui. Os números ADR-85 a ADR-87 estão reservados para as PRs #141, #144 e #151.
 
 **Avisos da cota de 30.** O plano grátis continua com 30 agendamentos particulares por mês. A agenda avisa em dois momentos:
 - ao chegar a 25 no mês: "Faltam 5 atendimentos do plano grátis neste mês.";
 - ao tentar marcar o 31º: "Você chegou aos 30 atendimentos do plano grátis deste mês. Os já marcados continuam valendo. Para marcar mais, assine o plano pago ou aguarde o dia 1º."
 
 **Financeiro no plano grátis.** O Financeiro completo fica liberado nos primeiros 30 dias depois da criação da conta, como teste. Passado esse prazo, sem ciclo pago ativo, a consulta e os novos lançamentos ficam bloqueados no servidor, não só na tela. A exportação dos dados pessoais, financeiros inclusive, continua liberada em qualquer plano. A regra substitui a consulta permanente do histórico financeiro no plano grátis (§2.1 das regras de negócio); o prazo conta da criação da conta, não do uso, porque o limite de 30 atendimentos zera todo mês e não serve como marco único.
+
+**Implementação do teste.** A conta passa a guardar `CreatedAtUtc`; a migration preenche as contas existentes com o momento da publicação, então elas ganham 30 dias a partir dela (escolha de Gabriel em 27/10). O teste vale só para conta que nunca teve ciclo pago pessoal; quem teve e venceu não ganha teste. Durante o teste, `direitos` devolve leitura e lançamentos liberados e `financeTrialEndsAtUtc`. As gravações (recebimento pessoal e despesa) aceitam o teste como prova no lugar do ciclo, revalidada no instante final como o ciclo. Fora do teste e sem ciclo pago (próprio ou benefício de empresa própria), resumo, despesas, recebimentos pessoais e a ferramenta MCP `resumo_financeiro` devolvem 403 `FINANCEIRO_BLOQUEADO`. Criar despesa e declarar recebimento pessoal são lançamentos novos e ficam bloqueados fora do teste e sem ciclo pago, com o mesmo `FINANCEIRO_BLOQUEADO`. Marcar como paga uma despesa já registrada continua permitido depois do teste: o [contrato F2](docs/contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.3.md) já a trata como resolução de registro existente, que não exige ciclo vigente, e a ADR-88 não muda essa decisão. A reconciliação também continua: repetir um comando já aplicado devolve o resultado gravado, e a consulta de comando segue liberada, para que quem perdeu a resposta no limite do teste saiba o que foi gravado. A exportação pessoal (versão 4) passa a incluir despesas, pagamentos de despesa e recebimentos pessoais, em qualquer plano. Ficam fora do bloqueio também a chave Pix e o snapshot financeiro do atendimento.
 
 ## ADR-89 — Entrada pública, cadastro e conversa com a IA no MVP
 

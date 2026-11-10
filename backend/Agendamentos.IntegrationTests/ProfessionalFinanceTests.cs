@@ -56,6 +56,7 @@ public sealed class ProfessionalFinanceTests(PostgresFixture fixture) : Database
         await using var api = data.Api();
         using var scope = await data.Company(api);
         await data.Paid(null, scope.CompanyId);
+        await data.Paid(scope.Professional.Id, null);
         var booking = await data.Book(scope);
         var preview = await ManualReceiptTestData.Preview(scope.Owner, booking);
         var input = ManualReceiptTestData.Input(preview, scope.Owner, "CompanyCash") with
@@ -110,6 +111,7 @@ public sealed class ProfessionalFinanceTests(PostgresFixture fixture) : Database
         var professional = scope.Professional;
         await data.Grant(scope, professional, Agendamentos.Api.Companies.FuncoesEmpresa.FinanceiroPagamentosConfirmar, true);
         await data.Paid(null, scope.CompanyId);
+        await data.Paid(scope.Professional.Id, null);
         var booking = await data.Book(scope);
         var preview = await ManualReceiptTestData.Preview(professional, booking);
         var input = ManualReceiptTestData.Input(preview, professional, "CompanyCash") with
@@ -302,6 +304,7 @@ public sealed class ProfessionalFinanceTests(PostgresFixture fixture) : Database
         Assert.Equal(new FinanceAmountDto(0, 0), later!.Received);
         Assert.Equal(new FinanceAmountDto(7001, 1), later.Receivable);
         using var stranger = await ManualReceiptTestData.User(api);
+        await data.Paid(stranger.Id, null);
         var foreign = await stranger.Client.GetFromJsonAsync<FinanceSummaryDto>(
             $"/api/v2/financeiro/resumo?from={today:yyyy-MM-dd}&to={scope.Date:yyyy-MM-dd}");
         Assert.Empty(foreign!.Movements);
@@ -318,6 +321,7 @@ public sealed class ProfessionalFinanceTests(PostgresFixture fixture) : Database
         var data = new ManualReceiptTestData(Fixture);
         await using var api = data.Api();
         using var scope = await data.Personal(api);
+        await data.Paid(scope.Owner.Id, null);
         var booking = await data.Book(scope);
         await using (var db = Fixture.CreateContext())
         {

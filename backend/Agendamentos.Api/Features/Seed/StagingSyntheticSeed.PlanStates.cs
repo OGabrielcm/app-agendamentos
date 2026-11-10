@@ -15,11 +15,11 @@ public sealed partial class StagingSyntheticSeed
     private static readonly PlanStateAccount[] PlanStateAccounts =
     [
         new(new(Guid.Parse("10000000-0000-4000-8000-000000000009"), "staging.plan.free29@synthetic.invalid",
-            "QA SINTÉTICO Plano Grátis 29", PlanStatesPasswordKey), 29, false),
+            "QA SINTÉTICO Plano Grátis 29", PlanStatesPasswordKey), 29, false, true),
         new(new(Guid.Parse("10000000-0000-4000-8000-000000000010"), "staging.plan.free30@synthetic.invalid",
-            "QA SINTÉTICO Plano Grátis 30", PlanStatesPasswordKey), 30, false),
+            "QA SINTÉTICO Plano Grátis 30", PlanStatesPasswordKey), 30, false, false),
         new(new(Guid.Parse("10000000-0000-4000-8000-000000000011"), "staging.plan.expired@synthetic.invalid",
-            "QA SINTÉTICO Plano Pago Vencido", PlanStatesPasswordKey), 0, true)
+            "QA SINTÉTICO Plano Pago Vencido", PlanStatesPasswordKey), 0, true, false)
     ];
 
     private static readonly TimeOnly[] PlanStateSlots = Enumerable.Range(0, 8)
@@ -33,6 +33,9 @@ public sealed partial class StagingSyntheticSeed
         foreach (var (state, index) in PlanStateAccounts.Select((state, index) => (state, index)))
         {
             await EnsureAccountAsync(state.Account, password!, ct);
+            var createdAt = clock.GetUtcNow().UtcDateTime.AddDays(state.FinanceTrial ? -1 : -60);
+            await db.Users.Where(x => x.Id == state.Account.Id)
+                .ExecuteUpdateAsync(update => update.SetProperty(x => x.CreatedAtUtc, createdAt), ct);
             var customer = new CustomerDefinition(DemoId(0x52, index + 1), null, state.Account.Id, state.Account.Id,
                 "QA SINTÉTICO — Cliente do plano", $"staging.plan-cliente-{index + 1}@synthetic.invalid",
                 $"00000000{index + 201}");
@@ -105,5 +108,6 @@ public sealed partial class StagingSyntheticSeed
         await db.SaveChangesAsync(ct);
     }
 
-    private sealed record PlanStateAccount(AccountDefinition Account, int MonthlyBookings, bool Expired);
+    private sealed record PlanStateAccount(AccountDefinition Account, int MonthlyBookings, bool Expired,
+        bool FinanceTrial);
 }

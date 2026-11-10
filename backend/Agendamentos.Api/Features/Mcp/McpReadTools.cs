@@ -79,7 +79,7 @@ public sealed class FinanceSummaryTool(ProfessionalFinanceSummaryService summari
 {
     public string Name => "resumo_financeiro";
     public string Description => "Balanço do profissional por mês no período: recebido, despesas pagas, resultado, " +
-        "agendado e faltas. Exige plano pago.";
+        "agendado e faltas. Exige plano pago ou o teste de 30 dias do Financeiro.";
     public JsonObject InputSchema => McpArguments.PeriodSchema();
 
     public async Task<McpToolResult> CallAsync(PersonalExportCredential credential, JsonElement arguments, CancellationToken ct)
@@ -87,8 +87,7 @@ public sealed class FinanceSummaryTool(ProfessionalFinanceSummaryService summari
         var period = McpArguments.Period(arguments);
         await using (var db = await contexts.CreateDbContextAsync(ct))
         {
-            if (!await PlanEntitlementPolicy.HasPersonalPaidCycleAsync(db, credential.Actor, clock.GetUtcNow().UtcDateTime, ct))
-                throw new BusinessException(403, "RECURSO_PAGO", "O resumo financeiro faz parte do plano pago.");
+            await PlanEntitlementPolicy.EnsurePersonalFinanceAsync(db, credential.Actor, clock.GetUtcNow().UtcDateTime, ct);
         }
         var months = new List<FinanceMonthDto>();
         FinanceSummaryDto? last = null;

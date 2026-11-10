@@ -187,10 +187,8 @@ public sealed class PersonalExpenseTests(PostgresFixture fixture) : DatabaseTest
         var denied = await Send(free, Path, Payload());
         Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
         Assert.True(denied.Headers.CacheControl?.NoStore);
-        Assert.Equal("PERSONAL_FINANCIAL_RIGHT_REQUIRED", await Code(denied));
-        var empty = await List(free, "");
-        Assert.Empty(empty.Items);
-        Assert.Null(empty.NextCursor);
+        Assert.Equal("FINANCEIRO_BLOQUEADO", await Code(denied));
+        await AssertCode(await free.Client.GetAsync(Path), HttpStatusCode.Forbidden, "FINANCEIRO_BLOQUEADO");
         var ended = await data.Paid(free.Id, null, data.Clock.Now.UtcDateTime);
         Assert.Equal(HttpStatusCode.Forbidden, (await Send(free, Path, Payload())).StatusCode);
         await AssertNoFacts();
@@ -277,7 +275,9 @@ public sealed class PersonalExpenseTests(PostgresFixture fixture) : DatabaseTest
         await data.Paid(scope.Owner.Id, null);
         await data.Paid(null, scope.CompanyId);
         await data.Grant(scope, scope.Professional, FuncoesEmpresa.FinanceiroDespesasGerir, true);
-        var (_, managerEmail, managerPassword) = await api.AccountAsync();
+        await data.Paid(outsider.Id, null);
+        var (managerUser, managerEmail, managerPassword) = await api.AccountAsync();
+        await data.Paid(managerUser.Id, null);
         await using (var services = api.Services.CreateAsyncScope())
             await services.ServiceProvider.GetRequiredService<AccountAdministration>().GrantManagerAsync(managerEmail, default);
         using var manager = api.CreateClient();
@@ -609,7 +609,7 @@ public sealed class PersonalExpenseTests(PostgresFixture fixture) : DatabaseTest
     }
 
     [Fact]
-    public async Task DeletionPreviewStaysUnintegratedAndFreeExportIgnoresExpenses()
+    public async Task DeletionPreviewStaysUnintegratedAndExportIncludesExpenses()
     {
         var data = new ManualReceiptTestData(Fixture);
         await using var api = data.Api();
@@ -633,11 +633,13 @@ public sealed class PersonalExpenseTests(PostgresFixture fixture) : DatabaseTest
         Assert.Contains(previewAfter.GetProperty("dependencies").EnumerateArray(), x =>
             x.GetProperty("code").GetString() == "financeiro" && x.GetProperty("status").GetString() == "nao_integrada");
         Assert.False(previewAfter.GetProperty("canExecute").GetBoolean());
-        foreach (var property in exportBefore.EnumerateObject().Where(x => x.Name != "exportedAtUtc"))
+        foreach (var property in exportBefore.EnumerateObject().Where(x => x.Name is not ("exportedAtUtc" or "expenses")))
             Assert.Equal(property.Value.GetRawText(), exportAfter.GetProperty(property.Name).GetRawText());
-        var raw = previewAfter.GetRawText() + exportAfter.GetRawText();
-        Assert.DoesNotContain("privada F2", raw);
-        Assert.DoesNotContain(expense.Id.ToString(), raw);
+        var exported = Assert.Single(exportAfter.GetProperty("expenses").EnumerateArray());
+        Assert.Equal(expense.Id, exported.GetProperty("id").GetGuid());
+        Assert.Equal("Descrição privada F2", exported.GetProperty("description").GetString());
+        Assert.DoesNotContain("privada F2", previewAfter.GetRawText());
+        Assert.DoesNotContain(expense.Id.ToString(), previewAfter.GetRawText());
     }
 
     [Fact]
@@ -744,12 +746,13 @@ public sealed class PersonalExpenseTests(PostgresFixture fixture) : DatabaseTest
         var connection = await Fixture.CreateEmptyDatabaseAsync();
         await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connection).Options);
         var migrator = db.GetService<IMigrator>();
-        var previous = db.Database.GetMigrations().TakeWhile(x => !x.EndsWith("_AddPersonalExpensePaymentPaidOn")).Last();
+        var target = db.Database.GetMigrations().Single(x => x.EndsWith("_AddPersonalExpensePaymentPaidOn"));
+        var previous = db.Database.GetMigrations().TakeWhile(x => x != target).Last();
         await migrator.MigrateAsync(previous);
-        await migrator.MigrateAsync();
-        Assert.EndsWith("_AddPersonalExpensePaymentPaidOn", (await db.Database.GetAppliedMigrationsAsync()).Last());
+        await migrator.MigrateAsync(target);
+        Assert.Equal(target, (await db.Database.GetAppliedMigrationsAsync()).Last());
         await migrator.MigrateAsync(previous);
-        await migrator.MigrateAsync();
+        await migrator.MigrateAsync(target);
         var owner = Guid.NewGuid();
         var expense = Guid.NewGuid();
         await db.Database.ExecuteSqlRawAsync("""
