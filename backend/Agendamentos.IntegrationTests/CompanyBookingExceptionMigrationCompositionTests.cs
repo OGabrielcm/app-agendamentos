@@ -67,7 +67,7 @@ public sealed partial class CompanyPaidCycleTests
             expected = await M2PaidCycleFacts(source);
         }
 
-        await migrated.Database.MigrateAsync();
+        await migrated.GetService<IMigrator>().MigrateAsync("20261017204052_AddCompanyBookingExceptionProposals");
         Assert.Equal(expected, await M2PaidCycleFacts(migrated));
         Assert.Empty(await migrated.CompanyBookingExceptionProposals.ToArrayAsync());
         Assert.Empty(await migrated.CompanyBookingExceptionDecisions.ToArrayAsync());

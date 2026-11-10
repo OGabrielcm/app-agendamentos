@@ -41,6 +41,7 @@ builder.Services.AddCors(options => options.AddPolicy("Frontend", policy =>
 }));
 
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddTrustedProxies();
 builder.Services.AddRouting(options => options.ConstraintMap["frontend"] = typeof(FrontendPathConstraint));
 builder.Services.AddDbContextFactory<AppDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddControllers().AddJsonOptions(options =>
@@ -67,6 +68,17 @@ builder.Services.AddSingleton(services =>
 });
 builder.Services.AddScoped<AgendaClock>();
 builder.Services.AddScoped<AccountProvisioner>();
+builder.Services.AddOptions<AccountEmailOptions>().BindConfiguration("Email").ValidateOnStart();
+builder.Services.AddSingleton<IValidateOptions<AccountEmailOptions>, AccountEmailOptionsValidator>();
+builder.Services.AddSingleton<IEmailTransport, LocalAccountEmailTransport>();
+builder.Services.AddScoped<AccountMessageQueue>();
+builder.Services.AddScoped<AccountMessageDispatcher>();
+builder.Services.AddHostedService<AccountMessageWorker>();
+builder.Services.AddOptions<SignupOptions>().BindConfiguration("Signup").ValidateOnStart();
+builder.Services.AddSingleton<IValidateOptions<SignupOptions>, SignupOptionsValidator>();
+builder.Services.AddScoped<SignupService>();
+builder.Services.AddScoped<SignupCleanup>();
+builder.Services.AddHostedService<SignupCleanupWorker>();
 builder.Services.AddScoped<StagingSyntheticSeed>();
 builder.Services.AddScoped<PersonalDataExportService>();
 builder.Services.AddScoped<Agendamentos.Api.Privacy.PrivacyInventoryService>();
@@ -84,6 +96,7 @@ builder.Services.AddScoped<ProfessionalProfileService>();
 builder.Services.AddScoped<WorkingHoursService>();
 builder.Services.AddScoped<PersonalTimeBlockService>();
 builder.Services.AddScoped<CompanyPaidCycleService>();
+builder.Services.AddScoped<PersonalPaidCycleService>();
 builder.Services.AddScoped<CompanyOperationalDataExportService>();
 builder.Services.AddScoped<CompanyPilotAdministration>();
 builder.Services.AddScoped<CompanyInvitationService>();
@@ -162,6 +175,7 @@ if (admin)
     return;
 }
 app.UseExceptionHandler();
+app.UseForwardedHeaders();
 var stagingActivity = app.Services.GetRequiredService<SyntheticStagingActivity>();
 if (stagingActivity.Enabled)
     app.Use(async (context, next) =>
@@ -200,6 +214,7 @@ app.Use(async (context, next) =>
 });
 app.UseFrontendHosting();
 app.UseRouting();
+app.UseMiddleware<AccountFeatureGuard>();
 app.UseMiddleware<Agendamentos.Api.Privacy.PrivacyInventoryResponseCache>();
 app.UseMiddleware<CompanyBookingExceptionResponseCache>();
 app.UseMiddleware<PersonalAuditResponseCache>();

@@ -24,11 +24,13 @@ public sealed class ProfessionalFinanceSummaryService(IDbContextFactory<AppDbCon
     IOptions<AgendaOptions> options)
 {
     private static readonly string[] Methods = ["Pix", "Credito", "Debito", "Dinheiro", "NaoInformado"];
+    private static readonly DateOnly FirstDate = new(2000, 1, 1);
+    private static readonly DateOnly LastDate = new(2099, 12, 31);
 
     public async Task<FinanceSummaryDto> SummaryAsync(PersonalExportCredential credential, DateOnly? from,
         DateOnly? to, CancellationToken ct)
     {
-        if (from is not DateOnly start || to is not DateOnly end || end < start || end.DayNumber - start.DayNumber > 30)
+        if (from is not DateOnly start || to is not DateOnly end || end < start || start < FirstDate || end > LastDate)
             throw BusinessException.Invalid();
         var zone = TimeZoneInfo.FindSystemTimeZoneById(options.Value.TimeZoneId);
         var startUtc = TimeZoneInfo.ConvertTimeToUtc(start.ToDateTime(TimeOnly.MinValue), zone);
@@ -38,6 +40,7 @@ public sealed class ProfessionalFinanceSummaryService(IDbContextFactory<AppDbCon
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
         await db.Database.ExecuteSqlRawAsync("SET TRANSACTION READ ONLY", ct);
         await credential.VerifyAsync(db, clock, ct);
+        await PlanEntitlementPolicy.EnsurePersonalFinanceAsync(db, credential.Actor, clock.GetUtcNow().UtcDateTime, ct);
         var receipts = db.Set<ManualBookingReceipt>().AsNoTracking()
             .Where(x => x.ReceiverKind == ManualReceiptReceiverKind.Personal && x.PersonalOwnerId == actor);
         var rows = await db.ContextBookings.AsNoTracking()
@@ -84,6 +87,8 @@ public sealed class ProfessionalFinanceSummaryService(IDbContextFactory<AppDbCon
         var receivable = items.Where(x => x.Status == "AReceber").OrderBy(x => x.Date).ThenBy(x => x.StartTime).ToList();
         var inRange = items.Where(x => x.Date >= start && x.Date <= end).ToList();
         DateOnly LocalDay(DateTime utc) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(utc, zone));
+        var paidByDay = paid.GroupBy(x => LocalDay(x.PaidAtUtc!.Value))
+            .ToDictionary(x => x.Key, x => x.Sum(item => item.AmountCents ?? 0));
 
         return new(start, end, options.Value.TimeZoneId,
             Sum(paid),
@@ -98,8 +103,7 @@ public sealed class ProfessionalFinanceSummaryService(IDbContextFactory<AppDbCon
             Enumerable.Range(0, end.DayNumber - start.DayNumber + 1).Select(offset =>
             {
                 var day = start.AddDays(offset);
-                return new FinanceDayDto(day, paid.Where(x => LocalDay(x.PaidAtUtc!.Value) == day)
-                    .Sum(x => x.AmountCents ?? 0));
+                return new FinanceDayDto(day, paidByDay.GetValueOrDefault(day));
             }).ToList(),
             receivable,
             items.Where(x => x.Status == "AReceber" || x.Date >= start && x.Date <= end ||

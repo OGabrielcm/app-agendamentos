@@ -11,7 +11,8 @@ public sealed record PlanEntitlementDto(string Context, string State, DateTime E
     PaidCycleDto? PaidCycle, int? MonthlyBookingLimit, int? SpaceLimit,
     bool CanCreateBookings, bool CanCreateInvitations, bool CanCreateFinancialEntries,
     bool CanReadFinancialHistory, bool CanExportFinancialData, bool CanGeneratePaidFinancialReport,
-    string DebtState, IReadOnlyList<string> PendingReasons, Guid? BenefitFromCompanyId = null);
+    string DebtState, IReadOnlyList<string> PendingReasons, Guid? BenefitFromCompanyId = null,
+    DateTime? FinanceTrialEndsAtUtc = null);
 
 public sealed class PlanEntitlementService(AppDbContext db, CompanyService companies, TimeProvider clock)
 {
@@ -29,11 +30,12 @@ public sealed class PlanEntitlementService(AppDbContext db, CompanyService compa
             .Where(x => x.CompanyId != null && x.StartsAtUtc <= now && x.EndsAtUtc > now &&
                 db.Empresas.Any(company => company.Id == x.CompanyId && company.ProprietarioId == actor))
             .OrderBy(x => x.CompanyId).FirstOrDefaultAsync(ct);
-        var financial = active is not null || benefit is not null;
+        var trial = active is null && benefit is null ? await PlanEntitlementPolicy.FinanceTrialEndsAsync(db, actor, now, ct) : null;
+        var financial = active is not null || benefit is not null || trial is not null;
         var state = active is not null ? "Paid" : cycles.Any(x => x.EndsAtUtc <= now) ? "Expired" : "Free";
         var reasons = Reasons(active ?? benefit, state, false);
         return new("Personal", state, now, Map(active), active is null ? FreeMonthlyBookingLimit : null,
-            null, true, false, financial, true, true, financial, "Unknown", reasons, benefit?.CompanyId);
+            null, true, false, financial, financial, true, financial, "Unknown", reasons, benefit?.CompanyId, trial);
     }
 
     public async Task<PlanEntitlementDto> CompanyAsync(Guid actor, Guid companyId, CancellationToken ct)

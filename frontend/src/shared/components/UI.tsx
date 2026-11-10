@@ -17,7 +17,11 @@ export function Icon({
     | "search"
     | "close"
     | "edit"
-    | "chat";
+    | "chat"
+    | "lock"
+    | "eye"
+    | "eyeOff"
+    | "circle";
   size?: number;
 }) {
   const paths = {
@@ -36,6 +40,11 @@ export function Icon({
     close: "m6 6 12 12M6 18 18 6",
     edit: "M4 20h4L19 9l-4-4L4 16z",
     chat: "M4 20l1.3-3.9A8 8 0 1 1 8 19.1z",
+    lock: "M5 11h14v10H5zm3 0V7a4 4 0 0 1 8 0v4",
+    eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
+    eyeOff:
+      "m3 3 18 18M10.6 5.1Q11.3 5 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6C3.9 8.4 2 12 2 12s3.5 7 10 7c1.7 0 3.3-.5 4.6-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2",
+    circle: "M12 4a8 8 0 1 1 0 16 8 8 0 0 1 0-16",
   };
   return (
     <svg
@@ -60,7 +69,7 @@ export function Brand() {
         a<span>·</span>
       </span>
       <span>
-        agenda<small>gestão de atendimentos</small>
+        atendaly<small>gestão de atendimentos</small>
       </span>
     </div>
   );

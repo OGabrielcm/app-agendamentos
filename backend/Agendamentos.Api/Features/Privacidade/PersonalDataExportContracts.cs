@@ -67,8 +67,14 @@ public sealed record PersonalExportCustomerReview(Guid Id, Guid FirstCustomerId,
     bool EmailMatches, bool MobileMatches, string Status, DateTime CreatedAtUtc, DateTime? DecidedAtUtc,
     Guid? SurvivorCustomerId, Guid? NameSourceCustomerId, Guid? EmailSourceCustomerId,
     Guid? MobileSourceCustomerId, Guid? ActiveSourceCustomerId);
+public sealed record PersonalExportExpense(Guid Id, long AmountCents, string Currency, DateOnly OccurrenceDate,
+    string Category, string Description, DateTime CreatedAtUtc, DateTime? PaidAtUtc);
+public sealed record PersonalExportReceipt(Guid Id, Guid BookingId, Guid CustomerId, string CustomerName,
+    Guid ServiceId, string ServiceName, long PriceCents, long DiscountCents, string Currency,
+    string? PaymentMethod, DateTime ConfirmedAtUtc);
 public sealed record PersonalDataExport(int SchemaVersion, DateTimeOffset ExportedAtUtc, string Scope,
     PersonalExportProfile Profile, PersonalExportSettings Settings,
     IReadOnlyList<PersonalExportCustomer> Customers, IReadOnlyList<PersonalExportService> Services,
     IReadOnlyList<PersonalExportBooking> Bookings, IReadOnlyList<PersonalExportProposal> Proposals,
-    IReadOnlyList<PersonalExportCustomerReview> CustomerReviews);
+    IReadOnlyList<PersonalExportCustomerReview> CustomerReviews, IReadOnlyList<PersonalExportExpense> Expenses,
+    IReadOnlyList<PersonalExportReceipt> Receipts);

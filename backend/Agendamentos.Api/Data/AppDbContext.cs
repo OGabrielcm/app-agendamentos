@@ -41,6 +41,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
         base.OnModelCreating(model);
         model.HasPostgresExtension("btree_gist");
         model.Entity<Usuario>().Property(x => x.AccessEnabled).HasDefaultValue(true);
+        model.Entity<Usuario>().Property(x => x.CreatedAtUtc).HasColumnType("timestamp with time zone")
+            .HasDefaultValueSql("now()");
         model.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
     }
 

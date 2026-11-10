@@ -106,7 +106,7 @@ for (const width of [1440, 390]) {
     );
     await expect(
       rights.locator("li").filter({ hasText: "Criar lançamentos financeiros" }),
-    ).toContainText("Direito bloqueado");
+    ).toContainText("Direito permitido");
     await page
       .getByRole("combobox", { name: "Atuação", exact: true })
       .selectOption(env.companyId);

@@ -3,6 +3,8 @@ using Agendamentos.Api.Accounts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
+using Agendamentos.Api.Services;
 
 namespace Agendamentos.Api.Controllers;
 
@@ -21,12 +23,41 @@ public sealed class AccountsController(AccountAdministration accounts) : Control
 }
 
 [ApiController, Route("api/acesso"), ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class AccountAccessController(AccountAdministration accounts, BrowserSessions sessions) : ControllerBase
+public sealed class AccountAccessController(AccountAdministration accounts, BrowserSessions sessions,
+    IOptions<AccountEmailOptions> emailOptions, IOptions<SignupOptions> signupOptions) : ControllerBase
 {
+    [AllowAnonymous, HttpPost("recuperar-senha"), EnableRateLimiting("password-recovery"), RequestSizeLimit(8192)]
+    public async Task<IActionResult> Recover(AccountEmailInput input, CancellationToken ct)
+    {
+        if (!emailOptions.Value.AccountMessages) return NotFound();
+        await accounts.RequestRecoveryAsync(input.Email, ct);
+        return Accepted(new { mensagem = "Se houver uma conta elegível, as instruções serão enviadas." });
+    }
+
+    [Authorize, HttpPost("solicitar-verificacao-email"), EnableRateLimiting("login"), RequestSizeLimit(8192)]
+    public async Task<IActionResult> RequestVerification(CancellationToken ct)
+    {
+        if (!emailOptions.Value.AccountMessages) return NotFound();
+        await accounts.RequestVerificationAsync(Guid.Parse(User.FindFirstValue("sub")!), ct);
+        return Accepted(new { mensagem = "Se houver uma conta elegível, as instruções serão enviadas." });
+    }
+
+    [AllowAnonymous, HttpPost("verificar-email"), EnableRateLimiting("login"), RequestSizeLimit(8192)]
+    public async Task<IActionResult> Verify(VerifyAccountEmailInput input, CancellationToken ct)
+    {
+        if (!emailOptions.Value.AccountMessages) return NotFound();
+        await accounts.VerifyEmailAsync(input.Token, ct);
+        return NoContent();
+    }
+
     [AllowAnonymous, HttpPost("definir-senha"), EnableRateLimiting("login"), RequestSizeLimit(8192)]
     public async Task<IActionResult> Accept(AcceptAccountLinkInput input, CancellationToken ct)
     {
-        await accounts.AcceptAsync(input, ct);
+        try { await accounts.AcceptAsync(input, ct); }
+        catch (BusinessException error) when (error.Code == "AVISO_DESATUALIZADO")
+        {
+            return Conflict(new { codigo = error.Code, mensagem = error.Message, aceiteVersao = signupOptions.Value.PrivacyNoticeVersion });
+        }
         return NoContent();
     }
     [Authorize, HttpPut("senha"), EnableRateLimiting("login"), RequestSizeLimit(8192)]

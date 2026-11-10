@@ -56,6 +56,7 @@ public sealed class ProfessionalFinanceTests(PostgresFixture fixture) : Database
         await using var api = data.Api();
         using var scope = await data.Company(api);
         await data.Paid(null, scope.CompanyId);
+        await data.Paid(scope.Professional.Id, null);
         var booking = await data.Book(scope);
         var preview = await ManualReceiptTestData.Preview(scope.Owner, booking);
         var input = ManualReceiptTestData.Input(preview, scope.Owner, "CompanyCash") with
@@ -110,6 +111,7 @@ public sealed class ProfessionalFinanceTests(PostgresFixture fixture) : Database
         var professional = scope.Professional;
         await data.Grant(scope, professional, Agendamentos.Api.Companies.FuncoesEmpresa.FinanceiroPagamentosConfirmar, true);
         await data.Paid(null, scope.CompanyId);
+        await data.Paid(scope.Professional.Id, null);
         var booking = await data.Book(scope);
         var preview = await ManualReceiptTestData.Preview(professional, booking);
         var input = ManualReceiptTestData.Input(preview, professional, "CompanyCash") with
@@ -302,12 +304,20 @@ public sealed class ProfessionalFinanceTests(PostgresFixture fixture) : Database
         Assert.Equal(new FinanceAmountDto(0, 0), later!.Received);
         Assert.Equal(new FinanceAmountDto(7001, 1), later.Receivable);
         using var stranger = await ManualReceiptTestData.User(api);
+        await data.Paid(stranger.Id, null);
         var foreign = await stranger.Client.GetFromJsonAsync<FinanceSummaryDto>(
             $"/api/v2/financeiro/resumo?from={today:yyyy-MM-dd}&to={scope.Date:yyyy-MM-dd}");
         Assert.Empty(foreign!.Movements);
         Assert.Equal(new FinanceAmountDto(0, 0), foreign.Receivable);
+        var longPeriod = await scope.Owner.Client.GetFromJsonAsync<FinanceSummaryDto>(
+            $"/api/v2/financeiro/resumo?from={today.AddDays(-400):yyyy-MM-dd}&to={scope.Date.AddDays(400):yyyy-MM-dd}");
+        Assert.Equal(new FinanceAmountDto(13001, 2), longPeriod!.Received);
+        Assert.Equal(new FinanceAmountDto(7001, 1), longPeriod.Scheduled);
+        Assert.Equal(scope.Date.AddDays(400).DayNumber - today.AddDays(-400).DayNumber + 1, longPeriod.ByDay.Count);
+        Assert.Equal(13001L, longPeriod.ByDay.Sum(x => x.Cents));
+        Assert.Equal(13001L, longPeriod.ByDay.Single(x => x.Date == today).Cents);
         foreach (var query in new[] { "", $"?from={today:yyyy-MM-dd}", $"?from={scope.Date:yyyy-MM-dd}&to={today:yyyy-MM-dd}",
-                     $"?from={today:yyyy-MM-dd}&to={today.AddDays(31):yyyy-MM-dd}" })
+                     $"?from=1999-12-31&to={today:yyyy-MM-dd}", $"?from={today:yyyy-MM-dd}&to=2100-01-01" })
             Assert.Equal(HttpStatusCode.BadRequest,
                 (await scope.Owner.Client.GetAsync($"/api/v2/financeiro/resumo{query}")).StatusCode);
     }
@@ -318,6 +328,7 @@ public sealed class ProfessionalFinanceTests(PostgresFixture fixture) : Database
         var data = new ManualReceiptTestData(Fixture);
         await using var api = data.Api();
         using var scope = await data.Personal(api);
+        await data.Paid(scope.Owner.Id, null);
         var booking = await data.Book(scope);
         await using (var db = Fixture.CreateContext())
         {
@@ -382,12 +393,17 @@ public sealed class ProfessionalFinanceTests(PostgresFixture fixture) : Database
         var connection = await Fixture.CreateEmptyDatabaseAsync();
         await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connection).Options);
         var migrator = db.GetService<IMigrator>();
-        await migrator.MigrateAsync();
+        await migrator.MigrateAsync("20261021142353_AddReceiptPaymentDetailsAndPixKey");
         Assert.False(db.Database.HasPendingModelChanges());
         var user = new Usuario { Id = Guid.NewGuid(), Nome = "Pix QA", UserName = "pix@example.test", Email = "pix@example.test" };
-        db.Users.Add(user);
-        db.Set<ProfessionalPaymentSettings>().Add(new() { UserId = user.Id, PixKey = "pix@example.test", UpdatedAtUtc = DateTime.UtcNow });
-        await db.SaveChangesAsync();
+        await using (var historical = HistoricalMigrationModel.CreateContext(connection,
+            HistoricalMigrationModel.Target(db, "20261021142353_AddReceiptPaymentDetailsAndPixKey")))
+        {
+            HistoricalMigrationModel.AddRow(historical, typeof(Usuario).FullName!, user);
+            HistoricalMigrationModel.AddRow(historical, typeof(ProfessionalPaymentSettings).FullName!,
+                new ProfessionalPaymentSettings { UserId = user.Id, PixKey = "pix@example.test", UpdatedAtUtc = DateTime.UtcNow });
+            await historical.SaveChangesAsync();
+        }
         var error = await Assert.ThrowsAsync<PostgresException>(() => migrator.MigrateAsync(previous));
         Assert.Contains("chave Pix", error.MessageText);
         Assert.Contains("20261021142353_AddReceiptPaymentDetailsAndPixKey", await db.Database.GetAppliedMigrationsAsync());

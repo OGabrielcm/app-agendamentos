@@ -13,6 +13,17 @@ import CommunicationPage from "../features/comunicacao/CommunicationPage";
 import FinancePlansPage from "../features/financeiro/FinancePlansPage";
 import ProfessionalFinancePage from "../features/financeiro/ProfessionalFinancePage";
 import CompanyPaidCyclesPage from "../features/admin/CompanyPaidCyclesPage";
+import SignupPage from "../features/contas/SignupPage";
+import ForgotPasswordPage from "../features/contas/ForgotPasswordPage";
+import VerifyEmailPage from "../features/contas/VerifyEmailPage";
+import { parseAuthRoute } from "../features/contas/authRoute";
+import { useAuthResources } from "../features/contas/useAuthResources";
+import LandingPage from "../features/publico/LandingPage";
+import {
+  AssistantLauncher,
+  AssistantPage,
+  AssistantProvider,
+} from "../features/assistente/AssistantChat";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { makeApi, json, message } from "../shared/api";
@@ -26,6 +37,7 @@ const navigation = [
   { id: "empresas", label: "Empresas", icon: "work" },
   { id: "comunicacao", label: "Comunicação", icon: "clock" },
   { id: "financeiro", label: "Planos e financeiro", icon: "work" },
+  { id: "assistente", label: "Assistente", icon: "chat" },
   { id: "contas", label: "Contas da equipe", icon: "users" },
   { id: "ciclos-pagos", label: "Ciclos pagos", icon: "work" },
   { id: "conta", label: "Minha conta", icon: "users" },
@@ -41,6 +53,15 @@ function currentRoute() {
   return route === "agenda-v2" ? "agenda" : route || "agenda";
 }
 const publicApi = makeApi(null);
+function isNewAuthRoute(hash: string) {
+  const { path, source } = parseAuthRoute(hash);
+  return (
+    path === "cadastro" ||
+    path === "esqueci-senha" ||
+    path === "verificar-email" ||
+    (path === "ativar" && source === "signup")
+  );
+}
 function validSession(value: Session) {
   return (
     typeof value?.accessToken === "string" &&
@@ -56,13 +77,23 @@ export default function App() {
   const [reason, setReason] = useState("");
   const [restoring, setRestoring] = useState(true);
   const [hash, setHash] = useState(window.location.hash);
+  const [authRouteRevision, setAuthRouteRevision] = useState(0);
+  const authRoute = parseAuthRoute(hash);
+  const authResources = useAuthResources(
+    isNewAuthRoute(hash),
+    authRouteRevision,
+  );
   useEffect(() => {
-    const changed = () => setHash(window.location.hash);
+    const changed = () => {
+      setHash(window.location.hash);
+      setAuthRouteRevision((value) => value + 1);
+    };
     window.addEventListener("hashchange", changed);
     return () => window.removeEventListener("hashchange", changed);
   }, []);
   useEffect(() => {
     if (
+      isNewAuthRoute(window.location.hash) ||
       window.location.hash.startsWith("#/ativar") ||
       window.location.hash.startsWith("#/convite-empresa") ||
       window.location.hash.startsWith("#/atendimento/")
@@ -99,10 +130,14 @@ export default function App() {
     );
     return () => clearTimeout(timer);
   }, [session, expire]);
+  if (hash.startsWith("#/inicio")) return <LandingPage />;
   if (hash.startsWith("#/atendimento/"))
     return <CustomerBookingPage token={hash.slice("#/atendimento/".length)} />;
   if (hash.startsWith("#/convite-empresa")) return <CompanyOnboardingPage />;
-  if (hash.startsWith("#/ativar"))
+  if (
+    hash.startsWith("#/ativar") &&
+    !(authRoute.path === "ativar" && authRoute.source === "signup")
+  )
     return (
       <AccountAccessPage
         onLogin={() => {
@@ -114,12 +149,67 @@ export default function App() {
         }}
       />
     );
+  if (isNewAuthRoute(hash)) {
+    if (authResources.loading)
+      return (
+        <main className="access-page">
+          <Spinner label="Conferindo os recursos de acesso…" />
+        </main>
+      );
+    const signupRoute =
+      authRoute.path === "cadastro" ||
+      (authRoute.path === "ativar" && authRoute.source === "signup");
+    const enabled =
+      authResources.available &&
+      (signupRoute ? authResources.cadastro : authResources.recuperacaoSenha);
+    if (enabled) {
+      const onLogin = () => {
+        setSession(null);
+        setRestoring(false);
+        setReason("");
+        window.history.replaceState(null, "", "#/login");
+        setHash("#/login");
+      };
+      if (authRoute.path === "cadastro")
+        return <SignupPage key={authRouteRevision} onLogin={onLogin} />;
+      if (authRoute.path === "esqueci-senha")
+        return <ForgotPasswordPage key={authRouteRevision} onLogin={onLogin} />;
+      if (authRoute.path === "verificar-email")
+        return <VerifyEmailPage key={authRouteRevision} onLogin={onLogin} />;
+      return (
+        <AccountAccessPage
+          key={authRouteRevision}
+          onLogin={() => {
+            setSession(null);
+            setRestoring(false);
+            setReason("Entre com seu e-mail e a senha escolhida.");
+            window.history.replaceState(null, "", "#/login");
+            setHash("#/login");
+          }}
+        />
+      );
+    }
+    return (
+      <Login
+        reason={reason}
+        loggedIn={(value) => {
+          loggingOut.current = false;
+          setReason("");
+          setSession(value);
+          window.history.replaceState(null, "", "#/agenda");
+          setHash("#/agenda");
+        }}
+      />
+    );
+  }
   if (restoring)
     return (
       <main className="access-page">
         <Spinner label="Conferindo seu acesso…" />
       </main>
     );
+  if (!session && professionalMode && !reason && /^#?\/?$/.test(hash))
+    return <LandingPage />;
   if (!session)
     return (
       <Login
@@ -166,6 +256,7 @@ function Login({
 }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const resources = useAuthResources(true, 0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function submit(event: FormEvent) {
@@ -228,7 +319,7 @@ function Login({
             Tudo no seu tempo.
           </div>
         </div>
-        <footer>Agenda · Gestão de atendimentos</footer>
+        <footer>Atendaly · Gestão de atendimentos</footer>
       </section>
       <section className="login-form-side">
         <div className="mobile-brand">
@@ -272,20 +363,38 @@ function Login({
                 placeholder="Sua senha"
               />
             </label>
+            {resources.recuperacaoSenha ? (
+              <a className="login-forgot" href="#/esqueci-senha">
+                Esqueci minha senha
+              </a>
+            ) : null}
             <button className="button primary" disabled={busy}>
               {busy ? "Entrando…" : "Entrar na agenda"}
               <Icon name="arrow" size={17} />
             </button>
           </form>
-          <p className="login-help">
-            Precisa de acesso ou esqueceu a senha?
-            <br />
-            Fale com o responsável pela sua conta.
-          </p>
+          {resources.cadastro ? (
+            <p className="login-signup">
+              Não tem conta? <a href="#/cadastro">Criar conta</a>
+            </p>
+          ) : null}
+          {resources.recuperacaoSenha ? (
+            <p className="login-help">
+              Entrou por convite e ainda não confirmou seu e-mail?
+              <br />
+              Fale com o responsável pela sua conta.
+            </p>
+          ) : (
+            <p className="login-help">
+              Precisa de acesso ou esqueceu a senha?
+              <br />
+              Fale com o responsável pela sua conta.
+            </p>
+          )}
         </div>
         <p className="login-footnote">
           {professionalMode
-            ? "Agenda · cada atendimento no seu lugar."
+            ? "Atendaly · cada atendimento no seu lugar."
             : "Sua agenda particular e suas empresas em uma conta."}
         </p>
       </section>
@@ -341,7 +450,7 @@ function Workspace({
     .filter((item) =>
       professionalMode
         ? !professionalHidden.has(item.id)
-        : item.id !== "servicos",
+        : item.id !== "servicos" && item.id !== "assistente",
     )
     .map((item) =>
       professionalMode && item.id === "atuacao"
@@ -354,172 +463,188 @@ function Workspace({
     ? route
     : "agenda";
   return (
-    <div className={professionalMode ? "app-shell professional" : "app-shell"}>
-      <a
-        className="skip-link"
-        href="#main-content"
-        onClick={(event) => {
-          event.preventDefault();
-          document.getElementById("main-content")?.focus();
-        }}
+    <AssistantProvider api={api}>
+      <div
+        className={professionalMode ? "app-shell professional" : "app-shell"}
       >
-        Ir para o conteúdo
-      </a>
-      <aside className="sidebar">
-        <Brand />
-        <p className="nav-label">ESPAÇO DE TRABALHO</p>
-        <nav aria-label="Navegação principal">
-          {visibleNavigation.map((item) => (
-            <a
-              key={item.id}
-              className={active === item.id ? "nav-link selected" : "nav-link"}
-              href={`#/${item.id}`}
-              aria-current={active === item.id ? "page" : undefined}
-            >
-              <Icon name={item.icon} />
-              {item.label}
-            </a>
-          ))}
-        </nav>
-        <div className="sidebar-caption">
-          <span>
-            Um atendimento
-            <br />
-            de cada vez.
-          </span>
-          <div className="caption-line" />
-        </div>
-        <div className="user-card">
-          <span className="avatar">
-            {session.usuario.nome.slice(0, 1).toUpperCase()}
-          </span>
-          <div>
-            <strong>{session.usuario.nome}</strong>
-            <small>
-              {session.usuario.gerenciaContas
-                ? "Gestão de contas"
-                : professionalMode
-                  ? profession || "Profissional"
-                  : "Minha atuação"}
-            </small>
+        <a
+          className="skip-link"
+          href="#main-content"
+          onClick={(event) => {
+            event.preventDefault();
+            document.getElementById("main-content")?.focus();
+          }}
+        >
+          Ir para o conteúdo
+        </a>
+        <aside className="sidebar">
+          <Brand />
+          <p className="nav-label">ESPAÇO DE TRABALHO</p>
+          <nav aria-label="Navegação principal">
+            {visibleNavigation.map((item) => (
+              <a
+                key={item.id}
+                className={
+                  active === item.id ? "nav-link selected" : "nav-link"
+                }
+                href={`#/${item.id}`}
+                aria-current={active === item.id ? "page" : undefined}
+              >
+                <Icon name={item.icon} />
+                {item.label}
+              </a>
+            ))}
+          </nav>
+          <div className="sidebar-caption">
+            <span>
+              Um atendimento
+              <br />
+              de cada vez.
+            </span>
+            <div className="caption-line" />
           </div>
-          <button
-            className="icon-button"
-            aria-label="Sair"
-            title="Sair"
-            onClick={() =>
-              void logout().catch((error) => setToast(message(error)))
-            }
-          >
-            <Icon name="exit" />
-          </button>
-        </div>
-      </aside>
-      <div className="main-area">
-        {professionalMode ? null : (
-          <header className="topbar">
-            <span>
-              <span className="status-dot" />
-              Organização que acompanha você
+          <div className="user-card">
+            <span className="avatar">
+              {session.usuario.nome.slice(0, 1).toUpperCase()}
             </span>
-            <span className="topbar-account">
-              Atuação particular e empresas
-            </span>
-          </header>
-        )}
-        <main id="main-content" tabIndex={-1}>
-          {active === "ciclos-pagos" ? null : active === "operacao" ? (
-            <OperationsPage api={api} />
-          ) : active === "comunicacao" ? (
-            <CommunicationPage api={api} />
-          ) : active === "financeiro" ? (
-            professionalMode ? (
-              <ProfessionalFinancePage api={api} actorId={session.usuario.id} />
-            ) : (
-              <FinancePlansPage api={api} actorId={session.usuario.id} />
-            )
-          ) : active === "contas" ? (
-            <AccountsPage api={api} />
-          ) : active === "conta" ? (
-            <MyAccountPage
-              api={api}
-              user={session.usuario}
-              logout={logout}
-              renamed={(name, next) => {
-                renamed(name);
-                setProfession(next);
-              }}
-            />
-          ) : active === "empresas" ? (
-            <CompaniesPage api={api} userId={session.usuario.id} />
-          ) : active === "servicos" ? (
-            <ProfessionalClientsPage
-              key="servicos"
-              api={api}
-              section="servicos"
-            />
-          ) : active === "atuacao" ? (
-            professionalMode ? (
-              <ProfessionalClientsPage
-                key="clientes"
-                api={api}
-                section="clientes"
-              />
-            ) : (
-              <ContextWorkspacePage api={api} />
-            )
-          ) : professionalMode ? (
-            <ProfessionalAgendaPage api={api} />
-          ) : (
-            <ContextCalendarPage api={api} actorId={session.usuario.id} />
-          )}
-          {session.usuario.gerenciaContas === true && !professionalMode ? (
-            <div hidden={active !== "ciclos-pagos"}>
-              <CompanyPaidCyclesPage api={api} />
+            <div>
+              <strong>{session.usuario.nome}</strong>
+              <small>
+                {session.usuario.gerenciaContas
+                  ? "Gestão de contas"
+                  : professionalMode
+                    ? profession || "Profissional"
+                    : "Minha atuação"}
+              </small>
             </div>
-          ) : null}
-        </main>
-        {professionalMode ? null : (
-          <footer className="app-footer">
-            <span>Agenda · cada atendimento no seu lugar.</span>
-            <span>
-              Sua sessão dura até quatro horas. Use Sair para encerrar.
-            </span>
-          </footer>
-        )}
-      </div>
-      {professionalMode ? (
-        <nav className="bottom-nav" aria-label="Navegação no celular">
-          {visibleNavigation.map((item) => (
-            <a
-              key={item.id}
-              className={active === item.id ? "selected" : undefined}
-              href={`#/${item.id}`}
-              aria-current={active === item.id ? "page" : undefined}
+            <button
+              className="icon-button"
+              aria-label="Sair"
+              title="Sair"
+              onClick={() =>
+                void logout().catch((error) => setToast(message(error)))
+              }
             >
-              <Icon name={item.icon} />
-              {item.id === "atuacao"
-                ? "Clientes"
-                : item.id === "conta"
-                  ? "Conta"
-                  : item.label}
-            </a>
-          ))}
-        </nav>
-      ) : null}
-      {toast ? (
-        <div className="toast" role="status">
-          <Icon name="check" />
-          {toast}
-          <button
-            className="icon-button"
-            aria-label="Fechar notificação"
-            onClick={() => setToast("")}
-          >
-            <Icon name="close" size={16} />
-          </button>
+              <Icon name="exit" />
+            </button>
+          </div>
+        </aside>
+        <div className="main-area">
+          {professionalMode ? null : (
+            <header className="topbar">
+              <span>
+                <span className="status-dot" />
+                Organização que acompanha você
+              </span>
+              <span className="topbar-account">
+                Atuação particular e empresas
+              </span>
+            </header>
+          )}
+          <main id="main-content" tabIndex={-1}>
+            {active === "ciclos-pagos" ? null : active === "assistente" ? (
+              <AssistantPage />
+            ) : active === "operacao" ? (
+              <OperationsPage api={api} />
+            ) : active === "comunicacao" ? (
+              <CommunicationPage api={api} />
+            ) : active === "financeiro" ? (
+              professionalMode ? (
+                <ProfessionalFinancePage
+                  api={api}
+                  actorId={session.usuario.id}
+                />
+              ) : (
+                <FinancePlansPage api={api} actorId={session.usuario.id} />
+              )
+            ) : active === "contas" ? (
+              <AccountsPage api={api} />
+            ) : active === "conta" ? (
+              <MyAccountPage
+                api={api}
+                user={session.usuario}
+                logout={logout}
+                renamed={(name, next) => {
+                  renamed(name);
+                  setProfession(next);
+                }}
+              />
+            ) : active === "empresas" ? (
+              <CompaniesPage api={api} userId={session.usuario.id} />
+            ) : active === "servicos" ? (
+              <ProfessionalClientsPage
+                key="servicos"
+                api={api}
+                section="servicos"
+              />
+            ) : active === "atuacao" ? (
+              professionalMode ? (
+                <ProfessionalClientsPage
+                  key="clientes"
+                  api={api}
+                  section="clientes"
+                />
+              ) : (
+                <ContextWorkspacePage api={api} />
+              )
+            ) : professionalMode ? (
+              <ProfessionalAgendaPage api={api} />
+            ) : (
+              <ContextCalendarPage api={api} actorId={session.usuario.id} />
+            )}
+            {session.usuario.gerenciaContas === true && !professionalMode ? (
+              <div hidden={active !== "ciclos-pagos"}>
+                <CompanyPaidCyclesPage api={api} />
+              </div>
+            ) : null}
+          </main>
+          {professionalMode ? null : (
+            <footer className="app-footer">
+              <span>Atendaly · cada atendimento no seu lugar.</span>
+              <span>
+                Sua sessão dura até quatro horas. Use Sair para encerrar.
+              </span>
+            </footer>
+          )}
         </div>
-      ) : null}
-    </div>
+        {professionalMode && active !== "assistente" ? (
+          <AssistantLauncher />
+        ) : null}
+        {professionalMode ? (
+          <nav className="bottom-nav" aria-label="Navegação no celular">
+            {visibleNavigation
+              .filter((item) => item.id !== "assistente")
+              .map((item) => (
+                <a
+                  key={item.id}
+                  className={active === item.id ? "selected" : undefined}
+                  href={`#/${item.id}`}
+                  aria-current={active === item.id ? "page" : undefined}
+                >
+                  <Icon name={item.icon} />
+                  {item.id === "atuacao"
+                    ? "Clientes"
+                    : item.id === "conta"
+                      ? "Conta"
+                      : item.label}
+                </a>
+              ))}
+          </nav>
+        ) : null}
+        {toast ? (
+          <div className="toast" role="status">
+            <Icon name="check" />
+            {toast}
+            <button
+              className="icon-button"
+              aria-label="Fechar notificação"
+              onClick={() => setToast("")}
+            >
+              <Icon name="close" size={16} />
+            </button>
+          </div>
+        ) : null}
+      </div>
+    </AssistantProvider>
   );
 }

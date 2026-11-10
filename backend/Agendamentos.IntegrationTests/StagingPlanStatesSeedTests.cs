@@ -75,6 +75,11 @@ public sealed class StagingPlanStatesSeedTests(PostgresFixture fixture) : Databa
             var free = await plans.PersonalAsync(Free30Id, default);
             Assert.Equal("Free", free.State);
             Assert.False(free.CanCreateFinancialEntries);
+            Assert.False(free.CanReadFinancialHistory);
+            var trial = await plans.PersonalAsync(Free29Id, default);
+            Assert.True(trial.CanReadFinancialHistory);
+            Assert.True(trial.CanCreateFinancialEntries);
+            Assert.NotNull(trial.FinanceTrialEndsAtUtc);
         }
 
         var lastDay = month.AddMonths(1).AddDays(-1);

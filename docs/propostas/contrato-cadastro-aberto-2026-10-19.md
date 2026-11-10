@@ -1,8 +1,10 @@
 # Cadastro aberto, entrada e "esqueci minha senha" — proposta de contrato v0.1
 
-19/10/2026. Maturidade: **rascunho para revisão, sem implementação**. Base consultada: main `f6b74e1`. Atende a [ADR-76](../../ADR.md#adr-76--registro-aberto-exige-contrato-próprio): Gabriel aprovou registro aberto para qualquer pessoa, com contrato próprio. Assunto de autenticação e privacidade: exige revisão e aprovação Codex antes do código ([ADR-72](../../ADR.md#adr-72--ritmo-de-entrega-proporcional-ao-risco)). O gate "e-mail externo" de [AGENTS](../../AGENTS.md#ritmo-de-entrega--decisão-de-17102026) continua fechado. Correções das revisões do orquestrador nos SHAs `3f80360`, `a046d7f` e `5077997` e decisões D-C1 a D-C3 aplicadas nesta mesma versão. Este documento não cria rota, tabela, migration nem tela, e não muda a tela de login publicada.
+19/10/2026. Maturidade: **contrato aprovado; implementação em revisão nas PRs #103–#106**. Base inicial consultada: main `f6b74e1`. Atende a [ADR-76](../../ADR.md#adr-76--registro-aberto-exige-contrato-próprio): Gabriel aprovou registro aberto para qualquer pessoa, com contrato próprio. Assunto de autenticação e privacidade: exige revisão e aprovação Codex antes do código ([ADR-72](../../ADR.md#adr-72--ritmo-de-entrega-proporcional-ao-risco)). O gate "e-mail externo" de [AGENTS](../../AGENTS.md#ritmo-de-entrega--decisão-de-17102026) continua fechado. Correções das revisões do orquestrador nos SHAs `3f80360`, `a046d7f` e `5077997` e decisões D-C1 a D-C3 aplicadas nesta mesma versão. Este documento não cria rota, tabela, migration nem tela, e não muda a tela de login publicada.
 
-## Ponto de partida
+Atualização de maturidade em 20/10: aprovado e integrado na [PR #102](https://github.com/OGabrielcm/app-agendamentos/pull/102), main `685a859`. Regras desta v0.1 preservadas. [PROGRESS](../../PROGRESS.md) distingue a implementação em revisão, os gates e a ausência de publicação desta frente.
+
+## Ponto de partida em 19/10/2026
 
 - Hoje não há cadastro público ([auth](../contratos/auth.md)). Contas nascem pelo CLI, pelo convite do gestor ou pelo [convite empresarial](../contratos/empresas/sdd-v2-cadastro-pelo-convite.md), que cria conta pendente e link `empresa`.
 - `Usuario` tem `Nome`, `AccessEnabled`, `CanManageUsers` e `PendingInvitation`, além dos campos do Identity. E-mail normalizado é único. `EmailConfirmed` é falso em todas as contas.

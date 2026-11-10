@@ -1175,6 +1175,18 @@
       "status": "historico"
     },
     {
+      "path": "docs/contratos/financeiro/contrato-ciclo-pago-pessoal-2026-11-10.md",
+      "role": "contrato",
+      "domain": "financeiro",
+      "status": "vigente"
+    },
+    {
+      "path": "docs/planejamento/plano-lancamento-2026-11-10.md",
+      "role": "planejamento",
+      "domain": "transversal",
+      "status": "vigente"
+    },
+    {
       "path": "docs/planejamento/avaliacao-plano-mvp-2026-10-27.md",
       "role": "planejamento",
       "domain": "transversal",
@@ -1262,18 +1274,24 @@
       "path": "docs/propostas/contrato-cadastro-aberto-2026-10-19.md",
       "role": "proposta",
       "domain": "transversal",
-      "status": "congelado"
+      "status": "vigente"
     },
     {
       "path": "docs/propostas/contrato-email-verificacao-recuperacao-2026-10-19.md",
       "role": "proposta",
       "domain": "transversal",
-      "status": "congelado"
+      "status": "vigente"
     },
     {
       "path": "docs/propostas/contrato-perfil-profissional-2026-10-23.md",
       "role": "proposta",
       "domain": "contas",
+      "status": "proposta"
+    },
+    {
+      "path": "docs/propostas/contrato-data-pagamento-despesa-2026-10-27.md",
+      "role": "proposta",
+      "domain": "financeiro",
       "status": "proposta"
     },
     {
@@ -1653,6 +1671,10 @@
     {
       "source": "docs/README.md",
       "target": "docs/propostas/contrato-perfil-profissional-2026-10-23.md"
+    },
+    {
+      "source": "docs/README.md",
+      "target": "docs/propostas/contrato-data-pagamento-despesa-2026-10-27.md"
     },
     {
       "source": "docs/README.md",

@@ -14,7 +14,10 @@ public sealed class McpCreateBookingToolTests(PostgresFixture fixture) : Databas
     {
         var response = await client.PostAsJsonAsync("/api/v2/mcp", new
         {
-            jsonrpc = "2.0", id = 1, method = "tools/call", @params = new { name = "criar_atendimento", arguments }
+            jsonrpc = "2.0",
+            id = 1,
+            method = "tools/call",
+            @params = new { name = "criar_atendimento", arguments }
         });
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("result");

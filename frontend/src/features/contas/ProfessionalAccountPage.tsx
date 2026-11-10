@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { SubscribeOffer } from "../financeiro/subscribe";
 import type { FormEvent } from "react";
 import type { Api } from "../../shared/api";
 import {
@@ -9,9 +10,16 @@ import {
   useQuery,
 } from "../../shared/api";
 import { ErrorBox, Modal, Spinner } from "../../shared/components/UI";
+import {
+  formatPhone,
+  phoneDigits,
+  phoneError,
+  phonePlaceholder,
+  validPhone,
+} from "../../shared/phone";
 import { dateLabel, today } from "../../shared/time";
 import type { User } from "../../shared/types";
-import { useTheme } from "../../shared/theme";
+import { modes, useTheme, visuals } from "../../shared/theme";
 import PasswordChange from "./PasswordChange";
 import PixKeySettings from "../financeiro/PixKeySettings";
 import WorkingHoursSettings from "../agenda/WorkingHoursSettings";
@@ -90,16 +98,6 @@ function initials(name: string) {
     .join("");
 }
 
-function phoneLabel(digits: string | null) {
-  if (!digits) return "";
-  const local = digits.length > 11 ? digits.slice(-11) : digits;
-  return local.length === 11
-    ? `(${local.slice(0, 2)}) ${local.slice(2, 7)}-${local.slice(7)}`
-    : local.length === 10
-      ? `(${local.slice(0, 2)}) ${local.slice(2, 6)}-${local.slice(6)}`
-      : digits;
-}
-
 function ProfileTab({
   api,
   saved,
@@ -116,27 +114,30 @@ function ProfileTab({
   const [changes, setChanges] = useState<[string, string][] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [badPhone, setBadPhone] = useState(false);
   const [notice, setNotice] = useState("");
   useEffect(() => {
     if (!stored.data) return;
     setName(stored.data.nome);
-    setWhatsApp(phoneLabel(stored.data.whatsApp));
+    setWhatsApp(formatPhone(stored.data.whatsApp ?? ""));
     setProfession(stored.data.profession ?? "");
   }, [stored.data]);
-  const digits = whatsApp.replace(/\D/g, "");
+  const digits = phoneDigits(whatsApp);
+  const storedDigits = phoneDigits(stored.data?.whatsApp ?? "");
 
   function review(event: FormEvent) {
     event.preventDefault();
     setError("");
     setNotice("");
+    const phoneProblem = Boolean(digits) && !validPhone(whatsApp);
+    setBadPhone(phoneProblem);
     if (!name.trim()) return setError("Informe seu nome.");
-    if (digits && (digits.length < 10 || digits.length > 13))
-      return setError("Informe um WhatsApp com DDD.");
+    if (phoneProblem) return;
     const before = stored.data;
     const list: [string, string][] = [];
     if (name.trim() !== before?.nome) list.push(["Nome", name.trim()]);
-    if ((digits || null) !== (before?.whatsApp ?? null))
-      list.push(["WhatsApp", digits ? phoneLabel(digits) : "Sem WhatsApp"]);
+    if (digits !== storedDigits)
+      list.push(["WhatsApp", digits ? formatPhone(digits) : "Sem WhatsApp"]);
     if (profession.trim() !== (before?.profession ?? ""))
       list.push(["O que você faz", profession.trim() || "Sem profissão"]);
     if (!list.length) return setNotice("Nada mudou desde o último salvamento.");
@@ -194,39 +195,31 @@ function ProfileTab({
         <label>
           WhatsApp
           <input
-            inputMode="tel"
-            autoComplete="tel"
-            placeholder="(85) 99999-1234"
+            inputMode="numeric"
+            autoComplete="tel-national"
+            placeholder={phonePlaceholder}
+            aria-invalid={badPhone}
             value={whatsApp}
-            onChange={(event) => setWhatsApp(event.target.value)}
+            onChange={(event) => setWhatsApp(formatPhone(event.target.value))}
           />
+          {badPhone ? <span className="pro-error">{phoneError}</span> : null}
         </label>
         <label>
           O que você faz
           <input
             maxLength={60}
             autoComplete="off"
-            placeholder="Escreva sua profissão"
+            list="acc-professions"
+            placeholder="Comece a digitar ou escreva a sua"
             value={profession}
             onChange={(event) => setProfession(event.target.value)}
           />
+          <datalist id="acc-professions">
+            {professions.map((item) => (
+              <option key={item} value={item} />
+            ))}
+          </datalist>
         </label>
-      </div>
-      <div
-        className="acc-suggestions"
-        role="group"
-        aria-label="Sugestões de profissão"
-      >
-        {professions.map((item) => (
-          <button
-            key={item}
-            type="button"
-            aria-pressed={profession.trim() === item}
-            onClick={() => setProfession(item)}
-          >
-            {item}
-          </button>
-        ))}
       </div>
       <ErrorBox>{error}</ErrorBox>
       {notice ? <p role="status">{notice}</p> : null}
@@ -277,7 +270,7 @@ function ProfileTab({
 }
 
 function ThemeSettings() {
-  const [theme, setTheme] = useTheme();
+  const { visual, mode, chooseVisual, chooseMode } = useTheme();
   return (
     <section className="panel access-panel" aria-labelledby="acc-theme">
       <div className="acc-head">
@@ -285,19 +278,33 @@ function ThemeSettings() {
           <h2 id="acc-theme">Aparência</h2>
           <p>Vale só neste aparelho.</p>
         </div>
-        <div className="fin-seg" role="group" aria-label="Tema">
-          {(
-            [
-              ["claro", "Claro"],
-              ["escuro", "Escuro"],
-              ["sistema", "Igual ao aparelho"],
-            ] as const
-          ).map(([id, label]) => (
+      </div>
+      <div className="acc-appearance">
+        <span id="acc-theme-visual">Tema</span>
+        <div
+          className="fin-seg"
+          role="group"
+          aria-labelledby="acc-theme-visual"
+        >
+          {visuals.map(([id, label]) => (
             <button
               key={id}
               type="button"
-              aria-pressed={theme === id}
-              onClick={() => setTheme(id)}
+              aria-pressed={visual === id}
+              onClick={() => chooseVisual(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <span id="acc-theme-mode">Modo</span>
+        <div className="fin-seg" role="group" aria-labelledby="acc-theme-mode">
+          {modes.map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={mode === id}
+              onClick={() => chooseMode(id)}
             >
               {label}
             </button>
@@ -328,27 +335,21 @@ function HoursTab({ api }: { api: Api }) {
         </div>
       </div>
     );
-  const groups: { days: number[]; text: string }[] = [];
-  for (const day of order) {
+  const rows = order.map((day) => {
     const intervals =
       hours.data?.days.find((item) => item.dayOfWeek === day)?.intervals ?? [];
-    const text = intervals.length
-      ? intervals
-          .map(
-            (item) =>
-              `${item.startTime.slice(0, 5)} – ${item.endTime.slice(0, 5)}`,
-          )
-          .join(" · ")
-      : "Fechado";
-    const last = groups[groups.length - 1];
-    if (
-      last &&
-      last.text === text &&
-      order.indexOf(last.days[last.days.length - 1]) === order.indexOf(day) - 1
-    )
-      last.days.push(day);
-    else groups.push({ days: [day], text });
-  }
+    return {
+      day,
+      text: intervals.length
+        ? intervals
+            .map(
+              (item) =>
+                `${item.startTime.slice(0, 5)} – ${item.endTime.slice(0, 5)}`,
+            )
+            .join(" · ")
+        : "Fechado",
+    };
+  });
   return (
     <div className="panel access-panel">
       <div className="acc-head">
@@ -370,20 +371,24 @@ function HoursTab({ api }: { api: Api }) {
       {hours.error ? (
         <ErrorBox retry={hours.reload}>{hours.error}</ErrorBox>
       ) : null}
-      <dl className="acc-hours">
-        {groups.map((group) => (
-          <div key={group.days[0]}>
-            <dt>
-              {group.days.length === 1
-                ? dayNames[group.days[0]]
-                : `${dayNames[group.days[0]]} a ${dayNames[group.days[group.days.length - 1]].toLowerCase()}`}
-            </dt>
-            <dd className={group.text === "Fechado" ? "closed" : ""}>
-              {group.text}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      {hours.data ? (
+        <dl className="acc-hours">
+          {rows.map((row) => (
+            <div key={row.day}>
+              <dt>{dayNames[row.day]}</dt>
+              <dd className={row.text === "Fechado" ? "closed" : ""}>
+                {row.text}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+      <div className="acc-hours-foot">
+        <p>Folga ou feriado? Bloqueie só o dia, sem mudar a semana.</p>
+        <a className="button secondary" href="#/agenda?bloquear=1">
+          Bloquear data específica
+        </a>
+      </div>
     </div>
   );
 }
@@ -460,7 +465,7 @@ function PlanCard({ api, rights }: { api: Api; rights?: Rights }) {
               por dia.
             </li>
           </ul>
-          <p>Para contratar, fale com o responsável pela sua conta.</p>
+          <SubscribeOffer />
         </div>
       ) : null}
     </section>

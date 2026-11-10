@@ -279,7 +279,9 @@ for (const width of [1440, 390]) {
     const failure = (await failedResponse.json()) as { mensagem: string };
     await expect(panel.getByRole("alert")).toContainText(failure.mensagem);
     await expect(panel.locator("article")).toHaveCount(50);
-    await expect(page.getByLabel("Senha atual")).toBeEnabled();
+    await expect(
+      page.getByRole("button", { name: "Alterar senha" }),
+    ).toBeEnabled();
     await page.unroute(`**${auditPath}?**`);
     const retryQuery = page.waitForResponse(
       (response) => new URL(response.url()).pathname === auditPath,

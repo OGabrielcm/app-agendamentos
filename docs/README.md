@@ -133,6 +133,7 @@ Todos com status historico.
 ### planejamento
 
 - [roadmap-execucao-v2](planejamento/roadmap-execucao-v2.md) — vigente.
+- [Plano de lançamento do Atendaly](planejamento/plano-lancamento-2026-11-10.md) — vigente. Fases e decisões de 10/11 até abrir a produção; não autoriza publicação.
 - [Avaliação do plano das 2 sprints até o MVP](planejamento/avaliacao-plano-mvp-2026-10-27.md) — vigente. Avaliação técnica de 27/10 contra a main; não decide produto.
 - [protocolo-revisao-cloud-2026-10-05](planejamento/protocolo-revisao-cloud-2026-10-05.md) — vigente.
 - [orquestracao-cloud-2026-10-05](planejamento/orquestracao-cloud-2026-10-05.md) — vigente.
@@ -146,6 +147,7 @@ Todos com status historico.
 
 ### propostas
 
+- [Data do pagamento da despesa v1.0](propostas/contrato-data-pagamento-despesa-2026-10-27.md) — proposta. Despesa já paga na criação e data do pagamento separada do instante do servidor; revisão Codex.
 - [Perfil do profissional v1.0](propostas/contrato-perfil-profissional-2026-10-23.md) — proposta. Nome, WhatsApp e profissão em Minha conta; plano lido dos direitos atuais.
 - [Agenda do profissional v1.0: expediente, bloqueios, status e observação](propostas/contrato-agenda-expediente-bloqueios-status-2026-10-21.md) — proposta. Base da Agenda do modo profissional; revisão Codex.
 - [F1 v1.3: forma de pagamento, desconto, chave Pix e resumo](propostas/contrato-f1-forma-desconto-pix-resumo-2026-10-21.md) — proposta. Estende o F1 para a página Financeiro do modo profissional; revisão Codex.
@@ -153,10 +155,11 @@ Todos com status historico.
 - [preparacao-f1-correcao-devolucao-f2-2026-10-07](propostas/preparacao-f1-correcao-devolucao-f2-2026-10-07.md) — proposta.
 - [contrato-m3-ausencias-2026-10-07](propostas/contrato-m3-ausencias-2026-10-07.md) — proposta.
 - [decisoes-hospedagem-ia-2026-10-02](propostas/decisoes-hospedagem-ia-2026-10-02.md) — proposta.
-- [Cadastro aberto, entrada e esqueci minha senha v0.1](propostas/contrato-cadastro-aberto-2026-10-19.md) — congelado. D-C1 a D-C3 decididas; D-C4 (textos legais) pendente.
-- [E-mail real, verificação e recuperação de senha v0.1](propostas/contrato-email-verificacao-recuperacao-2026-10-19.md) — congelado. Domínio próprio é pré-requisito; provedor, retenção e categorias pendentes.
+- [Cadastro aberto, entrada e esqueci minha senha v0.1](propostas/contrato-cadastro-aberto-2026-10-19.md) — vigente; implementado nas #103 a #106 (ADR-78, ADR-89). D-C1 a D-C3 decididas; D-C4 (textos legais) pendente.
+- [E-mail real, verificação e recuperação de senha v0.1](propostas/contrato-email-verificacao-recuperacao-2026-10-19.md) — vigente; implementado nas #103 a #106 com transporte local; Resend e atendaly.com decididos na ADR-89. Domínio próprio é pré-requisito; provedor, retenção e categorias pendentes.
 - [contrato-transferencia-propriedade-2026-10-07](propostas/contrato-transferencia-propriedade-2026-10-07.md) — congelado.
 - [Primeira despesa F2, proposta de 13/10](propostas/contrato-f2-despesa-unica-2026-10-08.md) — substituido pelo [F2 v0.3](contratos/financeiro/contrato-f2-despesa-unica-2026-10-14-v0.3.md).
+- [Ciclo pago pessoal registrado pelo administrador v1.0](contratos/financeiro/contrato-ciclo-pago-pessoal-2026-11-10.md) — vigente. Registro, renovação e anulação do plano pessoal pelo administrador (ADR-96).
 
 ### qualidade
 

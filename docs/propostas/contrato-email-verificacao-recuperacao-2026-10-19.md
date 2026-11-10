@@ -1,8 +1,10 @@
 # E-mail real, verificação de titularidade e recuperação de senha — proposta de contrato v0.1
 
-19/10/2026. Maturidade: **proposta para revisão, sem implementação**. Base consultada: main `06c2bc8`. Assunto de autenticação e privacidade: exige contrato antes do código ([ADR-72](../../ADR.md#adr-72--ritmo-de-entrega-proporcional-ao-risco)) e revisão Codex. O gate "e-mail externo" de [AGENTS](../../AGENTS.md#ritmo-de-entrega--decisão-de-17102026) continua fechado. Esta proposta não contrata provedor, não altera produção e não cria migration. Correções da revisão do orquestrador no SHA `fd49909` aplicadas nesta mesma versão.
+19/10/2026. Maturidade: **contrato aprovado; implementação em revisão nas PRs #103–#106**. Base inicial consultada: main `06c2bc8`. Assunto de autenticação e privacidade: exige contrato antes do código ([ADR-72](../../ADR.md#adr-72--ritmo-de-entrega-proporcional-ao-risco)) e revisão Codex. O gate "e-mail externo" de [AGENTS](../../AGENTS.md#ritmo-de-entrega--decisão-de-17102026) continua fechado. Esta proposta não contrata provedor, não altera produção e não cria migration. Correções da revisão do orquestrador no SHA `fd49909` aplicadas nesta mesma versão.
 
-## Ponto de partida
+Atualização de maturidade em 20/10: aprovado e integrado na [PR #96](https://github.com/OGabrielcm/app-agendamentos/pull/96), main `945cdd6`. Regras desta v0.1 preservadas. [PROGRESS](../../PROGRESS.md) distingue a implementação em revisão, os gates e a ausência de publicação desta frente.
+
+## Ponto de partida em 19/10/2026
 
 Fatos do código e dos contratos vigentes que este desenho reutiliza:
 
