@@ -65,7 +65,6 @@ const tabs: { id: Tab; label: string }[] = [
   { id: "receber", label: "A receber" },
   { id: "movimentacoes", label: "Movimentações" },
 ];
-const maxDays = 31;
 const maxExpensePages = 20;
 
 async function paidExpenses(api: Api, signal: AbortSignal) {
@@ -151,10 +150,9 @@ function periodError(custom: { from: string; to: string }) {
   if (!custom.from || !custom.to) return "Escolha as duas datas.";
   if (custom.from > custom.to)
     return "A data inicial precisa ser antes da data final.";
-  const days =
-    Math.round((Date.parse(custom.to) - Date.parse(custom.from)) / 86400000) +
-    1;
-  return days > maxDays ? `Escolha um período de até ${maxDays} dias.` : "";
+  if (custom.from < "2000-01-01" || custom.to > "2099-12-31")
+    return "Escolha datas entre 2000 e 2099.";
+  return "";
 }
 
 function range(

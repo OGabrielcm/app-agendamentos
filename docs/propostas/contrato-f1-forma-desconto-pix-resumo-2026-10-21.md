@@ -38,7 +38,7 @@ Tabela `ProfessionalPaymentSettings`: `UserId` (PK e FK Restrict para `AspNetUse
 
 ## 3. Resumo financeiro do profissional
 
-`GET /api/v2/financeiro/resumo?from=YYYY-MM-DD&to=YYYY-MM-DD`, autenticado, só contexto particular do próprio usuário, intervalo de até 31 dias, no fuso da agenda. Leitura `RepeatableRead`, somente leitura, `no-store`. Disponível também no plano gratuito, porque o histórico continua consultável; a tela decide quando mostrar a oferta.
+`GET /api/v2/financeiro/resumo?from=YYYY-MM-DD&to=YYYY-MM-DD`, autenticado, só contexto particular do próprio usuário, intervalo de até 31 dias (limite retirado pela [ADR-91](../../ADR.md#adr-91--período-personalizado-do-financeiro-sem-limite-de-31-dias); vale qualquer intervalo entre 2000 e 2099), no fuso da agenda. Leitura `RepeatableRead`, somente leitura, `no-store`. Disponível também no plano gratuito, porque o histórico continua consultável; a tela decide quando mostrar a oferta.
 
 | Campo | Definição |
 | --- | --- |

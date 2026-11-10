@@ -309,8 +309,15 @@ public sealed class ProfessionalFinanceTests(PostgresFixture fixture) : Database
             $"/api/v2/financeiro/resumo?from={today:yyyy-MM-dd}&to={scope.Date:yyyy-MM-dd}");
         Assert.Empty(foreign!.Movements);
         Assert.Equal(new FinanceAmountDto(0, 0), foreign.Receivable);
+        var longPeriod = await scope.Owner.Client.GetFromJsonAsync<FinanceSummaryDto>(
+            $"/api/v2/financeiro/resumo?from={today.AddDays(-400):yyyy-MM-dd}&to={scope.Date.AddDays(400):yyyy-MM-dd}");
+        Assert.Equal(new FinanceAmountDto(13001, 2), longPeriod!.Received);
+        Assert.Equal(new FinanceAmountDto(7001, 1), longPeriod.Scheduled);
+        Assert.Equal(scope.Date.AddDays(400).DayNumber - today.AddDays(-400).DayNumber + 1, longPeriod.ByDay.Count);
+        Assert.Equal(13001L, longPeriod.ByDay.Sum(x => x.Cents));
+        Assert.Equal(13001L, longPeriod.ByDay.Single(x => x.Date == today).Cents);
         foreach (var query in new[] { "", $"?from={today:yyyy-MM-dd}", $"?from={scope.Date:yyyy-MM-dd}&to={today:yyyy-MM-dd}",
-                     $"?from={today:yyyy-MM-dd}&to={today.AddDays(31):yyyy-MM-dd}" })
+                     $"?from=1999-12-31&to={today:yyyy-MM-dd}", $"?from={today:yyyy-MM-dd}&to=2100-01-01" })
             Assert.Equal(HttpStatusCode.BadRequest,
                 (await scope.Owner.Client.GetAsync($"/api/v2/financeiro/resumo{query}")).StatusCode);
     }
