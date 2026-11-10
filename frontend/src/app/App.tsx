@@ -19,6 +19,11 @@ import VerifyEmailPage from "../features/contas/VerifyEmailPage";
 import { parseAuthRoute } from "../features/contas/authRoute";
 import { useAuthResources } from "../features/contas/useAuthResources";
 import LandingPage from "../features/publico/LandingPage";
+import {
+  AssistantLauncher,
+  AssistantPage,
+  AssistantProvider,
+} from "../features/assistente/AssistantChat";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { makeApi, json, message } from "../shared/api";
@@ -32,6 +37,7 @@ const navigation = [
   { id: "empresas", label: "Empresas", icon: "work" },
   { id: "comunicacao", label: "Comunicação", icon: "clock" },
   { id: "financeiro", label: "Planos e financeiro", icon: "work" },
+  { id: "assistente", label: "Assistente", icon: "chat" },
   { id: "contas", label: "Contas da equipe", icon: "users" },
   { id: "ciclos-pagos", label: "Ciclos pagos", icon: "work" },
   { id: "conta", label: "Minha conta", icon: "users" },
@@ -423,7 +429,7 @@ function Workspace({
     .filter((item) =>
       professionalMode
         ? !professionalHidden.has(item.id)
-        : item.id !== "servicos",
+        : item.id !== "servicos" && item.id !== "assistente",
     )
     .map((item) =>
       professionalMode && item.id === "atuacao"
@@ -436,172 +442,188 @@ function Workspace({
     ? route
     : "agenda";
   return (
-    <div className={professionalMode ? "app-shell professional" : "app-shell"}>
-      <a
-        className="skip-link"
-        href="#main-content"
-        onClick={(event) => {
-          event.preventDefault();
-          document.getElementById("main-content")?.focus();
-        }}
+    <AssistantProvider api={api}>
+      <div
+        className={professionalMode ? "app-shell professional" : "app-shell"}
       >
-        Ir para o conteúdo
-      </a>
-      <aside className="sidebar">
-        <Brand />
-        <p className="nav-label">ESPAÇO DE TRABALHO</p>
-        <nav aria-label="Navegação principal">
-          {visibleNavigation.map((item) => (
-            <a
-              key={item.id}
-              className={active === item.id ? "nav-link selected" : "nav-link"}
-              href={`#/${item.id}`}
-              aria-current={active === item.id ? "page" : undefined}
-            >
-              <Icon name={item.icon} />
-              {item.label}
-            </a>
-          ))}
-        </nav>
-        <div className="sidebar-caption">
-          <span>
-            Um atendimento
-            <br />
-            de cada vez.
-          </span>
-          <div className="caption-line" />
-        </div>
-        <div className="user-card">
-          <span className="avatar">
-            {session.usuario.nome.slice(0, 1).toUpperCase()}
-          </span>
-          <div>
-            <strong>{session.usuario.nome}</strong>
-            <small>
-              {session.usuario.gerenciaContas
-                ? "Gestão de contas"
-                : professionalMode
-                  ? profession || "Profissional"
-                  : "Minha atuação"}
-            </small>
+        <a
+          className="skip-link"
+          href="#main-content"
+          onClick={(event) => {
+            event.preventDefault();
+            document.getElementById("main-content")?.focus();
+          }}
+        >
+          Ir para o conteúdo
+        </a>
+        <aside className="sidebar">
+          <Brand />
+          <p className="nav-label">ESPAÇO DE TRABALHO</p>
+          <nav aria-label="Navegação principal">
+            {visibleNavigation.map((item) => (
+              <a
+                key={item.id}
+                className={
+                  active === item.id ? "nav-link selected" : "nav-link"
+                }
+                href={`#/${item.id}`}
+                aria-current={active === item.id ? "page" : undefined}
+              >
+                <Icon name={item.icon} />
+                {item.label}
+              </a>
+            ))}
+          </nav>
+          <div className="sidebar-caption">
+            <span>
+              Um atendimento
+              <br />
+              de cada vez.
+            </span>
+            <div className="caption-line" />
           </div>
-          <button
-            className="icon-button"
-            aria-label="Sair"
-            title="Sair"
-            onClick={() =>
-              void logout().catch((error) => setToast(message(error)))
-            }
-          >
-            <Icon name="exit" />
-          </button>
-        </div>
-      </aside>
-      <div className="main-area">
-        {professionalMode ? null : (
-          <header className="topbar">
-            <span>
-              <span className="status-dot" />
-              Organização que acompanha você
+          <div className="user-card">
+            <span className="avatar">
+              {session.usuario.nome.slice(0, 1).toUpperCase()}
             </span>
-            <span className="topbar-account">
-              Atuação particular e empresas
-            </span>
-          </header>
-        )}
-        <main id="main-content" tabIndex={-1}>
-          {active === "ciclos-pagos" ? null : active === "operacao" ? (
-            <OperationsPage api={api} />
-          ) : active === "comunicacao" ? (
-            <CommunicationPage api={api} />
-          ) : active === "financeiro" ? (
-            professionalMode ? (
-              <ProfessionalFinancePage api={api} actorId={session.usuario.id} />
-            ) : (
-              <FinancePlansPage api={api} actorId={session.usuario.id} />
-            )
-          ) : active === "contas" ? (
-            <AccountsPage api={api} />
-          ) : active === "conta" ? (
-            <MyAccountPage
-              api={api}
-              user={session.usuario}
-              logout={logout}
-              renamed={(name, next) => {
-                renamed(name);
-                setProfession(next);
-              }}
-            />
-          ) : active === "empresas" ? (
-            <CompaniesPage api={api} userId={session.usuario.id} />
-          ) : active === "servicos" ? (
-            <ProfessionalClientsPage
-              key="servicos"
-              api={api}
-              section="servicos"
-            />
-          ) : active === "atuacao" ? (
-            professionalMode ? (
-              <ProfessionalClientsPage
-                key="clientes"
-                api={api}
-                section="clientes"
-              />
-            ) : (
-              <ContextWorkspacePage api={api} />
-            )
-          ) : professionalMode ? (
-            <ProfessionalAgendaPage api={api} />
-          ) : (
-            <ContextCalendarPage api={api} actorId={session.usuario.id} />
-          )}
-          {session.usuario.gerenciaContas === true && !professionalMode ? (
-            <div hidden={active !== "ciclos-pagos"}>
-              <CompanyPaidCyclesPage api={api} />
+            <div>
+              <strong>{session.usuario.nome}</strong>
+              <small>
+                {session.usuario.gerenciaContas
+                  ? "Gestão de contas"
+                  : professionalMode
+                    ? profession || "Profissional"
+                    : "Minha atuação"}
+              </small>
             </div>
-          ) : null}
-        </main>
-        {professionalMode ? null : (
-          <footer className="app-footer">
-            <span>Atendaly · cada atendimento no seu lugar.</span>
-            <span>
-              Sua sessão dura até quatro horas. Use Sair para encerrar.
-            </span>
-          </footer>
-        )}
-      </div>
-      {professionalMode ? (
-        <nav className="bottom-nav" aria-label="Navegação no celular">
-          {visibleNavigation.map((item) => (
-            <a
-              key={item.id}
-              className={active === item.id ? "selected" : undefined}
-              href={`#/${item.id}`}
-              aria-current={active === item.id ? "page" : undefined}
+            <button
+              className="icon-button"
+              aria-label="Sair"
+              title="Sair"
+              onClick={() =>
+                void logout().catch((error) => setToast(message(error)))
+              }
             >
-              <Icon name={item.icon} />
-              {item.id === "atuacao"
-                ? "Clientes"
-                : item.id === "conta"
-                  ? "Conta"
-                  : item.label}
-            </a>
-          ))}
-        </nav>
-      ) : null}
-      {toast ? (
-        <div className="toast" role="status">
-          <Icon name="check" />
-          {toast}
-          <button
-            className="icon-button"
-            aria-label="Fechar notificação"
-            onClick={() => setToast("")}
-          >
-            <Icon name="close" size={16} />
-          </button>
+              <Icon name="exit" />
+            </button>
+          </div>
+        </aside>
+        <div className="main-area">
+          {professionalMode ? null : (
+            <header className="topbar">
+              <span>
+                <span className="status-dot" />
+                Organização que acompanha você
+              </span>
+              <span className="topbar-account">
+                Atuação particular e empresas
+              </span>
+            </header>
+          )}
+          <main id="main-content" tabIndex={-1}>
+            {active === "ciclos-pagos" ? null : active === "assistente" ? (
+              <AssistantPage />
+            ) : active === "operacao" ? (
+              <OperationsPage api={api} />
+            ) : active === "comunicacao" ? (
+              <CommunicationPage api={api} />
+            ) : active === "financeiro" ? (
+              professionalMode ? (
+                <ProfessionalFinancePage
+                  api={api}
+                  actorId={session.usuario.id}
+                />
+              ) : (
+                <FinancePlansPage api={api} actorId={session.usuario.id} />
+              )
+            ) : active === "contas" ? (
+              <AccountsPage api={api} />
+            ) : active === "conta" ? (
+              <MyAccountPage
+                api={api}
+                user={session.usuario}
+                logout={logout}
+                renamed={(name, next) => {
+                  renamed(name);
+                  setProfession(next);
+                }}
+              />
+            ) : active === "empresas" ? (
+              <CompaniesPage api={api} userId={session.usuario.id} />
+            ) : active === "servicos" ? (
+              <ProfessionalClientsPage
+                key="servicos"
+                api={api}
+                section="servicos"
+              />
+            ) : active === "atuacao" ? (
+              professionalMode ? (
+                <ProfessionalClientsPage
+                  key="clientes"
+                  api={api}
+                  section="clientes"
+                />
+              ) : (
+                <ContextWorkspacePage api={api} />
+              )
+            ) : professionalMode ? (
+              <ProfessionalAgendaPage api={api} />
+            ) : (
+              <ContextCalendarPage api={api} actorId={session.usuario.id} />
+            )}
+            {session.usuario.gerenciaContas === true && !professionalMode ? (
+              <div hidden={active !== "ciclos-pagos"}>
+                <CompanyPaidCyclesPage api={api} />
+              </div>
+            ) : null}
+          </main>
+          {professionalMode ? null : (
+            <footer className="app-footer">
+              <span>Atendaly · cada atendimento no seu lugar.</span>
+              <span>
+                Sua sessão dura até quatro horas. Use Sair para encerrar.
+              </span>
+            </footer>
+          )}
         </div>
-      ) : null}
-    </div>
+        {professionalMode && active !== "assistente" ? (
+          <AssistantLauncher />
+        ) : null}
+        {professionalMode ? (
+          <nav className="bottom-nav" aria-label="Navegação no celular">
+            {visibleNavigation
+              .filter((item) => item.id !== "assistente")
+              .map((item) => (
+                <a
+                  key={item.id}
+                  className={active === item.id ? "selected" : undefined}
+                  href={`#/${item.id}`}
+                  aria-current={active === item.id ? "page" : undefined}
+                >
+                  <Icon name={item.icon} />
+                  {item.id === "atuacao"
+                    ? "Clientes"
+                    : item.id === "conta"
+                      ? "Conta"
+                      : item.label}
+                </a>
+              ))}
+          </nav>
+        ) : null}
+        {toast ? (
+          <div className="toast" role="status">
+            <Icon name="check" />
+            {toast}
+            <button
+              className="icon-button"
+              aria-label="Fechar notificação"
+              onClick={() => setToast("")}
+            >
+              <Icon name="close" size={16} />
+            </button>
+          </div>
+        ) : null}
+      </div>
+    </AssistantProvider>
   );
 }
