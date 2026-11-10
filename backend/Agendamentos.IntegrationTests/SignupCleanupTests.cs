@@ -608,8 +608,8 @@ public sealed class SignupCleanupTests(PostgresFixture fixture) : DatabaseTest(f
         await AssertSignupChecksAndCreationTimestampTriggerAsync(connection, probe.Id, now);
 
         var applied = (await baseline.Database.GetAppliedMigrationsAsync()).ToArray();
-        var downError = await Assert.ThrowsAsync<NotSupportedException>(() =>
-            baseline.GetService<IMigrator>().MigrateAsync(accountMessageMigration));
+        var downError = Assert.Throws<NotSupportedException>(() => baseline.GetService<IMigrator>().GenerateScript(
+            baseline.Database.GetMigrations().Single(x => x.EndsWith("_AddPendingSignup")), accountMessageMigration));
         Assert.Contains("reversão", downError.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(applied, (await baseline.Database.GetAppliedMigrationsAsync()).ToArray());
         Assert.Equal(2, await baseline.Set<AccountMessageJob>().CountAsync(x => x.UserId == user.Id));

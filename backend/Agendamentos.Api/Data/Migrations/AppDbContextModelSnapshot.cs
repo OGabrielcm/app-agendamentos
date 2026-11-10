@@ -2137,6 +2137,9 @@ namespace Agendamentos.Api.Data.Migrations
                     b.Property<Guid>("PaidById")
                         .HasColumnType("uuid");
 
+                    b.Property<DateOnly?>("PaidOn")
+                        .HasColumnType("date");
+
                     b.Property<Guid>("PersonalOwnerId")
                         .HasColumnType("uuid");
 
@@ -2157,6 +2160,8 @@ namespace Agendamentos.Api.Data.Migrations
                             t.HasCheckConstraint("CK_PersonalExpensePayment_Author", "\"PaidById\" = \"PersonalOwnerId\"");
 
                             t.HasCheckConstraint("CK_PersonalExpensePayment_Identity", "\"Id\" <> '00000000-0000-0000-0000-000000000000'::uuid AND \"CommandId\" <> '00000000-0000-0000-0000-000000000000'::uuid AND \"ExpenseId\" <> '00000000-0000-0000-0000-000000000000'::uuid AND \"PersonalOwnerId\" <> '00000000-0000-0000-0000-000000000000'::uuid");
+
+                            t.HasCheckConstraint("CK_PersonalExpensePayment_PaidOn", "\"PaidOn\" IS NULL OR \"PaidOn\" BETWEEN DATE '2000-01-01' AND DATE '2099-12-31'");
                         });
                 });
 
