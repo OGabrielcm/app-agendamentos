@@ -79,7 +79,7 @@ public sealed class AccountMessageRetentionWorker(IServiceScopeFactory scopes, S
                 await scope.ServiceProvider.GetRequiredService<AccountMessageRetention>().ProcessAsync(200, stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
-            catch (Exception) { logger.LogWarning("A limpeza dos registros de e-mail de conta não pôde concluir o ciclo."); }
+            catch (Exception error) { logger.LogWarning("A limpeza dos registros de e-mail de conta não pôde concluir o ciclo ({ErrorType}).", error.GetType().Name); }
             try { await Task.Delay(TimeSpan.FromDays(1), clock, stoppingToken); }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
         }

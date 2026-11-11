@@ -64,7 +64,7 @@ def main() -> None:
     for source, target in PAGES:
         title, body = published_markdown((ROOT / source).read_text(encoding="utf-8"))
         rendered = subprocess.run(
-            ["pandoc", "--from=gfm", "--to=html5", "--wrap=none"],
+            ["pandoc", "--from=gfm-raw_html", "--to=html5", "--wrap=none"],
             input=body, capture_output=True, text=True, check=True, encoding="utf-8",
         ).stdout
         (OUT / target).write_text(TEMPLATE.format(title=html.escape(title), body=rendered.strip()),
