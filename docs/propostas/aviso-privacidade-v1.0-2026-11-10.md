@@ -1,6 +1,6 @@
 # Aviso de privacidade do Atendaly — versão 1.0
 
-10/11/2026. Versão **1.0**, proposta para aprovação de Gabriel (D2 do [plano de lançamento](../planejamento/plano-lancamento-2026-11-10.md); D-C4 da [proposta de cadastro aberto](contrato-cadastro-aberto-2026-10-19.md)). Substitui o rascunho 0.1 da PR #179. **Não tem revisão jurídica; recomenda-se revisão por advogado antes de abrir o cadastro ao público.**
+10/11/2026. Versão **1.0**, aprovada por Gabriel em 11/11/2026 na #189 (D2 do [plano de lançamento](../planejamento/plano-lancamento-2026-11-10.md); D-C4 da [proposta de cadastro aberto](contrato-cadastro-aberto-2026-10-19.md)). Substitui o rascunho 0.1 da PR #179. **Não tem revisão jurídica; recomenda-se revisão por advogado antes de abrir o cadastro ao público.**
 
 Endereço de publicação proposto: `https://atendaly.com/legal/privacidade-v1.0.html`, publicado junto dos termos com a mesma versão (`Signup__PrivacyNoticeVersion=1.0`, `Signup__PrivacyNoticeUrl` e `Signup__TermsUrl` apontando para as duas páginas).
 
