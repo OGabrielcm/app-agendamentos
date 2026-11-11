@@ -84,6 +84,8 @@ builder.Services.AddSingleton<IValidateOptions<SignupOptions>, SignupOptionsVali
 builder.Services.AddScoped<SignupService>();
 builder.Services.AddScoped<SignupCleanup>();
 builder.Services.AddHostedService<SignupCleanupWorker>();
+builder.Services.AddScoped<AccountMessageRetention>();
+builder.Services.AddHostedService<AccountMessageRetentionWorker>();
 builder.Services.AddScoped<StagingSyntheticSeed>();
 builder.Services.AddScoped<PersonalDataExportService>();
 builder.Services.AddScoped<Agendamentos.Api.Privacy.PrivacyInventoryService>();
