@@ -1,5 +1,6 @@
 import { useState } from "react";
 import PersonalPaidCyclesModal from "./PersonalPaidCyclesModal";
+import AccountErasureModal from "./AccountErasureModal";
 import type { FormEvent } from "react";
 import {
   ApiError,
@@ -34,6 +35,8 @@ function checkedLink(link: Link) {
     );
   return link;
 }
+const erased = (account: Account) =>
+  account.email.endsWith("@conta-excluida.invalid");
 export default function AccountsPage({ api }: { api: Api }) {
   const [page, setPage] = useState(1);
   const query = useQuery<{ contas: Account[]; total: number }>(
@@ -42,6 +45,7 @@ export default function AccountsPage({ api }: { api: Api }) {
   );
   const [editing, setEditing] = useState<Account | "new" | null>(null);
   const [planFor, setPlanFor] = useState<Account | null>(null);
+  const [eraseFor, setEraseFor] = useState<Account | null>(null);
   const [link, setLink] = useState<Link | null>(null);
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
@@ -112,14 +116,16 @@ export default function AccountsPage({ api }: { api: Api }) {
                         : "Habilitada"}
                 </span>
                 <div className="row-actions">
-                  <button
-                    className="text-button"
-                    aria-label={`Editar acesso de ${account.nome}`}
-                    onClick={() => setEditing(account)}
-                  >
-                    Editar acesso
-                  </button>
-                  {!account.cadastroPendente ? (
+                  {erased(account) ? null : (
+                    <button
+                      className="text-button"
+                      aria-label={`Editar acesso de ${account.nome}`}
+                      onClick={() => setEditing(account)}
+                    >
+                      Editar acesso
+                    </button>
+                  )}
+                  {!account.cadastroPendente && !erased(account) ? (
                     <button
                       className="text-button"
                       aria-label={`Plano de ${account.nome}`}
@@ -128,7 +134,7 @@ export default function AccountsPage({ api }: { api: Api }) {
                       Plano
                     </button>
                   ) : null}
-                  {!account.cadastroPendente ? (
+                  {!account.cadastroPendente && !erased(account) ? (
                     <button
                       className="text-button"
                       disabled={!account.habilitada || Boolean(busyId)}
@@ -136,6 +142,17 @@ export default function AccountsPage({ api }: { api: Api }) {
                       onClick={() => void newLink(account)}
                     >
                       {busyId === account.id ? "Gerando…" : "Gerar link"}
+                    </button>
+                  ) : null}
+                  {!account.cadastroPendente &&
+                  !account.gerenciaContas &&
+                  !erased(account) ? (
+                    <button
+                      className="text-button danger-text"
+                      aria-label={`Excluir conta de ${account.nome}`}
+                      onClick={() => setEraseFor(account)}
+                    >
+                      Excluir conta
                     </button>
                   ) : null}
                 </div>
@@ -190,6 +207,16 @@ export default function AccountsPage({ api }: { api: Api }) {
           api={api}
           account={planFor}
           close={() => setPlanFor(null)}
+        />
+      ) : null}
+      {eraseFor ? (
+        <AccountErasureModal
+          api={api}
+          account={eraseFor}
+          close={(done) => {
+            setEraseFor(null);
+            if (done) query.reload();
+          }}
         />
       ) : null}
       {link ? (

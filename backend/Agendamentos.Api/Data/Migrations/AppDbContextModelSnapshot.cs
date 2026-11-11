@@ -2488,6 +2488,65 @@ namespace Agendamentos.Api.Data.Migrations
                     b.ToTable("OperationStates");
                 });
 
+            modelBuilder.Entity("Agendamentos.Api.Privacy.AccountErasureRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CommandId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CompletedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DelayReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("PayloadHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateOnly>("RequestedOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("RequesterEmail")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.HasIndex("ActorId", "CommandId")
+                        .IsUnique();
+
+                    b.ToTable("AccountErasureRecords", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AccountErasureRecord_DelayReason", "\"DelayReason\" IS NULL OR (\"DelayReason\" = btrim(\"DelayReason\") AND length(\"DelayReason\") BETWEEN 10 AND 500)");
+
+                            t.HasCheckConstraint("CK_AccountErasureRecord_Email", "length(\"RequesterEmail\") BETWEEN 3 AND 256");
+
+                            t.HasCheckConstraint("CK_AccountErasureRecord_Hash", "\"PayloadHash\" ~ '^[0-9a-f]{64}$'");
+
+                            t.HasCheckConstraint("CK_AccountErasureRecord_Identity", "\"Id\" <> '00000000-0000-0000-0000-000000000000' AND \"UserId\" <> '00000000-0000-0000-0000-000000000000' AND \"ActorId\" <> '00000000-0000-0000-0000-000000000000' AND \"CommandId\" <> '00000000-0000-0000-0000-000000000000' AND \"UserId\" <> \"ActorId\"");
+                        });
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole<System.Guid>", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3550,6 +3609,21 @@ namespace Agendamentos.Api.Data.Migrations
                         .WithMany()
                         .HasForeignKey("PersonalOwnerId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Agendamentos.Api.Privacy.AccountErasureRecord", b =>
+                {
+                    b.HasOne("Agendamentos.Api.Models.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("ActorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Agendamentos.Api.Models.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>

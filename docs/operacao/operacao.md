@@ -45,6 +45,18 @@ O corte de dados antigos não exige atribuição de clientes ou reservas fictíc
 
 Provisionar e recuperar contas conforme docs/auth.md. No ambiente remoto, executar a CLI dentro do serviço da API usando Railway SSH. A senha é enviada pela entrada oculta/stdin, sem argumento nem log. A conta inicial usa o e-mail fornecido pelo responsável e senha gerada entregue separadamente, fora do Git.
 
+## Exclusão de conta a pedido
+
+Segue o [contrato de exclusão de conta pessoal](../propostas/contrato-exclusao-conta-pessoal-2026-11-11.md) e a seção 9 dos termos 1.0. Prazo: até 15 dias depois do pedido.
+
+1. Confira se o pedido chegou ao contato@atendaly.com a partir do e-mail da conta. Se veio de outro endereço, peça confirmação pelo e-mail da conta antes de seguir.
+2. Abra **Contas → Excluir conta**. Se aparecer um impedimento, responda à pessoa explicando o que falta. Por exemplo: cancelar ou concluir os atendimentos futuros.
+3. Se houver plano pago vigente, faça a devolução proporcional pelo mesmo meio do pagamento antes de excluir e marque a confirmação no formulário.
+4. Informe a data em que o pedido chegou, redigite o e-mail da conta e digite `EXCLUIR`.
+5. Copie a resposta pronta da tela e responda ao pedido pelo contato@atendaly.com.
+
+O app guarda por 5 anos os ciclos pagos e um registro do pedido (e-mail, data do pedido e data da exclusão). A conta vira "Conta excluída", sem nome, e-mail, telefone nem senha. Contas com empresa, vínculo ou convite de empresa ainda não podem ser excluídas por esta tela.
+
 ## Logs e saúde
 
 /health/live confirma processo; /health/ready confirma conexão e migrations. O health check do Railway é uma barreira de publicação, não um monitor contínuo. Consultar logs com a CLI vinculada ao serviço correto. Nunca habilitar log de dados sensíveis nem publicar tokens, connection strings ou dumps em logs/artefatos de CI.

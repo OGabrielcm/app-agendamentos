@@ -104,6 +104,7 @@ builder.Services.AddScoped<WorkingHoursService>();
 builder.Services.AddScoped<PersonalTimeBlockService>();
 builder.Services.AddScoped<CompanyPaidCycleService>();
 builder.Services.AddScoped<PersonalPaidCycleService>();
+builder.Services.AddScoped<Agendamentos.Api.Privacy.AccountErasureService>();
 builder.Services.AddScoped<CompanyOperationalDataExportService>();
 builder.Services.AddScoped<CompanyPilotAdministration>();
 builder.Services.AddScoped<CompanyInvitationService>();
