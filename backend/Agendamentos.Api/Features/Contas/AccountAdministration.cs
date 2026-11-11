@@ -82,6 +82,7 @@ public sealed class AccountAdministration(IServiceScopeFactory scopes, TimeProvi
         await Manager(db, actor, ct);
         var user = await db.Users.SingleOrDefaultAsync(x => x.Id == id, ct) ?? throw BusinessException.NotFound();
         if (input.Habilitada is null || input.GerenciaContas is null) throw BusinessException.Invalid();
+        if (await Agendamentos.Api.Privacy.AccountErasureService.ErasedAsync(db, id, ct)) throw Agendamentos.Api.Privacy.AccountErasureService.Erased();
         if (user.PendingSignup && input.GerenciaContas.Value) throw SignupRules.PendingAccount();
         if (user.CanManageUsers && user.AccessEnabled && !user.PendingInvitation && (!input.Habilitada.Value || !input.GerenciaContas.Value) &&
             await db.Users.CountAsync(x => x.CanManageUsers && x.AccessEnabled && !x.PendingInvitation, ct) <= 1)
@@ -99,6 +100,7 @@ public sealed class AccountAdministration(IServiceScopeFactory scopes, TimeProvi
         await Manager(db, actor, ct);
         var user = await db.Users.SingleOrDefaultAsync(x => x.Id == id, ct) ?? throw BusinessException.NotFound();
         if (user.PendingSignup) throw SignupRules.PendingAccount();
+        if (await Agendamentos.Api.Privacy.AccountErasureService.ErasedAsync(db, id, ct)) throw Agendamentos.Api.Privacy.AccountErasureService.Erased();
         if (!user.AccessEnabled) throw new BusinessException(409, "CONTA_BLOQUEADA", "Desbloqueie a conta antes de gerar um link de acesso.");
         // Reemitir expira links anteriores; sessões só são revogadas quando a senha muda.
         var now = clock.GetUtcNow().UtcDateTime;

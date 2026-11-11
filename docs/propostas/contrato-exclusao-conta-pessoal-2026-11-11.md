@@ -30,6 +30,7 @@ Política `AccountManager` (administrador global atual), sem cache.
 | `CONTA_PROPRIA` | O ator tenta excluir a própria conta. |
 | `CONTA_ADMINISTRADORA` | A conta é administradora global. |
 | `CONTA_COM_EMPRESA` | Proprietária de empresa, com qualquer vínculo (inclusive encerrado) ou com convite de empresa. Os vínculos encerrados deixam referências em dados da empresa; contas com empresa ficam para quando o modo empresa abrir. |
+| `CONTA_COM_HISTORICO_ADMINISTRATIVO` | A conta já registrou ciclos pagos, anulações ou exclusões como administradora; esse histórico é preservado. |
 | `CADASTRO_PENDENTE` | Cadastro ainda não confirmado; a limpeza automática apaga em 7 dias. |
 | `ATENDIMENTOS_FUTUROS` | Há reservas particulares `Agendado` que terminam depois de agora. |
 | `PROPOSTAS_PENDENTES` | Há propostas de remarcação pendentes. |
@@ -51,7 +52,7 @@ Uma transação serializável, com até duas novas tentativas em conflito e `loc
   - nome "Conta excluída";
   - e-mail e nome de usuário `excluida-{id}@conta-excluida.invalid`;
   - sem senha, com carimbo de segurança novo e acesso desligado;
-  - telefone e campos de cadastro limpos.
+  - telefone e aceite do aviso limpos; ficam só as datas de criação, que não identificam a pessoa.
 
   As tabelas de claims, logins, tokens e papéis do Identity são apagadas.
 
@@ -70,6 +71,8 @@ Uma transação serializável, com até duas novas tentativas em conflito e `loc
 A execução fecha com uma checagem: a prévia da conta precisa voltar com zero em todas as categorias apagadas, e nenhuma chave estrangeira de coluna única para `AspNetUsers` pode continuar apontando para a conta, exceto as dos ciclos pagos e a do registro do pedido. A lista dessas chaves vem do catálogo do PostgreSQL, então uma tabela nova que aponte para usuários faz a exclusão falhar fechada até entrar na lista. Se a checagem não passar, a transação é desfeita e a resposta é 500 `EXCLUSAO_INCOMPLETA`, sem apagar nada.
 
 O assistente não guarda conversas no banco, então não há o que apagar dele.
+
+**Depois da exclusão.** Gatilhos recusam qualquer inserção ou alteração ligada à conta excluída, inclusive na linha do usuário e nos ciclos pagos. Assim um pedido que passou pela autenticação antes da exclusão não grava dados novos, e a conta não pode ser reativada, receber link de acesso nem novo ciclo pago; a API responde 409 `CONTA_EXCLUIDA`. Devoluções e anulações de ciclo pago são feitas antes da exclusão. Uma trava ocupada por mais de 5 s em três tentativas responde 409 `EXCLUSAO_OCUPADA`.
 
 ## Interface
 

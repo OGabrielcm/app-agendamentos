@@ -123,6 +123,11 @@ public sealed class AccountErasureService(IDbContextFactory<AppDbContext> contex
         {
             try { return await EraseOnceAsync(credential, userId, command, ct); }
             catch (Exception error) when (attempt < 2 && Concurrent(error)) { }
+            catch (Exception error) when (Concurrent(error))
+            {
+                throw Conflict("EXCLUSAO_OCUPADA",
+                    "A conta está sendo usada neste momento. Tente de novo em instantes; o mesmo pedido não é aplicado duas vezes.");
+            }
         }
     }
 
@@ -266,6 +271,13 @@ public sealed class AccountErasureService(IDbContextFactory<AppDbContext> contex
             await db.VinculosEmpresa.AnyAsync(x => x.UsuarioId == user.Id, ct) ||
             await db.CompanyInvitations.AnyAsync(x => x.InviteeId == user.Id, ct))
             blockers.Add(new("CONTA_COM_EMPRESA", "Contas com empresa, vínculo ou convite de empresa ainda não podem ser excluídas por aqui."));
+        if (await db.Set<AccountErasureRecord>().AnyAsync(x => x.ActorId == user.Id, ct) ||
+            await db.Set<PersonalPaidCycleCommand>().AnyAsync(x => x.ActorId == user.Id, ct) ||
+            await db.Set<PersonalPaidCycleAnnulment>().AnyAsync(x => x.ActorId == user.Id, ct) ||
+            await db.Set<CompanyPaidCycleCommand>().AnyAsync(x => x.ActorId == user.Id, ct) ||
+            await db.Set<CompanyPaidCycleAnnulment>().AnyAsync(x => x.ActorId == user.Id, ct))
+            blockers.Add(new("CONTA_COM_HISTORICO_ADMINISTRATIVO",
+                "A conta registrou pagamentos ou exclusões como administradora; esse histórico precisa ser preservado."));
         if (await db.ContextBookings.AnyAsync(x => x.PersonalOwnerId == user.Id &&
                 x.Status == Contexts.ContextBookingStatus.Agendado && x.EndsAtUtc > now, ct))
             blockers.Add(new("ATENDIMENTOS_FUTUROS", "A conta tem atendimentos futuros. Peça para cancelá-los ou concluí-los antes."));
@@ -345,6 +357,11 @@ public sealed class AccountErasureService(IDbContextFactory<AppDbContext> contex
 
     private static readonly JsonSerializerOptions SummaryJson = new(JsonSerializerDefaults.Web);
 
+    public static Task<bool> ErasedAsync(AppDbContext db, Guid userId, CancellationToken ct) =>
+        db.Set<AccountErasureRecord>().AnyAsync(x => x.UserId == userId, ct);
+
+    public static BusinessException Erased() => Conflict("CONTA_EXCLUIDA", "Esta conta foi excluída e não pode ser alterada.");
+
     private static AccountErasureBlockerDto Blocker(BusinessException error) => new(error.Code, error.Message);
 
     private static DateTime Truncate(DateTimeOffset instant) =>
@@ -361,7 +378,7 @@ public sealed class AccountErasureService(IDbContextFactory<AppDbContext> contex
     {
         for (Exception? current = error; current is not null; current = current.InnerException)
             if (current is PostgresException postgres && postgres.SqlState is PostgresErrorCodes.SerializationFailure or
-                PostgresErrorCodes.DeadlockDetected)
+                PostgresErrorCodes.DeadlockDetected or PostgresErrorCodes.LockNotAvailable or PostgresErrorCodes.UniqueViolation)
                 return true;
         return false;
     }

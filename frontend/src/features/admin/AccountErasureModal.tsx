@@ -218,9 +218,9 @@ export default function AccountErasureModal({
         setResult(state.result);
         setError("");
       } else {
-        setCommandId(null);
+        // O pedido pode ainda estar em andamento: reenviar com a mesma chave é seguro e não repete a exclusão.
         setError(
-          "A exclusão anterior não foi registrada. Você pode enviar de novo com segurança.",
+          "A exclusão anterior ainda não aparece como concluída. Envie de novo: o mesmo pedido não é aplicado duas vezes.",
         );
       }
       setUncertain(false);

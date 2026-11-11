@@ -367,4 +367,59 @@ public sealed class AccountErasureTests(PostgresFixture fixture) : DatabaseTest(
             Assert.Equal(PostgresErrorCodes.CheckViolation, error.SqlState);
         }
     }
+
+    [Fact]
+    public async Task Erased_account_cannot_be_reactivated_or_receive_new_data()
+    {
+        var data = NewData();
+        await using var api = data.Api();
+        using var manager = await Manager(api);
+        using var scope = await data.Personal(api);
+        var user = scope.Owner.Id;
+        await Ok<AccountErasureResultDto>(await Post(manager.Client, ErasurePath(user), Input(scope.Owner.Email, Today(data))));
+
+        await Rejected(await manager.Client.PutAsJsonAsync($"/api/contas/{user}", new { habilitada = true, gerenciaContas = true }),
+            HttpStatusCode.Conflict, "CONTA_EXCLUIDA");
+        await Rejected(await manager.Client.PostAsync($"/api/contas/{user}/link", null),
+            HttpStatusCode.Conflict, "CONTA_EXCLUIDA");
+        await Rejected(await Post(manager.Client, $"/api/v2/administracao/contas/{user}/ciclos-pagos", new JsonObject
+        {
+            ["commandId"] = Guid.NewGuid(),
+            ["startsAtUtc"] = CompanyPaidCyclePayload.Format(data.Clock.Now.UtcDateTime),
+            ["endsAtUtc"] = CompanyPaidCyclePayload.Format(data.Clock.Now.UtcDateTime.AddDays(30)),
+            ["evidenceReference"] = "PIX-" + Guid.NewGuid().ToString("N")
+        }), HttpStatusCode.Conflict, "CONTA_EXCLUIDA");
+
+        // Um pedido que já passou pela autenticação antes da exclusão não consegue gravar depois dela.
+        await using var db = Fixture.CreateContext();
+        foreach (var sql in new[]
+                 {
+                     "INSERT INTO \"ClientesContextuais\" (\"Id\", \"PersonalOwnerId\", \"RegisteredById\", \"Name\", \"Email\", \"Mobile\", \"Active\") VALUES (gen_random_uuid(), {0}, {0}, 'Cliente tardio', 'tardio@example.test', '11900000000', true)",
+                     "UPDATE \"AspNetUsers\" SET \"AccessEnabled\" = true WHERE \"Id\" = {0}",
+                 })
+        {
+            var error = await Record.ExceptionAsync(() => db.Database.ExecuteSqlRawAsync(sql, user));
+            Assert.True(error is PostgresException { SqlState: PostgresErrorCodes.CheckViolation } postgres &&
+                postgres.MessageText.Contains("Erased accounts", StringComparison.Ordinal), $"{sql}: {error?.Message}");
+        }
+    }
+
+    [Fact]
+    public async Task Former_admin_with_payment_history_is_blocked_in_the_preview()
+    {
+        var data = NewData();
+        await using var api = data.Api();
+        using var manager = await Manager(api);
+        using var target = await data.Personal(api);
+        using var formerAdmin = await Manager(api);
+        await Ok<AccountErasureResultDto>(await Post(formerAdmin.Client, ErasurePath(target.Owner.Id),
+            Input(target.Owner.Email, Today(data))));
+        await using (var db = Fixture.CreateContext())
+            await db.Users.Where(x => x.Id == formerAdmin.Id).ExecuteUpdateAsync(s => s.SetProperty(x => x.CanManageUsers, false));
+
+        var preview = await Ok<AccountErasurePreviewDto>(await manager.Client.GetAsync(PreviewPath(formerAdmin.Id)));
+        Assert.Contains(preview.Blockers, x => x.Code == "CONTA_COM_HISTORICO_ADMINISTRATIVO");
+        await Rejected(await Post(manager.Client, ErasurePath(formerAdmin.Id), Input(formerAdmin.Email, Today(data))),
+            HttpStatusCode.Conflict, "CONTA_COM_HISTORICO_ADMINISTRATIVO");
+    }
 }

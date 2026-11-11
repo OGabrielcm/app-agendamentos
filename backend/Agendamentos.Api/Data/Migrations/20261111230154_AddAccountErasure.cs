@@ -136,6 +136,59 @@ namespace Agendamentos.Api.Data.Migrations
                 $body$ LANGUAGE plpgsql;
                 CREATE TRIGGER "TR_AccountErasureRecord_Immutable" BEFORE UPDATE OR DELETE ON "AccountErasureRecords"
                 FOR EACH ROW EXECUTE FUNCTION reject_account_erasure_record_mutation();
+
+                -- Depois da exclusão, nenhuma escrita volta a criar ou alterar dados da conta excluída, nem a reativar.
+                -- Um pedido que já tinha passado pela autenticação antes da exclusão falha aqui em vez de gravar.
+                CREATE FUNCTION reject_erased_account_write() RETURNS trigger AS $body$
+                DECLARE owner_id uuid;
+                BEGIN
+                  owner_id := (to_jsonb(NEW) ->> TG_ARGV[0])::uuid;
+                  IF owner_id IS NOT NULL AND EXISTS (SELECT 1 FROM "AccountErasureRecords" WHERE "UserId" = owner_id) THEN
+                    RAISE EXCEPTION 'Erased accounts cannot receive new data' USING ERRCODE = '23514', CONSTRAINT = TG_NAME;
+                  END IF;
+                  RETURN NEW;
+                END;
+                $body$ LANGUAGE plpgsql;
+                CREATE TRIGGER "TR_AspNetUsers_ErasedOwner" BEFORE INSERT OR UPDATE ON "AspNetUsers"
+                FOR EACH ROW EXECUTE FUNCTION reject_erased_account_write('Id');
+                CREATE TRIGGER "TR_BrowserSessions_ErasedOwner" BEFORE INSERT OR UPDATE ON "BrowserSessions"
+                FOR EACH ROW EXECUTE FUNCTION reject_erased_account_write('UserId');
+                CREATE TRIGGER "TR_AccountLinks_ErasedOwner" BEFORE INSERT OR UPDATE ON "AccountLinks"
+                FOR EACH ROW EXECUTE FUNCTION reject_erased_account_write('UserId');
+                CREATE TRIGGER "TR_AccountMessageJobs_ErasedOwner" BEFORE INSERT OR UPDATE ON "AccountMessageJobs"
+                FOR EACH ROW EXECUTE FUNCTION reject_erased_account_write('UserId');
+                CREATE TRIGGER "TR_ClientesContextuais_ErasedOwner" BEFORE INSERT OR UPDATE ON "ClientesContextuais"
+                FOR EACH ROW EXECUTE FUNCTION reject_erased_account_write('PersonalOwnerId');
+                CREATE TRIGGER "TR_ServicosContextuais_ErasedOwner" BEFORE INSERT OR UPDATE ON "ServicosContextuais"
+                FOR EACH ROW EXECUTE FUNCTION reject_erased_account_write('PersonalOwnerId');
+                CREATE TRIGGER "TR_AgendamentosContextuais_ErasedOwner" BEFORE INSERT OR UPDATE ON "AgendamentosContextuais"
+                FOR EACH ROW EXECUTE FUNCTION reject_erased_account_write('PersonalOwnerId');
+                CREATE TRIGGER "TR_PropostasMudancaAtendimento_ErasedOwner" BEFORE INSERT OR UPDATE ON "PropostasMudancaAtendimento"
+                FOR EACH ROW EXECUTE FUNCTION reject_erased_account_write('PersonalOwnerId');
+                CREATE TRIGGER "TR_NotificationJobs_ErasedOwner" BEFORE INSERT OR UPDATE ON "NotificationJobs"
+                FOR EACH ROW EXECUTE FUNCTION reject_erased_account_write('PersonalOwnerId');
+                CREATE TRIGGER "TR_ManualBookingReceipts_ErasedOwner" BEFORE INSERT OR UPDATE ON "ManualBookingReceipts"
+                FOR EACH ROW EXECUTE FUNCTION reject_erased_account_write('PersonalOwnerId');
+                CREATE TRIGGER "TR_BookingFinancialSnapshots_ErasedOwner" BEFORE INSERT OR UPDATE ON "BookingFinancialSnapshots"
+                FOR EACH ROW EXECUTE FUNCTION reject_erased_account_write('PersonalOwnerId');
+                CREATE TRIGGER "TR_RevisoesClientesSemelhantes_ErasedOwner" BEFORE INSERT OR UPDATE ON "RevisoesClientesSemelhantes"
+                FOR EACH ROW EXECUTE FUNCTION reject_erased_account_write('PersonalOwnerId');
+                CREATE TRIGGER "TR_PersonalExpenses_ErasedOwner" BEFORE INSERT OR UPDATE ON "PersonalExpenses"
+                FOR EACH ROW EXECUTE FUNCTION reject_erased_account_write('PersonalOwnerId');
+                CREATE TRIGGER "TR_PersonalExpensePayments_ErasedOwner" BEFORE INSERT OR UPDATE ON "PersonalExpensePayments"
+                FOR EACH ROW EXECUTE FUNCTION reject_erased_account_write('PersonalOwnerId');
+                CREATE TRIGGER "TR_BloqueiosHorario_ErasedOwner" BEFORE INSERT OR UPDATE ON "BloqueiosHorario"
+                FOR EACH ROW EXECUTE FUNCTION reject_erased_account_write('OwnerId');
+                CREATE TRIGGER "TR_HorariosAtendimento_ErasedOwner" BEFORE INSERT OR UPDATE ON "HorariosAtendimento"
+                FOR EACH ROW EXECUTE FUNCTION reject_erased_account_write('UserId');
+                CREATE TRIGGER "TR_ConfiguracoesAgendaParticular_ErasedOwner" BEFORE INSERT OR UPDATE ON "ConfiguracoesAgendaParticular"
+                FOR EACH ROW EXECUTE FUNCTION reject_erased_account_write('UserId');
+                CREATE TRIGGER "TR_ProfessionalPaymentSettings_ErasedOwner" BEFORE INSERT OR UPDATE ON "ProfessionalPaymentSettings"
+                FOR EACH ROW EXECUTE FUNCTION reject_erased_account_write('UserId');
+                CREATE TRIGGER "TR_PerfisProfissionais_ErasedOwner" BEFORE INSERT OR UPDATE ON "PerfisProfissionais"
+                FOR EACH ROW EXECUTE FUNCTION reject_erased_account_write('UserId');
+                CREATE TRIGGER "TR_SubscriptionPaidCycles_ErasedOwner" BEFORE INSERT OR UPDATE ON "SubscriptionPaidCycles"
+                FOR EACH ROW EXECUTE FUNCTION reject_erased_account_write('PersonalOwnerId');
                 """);
         }
 
