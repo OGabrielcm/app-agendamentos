@@ -104,7 +104,7 @@ A tabela segue a ordem histórica das entradas: ADR-65–67 aparecem depois da A
 | [ADR-90](#adr-90--nome-do-produto-atendaly) | Nome do produto: Atendaly | vigente |
 | [ADR-91](#adr-91--período-personalizado-do-financeiro-sem-limite-de-31-dias) | Período personalizado do Financeiro sem limite de 31 dias | vigente |
 | [ADR-92](#adr-92--remetente-subdomínio-e-transporte-provider-do-resend) | Remetente, subdomínio e transporte provider do Resend | vigente; adaptador integrado, envio externo desligado |
-| [ADR-93](#adr-93--retenção-de-90-dias-e-só-e-mails-de-conta-no-envio-externo) | Retenção de 90 dias e só e-mails de conta no envio externo | vigente; limpeza da retenção pendente |
+| [ADR-93](#adr-93--retenção-de-90-dias-e-só-e-mails-de-conta-no-envio-externo) | Retenção de 90 dias e só e-mails de conta no envio externo | vigente; limpeza diária implementada |
 | [ADR-94](#adr-94--textos-legais-por-rascunho-revisado-por-gabriel) | Textos legais por rascunho revisado por Gabriel | vigente; versão 1.0 aprovada, publicação pendente |
 | [ADR-95](#adr-95--revisão-sem-codex-por-agente-revisor-independente) | Revisão sem Codex, por agente revisor independente | vigente |
 | [ADR-96](#adr-96--ciclo-pago-pessoal-registrado-pelo-administrador) | Ciclo pago pessoal registrado pelo administrador | vigente |
@@ -962,9 +962,9 @@ A regra de plano não muda: no plano grátis, a consulta segue a [ADR-88](#adr-8
 
 ## ADR-93 — Retenção de 90 dias e só e-mails de conta no envio externo
 
-**Data:** 05/11/2026. **Estado:** decisão direta de Gabriel no chat, vigente; a limpeza automática da retenção fica para PR própria. Decide a D-3 e a D-4 da [proposta de e-mail](docs/propostas/contrato-email-verificacao-recuperacao-2026-10-19.md).
+**Data:** 05/11/2026. **Estado:** decisão direta de Gabriel no chat, vigente; limpeza automática implementada em 11/11/2026 (`AccountMessageRetention`, uma vez por dia). Decide a D-3 e a D-4 da [proposta de e-mail](docs/propostas/contrato-email-verificacao-recuperacao-2026-10-19.md).
 
-**D-3, retenção.** `AccountMessageJobs`, `AccountMessageAttempts`, as capturas de conta e os IDs do provedor ficam guardados por 90 dias depois de encerrados e então são apagados. Essas linhas não têm corpo, link nem endereço de e-mail. Do lado do Resend vale o prazo da política do fornecedor para o plano contratado. Até a limpeza existir, o envio para destinatários reais continua fechado.
+**D-3, retenção.** `AccountMessageJobs`, `AccountMessageAttempts`, as capturas de conta e os IDs do provedor ficam guardados por 90 dias depois de encerrados e então são apagados. Essas linhas não têm corpo, link nem endereço de e-mail. Do lado do Resend vale o prazo da política do fornecedor para o plano contratado. A limpeza roda uma vez por dia, só em tarefas encerradas (`Sent`, `Captured`, `Failed`, `Cancelled`), contando os 90 dias a partir do último evento da tarefa (criação, envio ou fim da última tentativa), com o relógio do banco e em lotes que pulam linhas bloqueadas.
 
 **D-4, categorias externas.** Só as mensagens de conta saem pelo provedor: confirmação de cadastro, verificação de e-mail, recuperação de senha, aviso de senha alterada e aviso de cadastro existente. Confirmações e lembretes para clientes continuam na caixa local; levá-los ao provedor exige contrato próprio, porque os clientes não têm conta nem e-mail verificado.
 
@@ -974,7 +974,7 @@ A regra de plano não muda: no plano grátis, a consulta segue a [ADR-88](#adr-8
 
 **Decisão.** O Claude prepara o aviso de privacidade e os termos de uso, e Gabriel revisa, completa e aprova. A versão 1.0 foi aprovada em 11/11/2026 na [#189](https://github.com/OGabrielcm/app-agendamentos/pull/189): [aviso de privacidade](docs/propostas/aviso-privacidade-v1.0-2026-11-10.md) e [termos de uso](docs/propostas/termos-uso-v1.0-2026-11-10.md). Os rascunhos 0.1 da #179 não foram integrados. Recomenda-se revisão de advogado antes de abrir o cadastro ao público.
 
-**Para valer.** Os textos são publicados como páginas estáticas com versão em `https://atendaly.com/legal/`, e `Signup__PrivacyNoticeVersion=1.0`, `Signup__PrivacyNoticeUrl` e `Signup__TermsUrl` passam a apontar para elas. Antes de abrir o cadastro com dados reais faltam o procedimento de exclusão de conta, a limpeza de 90 dias da ADR-93 e o encaminhamento de contato@atendaly.com conferido.
+**Para valer.** Os textos são publicados como páginas estáticas com versão em `https://atendaly.com/legal/`, e `Signup__PrivacyNoticeVersion=1.0`, `Signup__PrivacyNoticeUrl` e `Signup__TermsUrl` passam a apontar para elas. Antes de abrir o cadastro com dados reais faltam o procedimento de exclusão de conta e o encaminhamento de contato@atendaly.com conferido.
 
 ## ADR-95 — Revisão sem Codex, por agente revisor independente
 

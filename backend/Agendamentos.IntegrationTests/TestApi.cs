@@ -56,6 +56,9 @@ public sealed class TestApi(string connectionString, Action<IServiceCollection>?
             var signupCleanup = services.SingleOrDefault(x => x.ServiceType == typeof(IHostedService) &&
                 x.ImplementationType == typeof(Agendamentos.Api.Accounts.SignupCleanupWorker));
             if (signupCleanup is not null) services.Remove(signupCleanup);
+            var retention = services.SingleOrDefault(x => x.ServiceType == typeof(IHostedService) &&
+                x.ImplementationType == typeof(Agendamentos.Api.Accounts.AccountMessageRetentionWorker));
+            if (retention is not null) services.Remove(retention);
         });
     }
     public async Task<(UserDto User, string Email, string Password)> AccountAsync(bool financeTrial = false)
