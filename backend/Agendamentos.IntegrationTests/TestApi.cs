@@ -16,7 +16,8 @@ using Microsoft.Extensions.Hosting;
 
 namespace Agendamentos.IntegrationTests;
 
-public sealed class TestApi(string connectionString, Action<IServiceCollection>? configure = null, string? webRoot = null) : WebApplicationFactory<Program>
+public sealed class TestApi(string connectionString, Action<IServiceCollection>? configure = null, string? webRoot = null,
+    IReadOnlyDictionary<string, string>? settings = null) : WebApplicationFactory<Program>
 {
     public string Key { get; } = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
     public const string Issuer = "integration-tests";
@@ -32,6 +33,7 @@ public sealed class TestApi(string connectionString, Action<IServiceCollection>?
         builder.UseSetting("Jwt:Key", Key);
         builder.UseSetting("Jwt:Issuer", Issuer);
         builder.UseSetting("Jwt:Audience", Audience);
+        foreach (var (key, value) in settings ?? new Dictionary<string, string>()) builder.UseSetting(key, value);
         builder.ConfigureServices(services =>
         {
             // Os testes dirigem a fila explicitamente; o worker de produção não disputa o banco efêmero.

@@ -103,6 +103,9 @@ A tabela segue a ordem histórica das entradas: ADR-65–67 aparecem depois da A
 | [ADR-89](#adr-89--entrada-pública-cadastro-e-conversa-com-a-ia-no-mvp) | Entrada pública, cadastro e conversa com a IA no MVP | vigente; landing page, cadastro sintético e conversa integrados; envio externo e dados reais pendentes |
 | [ADR-90](#adr-90--nome-do-produto-atendaly) | Nome do produto: Atendaly | vigente |
 | [ADR-91](#adr-91--período-personalizado-do-financeiro-sem-limite-de-31-dias) | Período personalizado do Financeiro sem limite de 31 dias | vigente |
+| [ADR-92](#adr-92--remetente-subdomínio-e-transporte-provider-do-resend) | Remetente, subdomínio e transporte provider do Resend | vigente; adaptador integrado, envio externo desligado |
+| [ADR-93](#adr-93--retenção-de-90-dias-e-só-e-mails-de-conta-no-envio-externo) | Retenção de 90 dias e só e-mails de conta no envio externo | vigente; limpeza da retenção pendente |
+| [ADR-94](#adr-94--textos-legais-por-rascunho-revisado-por-gabriel) | Textos legais por rascunho revisado por Gabriel | vigente; versão 1.0 aprovada, publicação pendente |
 | [ADR-95](#adr-95--revisão-sem-codex-por-agente-revisor-independente) | Revisão sem Codex, por agente revisor independente | vigente |
 | [ADR-96](#adr-96--ciclo-pago-pessoal-registrado-pelo-administrador) | Ciclo pago pessoal registrado pelo administrador | vigente |
 
@@ -945,9 +948,37 @@ O período personalizado do Financeiro do modo profissional deixa de ter o limit
 
 A regra de plano não muda: no plano grátis, a consulta segue a [ADR-88](#adr-88--avisos-da-cota-e-teste-do-financeiro-no-plano-grátis). A implementação deve manter o resumo rápido em períodos longos, por exemplo agrupando o gráfico por mês quando o intervalo for grande, e cobrir isso com testes. Os outros limites de 31 dias, como agenda, bloqueios e calendário, não mudam por esta decisão.
 
+## ADR-92 — Remetente, subdomínio e transporte provider do Resend
+
+**Data:** 05/11/2026. **Estado:** configuração do domínio feita por Gabriel no chat, vigente; adaptador integrado na Fase 3 do [plano de lançamento](docs/planejamento/plano-lancamento-2026-11-10.md), com o envio externo desligado. Completa a D-2 da [ADR-89](#adr-89--entrada-pública-cadastro-e-conversa-com-a-ia-no-mvp).
+
+**Domínio e DNS.** O atendaly.com foi comprado na Cloudflare, por 1 ano e sem renovação automática, e o DNS fica na própria Cloudflare. O domínio está verificado no Resend, na região `sa-east-1` (São Paulo), com DKIM em `resend._domainkey`, MX e SPF de retorno no subdomínio `send` e o CNAME `rsend`. O DMARC começa em `p=none`, só monitoramento, com os relatórios no DMARC Management da Cloudflare. Rastreamento de abertura e de clique fica desligado no Resend, para não reescrever os links de verificação e recuperação.
+
+**Remetente.** `nao-responda@atendaly.com`, com o nome exibido vindo de `Email__AppName` (Atendaly).
+
+**Transporte `provider`.** `ResendEmailTransport` chama `POST https://api.resend.com/emails` com `HttpClient`, sem pacote novo, envia o corpo em texto e manda o `Id` da tentativa no cabeçalho `Idempotency-Key`. Respostas 400, 401, 403, 404, 405 e 422 contam como `Falhou`; 409, 429, 5xx, timeout e erro de conexão contam como `Ambigua`, como pede a proposta de e-mail. Com `Email__Transport=provider`, a API não inicia sem `Email__ProviderApiKey`, nome exibido válido, remetente fora do domínio sintético e `Email__FrontendOrigin` HTTPS exato, mesmo com `Email__AccountMessages=false`. A chave fica só em variável de ambiente, fora do Git e dos logs.
+
+**O que continua fechado.** O padrão segue `Email__Transport=local` em todos os ambientes. A elegibilidade da fila continua restrita ao domínio sintético, então o adaptador ainda não alcança destinatários reais. Ligar destinatários reais e o ensaio no staging exigem autorização própria de Gabriel.
+
+## ADR-93 — Retenção de 90 dias e só e-mails de conta no envio externo
+
+**Data:** 05/11/2026. **Estado:** decisão direta de Gabriel no chat, vigente; a limpeza automática da retenção fica para PR própria. Decide a D-3 e a D-4 da [proposta de e-mail](docs/propostas/contrato-email-verificacao-recuperacao-2026-10-19.md).
+
+**D-3, retenção.** `AccountMessageJobs`, `AccountMessageAttempts`, as capturas de conta e os IDs do provedor ficam guardados por 90 dias depois de encerrados e então são apagados. Essas linhas não têm corpo, link nem endereço de e-mail. Do lado do Resend vale o prazo da política do fornecedor para o plano contratado. Até a limpeza existir, o envio para destinatários reais continua fechado.
+
+**D-4, categorias externas.** Só as mensagens de conta saem pelo provedor: confirmação de cadastro, verificação de e-mail, recuperação de senha, aviso de senha alterada e aviso de cadastro existente. Confirmações e lembretes para clientes continuam na caixa local; levá-los ao provedor exige contrato próprio, porque os clientes não têm conta nem e-mail verificado.
+
+## ADR-94 — Textos legais por rascunho revisado por Gabriel
+
+**Data:** 05/11/2026; atualizada em 11/11/2026. **Estado:** decisão direta de Gabriel no chat, vigente. Decide o caminho da D-C4 da [proposta de cadastro aberto](docs/propostas/contrato-cadastro-aberto-2026-10-19.md).
+
+**Decisão.** O Claude prepara o aviso de privacidade e os termos de uso, e Gabriel revisa, completa e aprova. A versão 1.0 foi aprovada em 11/11/2026 na [#189](https://github.com/OGabrielcm/app-agendamentos/pull/189): [aviso de privacidade](docs/propostas/aviso-privacidade-v1.0-2026-11-10.md) e [termos de uso](docs/propostas/termos-uso-v1.0-2026-11-10.md). Os rascunhos 0.1 da #179 não foram integrados. Recomenda-se revisão de advogado antes de abrir o cadastro ao público.
+
+**Para valer.** Os textos são publicados como páginas estáticas com versão em `https://atendaly.com/legal/`, e `Signup__PrivacyNoticeVersion=1.0`, `Signup__PrivacyNoticeUrl` e `Signup__TermsUrl` passam a apontar para elas. Antes de abrir o cadastro com dados reais faltam o procedimento de exclusão de conta, a limpeza de 90 dias da ADR-93 e o encaminhamento de contato@atendaly.com conferido.
+
 ## ADR-95 — Revisão sem Codex, por agente revisor independente
 
-**Data:** 10/11/2026. **Estado:** decisão direta de Gabriel no chat, vigente. Os números ADR-92 a ADR-94 estão reservados para a PR #179 (e-mail pelo Resend).
+**Data:** 10/11/2026. **Estado:** decisão direta de Gabriel no chat, vigente.
 
 O acesso ao Codex expirou e ele sai do fluxo de revisão. Onde AGENTS, protocolos e bilhetes pedem "revisão do Codex", vale agora uma revisão por um agente revisor independente, aberto pelo integrador na própria sessão, que lê o diff completo e o contrato sem receber a conclusão do autor e devolve achados com arquivo, linha, cenário de falha e grau de certeza. Achado confirmado é corrigido na mesma PR antes do merge; achado sem correção fica registrado no bilhete. Os gates de concorrência, criação contextual, autenticação e permissões continuam obrigatórios e passam por essa revisão.
 

@@ -15,7 +15,7 @@ public sealed class AccountEmailOptionsTests
     [Theory]
     [InlineData("provider")]
     [InlineData("smtp")]
-    public void External_transports_are_rejected_even_when_the_feature_is_disabled(string transport)
+    public void Unknown_or_incomplete_external_transports_are_rejected_even_when_the_feature_is_disabled(string transport)
     {
         Assert.True(new AccountEmailOptionsValidator().Validate(null,
             new() { Transport = transport }).Failed);
@@ -53,5 +53,49 @@ public sealed class AccountEmailOptionsTests
         Assert.True(AccountEmailSafety.IsSynthetic("user@other.invalid", options.SyntheticRecipientDomain));
         Assert.False(AccountEmailSafety.IsSynthetic("user@synthetic.invalid", options.SyntheticRecipientDomain));
         Assert.Equal("EmailMessage", new EmailMessage("user@other.invalid", options.Sender, "assunto", "segredo em memória").ToString());
+    }
+
+    private static AccountEmailOptions Provider() => new()
+    {
+        Transport = "provider",
+        ProviderApiKey = "re_test_key",
+        AppName = "Atendaly",
+        Sender = "nao-responda@atendaly.com",
+        FrontendOrigin = "https://app.atendaly.com"
+    };
+
+    [Fact]
+    public void Complete_provider_configuration_is_accepted_without_enabling_the_feature()
+    {
+        var options = Provider();
+        Assert.False(options.AccountMessages);
+        Assert.True(new AccountEmailOptionsValidator().Validate(null, options).Succeeded);
+    }
+
+    public static TheoryData<string> IncompleteProviderSettings() =>
+        ["no-key", "spaced-key", "no-name", "name-with-bracket", "invalid-sender", "synthetic-sender", "sender-with-bracket",
+         "http-origin", "loopback-http-origin", "origin-with-path"];
+
+    [Theory]
+    [MemberData(nameof(IncompleteProviderSettings))]
+    public void Incomplete_provider_configuration_fails_without_echoing_the_key(string setting)
+    {
+        var options = Provider();
+        switch (setting)
+        {
+            case "no-key": options.ProviderApiKey = " "; break;
+            case "spaced-key": options.ProviderApiKey = "re_test key"; break;
+            case "no-name": options.AppName = ""; break;
+            case "name-with-bracket": options.AppName = "Atendaly <x@y.com>"; break;
+            case "invalid-sender": options.Sender = "nao-responda"; break;
+            case "synthetic-sender": options.Sender = "no-reply@synthetic.invalid"; break;
+            case "sender-with-bracket": options.Sender = "a>b@atendaly.com"; break;
+            case "http-origin": options.FrontendOrigin = "http://app.atendaly.com"; break;
+            case "loopback-http-origin": options.FrontendOrigin = "http://localhost"; break;
+            case "origin-with-path": options.FrontendOrigin = "https://app.atendaly.com/app"; break;
+        }
+        var result = new AccountEmailOptionsValidator().Validate(null, options);
+        Assert.True(result.Failed);
+        Assert.DoesNotContain("re_test", result.FailureMessage);
     }
 }
