@@ -100,15 +100,17 @@ public sealed class ResendEmailTransport(HttpClient client, IOptions<AccountEmai
         request.Headers.Authorization = new("Bearer", config.ProviderApiKey);
         request.Headers.Add("Idempotency-Key", idempotencyKey);
         using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
-        if (response.IsSuccessStatusCode) return new(AccountMessageOutcome.Aceita, await ReadIdAsync(response, ct));
+        if (response.IsSuccessStatusCode) return new(AccountMessageOutcome.Aceita, await ReadIdAsync(response));
         return new((int)response.StatusCode is 400 or 401 or 403 or 404 or 405 or 422
             ? AccountMessageOutcome.Falhou : AccountMessageOutcome.Ambigua);
     }
 
-    private static async Task<string?> ReadIdAsync(HttpResponseMessage response, CancellationToken ct)
+    // Depois de um 2xx o provedor já aceitou: falha ao ler o corpo não pode virar Ambigua, senão a nova
+    // tentativa usa outra chave de idempotência e a pessoa recebe um e-mail repetido.
+    private static async Task<string?> ReadIdAsync(HttpResponseMessage response)
     {
-        try { return (await response.Content.ReadFromJsonAsync<SendResponse>(ct))?.Id; }
-        catch (JsonException) { return null; }
-        catch (NotSupportedException) { return null; }
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        try { return (await response.Content.ReadFromJsonAsync<SendResponse>(timeout.Token))?.Id; }
+        catch (Exception) { return null; }
     }
 }

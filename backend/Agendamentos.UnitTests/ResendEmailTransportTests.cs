@@ -88,6 +88,35 @@ public sealed class ResendEmailTransportTests
         Assert.Null(result.ProviderMessageId);
     }
 
+    private sealed class FailingBodyHandler : HttpMessageHandler
+    {
+        private sealed class BrokenContent : HttpContent
+        {
+            protected override Task SerializeToStreamAsync(Stream stream, System.Net.TransportContext? context) =>
+                throw new IOException("conexão caiu");
+            protected override bool TryComputeLength(out long length) { length = 0; return false; }
+        }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new BrokenContent() });
+    }
+
+    [Fact]
+    public async Task Accepted_response_whose_body_cannot_be_read_stays_accepted()
+    {
+        var transport = new ResendEmailTransport(new HttpClient(new FailingBodyHandler()), Options.Create(new AccountEmailOptions
+        {
+            Transport = "provider",
+            ProviderApiKey = "re_test_key",
+            AppName = "Atendaly",
+            Sender = "nao-responda@atendaly.com",
+            FrontendOrigin = "https://app.atendaly.com"
+        }));
+        var result = await transport.SendAsync(Message, "key", CancellationToken.None);
+        Assert.Equal(AccountMessageOutcome.Aceita, result.Outcome);
+        Assert.Null(result.ProviderMessageId);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData(" ")]
