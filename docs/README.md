@@ -147,6 +147,8 @@ Todos com status historico.
 
 ### propostas
 
+- [Aviso de privacidade v1.0](propostas/aviso-privacidade-v1.0-2026-11-10.md) — proposta. D2/D-C4; aguarda aprovação de Gabriel, sem revisão jurídica.
+- [Termos de uso v1.0](propostas/termos-uso-v1.0-2026-11-10.md) — proposta. D2/D-C4; plano pago pela ADR-96; aguarda aprovação de Gabriel, sem revisão jurídica.
 - [Data do pagamento da despesa v1.0](propostas/contrato-data-pagamento-despesa-2026-10-27.md) — proposta. Despesa já paga na criação e data do pagamento separada do instante do servidor; revisão Codex.
 - [Perfil do profissional v1.0](propostas/contrato-perfil-profissional-2026-10-23.md) — proposta. Nome, WhatsApp e profissão em Minha conta; plano lido dos direitos atuais.
 - [Agenda do profissional v1.0: expediente, bloqueios, status e observação](propostas/contrato-agenda-expediente-bloqueios-status-2026-10-21.md) — proposta. Base da Agenda do modo profissional; revisão Codex.
