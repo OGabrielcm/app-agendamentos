@@ -147,7 +147,7 @@ Todos com status historico.
 
 ### propostas
 
-- [Exclusão de conta pessoal pelo administrador v1.0](propostas/contrato-exclusao-conta-pessoal-2026-11-11.md) — proposta. Botão em Contas, anonimiza a conta e guarda só ciclos pagos e o registro do pedido (Fase 3).
+- [Exclusão de conta pessoal pelo administrador v1.0](propostas/contrato-exclusao-conta-pessoal-2026-11-11.md) — aprovada; implementação pendente. Botão em Contas, anonimiza a conta e guarda só ciclos pagos e o registro do pedido (Fase 3).
 - [Aviso de privacidade v1.0](propostas/aviso-privacidade-v1.0-2026-11-10.md) — proposta. D2/D-C4; aguarda aprovação de Gabriel, sem revisão jurídica.
 - [Termos de uso v1.0](propostas/termos-uso-v1.0-2026-11-10.md) — proposta. D2/D-C4; plano pago pela ADR-96; aguarda aprovação de Gabriel, sem revisão jurídica.
 - [Data do pagamento da despesa v1.0](propostas/contrato-data-pagamento-despesa-2026-10-27.md) — proposta. Despesa já paga na criação e data do pagamento separada do instante do servidor; revisão Codex.

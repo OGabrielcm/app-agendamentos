@@ -1,6 +1,6 @@
 # Exclusão de conta pessoal pelo administrador — v1.0
 
-11/11/2026. Maturidade: **proposta**, a implementar na Fase 3 do [plano de lançamento](../planejamento/plano-lancamento-2026-11-10.md). Decisões de Gabriel em 11/11/2026: a exclusão é feita por um botão no painel administrativo, acionado ao receber o pedido por contato@atendaly.com, e nesta versão vale só para contas pessoais. Cumpre a seção 9 dos [termos 1.0](termos-uso-v1.0-2026-11-10.md) e a seção 6 do [aviso de privacidade 1.0](aviso-privacidade-v1.0-2026-11-10.md). Reaproveita a [prévia de exclusão](../contratos/privacidade/contrato-paralelo-privacidade-2026-10-05.md), que passa a ter uma execução.
+11/11/2026. Maturidade: **aprovada por Gabriel em 11/11/2026**, a implementar na Fase 3 do [plano de lançamento](../planejamento/plano-lancamento-2026-11-10.md). Decisões de Gabriel em 11/11/2026: a exclusão é feita por um botão no painel administrativo, acionado ao receber o pedido por contato@atendaly.com, e nesta versão vale só para contas pessoais. Cumpre a seção 9 dos [termos 1.0](termos-uso-v1.0-2026-11-10.md) e a seção 6 do [aviso de privacidade 1.0](aviso-privacidade-v1.0-2026-11-10.md). Reaproveita a [prévia de exclusão](../contratos/privacidade/contrato-paralelo-privacidade-2026-10-05.md), que passa a ter uma execução.
 
 ## Fluxo
 
