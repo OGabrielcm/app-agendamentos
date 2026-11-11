@@ -36,8 +36,10 @@ Se uma mudança tirar algo essencial do plano pago, ou se o serviço for encerra
 3. **Liberação:** confirmado o pagamento, o administrador registra o período na sua conta em até 1 dia útil.
 4. **Vigência:** um mês de calendário a partir da liberação. Por exemplo, liberado em 10 de março, vale até 10 de abril. Se o dia não existir no mês seguinte, vale até o último dia desse mês.
 5. **Renovação:** não há renovação nem cobrança automática. Para continuar, repita o pedido antes do fim do período; o novo período começa quando o anterior termina.
-6. **Arrependimento:** você pode desistir em até 7 dias depois da liberação e receber de volta o valor pago, pelo mesmo meio do pagamento, em até 10 dias (Código de Defesa do Consumidor, art. 49). Peça por contato@atendaly.com.
-7. **Fim do plano:** se não renovar, a conta volta para o plano grátis, sem perder dados.
+6. **Arrependimento:** você pode desistir em até 7 dias a partir da contratação e recebe de volta o valor integral (Código de Defesa do Consumidor, art. 49).
+7. **Cancelamento depois de 7 dias:** você pode cancelar a qualquer momento e recebe de volta o valor proporcional aos dias não usados do período pago. O cálculo é: valor pago ÷ dias do período × dias restantes a partir do dia seguinte ao pedido.
+8. **Como pedir e receber:** peça por contato@atendaly.com, a partir do e-mail da conta. A devolução é feita pelo mesmo meio do pagamento em até 10 dias, e o plano é encerrado na data do pedido.
+9. **Fim do plano:** se não renovar ou cancelar, a conta volta para o plano grátis, sem perder dados.
 
 **Em qualquer plano**, a exportação dos seus dados, inclusive os financeiros, é gratuita.
 
@@ -75,7 +77,7 @@ Fazemos o possível para manter o serviço disponível e correto, mas ele pode t
 
 ## 9. Exclusão da conta
 
-Você pode pedir a exclusão da conta a qualquer momento por **contato@atendaly.com**, a partir do e-mail da conta. Antes, é preciso cancelar ou concluir os atendimentos futuros. A exclusão é feita em até 15 dias, e você recebe um e-mail dizendo o que foi apagado e o que ficou, conforme a seção 6 do [aviso de privacidade](https://atendaly.com/legal/privacidade-v1.0.html). Se houver período pago em curso, a exclusão encerra o plano sem devolução, salvo dentro do prazo de arrependimento.
+Você pode pedir a exclusão da conta a qualquer momento por **contato@atendaly.com**, a partir do e-mail da conta. Antes, é preciso cancelar ou concluir os atendimentos futuros. A exclusão é feita em até 15 dias, e você recebe um e-mail dizendo o que foi apagado e o que ficou, conforme a seção 6 do [aviso de privacidade](https://atendaly.com/legal/privacidade-v1.0.html). Se houver período pago em curso, a exclusão encerra o plano e a devolução segue a seção 4: valor integral em até 7 dias a partir da contratação, ou proporcional aos dias não usados depois disso.
 
 ## 10. Mudanças nos termos
 

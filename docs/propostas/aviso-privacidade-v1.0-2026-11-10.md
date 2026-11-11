@@ -56,7 +56,7 @@ Este aviso vale para duas pessoas diferentes:
 | Liberar e controlar o plano pago | Execução de contrato (inciso V) |
 | Segurança, limite de tentativas e prevenção de abuso | Legítimo interesse (inciso IX) |
 | Registros de auditoria | Legítimo interesse (inciso IX) |
-| Guardar o registro dos pagamentos depois da exclusão da conta | Exercício regular de direitos (inciso VI) |
+| Guardar os registros financeiros, fiscais e de pagamento depois da exclusão da conta | Cumprimento de obrigação legal e exercício regular de direitos (incisos II e VI) |
 | Atender a ordem de autoridade | Cumprimento de obrigação legal (inciso II) |
 
 Não vendemos dados pessoais e não os usamos para publicidade.
@@ -79,8 +79,8 @@ Usamos os fornecedores (operadores) abaixo para manter o serviço no ar. Cada um
 | Fornecedor | O que faz | O que recebe | Onde |
 | --- | --- | --- | --- |
 | Railway | Hospeda a aplicação, o banco de dados e as cópias de segurança | Todos os dados guardados no Atendaly e os registros técnicos de acesso, com o IP | Servidores no leste dos Estados Unidos |
-| Resend | Envia os e-mails da conta | Seu endereço de e-mail e o texto da mensagem, inclusive o link de confirmação ou recuperação | Envio pela região de São Paulo; empresa nos Estados Unidos |
-| Cloudflare | Registra o domínio, responde pelo DNS e encaminha as mensagens enviadas a contato@atendaly.com | Para o DNS, só a consulta do nome atendaly.com. Para o contato, o e-mail que você escrever, com seu endereço e o texto, entregue à caixa de e-mail do responsável | Empresa nos Estados Unidos, com servidores em vários países |
+| Resend | Envia os e-mails da conta, usando a infraestrutura Amazon SES (Amazon Web Services) | Seu endereço de e-mail e o texto da mensagem, inclusive o link de confirmação ou recuperação | Envio pela região sa-east-1 (São Paulo); Resend e Amazon são empresas dos Estados Unidos |
+| Cloudflare | Registra o domínio, responde pelo DNS (registros sem proxy) e encaminha, pelo Email Routing, as mensagens enviadas a contato@atendaly.com. Não processa o tráfego da aplicação | Para o DNS, só a consulta do nome atendaly.com. Para o contato, o e-mail que você escrever, com seu endereço e o texto, entregue à caixa de e-mail do responsável | Empresa nos Estados Unidos, com servidores em vários países |
 | Anthropic | Interpreta o pedido escrito ao assistente, **somente quando o assistente com IA estiver ligado** | Só a mensagem que você digitar ao assistente, a data do dia e a lista das ações que o assistente sabe fazer. Não recebe sua agenda, seus clientes, valores nem o resultado das ações. Se você escrever o nome de um cliente na mensagem, esse nome vai junto | Empresa nos Estados Unidos |
 
 **Sobre o assistente:** hoje o assistente funciona em produção só com o processamento do próprio Atendaly, sem enviar nada a fornecedor externo. O modelo Claude Haiku, da Anthropic, só é usado quando o assistente com IA for ligado. Quando isso acontecer, avisaremos com pelo menos 15 dias de antecedência, como descrito na seção 9. Mesmo ligado, o assistente nunca grava nada sem você confirmar na tela. Se a Anthropic estiver indisponível ou o limite diário de uso for atingido, o assistente volta a usar só o processamento local.
@@ -91,7 +91,7 @@ Usamos os fornecedores (operadores) abaixo para manter o serviço no ar. Cada um
 
 Também compartilhamos dados quando uma lei ou uma ordem judicial ou de autoridade competente exigir.
 
-**Transferência internacional.** O Railway, o Resend, a Cloudflare e a Anthropic são empresas dos Estados Unidos, e seus dados podem ser tratados fora do Brasil. Essa transferência é necessária para executar o contrato com você (LGPD, art. 33, inciso IX).
+**Transferência internacional.** O Railway, o Resend, a Amazon Web Services, a Cloudflare e a Anthropic são empresas dos Estados Unidos, e seus dados podem ser tratados fora do Brasil. Essa transferência é necessária para executar o contrato com você (LGPD, art. 33, inciso IX).
 
 ## 6. Por quanto tempo guardamos
 
@@ -100,15 +100,14 @@ Também compartilhamos dados quando uma lei ou uma ordem judicial ou de autorida
 | Conta, perfil e dados do serviço, inclusive os dados dos seus clientes e a auditoria da sua conta | Enquanto a conta existir. Apagados em até 15 dias depois do pedido de exclusão |
 | Cadastro iniciado e não confirmado | O link deixa de valer 7 dias depois do último pedido, e o cadastro é apagado na limpeza diária seguinte, em até 8 dias |
 | Registros técnicos de envio de e-mail no Atendaly | 90 dias depois de encerrado o envio |
-| Registros de envio no Resend | 1 dia, a retenção de registros do plano gratuito do Resend |
-| Registros técnicos de acesso no Railway, com o IP | Pelo prazo de retenção de logs do plano contratado no Railway, hoje de até 30 dias |
-| Cópias de segurança do banco | Até 90 dias, quando são substituídas. Não são usadas para restaurar dados que você pediu para excluir |
-| Registro dos pagamentos do plano pago (período, valor e referência do pagamento) | 5 anos depois do pagamento, mesmo após a exclusão da conta, para comprovar o pagamento em caso de reclamação (Código de Defesa do Consumidor, art. 27) |
-| Mensagens enviadas a contato@atendaly.com | 5 anos depois da última resposta, para comprovar o atendimento do pedido |
+| Registros de envio no Resend | Pelo prazo da política de retenção do Resend |
+| Registros técnicos de acesso no Railway, com o IP | Pelo prazo de retenção de logs do plano contratado no Railway, hoje de 3 dias |
+| Cópias de segurança do banco | Diárias por 6 dias, semanais por 27 dias e mensais por 89 dias. Dados excluídos podem permanecer nessas cópias por até 90 dias, até serem sobrescritos, sem uso para nenhuma outra finalidade |
+| Registros financeiros, fiscais e de pagamento do plano pago (período, valor, referência do pagamento e devoluções) | 5 anos depois do fim da relação, mesmo após a exclusão da conta, para cumprir obrigações e comprovar pagamentos em caso de reclamação (Código de Defesa do Consumidor, art. 27) |
 
 **Depois da exclusão da conta**, fica somente:
-- o registro dos pagamentos do plano pago, pelo prazo da tabela;
-- o registro do próprio pedido de exclusão: data do pedido, data da execução e e-mail que pediu, pelo mesmo prazo das mensagens ao contato;
+- os registros financeiros, fiscais e de pagamento do plano pago, por 5 anos depois do fim da relação;
+- o registro do próprio pedido de exclusão: data do pedido, data da execução e e-mail que pediu, pelo mesmo prazo, para comprovar que o pedido foi atendido;
 - se você tiver atuado em uma empresa dentro do Atendaly, só o nome profissional, a função, o período e a autoria dos atendimentos e lançamentos daquela empresa, porque fazem parte do histórico dela.
 
 Todo o resto é apagado: perfil, e-mail de acesso, WhatsApp, sessões, clientes, serviços, agenda, atendimentos, financeiro, despesas e auditoria da conta. Ao concluir, enviamos a você um e-mail dizendo o que foi apagado e o que ficou.
