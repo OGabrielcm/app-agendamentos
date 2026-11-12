@@ -9,6 +9,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Agendamentos.Api.Accounts;
 
 namespace Agendamentos.IntegrationTests;
 
@@ -574,6 +576,88 @@ public sealed class StagingSyntheticSeedTests(PostgresFixture fixture) : Databas
         Assert.Null(marker.EmpresaId);
         Assert.Equal(IndependentProfessionalId, marker.ResourceId);
         Assert.Equal("Staging.ProfissionalAutonomoConcluido", marker.Action);
+    }
+
+    [Fact]
+    public async Task Independent_demo_fills_six_months_and_three_weeks_and_rolls_forward_without_duplicates()
+    {
+        var clock = new ManualReceiptTestData.MutableClock(DateTimeOffset.UtcNow);
+        await using var api = new TestApi(Fixture.ConnectionString, services =>
+        {
+            services.AddScoped<StagingSyntheticSeed>();
+            services.RemoveAll<TimeProvider>();
+            services.AddSingleton<TimeProvider>(clock);
+        });
+        var configuration = new ConfigurationBuilder()
+            .AddConfiguration(SeedConfiguration())
+            .AddInMemoryCollection([new KeyValuePair<string, string?>("SyntheticStaging:IndependentDemo", "true")])
+            .Build();
+
+        await RunSeedAsync(api, configuration);
+        var first = await IndependentDemoAsync(clock.Now.UtcDateTime);
+        var today = DateOnly.FromDateTime(clock.Now.UtcDateTime);
+        var months = Enumerable.Range(1, 6).Select(x => new DateOnly(today.Year, today.Month, 1).AddMonths(-x)).ToArray();
+        Assert.All(months, month => Assert.True(first.PastByMonth.GetValueOrDefault(month) >= 40, $"{month}: {first.PastByMonth.GetValueOrDefault(month)}"));
+        Assert.Equal(0, first.StalePending);
+        Assert.InRange(first.Future, 15, 120);
+        Assert.True(first.Receipts >= first.Concluded * 0.85, $"{first.Receipts} de {first.Concluded}");
+        Assert.True(first.NoShows > 0 && first.Cancelled > 0);
+        Assert.Equal(28, first.Expenses);
+        Assert.InRange(first.ExpensePayments, 24, 28);
+        Assert.Equal(40, first.Customers);
+        Assert.Equal(10, first.WorkingHours);
+        Assert.True(first.ProfileAndPix);
+
+        await RunSeedAsync(api, configuration);
+        Assert.Equal(first, await IndependentDemoAsync(clock.Now.UtcDateTime));
+
+        clock.Now = clock.Now.AddDays(10);
+        await RunSeedAsync(api, configuration);
+        var later = await IndependentDemoAsync(clock.Now.UtcDateTime);
+        Assert.Equal(0, later.StalePending);
+        Assert.InRange(later.Future, 15, 120);
+        Assert.True(later.Concluded > first.Concluded);
+        Assert.True(later.Receipts > first.Receipts);
+        await using (var db = Fixture.CreateContext())
+            Assert.False(await db.ContextBookings.Where(x => x.PersonalOwnerId == IndependentProfessionalId &&
+                    x.Status != ContextBookingStatus.Cancelado)
+                .GroupBy(x => new { x.Date, x.StartTime }).AnyAsync(x => x.Count() > 1));
+    }
+
+    private sealed record IndependentDemoCounts(Dictionary<DateOnly, int> PastByMonth, int StalePending, int Future,
+        int Concluded, int NoShows, int Cancelled, int Receipts, int Expenses, int ExpensePayments, int Customers,
+        int WorkingHours, bool ProfileAndPix)
+    {
+        public bool Equals(IndependentDemoCounts? other) => other is not null &&
+            PastByMonth.OrderBy(x => x.Key).SequenceEqual(other.PastByMonth.OrderBy(x => x.Key)) &&
+            (StalePending, Future, Concluded, NoShows, Cancelled, Receipts, Expenses, ExpensePayments, Customers, WorkingHours, ProfileAndPix) ==
+            (other.StalePending, other.Future, other.Concluded, other.NoShows, other.Cancelled, other.Receipts, other.Expenses,
+                other.ExpensePayments, other.Customers, other.WorkingHours, other.ProfileAndPix);
+
+        public override int GetHashCode() => HashCode.Combine(Future, Concluded, Receipts, Expenses);
+    }
+
+    private async Task<IndependentDemoCounts> IndependentDemoAsync(DateTime now)
+    {
+        await using var db = Fixture.CreateContext();
+        var owner = IndependentProfessionalId;
+        var bookings = await db.ContextBookings.AsNoTracking().Where(x => x.PersonalOwnerId == owner).ToListAsync();
+        var today = DateOnly.FromDateTime(now);
+        return new(
+            bookings.Where(x => x.Date < today).GroupBy(x => new DateOnly(x.Date.Year, x.Date.Month, 1))
+                .ToDictionary(x => x.Key, x => x.Count()),
+            bookings.Count(x => x.Status == ContextBookingStatus.Agendado && x.EndsAtUtc < now),
+            bookings.Count(x => x.Status == ContextBookingStatus.Agendado && x.StartsAtUtc > now),
+            bookings.Count(x => x.Status == ContextBookingStatus.Concluido),
+            bookings.Count(x => x.Status == ContextBookingStatus.NaoCompareceu),
+            bookings.Count(x => x.Status == ContextBookingStatus.Cancelado),
+            await db.Set<ManualBookingReceipt>().CountAsync(x => x.PersonalOwnerId == owner),
+            await db.Set<PersonalExpense>().CountAsync(x => x.PersonalOwnerId == owner),
+            await db.Set<PersonalExpensePayment>().CountAsync(x => x.PersonalOwnerId == owner),
+            await db.ContextCustomers.CountAsync(x => x.PersonalOwnerId == owner),
+            await db.Set<ProfessionalWorkingHours>().CountAsync(x => x.UserId == owner),
+            await db.Set<ProfessionalProfile>().AnyAsync(x => x.UserId == owner && x.Profession != null) &&
+                await db.Set<ProfessionalPaymentSettings>().AnyAsync(x => x.UserId == owner));
     }
 
     private static async Task RunSeedAsync(TestApi api, IConfiguration configuration)
