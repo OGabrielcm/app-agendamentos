@@ -84,6 +84,8 @@ public sealed class PersonalPaidCycleService(IDbContextFactory<AppDbContext> con
             await AuthorizeAsync(db, credential, true, ct);
             await LockUserAsync(db, userId, ct);
             var own = await OwnCommandAsync(db, credential.Actor, command.CommandId, ct);
+            if (own is null && await Privacy.AccountErasureService.ErasedAsync(db, userId, ct))
+                throw Privacy.AccountErasureService.Erased();
             if (own is not null)
             {
                 var replay = await ReplayRegistrationAsync(db, own, userId, command, ct);

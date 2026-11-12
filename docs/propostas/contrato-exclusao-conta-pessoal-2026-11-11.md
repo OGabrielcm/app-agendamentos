@@ -1,6 +1,6 @@
 # Exclusão de conta pessoal pelo administrador — v1.0
 
-11/11/2026. Maturidade: **aprovada por Gabriel em 11/11/2026**, a implementar na Fase 3 do [plano de lançamento](../planejamento/plano-lancamento-2026-11-10.md). Decisões de Gabriel em 11/11/2026: a exclusão é feita por um botão no painel administrativo, acionado ao receber o pedido por contato@atendaly.com, e nesta versão vale só para contas pessoais. Cumpre a seção 9 dos [termos 1.0](termos-uso-v1.0-2026-11-10.md) e a seção 6 do [aviso de privacidade 1.0](aviso-privacidade-v1.0-2026-11-10.md). Reaproveita a [prévia de exclusão](../contratos/privacidade/contrato-paralelo-privacidade-2026-10-05.md), que passa a ter uma execução.
+11/11/2026. Maturidade: **aprovada por Gabriel em 11/11/2026; implementada** na Fase 3 do [plano de lançamento](../planejamento/plano-lancamento-2026-11-10.md). Decisões de Gabriel em 11/11/2026: a exclusão é feita por um botão no painel administrativo, acionado ao receber o pedido por contato@atendaly.com, e nesta versão vale só para contas pessoais. Cumpre a seção 9 dos [termos 1.0](termos-uso-v1.0-2026-11-10.md) e a seção 6 do [aviso de privacidade 1.0](aviso-privacidade-v1.0-2026-11-10.md). Reaproveita a [prévia de exclusão](../contratos/privacidade/contrato-paralelo-privacidade-2026-10-05.md), que passa a ter uma execução.
 
 ## Fluxo
 
@@ -29,7 +29,9 @@ Política `AccountManager` (administrador global atual), sem cache.
 | --- | --- |
 | `CONTA_PROPRIA` | O ator tenta excluir a própria conta. |
 | `CONTA_ADMINISTRADORA` | A conta é administradora global. |
-| `CONTA_COM_EMPRESA` | Proprietária de empresa, com vínculo não encerrado, convite pendente ou pedido de saída pendente. Contas com empresa ficam para quando o modo empresa abrir. |
+| `CONTA_COM_EMPRESA` | Proprietária de empresa, com qualquer vínculo (inclusive encerrado) ou com convite de empresa. Os vínculos encerrados deixam referências em dados da empresa; contas com empresa ficam para quando o modo empresa abrir. |
+| `CONTA_COM_HISTORICO_ADMINISTRATIVO` | A conta já registrou ciclos pagos, anulações ou exclusões como administradora; esse histórico é preservado. |
+| `CADASTRO_PENDENTE` | Cadastro ainda não confirmado; a limpeza automática apaga em 7 dias. |
 | `ATENDIMENTOS_FUTUROS` | Há reservas particulares `Agendado` que terminam depois de agora. |
 | `PROPOSTAS_PENDENTES` | Há propostas de remarcação pendentes. |
 | `DEVOLUCAO_NAO_CONFIRMADA` | Há ciclo pago vigente e `paidCycleRefundHandled` não é `true`. |
@@ -50,7 +52,7 @@ Uma transação serializável, com até duas novas tentativas em conflito e `loc
   - nome "Conta excluída";
   - e-mail e nome de usuário `excluida-{id}@conta-excluida.invalid`;
   - sem senha, com carimbo de segurança novo e acesso desligado;
-  - telefone e campos de cadastro limpos.
+  - telefone e aceite do aviso limpos; ficam só as datas de criação, que não identificam a pessoa.
 
   As tabelas de claims, logins, tokens e papéis do Identity são apagadas.
 
@@ -62,12 +64,15 @@ Uma transação serializável, com até duas novas tentativas em conflito e `loc
 - reservas, propostas, recebimentos manuais e retratos financeiros;
 - despesas e pagamentos de despesa;
 - notificações e caixa local;
-- conversas do assistente;
 - a auditoria em que a conta é ator ou recurso, exceto `AssinaturaPessoal.*`.
 
 **Gatilhos de imutabilidade.** Retratos financeiros, despesas, pagamentos de despesa, revisões de duplicidade e membros de mesclagem bloqueiam `DELETE` hoje. Uma migration recria essas funções para aceitar `DELETE` só quando `current_setting('app.account_erasure_user', true)` é igual ao dono da linha. A execução define esse valor com `SET LOCAL` dentro da transação. `UPDATE` continua bloqueado sempre. Os gatilhos dos ciclos pagos não mudam.
 
-A execução fecha com uma checagem: a prévia da conta precisa voltar com zero em todas as categorias apagadas. Se não voltar, a transação é desfeita e a resposta é 500 `EXCLUSAO_INCOMPLETA`, sem apagar nada.
+A execução fecha com uma checagem: a prévia da conta precisa voltar com zero em todas as categorias apagadas, e nenhuma chave estrangeira de coluna única para `AspNetUsers` pode continuar apontando para a conta, exceto as dos ciclos pagos e a do registro do pedido. A lista dessas chaves vem do catálogo do PostgreSQL, então uma tabela nova que aponte para usuários faz a exclusão falhar fechada até entrar na lista. Se a checagem não passar, a transação é desfeita e a resposta é 500 `EXCLUSAO_INCOMPLETA`, sem apagar nada.
+
+O assistente não guarda conversas no banco, então não há o que apagar dele.
+
+**Depois da exclusão.** Gatilhos recusam qualquer inserção ou alteração ligada à conta excluída, inclusive na linha do usuário e nos ciclos pagos. Assim um pedido que passou pela autenticação antes da exclusão não grava dados novos, e a conta não pode ser reativada, receber link de acesso nem novo ciclo pago; a API responde 409 `CONTA_EXCLUIDA`. Devoluções e anulações de ciclo pago são feitas antes da exclusão. Uma trava ocupada por mais de 5 s em três tentativas responde 409 `EXCLUSAO_OCUPADA`.
 
 ## Interface
 

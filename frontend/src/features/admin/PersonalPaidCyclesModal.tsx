@@ -240,7 +240,7 @@ export default function PersonalPaidCyclesModal({
       busy={busy}
       wide
     >
-      <div className="form-grid personal-cycles">
+      <div className="modal-body form-grid personal-cycles">
         {!list && !error ? <Spinner label="Consultando o plano…" /> : null}
         {list ? (
           <p role="status" className="personal-cycles-state">

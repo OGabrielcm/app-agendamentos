@@ -6246,3 +6246,33 @@ button.ag-month-cell:hover {
 .personal-cycles-list small {
   color: var(--muted);
 }
+
+.erasure-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.erasure-columns h3,
+.account-erasure h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+.erasure-columns ul,
+.erasure-blockers {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}
+.erasure-blockers {
+  color: var(--fg-a54535);
+}
+.account-erasure textarea[readonly] {
+  font-family: inherit;
+  font-size: 14px;
+}
+@media (max-width: 640px) {
+  .erasure-columns {
+    grid-template-columns: 1fr;
+  }
+}

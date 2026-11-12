@@ -974,7 +974,7 @@ A regra de plano não muda: no plano grátis, a consulta segue a [ADR-88](#adr-8
 
 **Decisão.** O Claude prepara o aviso de privacidade e os termos de uso, e Gabriel revisa, completa e aprova. A versão 1.0 foi aprovada em 11/11/2026 na [#189](https://github.com/OGabrielcm/app-agendamentos/pull/189): [aviso de privacidade](docs/propostas/aviso-privacidade-v1.0-2026-11-10.md) e [termos de uso](docs/propostas/termos-uso-v1.0-2026-11-10.md). Os rascunhos 0.1 da #179 não foram integrados. Recomenda-se revisão de advogado antes de abrir o cadastro ao público.
 
-**Para valer.** Os textos são publicados como páginas estáticas com versão em `https://atendaly.com/legal/`, e `Signup__PrivacyNoticeVersion=1.0`, `Signup__PrivacyNoticeUrl` e `Signup__TermsUrl` passam a apontar para elas. Antes de abrir o cadastro com dados reais faltam o procedimento de exclusão de conta e o encaminhamento de contato@atendaly.com conferido.
+**Para valer.** Os textos são publicados como páginas estáticas com versão em `https://atendaly.com/legal/`, e `Signup__PrivacyNoticeVersion=1.0`, `Signup__PrivacyNoticeUrl` e `Signup__TermsUrl` passam a apontar para elas. A exclusão de conta segue o [contrato de 11/11/2026](docs/propostas/contrato-exclusao-conta-pessoal-2026-11-11.md). Antes de abrir o cadastro com dados reais falta conferir o encaminhamento de contato@atendaly.com.
 
 ## ADR-95 — Revisão sem Codex, por agente revisor independente
 
