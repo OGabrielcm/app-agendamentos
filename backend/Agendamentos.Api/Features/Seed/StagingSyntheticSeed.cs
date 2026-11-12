@@ -251,6 +251,7 @@ public sealed partial class StagingSyntheticSeed(AppDbContext db, UserManager<Us
                 IndependentProfessionalPaidCycleEvidence, ct);
             await EnsureManagerDemoAsync(ct);
             await EnsurePlanStatesAsync(configuration, ct);
+            await EnsureIndependentDemoAsync(configuration, ct);
         }
         finally
         {

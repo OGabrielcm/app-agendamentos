@@ -91,6 +91,16 @@ Adição autorizada em 22/10: o `seed-staging` também registra para o autônomo
 
 Estados do plano para os QAs, 27/10, do [plano das 2 sprints](../planejamento/avaliacao-plano-mvp-2026-10-27.md): com `SyntheticStaging__PlanStatesPassword` privada, o `seed-staging` cria três contas sem vínculo nem CanManageUsers, cada uma com um cliente e um serviço fictícios: `staging.plan.free29@synthetic.invalid` (grátis, 29 atendimentos no mês seguinte ao deploy), `staging.plan.free30@synthetic.invalid` (grátis, 30 no mês seguinte) e `staging.plan.expired@synthetic.invalid` (ciclo pago sintético `90000000-0000-4000-8000-000000000003` vencido há 30 dias, volta ao gratuito). O "pago ativo" é o autônomo. Teste do Financeiro (ADR-88): a cada deploy, `free29` fica dentro do teste de 30 dias (conta criada há 1 dia) e `free30` fora dele (há 60 dias), para conferir o aviso de dias restantes e a tela bloqueada; a conta vencida também fica bloqueada. A cada deploy o mês seguinte é completado até 29 ou 30 pelo caminho real de criação; o que o QA acrescentou não é apagado. Sem a variável, a etapa é ignorada e o deploy segue.
 
+Massa de demonstração do autônomo, 12/11: com `SyntheticStaging__IndependentDemo=true`, o `seed-staging` preenche `staging.independent.professional@synthetic.invalid` para visualizar o app com dados realistas:
+- perfil de cabeleireira, WhatsApp e chave Pix fictícios;
+- expediente de terça a sábado (9h–12h e 13h–19h);
+- 40 clientes e 6 serviços;
+- seis meses de atendimentos (concluídos, faltas e cancelamentos), quase todos com recebimento por formas variadas;
+- quatro despesas por mês (aluguel, internet e material), pagas até a data de hoje;
+- três semanas de agenda futura pelo caminho real de criação, com dois bloqueios.
+
+A cada deploy, os atendimentos que eram futuros e já passaram recebem resultado e recebimento, e os dias que faltam são completados. Tudo é determinístico por data e horário, sem duplicar. O que o QA acrescentou não é apagado. Sem a variável, a etapa é ignorada.
+
 O preflight `validate-staging` exige confirmação, ambiente Staging, IDs Railway exatos, habilitação explícita, IA desligada e o host privado fixo `postgres.railway.internal` correspondente ao pin; recusa outros destinos sem conectar ao banco, antes de iniciar migrations. O seed repete essas guardas antes de escrever e recusa contas preexistentes com privilégio global. Provisiona quatro contas `.synthetic.invalid` sem CanManageUsers, empresa piloto sintética, profissional vinculado, clientes/serviços e exemplos de atendimentos. Senhas são entregues ao Gabriel por arquivo privado, nunca no corpo da PR. A execução usa lock no PostgreSQL e não apaga dados. O seed concluído não deve reescrever o trabalho posterior dos testadores.
 
 Para recriar integralmente os exemplos, usar um banco **novo e descartável no projeto sintético**, atualizar exclusivamente suas referências privadas e executar migrations/seed com as mesmas guardas. Conferir o novo banco/host antes; não restaurar dados de produção nem usar TRUNCATE sobre uma conexão presumida. Repetir o seed num banco já inicializado preserva os dados e não equivale a limpar o ambiente. Mudança de IDs de projeto/ambiente/serviço exige revisar as guardas em PR própria.
