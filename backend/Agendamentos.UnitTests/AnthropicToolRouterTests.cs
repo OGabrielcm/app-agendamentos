@@ -266,4 +266,16 @@ public sealed class AnthropicToolRouterTests
         Assert.Single(api.Bodies);
         Assert.Equal("resumo_financeiro", second!.Tool);
     }
+
+    [Theory]
+    [InlineData(true, "chave", true, false, true)]
+    [InlineData(true, "chave", false, false, false)]
+    [InlineData(true, "chave", false, true, true)]
+    [InlineData(false, "chave", false, true, false)]
+    [InlineData(true, "", false, true, false)]
+    [InlineData(true, null, true, true, false)]
+    public void Model_runs_outside_synthetic_staging_only_with_real_data_allowed(bool enabled, string? key,
+        bool syntheticStaging, bool realData, bool expected) =>
+        Assert.Equal(expected, AnthropicToolRouter.UsesModel(
+            new AnthropicRouterOptions { Enabled = enabled, RealData = realData }, key, syntheticStaging));
 }

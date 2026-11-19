@@ -19,6 +19,11 @@ public sealed class AnthropicRouterOptions
     public string Model { get; set; } = "claude-haiku-5-5";
     public int TimeoutSeconds { get; set; } = 15;
     public int DailyRequestLimit { get; set; } = 500;
+    /// <summary>
+    /// Libera o modelo fora do staging sintético, com dados reais. Decisão de Gabriel em 19/11/2026 para a produção,
+    /// com chave própria e teto de gasto no console da Anthropic. Sem isso o modelo só roda no staging sintético.
+    /// </summary>
+    public bool RealData { get; set; }
 }
 
 public sealed class AnthropicRouterOptionsValidator : IValidateOptions<AnthropicRouterOptions>
@@ -68,12 +73,14 @@ public sealed class AnthropicToolRouter(IAnthropicClient? client, AnthropicRoute
         var options = services.GetRequiredService<IOptions<AnthropicRouterOptions>>().Value;
         var fallback = services.GetRequiredService<LocalKeywordRouter>();
         var key = services.GetRequiredService<IConfiguration>()["ANTHROPIC_API_KEY"];
-        if (!options.Enabled || string.IsNullOrWhiteSpace(key) ||
-            !services.GetRequiredService<SyntheticStagingActivity>().Enabled)
+        if (!UsesModel(options, key, services.GetRequiredService<SyntheticStagingActivity>().Enabled))
             return fallback;
-        return new AnthropicToolRouter(Client(key, options), options, fallback,
+        return new AnthropicToolRouter(Client(key!, options), options, fallback,
             services.GetRequiredService<IAssistantModelQuota>(), services.GetRequiredService<ILogger<AnthropicToolRouter>>());
     }
+
+    public static bool UsesModel(AnthropicRouterOptions options, string? key, bool syntheticStaging) =>
+        options.Enabled && !string.IsNullOrWhiteSpace(key) && (syntheticStaging || options.RealData);
 
     public static AnthropicClient Client(string key, AnthropicRouterOptions options, HttpClient? http = null)
     {
