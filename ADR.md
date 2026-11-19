@@ -108,6 +108,7 @@ A tabela segue a ordem histórica das entradas: ADR-65–67 aparecem depois da A
 | [ADR-94](#adr-94--textos-legais-por-rascunho-revisado-por-gabriel) | Textos legais por rascunho revisado por Gabriel | vigente; versão 1.0 aprovada, publicação pendente |
 | [ADR-95](#adr-95--revisão-sem-codex-por-agente-revisor-independente) | Revisão sem Codex, por agente revisor independente | vigente |
 | [ADR-96](#adr-96--ciclo-pago-pessoal-registrado-pelo-administrador) | Ciclo pago pessoal registrado pelo administrador | vigente |
+| [ADR-97](#adr-97--assistente-com-haiku-na-produção) | Assistente com Haiku na produção | vigente |
 
 ---
 
@@ -975,6 +976,12 @@ A regra de plano não muda: no plano grátis, a consulta segue a [ADR-88](#adr-8
 **Decisão.** O Claude prepara o aviso de privacidade e os termos de uso, e Gabriel revisa, completa e aprova. A versão 1.0 foi aprovada em 11/11/2026 na [#189](https://github.com/OGabrielcm/app-agendamentos/pull/189): [aviso de privacidade](docs/propostas/aviso-privacidade-v1.0-2026-11-10.md) e [termos de uso](docs/propostas/termos-uso-v1.0-2026-11-10.md). Os rascunhos 0.1 da #179 não foram integrados. Recomenda-se revisão de advogado antes de abrir o cadastro ao público.
 
 **Para valer.** Os textos são publicados como páginas estáticas com versão em `https://atendaly.com/legal/`, e `Signup__PrivacyNoticeVersion=1.0`, `Signup__PrivacyNoticeUrl` e `Signup__TermsUrl` passam a apontar para elas. A exclusão de conta segue o [contrato de 11/11/2026](docs/propostas/contrato-exclusao-conta-pessoal-2026-11-11.md). Antes de abrir o cadastro com dados reais falta conferir o encaminhamento de contato@atendaly.com.
+
+## ADR-97 — Assistente com Haiku na produção
+
+**Data:** 19/11/2026. **Estado:** decisão direta de Gabriel no chat, vigente. Revê a restrição da [#151](https://github.com/OGabrielcm/app-agendamentos/pull/151), que limitava o modelo ao staging sintético.
+
+O assistente do MVP usa o Claude Haiku 5.5 também na produção, para a apresentação do trabalho. O modelo só roda fora do staging sintético com `AssistenteAnthropic__Enabled=true`, `AssistenteAnthropic__RealData=true` e `ANTHROPIC_API_KEY` própria da produção, que fica só nas variáveis do Railway. O limite diário fica em 100 pedidos (`AssistenteAnthropic__DailyRequestLimit=100`), e Gabriel define um teto mensal de gasto no console da Anthropic. Sem essas variáveis, o assistente usa o roteador local, sem IA externa. O [aviso de privacidade 1.0](docs/propostas/aviso-privacidade-v1.0-2026-11-10.md) já prevê a Anthropic quando o assistente está ligado. O Gemini gratuito foi descartado porque o Google pode usar as conversas, que contêm nomes de clientes.
 
 ## ADR-95 — Revisão sem Codex, por agente revisor independente
 
