@@ -65,9 +65,9 @@ public sealed class AccountMessageDispatcher(IDbContextFactory<AppDbContext> con
             await ExpireLinkAsync(db, previous.AccountLinkId, now, ct);
         }
         var user = await db.Users.AsNoTracking().SingleOrDefaultAsync(x => x.Id == job.UserId, ct);
-        if (!AccountMessageQueue.Eligible(user, job.Kind, options.Value.SyntheticRecipientDomain, now) || job.AttemptCount >= 3)
+        if (!AccountMessageQueue.Eligible(user, job.Kind, options.Value, now) || job.AttemptCount >= 3)
         {
-            job.Status = AccountMessageQueue.Eligible(user, job.Kind, options.Value.SyntheticRecipientDomain, now) ? AccountMessageStatus.Failed : AccountMessageStatus.Cancelled;
+            job.Status = AccountMessageQueue.Eligible(user, job.Kind, options.Value, now) ? AccountMessageStatus.Failed : AccountMessageStatus.Cancelled;
             job.FailureCode = job.Status == AccountMessageStatus.Failed ? "ORCAMENTO_ESGOTADO" : null;
             ClearLease(job);
             await db.SaveChangesAsync(ct);

@@ -184,6 +184,7 @@ if (admin)
 }
 app.UseExceptionHandler();
 app.UseForwardedHeaders();
+app.UseRailwayEdgeClientAddress();
 var stagingActivity = app.Services.GetRequiredService<SyntheticStagingActivity>();
 if (stagingActivity.Enabled)
     app.Use(async (context, next) =>
