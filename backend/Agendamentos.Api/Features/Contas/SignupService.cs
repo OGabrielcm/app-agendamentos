@@ -19,7 +19,7 @@ public sealed class SignupService(IServiceScopeFactory scopes, AccountMessageQue
         var name = SignupRules.Name(input.Nome);
         var email = InputText.Required(input.Email, 256);
         SignupRules.RequireNotice(input.AceiteVersao, options.Value);
-        if (!AccountEmailSafety.IsSynthetic(email, emailOptions.Value.SyntheticRecipientDomain)) return Task.FromResult(false);
+        if (!AccountEmailSafety.Deliverable(email, emailOptions.Value)) return Task.FromResult(false);
         return Execute(async (db, users) =>
         {
             var now = await SignupRules.DatabaseNowAsync(db, ct);

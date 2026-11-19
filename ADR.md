@@ -103,7 +103,7 @@ A tabela segue a ordem histórica das entradas: ADR-65–67 aparecem depois da A
 | [ADR-89](#adr-89--entrada-pública-cadastro-e-conversa-com-a-ia-no-mvp) | Entrada pública, cadastro e conversa com a IA no MVP | vigente; landing page, cadastro sintético e conversa integrados; envio externo e dados reais pendentes |
 | [ADR-90](#adr-90--nome-do-produto-atendaly) | Nome do produto: Atendaly | vigente |
 | [ADR-91](#adr-91--período-personalizado-do-financeiro-sem-limite-de-31-dias) | Período personalizado do Financeiro sem limite de 31 dias | vigente |
-| [ADR-92](#adr-92--remetente-subdomínio-e-transporte-provider-do-resend) | Remetente, subdomínio e transporte provider do Resend | vigente; adaptador integrado, envio externo desligado |
+| [ADR-92](#adr-92--remetente-subdomínio-e-transporte-provider-do-resend) | Remetente, subdomínio e transporte provider do Resend | vigente; destinatários reais por configuração |
 | [ADR-93](#adr-93--retenção-de-90-dias-e-só-e-mails-de-conta-no-envio-externo) | Retenção de 90 dias e só e-mails de conta no envio externo | vigente; limpeza diária implementada |
 | [ADR-94](#adr-94--textos-legais-por-rascunho-revisado-por-gabriel) | Textos legais por rascunho revisado por Gabriel | vigente; versão 1.0 aprovada, publicação pendente |
 | [ADR-95](#adr-95--revisão-sem-codex-por-agente-revisor-independente) | Revisão sem Codex, por agente revisor independente | vigente |
@@ -958,7 +958,7 @@ A regra de plano não muda: no plano grátis, a consulta segue a [ADR-88](#adr-8
 
 **Transporte `provider`.** `ResendEmailTransport` chama `POST https://api.resend.com/emails` com `HttpClient`, sem pacote novo, envia o corpo em texto e manda o `Id` da tentativa no cabeçalho `Idempotency-Key`. Respostas 400, 401, 403, 404, 405 e 422 contam como `Falhou`; 409, 429, 5xx, timeout e erro de conexão contam como `Ambigua`, como pede a proposta de e-mail. Com `Email__Transport=provider`, a API não inicia sem `Email__ProviderApiKey`, nome exibido válido, remetente fora do domínio sintético e `Email__FrontendOrigin` HTTPS exato, mesmo com `Email__AccountMessages=false`. A chave fica só em variável de ambiente, fora do Git e dos logs.
 
-**O que continua fechado.** O padrão segue `Email__Transport=local` em todos os ambientes. A elegibilidade da fila continua restrita ao domínio sintético, então o adaptador ainda não alcança destinatários reais. Ligar destinatários reais e o ensaio no staging exigem autorização própria de Gabriel.
+**Destinatários reais (19/11/2026, Fase 4).** O padrão segue `Email__Transport=local`, que só entrega ao domínio sintético. Com `provider`, a fila só aceita destinatários reais se `Email__ExternalRecipients=true`; `Email__ExternalRecipientAllowlist__0..n` restringe o envio a uma lista de ensaio. O provider nunca envia a endereços `.invalid`, para não gerar devoluções que prejudicam a reputação do domínio. Ligar a produção com cadastro aberto foi decidido por Gabriel em 19/11/2026; o ensaio com os endereços dele vem antes.
 
 ## ADR-93 — Retenção de 90 dias e só e-mails de conta no envio externo
 

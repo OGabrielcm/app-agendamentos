@@ -38,7 +38,7 @@ public sealed class AccountMessageQueue(IDbContextFactory<AppDbContext> contexts
         await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM \"AspNetUsers\" WHERE \"Id\" = {userId} FOR UPDATE", ct);
         var user = await db.Users.AsNoTracking().SingleOrDefaultAsync(x => x.Id == userId, ct);
         var now = kind == AccountMessageKind.ConfirmacaoCadastro ? await SignupRules.DatabaseNowAsync(db, ct) : clock.GetUtcNow().UtcDateTime;
-        if (!Eligible(user, kind, options.Value.SyntheticRecipientDomain, now)) return false;
+        if (!Eligible(user, kind, options.Value, now)) return false;
         var jobs = db.Set<AccountMessageJob>().Where(x => x.UserId == userId && x.Kind == kind);
         if (await jobs.AnyAsync(x => x.Status == AccountMessageStatus.Queued || x.Status == AccountMessageStatus.Sending, ct)) return false;
         if (kind != AccountMessageKind.SenhaAlterada &&
@@ -54,8 +54,8 @@ public sealed class AccountMessageQueue(IDbContextFactory<AppDbContext> contexts
         return true;
     }
 
-    public static bool Eligible(Usuario? user, AccountMessageKind kind, string syntheticDomain, DateTime now) =>
-        user is { AccessEnabled: true, PendingInvitation: false } && AccountEmailSafety.IsSynthetic(user.Email, syntheticDomain) &&
+    public static bool Eligible(Usuario? user, AccountMessageKind kind, AccountEmailOptions options, DateTime now) =>
+        user is { AccessEnabled: true, PendingInvitation: false } && AccountEmailSafety.Deliverable(user.Email, options) &&
         kind switch
         {
             AccountMessageKind.VerificacaoEmail or AccountMessageKind.SenhaAlterada => !user.PendingSignup,
