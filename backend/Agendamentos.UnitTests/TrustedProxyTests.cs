@@ -47,4 +47,37 @@ public sealed class TrustedProxyTests
         Assert.True(validator.Validate(null, new() { Enabled = true, Addresses = ["proxy.invalid"] }).Failed);
         Assert.True(validator.Validate(null, new() { Enabled = true, Addresses = ["127.0.0.1", "::1"] }).Succeeded);
     }
+
+    [Theory]
+    [InlineData(true, "198.51.100.7", "198.51.100.7")]
+    [InlineData(true, "2001:db8::7", "2001:db8::7")]
+    [InlineData(true, "198.51.100.7, 10.0.0.1", "10.1.2.3")]
+    [InlineData(true, "não é ip", "10.1.2.3")]
+    [InlineData(false, "198.51.100.7", "10.1.2.3")]
+    public async Task Railway_edge_client_address_comes_from_x_real_ip_only_when_enabled(bool enabled, string header, string expected)
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["TrustedProxies:RailwayEdge"] = enabled.ToString()
+        }).Build();
+        await using var services = new ServiceCollection().AddLogging().AddSingleton<IConfiguration>(configuration)
+            .AddTrustedProxies().BuildServiceProvider();
+        var app = new ApplicationBuilder(services);
+        string? seen = null;
+        app.UseRailwayEdgeClientAddress();
+        app.Run(context => { seen = context.Connection.RemoteIpAddress?.ToString(); return Task.CompletedTask; });
+        var context = new DefaultHttpContext();
+        context.Connection.RemoteIpAddress = IPAddress.Parse("10.1.2.3");
+        context.Request.Headers["X-Real-IP"] = header;
+        await app.Build()(context);
+        Assert.Equal(expected, seen);
+    }
+
+    [Fact]
+    public void Railway_edge_cannot_be_combined_with_explicit_forwarding()
+    {
+        var validator = new TrustedProxyOptionsValidator();
+        Assert.True(validator.Validate(null, new() { RailwayEdge = true }).Succeeded);
+        Assert.True(validator.Validate(null, new() { Enabled = true, Addresses = ["127.0.0.1"], RailwayEdge = true }).Failed);
+    }
 }

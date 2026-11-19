@@ -107,41 +107,57 @@ public sealed class AccountEmailOptionsTests
     }
 
     [Fact]
-    public void Provider_transport_needs_external_recipients_and_never_sends_to_invalid_domains()
+    public void Provider_transport_sends_to_real_addresses_only_in_open_or_allowlist_mode()
     {
         var options = Provider();
+        options.AccountMessages = true;
         options.SyntheticRecipientDomain = "synthetic.invalid";
         Assert.False(AccountEmailSafety.Deliverable("pessoa@gmail.com", options));
-        options.ExternalRecipients = true;
+        options.ExternalRecipients = "open";
+        Assert.True(new AccountEmailOptionsValidator().Validate(null, options).Succeeded);
         Assert.True(AccountEmailSafety.Deliverable("pessoa@gmail.com", options));
         Assert.False(AccountEmailSafety.Deliverable("qa@synthetic.invalid", options));
         Assert.False(AccountEmailSafety.Deliverable("qa@exemplo.invalid.", options));
+        Assert.False(AccountEmailSafety.Deliverable("pessoa@gmail.com.", options));
         Assert.False(AccountEmailSafety.Deliverable("sem-arroba", options));
         Assert.False(AccountEmailSafety.Deliverable(null, options));
     }
 
     [Fact]
-    public void Allowlist_limits_real_recipients_during_the_rehearsal()
+    public void Allowlist_mode_limits_real_recipients_during_the_rehearsal()
     {
         var options = Provider();
-        options.ExternalRecipients = true;
-        options.ExternalRecipientAllowlist = ["ensaio@exemplo.com.br"];
+        options.AccountMessages = true;
+        options.ExternalRecipients = "allowlist";
+        options.ExternalRecipientAllowlist = " ensaio@exemplo.com.br , outra@exemplo.com.br ";
         Assert.True(new AccountEmailOptionsValidator().Validate(null, options).Succeeded);
         Assert.True(AccountEmailSafety.Deliverable("ENSAIO@exemplo.com.br", options));
-        Assert.False(AccountEmailSafety.Deliverable("outra@exemplo.com.br", options));
+        Assert.True(AccountEmailSafety.Deliverable("outra@exemplo.com.br", options));
+        Assert.False(AccountEmailSafety.Deliverable("terceira@exemplo.com.br", options));
+    }
+
+    [Theory]
+    [InlineData("local", "open", "", true)]
+    [InlineData("provider", "allowlist", "", true)]
+    [InlineData("provider", "allowlist", "qa@synthetic.invalid", true)]
+    [InlineData("provider", "open", "ensaio@exemplo.com.br", true)]
+    [InlineData("provider", "aberto", "", true)]
+    [InlineData("provider", "open", "", false)]
+    public void External_recipient_settings_fail_closed(string transport, string mode, string allowlist, bool fails)
+    {
+        var options = Provider();
+        options.Transport = transport;
+        options.AccountMessages = true;
+        options.ExternalRecipients = mode;
+        options.ExternalRecipientAllowlist = allowlist;
+        Assert.Equal(fails, new AccountEmailOptionsValidator().Validate(null, options).Failed);
     }
 
     [Fact]
-    public void External_recipient_settings_are_rejected_outside_the_provider_or_with_bad_addresses()
+    public void Real_recipients_require_account_messages_on()
     {
-        Assert.True(new AccountEmailOptionsValidator().Validate(null,
-            new AccountEmailOptions { Transport = "local", ExternalRecipients = true }).Failed);
-        var allowlistWithoutFlag = Provider();
-        allowlistWithoutFlag.ExternalRecipientAllowlist = ["ensaio@exemplo.com.br"];
-        Assert.True(new AccountEmailOptionsValidator().Validate(null, allowlistWithoutFlag).Failed);
-        var invalidEntry = Provider();
-        invalidEntry.ExternalRecipients = true;
-        invalidEntry.ExternalRecipientAllowlist = ["qa@synthetic.invalid"];
-        Assert.True(new AccountEmailOptionsValidator().Validate(null, invalidEntry).Failed);
+        var options = Provider();
+        options.ExternalRecipients = "open";
+        Assert.True(new AccountEmailOptionsValidator().Validate(null, options).Failed);
     }
 }

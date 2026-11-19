@@ -14,10 +14,18 @@ public sealed class AccountEmailOptions
     public string FrontendOrigin { get; set; } = "";
     public string SyntheticRecipientDomain { get; set; } = "";
     public string ProviderApiKey { get; set; } = "";
-    /// <summary>Com o transporte provider, libera destinatários reais. Sem isso a fila não envia para ninguém.</summary>
-    public bool ExternalRecipients { get; set; }
-    /// <summary>Opcional: restringe o envio real a estes endereços (ensaio). Vazio libera qualquer e-mail válido.</summary>
-    public string[] ExternalRecipientAllowlist { get; set; } = [];
+    /// <summary>
+    /// Destinatários reais no transporte provider: "none" (padrão, ninguém), "allowlist" (só a lista de ensaio) ou
+    /// "open" (qualquer e-mail válido). O modo é explícito para que uma lista mal configurada nunca vire "open".
+    /// </summary>
+    public string ExternalRecipients { get; set; } = "none";
+    /// <summary>Lista de ensaio separada por vírgulas, usada só no modo "allowlist".</summary>
+    public string ExternalRecipientAllowlist { get; set; } = "";
+    /// <summary>Teto global de e-mails de conta criados por hora, para não esgotar o provedor nem virar spam.</summary>
+    public int GlobalHourlyLimit { get; set; } = 100;
+
+    public string[] Allowlist() => ExternalRecipientAllowlist
+        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 }
 
 public sealed class AccountEmailOptionsValidator : IValidateOptions<AccountEmailOptions>
@@ -26,7 +34,7 @@ public sealed class AccountEmailOptionsValidator : IValidateOptions<AccountEmail
     {
         if (options.Transport == "provider") return ValidateProvider(options);
         if (options.Transport != "local") return ValidateOptionsResult.Fail("Transporte de conta desconhecido.");
-        if (options.ExternalRecipients || options.ExternalRecipientAllowlist.Length > 0)
+        if (options.ExternalRecipients != "none" || !string.IsNullOrWhiteSpace(options.ExternalRecipientAllowlist))
             return ValidateOptionsResult.Fail("Destinatários reais exigem o transporte provider.");
         if (!options.AccountMessages) return ValidateOptionsResult.Success;
         if (string.IsNullOrWhiteSpace(options.AppName) || options.AppName.Length > 120 ||
@@ -47,9 +55,16 @@ public sealed class AccountEmailOptionsValidator : IValidateOptions<AccountEmail
             options.Sender.EndsWith(".invalid", StringComparison.OrdinalIgnoreCase) ||
             !IsExactOrigin(options.FrontendOrigin, allowLoopbackHttp: false))
             return ValidateOptionsResult.Fail("Configure chave, nome, remetente do domínio verificado e origem HTTPS exata para o transporte provider.");
-        if (options.ExternalRecipientAllowlist.Length > 0 && (!options.ExternalRecipients ||
-                options.ExternalRecipientAllowlist.Any(x => !AccountEmailSafety.RealAddress(x))))
-            return ValidateOptionsResult.Fail("A lista de ensaio exige destinatários reais ligados e só aceita e-mails válidos fora de .invalid.");
+        var allowlist = options.Allowlist();
+        var valid = options.ExternalRecipients switch
+        {
+            "none" => true,
+            "open" => options.AccountMessages && allowlist.Length == 0,
+            "allowlist" => options.AccountMessages && allowlist.Length > 0 && allowlist.All(AccountEmailSafety.RealAddress),
+            _ => false
+        };
+        if (!valid || options.GlobalHourlyLimit is < 1 or > 10_000)
+            return ValidateOptionsResult.Fail("Destinatários reais: use \"none\", \"open\" ou \"allowlist\" com e-mails válidos separados por vírgula, com mensagens de conta ligadas e teto por hora entre 1 e 10000.");
         return ValidateOptionsResult.Success;
     }
 
@@ -65,21 +80,24 @@ public static class AccountEmailSafety
 {
     /// <summary>
     /// Quem pode receber e-mail de conta. Transporte local: só o domínio sintético. Transporte provider: só endereços
-    /// reais, e apenas com ExternalRecipients ligado (e, se houver, dentro da lista de ensaio). Nunca .invalid no
+    /// reais, conforme o modo de ExternalRecipients ("allowlist" ou "open"). Nunca .invalid no
     /// provider, para não gerar devoluções que prejudicam a reputação do domínio.
     /// </summary>
     public static bool Deliverable(string? email, AccountEmailOptions options) => options.Transport switch
     {
         "local" => IsSynthetic(email, options.SyntheticRecipientDomain),
-        "provider" => options.ExternalRecipients && RealAddress(email) &&
-            (options.ExternalRecipientAllowlist.Length == 0 ||
-             options.ExternalRecipientAllowlist.Any(x => string.Equals(x.Trim(), email!.Trim(), StringComparison.OrdinalIgnoreCase))),
+        "provider" => RealAddress(email) && options.ExternalRecipients switch
+        {
+            "open" => true,
+            "allowlist" => options.Allowlist().Any(x => string.Equals(x, email!.Trim(), StringComparison.OrdinalIgnoreCase)),
+            _ => false
+        },
         _ => false
     };
 
     public static bool RealAddress(string? email) => !string.IsNullOrWhiteSpace(email) && email.Length <= 256 &&
         new EmailAddressAttribute().IsValid(email) && !email.Any(c => char.IsWhiteSpace(c) || char.IsControl(c)) &&
-        !email.TrimEnd('.').EndsWith(".invalid", StringComparison.OrdinalIgnoreCase);
+        !email.EndsWith('.') && !email.EndsWith(".invalid", StringComparison.OrdinalIgnoreCase);
 
     public static bool IsSynthetic(string? email, string domain) => email is not null &&
         !string.IsNullOrWhiteSpace(domain) && domain.EndsWith(".invalid", StringComparison.OrdinalIgnoreCase) &&

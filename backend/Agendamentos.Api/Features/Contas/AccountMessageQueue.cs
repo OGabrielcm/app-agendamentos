@@ -29,6 +29,8 @@ public sealed class AccountMessageQueue(IDbContextFactory<AppDbContext> contexts
         }
     }
 
+    public const int DailyPerRecipient = 8;
+
     public async Task<bool> EnqueueInTransactionAsync(AppDbContext db, Guid userId,
         AccountMessageKind kind, CancellationToken ct)
     {
@@ -44,6 +46,10 @@ public sealed class AccountMessageQueue(IDbContextFactory<AppDbContext> contexts
         if (kind != AccountMessageKind.SenhaAlterada &&
             (await jobs.CountAsync(x => x.CreatedAtUtc > now.AddHours(-1), ct) >= 3 ||
              await jobs.AnyAsync(x => x.CreatedAtUtc > now.AddSeconds(-60), ct))) return false;
+        // Tetos que valem para todos os tipos juntos: por pessoa em 24 h e para o app inteiro por hora.
+        if (await db.Set<AccountMessageJob>().CountAsync(x => x.UserId == userId && x.CreatedAtUtc > now.AddHours(-24), ct) >= DailyPerRecipient ||
+            await db.Set<AccountMessageJob>().CountAsync(x => x.CreatedAtUtc > now.AddHours(-1), ct) >= options.Value.GlobalHourlyLimit)
+            return false;
         db.Set<AccountMessageJob>().Add(new()
         {
             UserId = userId,
