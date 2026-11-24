@@ -14,8 +14,8 @@ namespace Agendamentos.Api.Seed;
 /// <summary>
 /// Comando único da apresentação (ADR-99): preenche uma conta de demonstração, indicada por e-mail, com uma
 /// barbearia fictícia — seis meses de histórico, despesas e três semanas de agenda. Só aceita conta comum,
-/// ativa, com e-mail confirmado e plano pago vigente, e recusa se a conta já tiver clientes, serviços ou despesas
-/// que não vieram deste comando. Clientes usam e-mails .invalid, então nenhuma mensagem chega a ninguém. Rodar de
+/// ativa, com e-mail confirmado e plano pago vigente liberado com a referência "conta demo", e recusa se a conta já tiver clientes, serviços ou despesas
+/// que não vieram deste comando. Clientes usam e-mails .invalid e telefones (11) 00000-00NN, que não existem: nem e-mail nem WhatsApp chegam a alguém. Rodar de
 /// novo só completa o que falta até a data do dia.
 /// </summary>
 public static class PresentationDemoCommand
@@ -56,6 +56,7 @@ public sealed class PresentationDemoSeed(AppDbContext db, UserManager<Usuario> u
     BookingFinancialSnapshotService financialSnapshots, ManualBookingReceiptService receipts, TimeProvider clock)
 {
     public const string CustomerEmailDomain = "@demo.atendaly.invalid";
+    public const string DemoMarker = "conta demo";
     private const int HistoryMonths = 6;
     private const int FutureDays = 21;
     private static readonly TimeOnly[] Slots =
@@ -96,8 +97,12 @@ public sealed class PresentationDemoSeed(AppDbContext db, UserManager<Usuario> u
             throw new PresentationDemoRefusedException("A conta precisa estar ativa e com o e-mail confirmado.");
         if (account.CanManageUsers)
             throw new PresentationDemoRefusedException("A massa de demonstração não vai para a conta do administrador.");
-        if (!await PlanEntitlementPolicy.HasPersonalPaidCycleAsync(db, owner, now, ct))
-            throw new PresentationDemoRefusedException("Libere o plano pago da conta demo antes de gerar a massa.");
+        // Marca positiva: o plano pago vigente precisa ter sido liberado como cortesia de demonstração. Assim um
+        // e-mail digitado errado não preenche a conta de um cliente pagante.
+        if (!await db.Set<SubscriptionPaidCycle>().AnyAsync(x => x.PersonalOwnerId == owner && x.AnnulmentId == null &&
+                x.StartsAtUtc <= now && x.EndsAtUtc > now && EF.Functions.ILike(x.EvidenceReference, "%" + DemoMarker + "%"), ct))
+            throw new PresentationDemoRefusedException(
+                $"Libere o plano pago da conta demo com a referência contendo \"{DemoMarker}\" antes de gerar a massa.");
         await RefuseForeignDataAsync(owner, ct);
 
         var customers = await EnsureCustomersAsync(owner, ct);
@@ -108,7 +113,7 @@ public sealed class PresentationDemoSeed(AppDbContext db, UserManager<Usuario> u
         await FinishStaleAsync(owner, now, ct);
         await EnsureHistoryAsync(owner, today, customers, services, ct);
         await EnsureReceiptsAsync(owner, today, customers, ct);
-        await EnsureExpensesAsync(owner, today, ct);
+        await EnsureExpensesAsync(owner, today, now, ct);
         await EnsureBlocksAsync(owner, today, now, ct);
         await EnsureFutureAsync(owner, today, now, customers, services, ct);
 
@@ -124,7 +129,7 @@ public sealed class PresentationDemoSeed(AppDbContext db, UserManager<Usuario> u
     private async Task RefuseForeignDataAsync(Guid owner, CancellationToken ct)
     {
         var serviceNames = Services.Select(x => x.Name).ToArray();
-        var expenseIds = Enumerable.Range(0, HistoryMonths + 3).SelectMany(back =>
+        var expenseIds = Enumerable.Range(0, 36).SelectMany(back =>
         {
             var month = DateOnly.FromDateTime(agendaClock.LocalNow).AddMonths(1 - back);
             return MonthlyExpenses.Select(x => SeedId(owner, "despesa", month.Year * 1000 + month.Month * 10 + x.Index));
@@ -147,7 +152,7 @@ public sealed class PresentationDemoSeed(AppDbContext db, UserManager<Usuario> u
             if (existing == Guid.Empty)
             {
                 existing = (await customerService.PersonalCreateAsync(owner, new CreateContextCustomerInput(
-                    CustomerNames[index], email, $"1190000{index + 1:0000}"), ct)).Id;
+                    CustomerNames[index], email, $"1100000{index + 1:0000}"), ct)).Id;
                 db.ChangeTracker.Clear();
             }
             result.Add((existing, CustomerNames[index]));
@@ -161,7 +166,7 @@ public sealed class PresentationDemoSeed(AppDbContext db, UserManager<Usuario> u
         foreach (var (name, minutes, price) in Services)
         {
             var existing = await db.ContextServices.AsNoTracking()
-                .SingleOrDefaultAsync(x => x.PersonalOwnerId == owner && x.Name == name, ct);
+                .Where(x => x.PersonalOwnerId == owner && x.Name == name).OrderBy(x => x.Id).FirstOrDefaultAsync(ct);
             var id = existing?.Id ?? (await serviceService.PersonalCreateAsync(owner,
                 new CreateContextServiceInput(name, minutes, price), ct)).Id;
             db.ChangeTracker.Clear();
@@ -172,8 +177,14 @@ public sealed class PresentationDemoSeed(AppDbContext db, UserManager<Usuario> u
 
     private async Task EnsureProfileAsync(Guid owner, DateTime now, CancellationToken ct)
     {
-        if (!await db.Set<ProfessionalProfile>().AnyAsync(x => x.UserId == owner, ct))
+        var profile = await db.Set<ProfessionalProfile>().SingleOrDefaultAsync(x => x.UserId == owner, ct);
+        if (profile is null)
             db.Set<ProfessionalProfile>().Add(new ProfessionalProfile { UserId = owner, Profession = "Barbeiro", UpdatedAtUtc = now });
+        else if (string.IsNullOrWhiteSpace(profile.Profession))
+        {
+            profile.Profession = "Barbeiro";
+            profile.UpdatedAtUtc = now;
+        }
         if (!await db.Set<ProfessionalPaymentSettings>().AnyAsync(x => x.UserId == owner, ct))
             db.Set<ProfessionalPaymentSettings>().Add(new ProfessionalPaymentSettings
             { UserId = owner, PixKey = "pix.barbearia@demo.atendaly.invalid", UpdatedAtUtc = now });
@@ -228,6 +239,11 @@ public sealed class PresentationDemoSeed(AppDbContext db, UserManager<Usuario> u
                 .Where(x => x.PersonalOwnerId == owner && x.Date >= first && x.Date < today)
                 .Select(x => new { x.Date, x.StartTime, x.EndTime }).ToListAsync(ct))
             .Select(x => (x.Date, x.StartTime, x.EndTime)).ToList();
+        // Bloqueios também ocupam a agenda: o histórico nunca cai em cima de um curso ou manutenção.
+        taken.AddRange((await db.Set<PersonalTimeBlock>().AsNoTracking()
+                .Where(x => x.OwnerId == owner && x.Date >= first && x.Date < today)
+                .Select(x => new { x.Date, x.StartTime, x.EndTime }).ToListAsync(ct))
+            .Select(x => (x.Date, x.StartTime, x.EndTime)));
         for (var month = first; month < today; month = month.AddMonths(1))
         {
             await using var transaction = await db.Database.BeginTransactionAsync(ct);
@@ -307,12 +323,16 @@ public sealed class PresentationDemoSeed(AppDbContext db, UserManager<Usuario> u
             }
             catch (BusinessException) { db.ChangeTracker.Clear(); continue; }
             await db.Database.ExecuteSqlInterpolatedAsync(
-                $"UPDATE \"ManualBookingReceipts\" SET \"ConfirmedAtUtc\" = {booking.EndsAtUtc.AddMinutes(5 + hash % 50)} WHERE \"CommandId\" = {command}", ct);
+                $"UPDATE \"ManualBookingReceipts\" SET \"ConfirmedAtUtc\" = {booking.EndsAtUtc.AddMinutes(5 + hash % 50)} WHERE \"CommandId\" = {command} AND \"PersonalOwnerId\" = {owner}", ct);
             db.ChangeTracker.Clear();
         }
     }
 
-    private async Task EnsureExpensesAsync(Guid owner, DateOnly today, CancellationToken ct)
+    private static DateTime Min(DateTime a, DateTime b) => a < b ? a : b;
+
+    private static DateTime Max(DateTime a, DateTime b) => a > b ? a : b;
+
+    private async Task EnsureExpensesAsync(Guid owner, DateOnly today, DateTime now, CancellationToken ct)
     {
         var first = new DateOnly(today.Year, today.Month, 1).AddMonths(-HistoryMonths);
         for (var month = first; month <= today; month = month.AddMonths(1))
@@ -322,22 +342,27 @@ public sealed class PresentationDemoSeed(AppDbContext db, UserManager<Usuario> u
             foreach (var (index, day, category, description) in MonthlyExpenses)
             {
                 var id = SeedId(owner, "despesa", key + index);
-                if (await db.Set<PersonalExpense>().AnyAsync(x => x.Id == id, ct)) continue;
                 var date = new DateOnly(month.Year, month.Month, Math.Min(day, DateTime.DaysInMonth(month.Year, month.Month)));
-                var cents = index switch { 1 => 120000L, 2 => 9990L, 3 => 18000L + variable * 100, _ => 6000L + variable * 40 };
-                var createdAt = TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(new TimeOnly(11, 0)), agendaClock.Zone);
-                db.Set<PersonalExpense>().Add(new PersonalExpense
+                // Despesa futura nasce agora, como no app; senão pagá-la antes da data violaria a ordem criação → pagamento.
+                var createdAt = Min(TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(new TimeOnly(11, 0)), agendaClock.Zone), now);
+                if (!await db.Set<PersonalExpense>().AnyAsync(x => x.Id == id, ct))
                 {
-                    Id = id,
-                    CommandId = SeedId(owner, "despesa-comando", key + index),
-                    PersonalOwnerId = owner,
-                    CreatedById = owner,
-                    AmountCents = cents,
-                    OccurrenceDate = date,
-                    Category = category,
-                    Description = description,
-                    CreatedAtUtc = createdAt
-                });
+                    var cents = index switch { 1 => 120000L, 2 => 9990L, 3 => 18000L + variable * 100, _ => 6000L + variable * 40 };
+                    db.Set<PersonalExpense>().Add(new PersonalExpense
+                    {
+                        Id = id,
+                        CommandId = SeedId(owner, "despesa-comando", key + index),
+                        PersonalOwnerId = owner,
+                        CreatedById = owner,
+                        AmountCents = cents,
+                        OccurrenceDate = date,
+                        Category = category,
+                        Description = description,
+                        CreatedAtUtc = createdAt
+                    });
+                }
+                else if (await db.Set<PersonalExpensePayment>().AnyAsync(x => x.ExpenseId == id, ct)) continue;
+                else createdAt = await db.Set<PersonalExpense>().Where(x => x.Id == id).Select(x => x.CreatedAtUtc).SingleAsync(ct);
                 if (date <= today)
                     db.Set<PersonalExpensePayment>().Add(new PersonalExpensePayment
                     {
@@ -346,7 +371,7 @@ public sealed class PresentationDemoSeed(AppDbContext db, UserManager<Usuario> u
                         ExpenseId = id,
                         PersonalOwnerId = owner,
                         PaidById = owner,
-                        PaidAtUtc = createdAt,
+                        PaidAtUtc = Max(createdAt, Min(TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(new TimeOnly(11, 0)), agendaClock.Zone), now)),
                         PaidOn = date
                     });
             }
@@ -373,7 +398,7 @@ public sealed class PresentationDemoSeed(AppDbContext db, UserManager<Usuario> u
                 continue;
             db.Set<PersonalTimeBlock>().Add(new PersonalTimeBlock
             {
-                Id = SeedId(owner, "bloqueio", date.DayNumber),
+                Id = SeedId(owner, "bloqueio", date.DayNumber * 100 + start.Hour),
                 OwnerId = owner,
                 Date = date,
                 StartTime = start,

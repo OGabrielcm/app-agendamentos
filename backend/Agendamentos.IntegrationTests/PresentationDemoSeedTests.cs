@@ -13,7 +13,7 @@ namespace Agendamentos.IntegrationTests;
 public sealed class PresentationDemoSeedTests(PostgresFixture fixture) : DatabaseTest(fixture), IClassFixture<PostgresFixture>
 {
     private async Task<Guid> CreateAccountAsync(TestApi api, string email, bool paid = true, bool admin = false,
-        bool confirmed = true)
+        bool confirmed = true, string evidence = "Cortesia - conta demo")
     {
         await using var scope = api.Services.CreateAsyncScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<Usuario>>();
@@ -39,7 +39,7 @@ public sealed class PresentationDemoSeedTests(PostgresFixture fixture) : Databas
                 EndsAtUtc = now.AddDays(300),
                 RecordedAtUtc = now,
                 Origin = PaidCycleOrigin.ApprovedPayment,
-                EvidenceReference = $"Cortesia - conta demo {user.Id:N}"
+                EvidenceReference = $"{evidence} {user.Id:N}"
             });
             await db.SaveChangesAsync();
         }
@@ -87,7 +87,11 @@ public sealed class PresentationDemoSeedTests(PostgresFixture fixture) : Databas
 
         Assert.Equal(first, await RunAsync(api, email));
 
-        clock.Now = clock.Now.AddDays(10);
+        // Duas novas execuções, uma semana e duas semanas depois: os bloqueios viram passado e o histórico não pode
+        // cair em cima deles, e as despesas que venceram entre uma e outra ganham pagamento.
+        clock.Now = clock.Now.AddDays(7);
+        await RunAsync(api, email);
+        clock.Now = clock.Now.AddDays(7);
         var later = await RunAsync(api, email);
         Assert.True(later.PastBookings > first.PastBookings);
         Assert.True(later.Receipts > first.Receipts);
@@ -99,6 +103,37 @@ public sealed class PresentationDemoSeedTests(PostgresFixture fixture) : Databas
             var active = await db.ContextBookings.Where(x => x.PersonalOwnerId == owner && x.Status != ContextBookingStatus.Cancelado)
                 .Select(x => new { x.StartsAtUtc, x.EndsAtUtc }).OrderBy(x => x.StartsAtUtc).ToListAsync();
             Assert.All(active.Zip(active.Skip(1)), pair => Assert.True(pair.First.EndsAtUtc <= pair.Second.StartsAtUtc));
+            var blocks = await db.Set<PersonalTimeBlock>().Where(x => x.OwnerId == owner).ToListAsync();
+            Assert.NotEmpty(blocks);
+            Assert.All(blocks, block => Assert.DoesNotContain(active,
+                booking => booking.StartsAtUtc < block.EndsAtUtc && booking.EndsAtUtc > block.StartsAtUtc));
+            var expenses = await db.Set<PersonalExpense>().Where(x => x.PersonalOwnerId == owner).ToListAsync();
+            Assert.All(expenses, expense => Assert.True(expense.CreatedAtUtc <= now));
+            var today = DateOnly.FromDateTime(now);
+            var paid = await db.Set<PersonalExpensePayment>().Where(x => x.PersonalOwnerId == owner).Select(x => x.ExpenseId).ToListAsync();
+            Assert.All(expenses.Where(x => x.OccurrenceDate <= today), expense => Assert.Contains(expense.Id, paid));
+            Assert.All(await db.ContextCustomers.Where(x => x.PersonalOwnerId == owner).Select(x => x.Mobile).ToListAsync(),
+                mobile => Assert.StartsWith("1100000", mobile));
+        }
+        // Despesa futura pode ser paga hoje pelo próprio app.
+        await using (var db = Fixture.CreateContext())
+        {
+            var future = await db.Set<PersonalExpense>().Where(x => x.PersonalOwnerId == owner &&
+                !db.Set<PersonalExpensePayment>().Any(p => p.ExpenseId == x.Id)).FirstOrDefaultAsync();
+            if (future is not null)
+            {
+                db.Set<PersonalExpensePayment>().Add(new PersonalExpensePayment
+                {
+                    Id = Guid.NewGuid(),
+                    CommandId = Guid.NewGuid(),
+                    ExpenseId = future.Id,
+                    PersonalOwnerId = owner,
+                    PaidById = owner,
+                    PaidAtUtc = clock.Now.UtcDateTime,
+                    PaidOn = DateOnly.FromDateTime(clock.Now.UtcDateTime)
+                });
+                await db.SaveChangesAsync();
+            }
         }
     }
 
@@ -112,13 +147,15 @@ public sealed class PresentationDemoSeedTests(PostgresFixture fixture) : Databas
         await CreateAccountAsync(api, unpaid, paid: false);
         var unconfirmed = NewEmail();
         await CreateAccountAsync(api, unconfirmed, confirmed: false);
+        var noMarker = NewEmail();
+        await CreateAccountAsync(api, noMarker, evidence: "Pix 123");
         var withData = NewEmail();
         var withDataId = await CreateAccountAsync(api, withData);
         await using (var scope = api.Services.CreateAsyncScope())
             await scope.ServiceProvider.GetRequiredService<ContextCustomerService>().PersonalCreateAsync(withDataId,
                 new CreateContextCustomerInput("Cliente de verdade", "cliente@synthetic.invalid", "11987654321"), CancellationToken.None);
 
-        foreach (var email in new[] { admin, unpaid, unconfirmed, withData, "ninguem@synthetic.invalid" })
+        foreach (var email in new[] { admin, unpaid, unconfirmed, noMarker, withData, "ninguem@synthetic.invalid" })
             await Assert.ThrowsAsync<PresentationDemoRefusedException>(() => RunAsync(api, email));
         await using var db = Fixture.CreateContext();
         Assert.Equal(1, await db.ContextCustomers.CountAsync(x => x.PersonalOwnerId == withDataId));
