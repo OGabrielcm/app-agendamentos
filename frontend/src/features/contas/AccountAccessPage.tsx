@@ -94,11 +94,7 @@ export default function AccountAccessPage({
         return;
       }
     }
-    if (
-      signupSource &&
-      (!signupConfirmation || (!confirmOnly && !signupAccepted))
-    )
-      return;
+    if (signupSource && (!signupConfirmation || !signupAccepted)) return;
     if (signupSource && signupName.trim().length < 2) {
       setError("Informe um nome com pelo menos 2 caracteres.");
       return;
@@ -258,6 +254,10 @@ export default function AccountAccessPage({
                     onChange={(event) => setSignupName(event.target.value)}
                   />
                 </label>
+              </>
+            ) : null}
+            {signupSource ? (
+              <>
                 <label className="checkbox-row">
                   <input
                     type="checkbox"
@@ -326,9 +326,7 @@ export default function AccountAccessPage({
             )}
             <button
               className="button primary"
-              disabled={
-                busy || (signupSource && !confirmOnly && !signupAccepted)
-              }
+              disabled={busy || (signupSource && !signupAccepted)}
             >
               {busy
                 ? confirmOnly

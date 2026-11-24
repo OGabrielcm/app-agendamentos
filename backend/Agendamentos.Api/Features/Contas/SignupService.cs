@@ -25,9 +25,15 @@ public sealed class SignupService(IServiceScopeFactory scopes, AccountMessageQue
 
     private async Task<bool> RequestWithPasswordAsync(string name, string email, string password, CancellationToken ct)
     {
-        // A senha é validada antes de qualquer consulta, para a resposta não revelar se o e-mail já tem conta.
+        // A senha é validada e o hash calculado antes de qualquer consulta, em todos os casos: assim nem a
+        // resposta nem o tempo dela revelam se o e-mail já tem conta. O hash também fica fora da transação.
+        string passwordHash;
         await using (var scope = scopes.CreateAsyncScope())
-            await SignupRules.RequireStrongPasswordAsync(scope.ServiceProvider.GetRequiredService<UserManager<Usuario>>(), password);
+        {
+            var validator = scope.ServiceProvider.GetRequiredService<UserManager<Usuario>>();
+            await SignupRules.RequireStrongPasswordAsync(validator, password);
+            passwordHash = validator.PasswordHasher.HashPassword(new Usuario { Nome = "" }, password);
+        }
         if (!AccountEmailSafety.Deliverable(email, emailOptions.Value)) return false;
         return await Execute(async (db, users) =>
         {
@@ -48,7 +54,7 @@ public sealed class SignupService(IServiceScopeFactory scopes, AccountMessageQue
                     SignupCreatedAtUtc = now,
                     SignupRequestedAtUtc = now
                 };
-                user.PasswordHash = users.PasswordHasher.HashPassword(user, password);
+                user.PasswordHash = passwordHash;
                 Ensure(await users.CreateAsync(user));
                 return await messages.EnqueueInTransactionAsync(db, user.Id, AccountMessageKind.ConfirmacaoCadastro, ct);
             }
@@ -56,12 +62,18 @@ public sealed class SignupService(IServiceScopeFactory scopes, AccountMessageQue
             if (!user.AccessEnabled || user.PendingInvitation) return false;
             if (user.PendingSignup)
             {
-                user.Nome = name;
                 user.SignupRequestedAtUtc = now;
-                // O pedido mais recente define a senha e invalida os links anteriores.
-                user.PasswordHash = users.PasswordHasher.HashPassword(user, password);
+                Ensure(await users.UpdateAsync(user));
+                // Só troca a senha (e invalida os links já enviados) quando um e-mail novo vai sair com o link da
+                // senha nova. Pedido barrado pelos limites de envio não derruba o link que a pessoa já tem.
+                var willSend = await messages.EnqueueInTransactionAsync(db, user.Id, AccountMessageKind.ConfirmacaoCadastro, ct) ||
+                    await db.Set<AccountMessageJob>().AnyAsync(x => x.UserId == user.Id &&
+                        x.Kind == AccountMessageKind.ConfirmacaoCadastro && x.Status == AccountMessageStatus.Queued, ct);
+                if (!willSend) return false;
+                user.Nome = name;
+                user.PasswordHash = passwordHash;
                 Ensure(await users.UpdateSecurityStampAsync(user));
-                return await messages.EnqueueInTransactionAsync(db, user.Id, AccountMessageKind.ConfirmacaoCadastro, ct);
+                return true;
             }
             return user.EmailConfirmed && await messages.EnqueueInTransactionAsync(db, user.Id, AccountMessageKind.AvisoCadastroExistente, ct);
         }, ct);

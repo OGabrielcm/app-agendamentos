@@ -292,7 +292,24 @@ public sealed class OpenSignupTests(PostgresFixture fixture) : DatabaseTest(fixt
         Assert.Contains("digite a senha que você escolheu", firstMessage.Body);
         Assert.DoesNotContain("Malicioso", firstMessage.Body);
 
-        // Um novo pedido para o mesmo e-mail troca a senha e invalida o link anterior.
+        // Pedido repetido barrado pelos limites de envio não troca a senha nem derruba o link já enviado.
+        string hashBefore;
+        await using (var db = Fixture.CreateContext())
+            hashBefore = (await db.Users.AsNoTracking().SingleAsync(x => x.Email == email)).PasswordHash!;
+        using (var blocked = await client.PostAsJsonAsync("/api/acesso/cadastro",
+                   new { nome = "Intrusa", email, aceiteVersao = NoticeVersion, senha = "Intrusa!Senha2026" }))
+            Assert.Equal(HttpStatusCode.Accepted, blocked.StatusCode);
+        Assert.Equal(0, await DispatchAsync(api));
+        await using (var db = Fixture.CreateContext())
+        {
+            var user = await db.Users.AsNoTracking().SingleAsync(x => x.Email == email);
+            Assert.Equal(hashBefore, user.PasswordHash);
+            Assert.DoesNotContain("Intrusa", user.Nome);
+        }
+        using (var stillValid = await client.PostAsJsonAsync("/api/acesso/cadastro/consultar", new { token = firstToken }))
+            Assert.Equal(HttpStatusCode.OK, stillValid.StatusCode);
+
+        // Um novo pedido que gera e-mail troca a senha e invalida o link anterior.
         await using (var db = Fixture.CreateContext())
             await db.Database.ExecuteSqlRawAsync(
                 "UPDATE \"AccountMessageJobs\" SET \"CreatedAtUtc\" = \"CreatedAtUtc\" - interval '2 minutes'");

@@ -384,6 +384,10 @@ test("confirmação de cadastro pede só a senha criada e avisa quando não conf
   ).toBeVisible();
   await expect(page.getByLabel("Nome")).toHaveCount(0);
   await expect(page.getByLabel("Repita a senha")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Confirmar e-mail" }),
+  ).toBeDisabled();
+  await page.getByRole("checkbox").check();
   await page.getByLabel("Senha criada no cadastro").fill("SenhaErrada123!");
   await page.getByRole("button", { name: "Confirmar e-mail" }).click();
   await expect(page.getByRole("alert")).toContainText(
