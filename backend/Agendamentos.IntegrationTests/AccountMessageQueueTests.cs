@@ -125,7 +125,9 @@ public sealed class AccountMessageQueueTests(PostgresFixture fixture) : Database
     {
         var marker = "token=";
         var start = message.Body.LastIndexOf(marker, StringComparison.Ordinal) + marker.Length;
-        return Uri.UnescapeDataString(message.Body[start..]);
+        var rest = message.Body[start..];
+        var end = rest.IndexOfAny([' ', '\n', '\r']);
+        return Uri.UnescapeDataString(end < 0 ? rest : rest[..end]);
     }
 
     [Fact]
@@ -157,7 +159,7 @@ public sealed class AccountMessageQueueTests(PostgresFixture fixture) : Database
         var call = Assert.Single(transport.Calls);
         Assert.Equal(account.Email, call.Message.Recipient);
         Assert.Equal("no-reply@synthetic.invalid", call.Message.Sender);
-        Assert.Equal("Agendamentos — Verifique seu e-mail", call.Message.Subject);
+        Assert.Equal("Agendamentos — Confirme seu e-mail", call.Message.Subject);
         Assert.Contains("http://localhost/#/verificar-email?token=", call.Message.Body);
         var token = TokenFrom(call.Message);
         Assert.Matches("^[A-F0-9]{64}$", token);

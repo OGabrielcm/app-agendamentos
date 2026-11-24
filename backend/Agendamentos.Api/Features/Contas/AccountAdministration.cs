@@ -125,6 +125,12 @@ public sealed class AccountAdministration(IServiceScopeFactory scopes, TimeProvi
             link.SecurityStamp != link.User.SecurityStamp || !await ValidPurpose(db, link, now, ct))
             throw InvalidLink();
         var user = link.User;
+        // Cadastro com senha escolhida no formulário: o link confirma o e-mail e só vale com a mesma senha.
+        // Assim quem cadastra o e-mail de outra pessoa não consegue fazê-la ativar uma conta com senha alheia.
+        var signupPasswordSet = link.Purpose == "cadastro" && user.PasswordHash is not null;
+        if (signupPasswordSet && (string.IsNullOrEmpty(input.Senha) ||
+                users.PasswordHasher.VerifyHashedPassword(user, user.PasswordHash!, input.Senha) == PasswordVerificationResult.Failed))
+            throw new BusinessException(400, "SENHA_NAO_CONFERE", "A senha não confere com a que você criou no cadastro.");
         if (link.Purpose == "cadastro")
         {
             SignupRules.RequireNotice(input.AceiteVersao, signupOptions.Value);
@@ -135,7 +141,8 @@ public sealed class AccountAdministration(IServiceScopeFactory scopes, TimeProvi
             user.SignupRequestedAtUtc = null;
             user.EmailConfirmed = true;
         }
-        Ensure(await users.ResetPasswordAsync(user, await users.GeneratePasswordResetTokenAsync(user), input.Senha));
+        if (!signupPasswordSet)
+            Ensure(await users.ResetPasswordAsync(user, await users.GeneratePasswordResetTokenAsync(user), input.Senha));
         user.PendingInvitation = false;
         user.AccessFailedCount = 0;
         user.LockoutEnd = null;

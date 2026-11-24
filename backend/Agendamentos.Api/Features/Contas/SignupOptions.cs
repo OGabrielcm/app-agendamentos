@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Identity;
 using Agendamentos.Api.Data;
 using Agendamentos.Api.Models;
 using Agendamentos.Api.Services;
@@ -46,6 +47,17 @@ public static class SignupRules
         if (version != options.PrivacyNoticeVersion)
             throw new BusinessException(409, "AVISO_DESATUALIZADO", "O aviso mudou. Leia e aceite a versão vigente.");
     }
+
+    public static async Task RequireStrongPasswordAsync(UserManager<Usuario> users, string? password)
+    {
+        if (string.IsNullOrEmpty(password) || password.Length > 1024) throw WeakPassword();
+        var probe = new Usuario { Nome = "cadastro" };
+        foreach (var validator in users.PasswordValidators)
+            if (!(await validator.ValidateAsync(users, probe, password)).Succeeded) throw WeakPassword();
+    }
+
+    public static BusinessException WeakPassword() => new(400, "SENHA_FRACA",
+        "A senha precisa ter ao menos 12 caracteres, com letra maiúscula, letra minúscula, número e símbolo.");
 
     public static Task<DateTime> DatabaseNowAsync(AppDbContext db, CancellationToken ct) =>
         db.Database.SqlQuery<DateTime>($"SELECT clock_timestamp() AS \"Value\"").SingleAsync(ct);

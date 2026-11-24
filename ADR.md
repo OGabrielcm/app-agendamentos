@@ -996,3 +996,13 @@ Com essa revisão registrada, a checagem local proporcional da [ADR-79](#adr-79-
 **Data:** 10/11/2026. **Estado:** vigente; Fase 2 do [plano de lançamento](docs/planejamento/plano-lancamento-2026-11-10.md), que Gabriel mandou seguir em 10/11.
 
 O plano pessoal pago da [ADR-75](#adr-75--planos-mensais-e-contratação-manual) passa a ser ativado pelo administrador global atual, como já acontece com empresas (ADR-70/73): o profissional paga fora do app, o administrador registra o ciclo com a referência do pagamento e pode anulá-lo com motivo. Mesmas garantias do registro de empresa: idempotência por comando, transação serializável, auditoria na mesma transação, fatos somente de inserção e prova de anulação no banco. Contrato: [ciclo pago pessoal](docs/contratos/financeiro/contrato-ciclo-pago-pessoal-2026-11-10.md). Um gateway de pagamento pode substituir o registro manual depois, por decisão própria.
+
+## ADR-98 — Senha escolhida no cadastro e link só confirma o e-mail
+
+**Data:** 24/11/2026. **Estado:** pedido direto de Gabriel no chat, vigente. Altera o fluxo de senha da [proposta de cadastro aberto](docs/propostas/contrato-cadastro-aberto-2026-10-19.md).
+
+**Decisão.** A tela de cadastro pede a senha junto com nome e e-mail, com as regras visíveis e mensagens em português. O servidor guarda só o hash na conta pendente, que continua sem acesso até a confirmação. O link do e-mail confirma o endereço: a pessoa digita a senha que criou, e o servidor confere com o hash sem trocá-lo.
+
+**Por quê.** Facilita a vida de quem se cadastra, e exigir a mesma senha no link impede que alguém cadastre o e-mail de outra pessoa e assuma a conta só por ter visto o link. Novo pedido para a mesma conta pendente troca o hash e invalida os links anteriores, mas só quando um e-mail novo vai sair; pedido barrado pelos limites de envio não derruba o link que a pessoa já tem. A senha é validada e o hash calculado antes de olhar o e-mail, em todos os casos, para que nem a resposta nem o tempo dela revelem se ele já existe. A tela de confirmação mostra de novo o aviso de privacidade e os termos, com aceite explícito.
+
+**Risco aceito.** Quem souber o e-mail de um cadastro pendente pode pedir de novo com outra senha e obrigar o dono a recomeçar, dentro dos limites de envio (3 por hora e 8 por dia por pessoa). Não há tomada de conta. Ligar a senha a cada link, em vez da conta, elimina isso e fica para depois do MVP. Senha errada no link não consome o link nem conta tentativas; o link é secreto e o limite de requisições por IP vale. A restrição `CK_Account_SignupState` deixa de exigir senha vazia na conta pendente; o `Down` da migration limpa esses hashes antes de restaurá-la.
