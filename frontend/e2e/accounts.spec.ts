@@ -77,10 +77,10 @@ test("E2 — convite, sessão, bloqueio, recuperação e troca de senha", async 
   const recoveredPassword = `Qa!9-recuperada-${run}`;
   const finalPassword = `Qa!9-propria-${run}`;
   await page
-    .getByRole("link", { name: "Contas da equipe", exact: true })
+    .getByRole("link", { name: "Contas do Atendaly", exact: true })
     .click();
   await expect(
-    page.getByRole("heading", { name: "Contas da equipe", exact: true }),
+    page.getByRole("heading", { name: "Contas do Atendaly", exact: true }),
   ).toBeVisible();
   await page
     .getByRole("button", { name: "Convidar pessoa", exact: true })
@@ -153,7 +153,7 @@ test("E2 — convite, sessão, bloqueio, recuperação e troca de senha", async 
   );
   expect(memberLogin.usuario.gerenciaContas).toBe(false);
   await expect(
-    member.getByRole("link", { name: "Contas da equipe", exact: true }),
+    member.getByRole("link", { name: "Contas do Atendaly", exact: true }),
   ).toHaveCount(0);
   const denied = await request.get(env.apiUrl + "/api/contas", {
     headers: { Authorization: "Bearer " + memberLogin.accessToken },

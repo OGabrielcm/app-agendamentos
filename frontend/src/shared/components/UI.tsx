@@ -22,7 +22,8 @@ export function Icon({
     | "eye"
     | "eyeOff"
     | "circle"
-    | "mail";
+    | "mail"
+    | "back";
   size?: number;
 }) {
   const paths = {
@@ -35,6 +36,7 @@ export function Icon({
     clock: "M12 8v5l3 2m6-3a9 9 0 1 1-18 0 9 9 0 0 1 18 0",
     plus: "M12 5v14M5 12h14",
     arrow: "m9 5 7 7-7 7",
+    back: "m15 5-7 7 7 7",
     exit: "M9 3H3v18h6m5-14 5 5-5 5m-7-5h12",
     check: "m5 12 4 4L19 6",
     search: "m21 21-5-5m2-6a8 8 0 1 1-16 0 8 8 0 0 1 16 0",

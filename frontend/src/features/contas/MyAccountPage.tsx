@@ -33,7 +33,7 @@ export default function MyAccountPage({
           <h1>Minha conta</h1>
           <p>
             {user.nome} ·{" "}
-            {user.gerenciaContas ? "Gestão de contas" : "Conta ativa"}
+            {user.gerenciaContas ? "Administrador" : "Conta ativa"}
           </p>
         </div>
       </header>

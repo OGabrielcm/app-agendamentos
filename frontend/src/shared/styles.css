@@ -6465,3 +6465,64 @@ button.ag-month-cell:hover {
     grid-template-columns: 1fr;
   }
 }
+
+/* Administração dentro de Conta e caminho de volta nas telas de administração */
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-bottom: 0.4rem;
+  color: var(--pine-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.back-link:hover {
+  text-decoration: underline;
+}
+.acc-admin {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.acc-admin h2 {
+  margin: 0;
+  color: var(--pine-ink);
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.acc-admin a {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  text-decoration: none;
+}
+.acc-admin a:hover {
+  border-color: var(--pine-ink);
+}
+.acc-admin a > span:nth-child(2) {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.acc-admin small {
+  color: var(--muted);
+}
+.acc-admin-icon {
+  display: grid;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--lime);
+  color: var(--pine-ink);
+}

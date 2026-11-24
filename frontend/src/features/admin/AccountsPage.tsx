@@ -10,7 +10,7 @@ import {
   useQuery,
 } from "../../shared/api";
 import type { Api } from "../../shared/api";
-import { ErrorBox, Modal, Spinner } from "../../shared/components/UI";
+import { ErrorBox, Icon, Modal, Spinner } from "../../shared/components/UI";
 
 type Account = {
   id: string;
@@ -75,8 +75,12 @@ export default function AccountsPage({ api }: { api: Api }) {
     <section className="page accounts-page">
       <header className="page-header">
         <div>
-          <h1>Contas da equipe</h1>
-          <p>Controle quem entra e quais acessos cada pessoa recebe.</p>
+          <a className="back-link" href="#/conta">
+            <Icon name="back" size={16} />
+            Conta
+          </a>
+          <h1>Contas do Atendaly</h1>
+          <p>Todas as contas cadastradas: acesso, plano e exclusão.</p>
         </div>
         <button className="button primary" onClick={() => setEditing("new")}>
           Convidar pessoa
