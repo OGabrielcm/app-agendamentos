@@ -996,3 +996,11 @@ Com essa revisão registrada, a checagem local proporcional da [ADR-79](#adr-79-
 **Data:** 10/11/2026. **Estado:** vigente; Fase 2 do [plano de lançamento](docs/planejamento/plano-lancamento-2026-11-10.md), que Gabriel mandou seguir em 10/11.
 
 O plano pessoal pago da [ADR-75](#adr-75--planos-mensais-e-contratação-manual) passa a ser ativado pelo administrador global atual, como já acontece com empresas (ADR-70/73): o profissional paga fora do app, o administrador registra o ciclo com a referência do pagamento e pode anulá-lo com motivo. Mesmas garantias do registro de empresa: idempotência por comando, transação serializável, auditoria na mesma transação, fatos somente de inserção e prova de anulação no banco. Contrato: [ciclo pago pessoal](docs/contratos/financeiro/contrato-ciclo-pago-pessoal-2026-11-10.md). Um gateway de pagamento pode substituir o registro manual depois, por decisão própria.
+
+## ADR-98 — Senha escolhida no cadastro e link só confirma o e-mail
+
+**Data:** 24/11/2026. **Estado:** pedido direto de Gabriel no chat, vigente. Altera o fluxo de senha da [proposta de cadastro aberto](docs/propostas/contrato-cadastro-aberto-2026-10-19.md).
+
+**Decisão.** A tela de cadastro pede a senha junto com nome e e-mail, com as regras visíveis e mensagens em português. O servidor guarda só o hash na conta pendente, que continua sem acesso até a confirmação. O link do e-mail confirma o endereço: a pessoa digita a senha que criou, e o servidor confere com o hash sem trocá-lo.
+
+**Por quê.** Facilita a vida de quem se cadastra, e exigir a mesma senha no link impede que alguém cadastre o e-mail de outra pessoa e assuma a conta só por ter visto o link. Novo pedido para a mesma conta pendente troca o hash e invalida os links anteriores, então quem tem o e-mail sempre pode recomeçar. A senha é validada antes de olhar o e-mail, para que a resposta não revele se ele já existe. A restrição `CK_Account_SignupState` deixa de exigir senha vazia na conta pendente; o `Down` da migration limpa esses hashes antes de restaurá-la.

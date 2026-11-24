@@ -127,25 +127,40 @@ public sealed class AccountMessageDispatcher(IDbContextFactory<AppDbContext> con
     private EmailMessage BuildMessage(string recipient, AccountMessageKind kind, string? secret)
     {
         var config = options.Value;
-        var title = kind switch
-        {
-            AccountMessageKind.VerificacaoEmail => "Verifique seu e-mail",
-            AccountMessageKind.RecuperacaoSenha => "Recuperação de senha",
-            AccountMessageKind.ConfirmacaoCadastro => "Confirme seu cadastro",
-            AccountMessageKind.AvisoCadastroExistente => "Cadastro já existente",
-            _ => "Senha alterada"
-        };
+        var app = config.AppName;
         var route = kind switch
         {
             AccountMessageKind.VerificacaoEmail => "/#/verificar-email?token=",
             AccountMessageKind.ConfirmacaoCadastro => "/#/ativar?source=signup&token=",
             _ => "/#/ativar?token="
         };
-        var body = kind == AccountMessageKind.AvisoCadastroExistente
-            ? "Alguém tentou criar uma conta com este e-mail. Se foi você, entre ou use Esqueci minha senha."
-            : secret is null ? "Sua senha foi alterada. Se não foi você, procure o responsável pela conta." :
-            $"{title}: {config.FrontendOrigin}{route}{Uri.EscapeDataString(secret)}";
-        return new(recipient, config.Sender, $"{config.AppName} — {title}", body);
+        var link = secret is null ? null : $"{config.FrontendOrigin}{route}{Uri.EscapeDataString(secret)}";
+        var signature = $"\n\n— Equipe {app}\nEste é um e-mail automático e não recebe respostas. Para falar com a gente, use o contato em {config.FrontendOrigin}.";
+        // O texto nunca repete dados digitados no formulário (como o nome), para não servir de recado a terceiros.
+        var (title, body) = kind switch
+        {
+            AccountMessageKind.ConfirmacaoCadastro => ("Confirme seu e-mail",
+                $"Olá!\n\nRecebemos um pedido para criar uma conta no {app} com este e-mail.\n\n" +
+                $"Para confirmar, abra o link abaixo e digite a senha que você escolheu no cadastro:\n{link}\n\n" +
+                "O link vale 24 horas.\n\n" +
+                "Não foi você? Pode ignorar esta mensagem. Sem a confirmação, nenhuma conta é criada."),
+            AccountMessageKind.VerificacaoEmail => ("Confirme seu e-mail",
+                $"Olá!\n\nPara confirmar este e-mail na sua conta do {app}, abra o link abaixo:\n{link}\n\n" +
+                "Não foi você? Pode ignorar esta mensagem."),
+            AccountMessageKind.RecuperacaoSenha => ("Crie uma nova senha",
+                $"Olá!\n\nRecebemos um pedido para criar uma nova senha na sua conta do {app}.\n\n" +
+                $"Abra o link abaixo para escolher a nova senha:\n{link}\n\n" +
+                "O link vale por pouco tempo e só pode ser usado uma vez.\n\n" +
+                "Não foi você? Pode ignorar esta mensagem. Sua senha atual continua valendo."),
+            AccountMessageKind.AvisoCadastroExistente => ("Você já tem uma conta",
+                $"Olá!\n\nAlguém tentou criar uma conta no {app} com este e-mail, mas ele já tem uma conta.\n\n" +
+                $"Se foi você, entre em {config.FrontendOrigin}/#/login. Se esqueceu a senha, use \"Esqueci minha senha\" na tela de entrada.\n\n" +
+                "Não foi você? Pode ignorar esta mensagem. Nada mudou na sua conta."),
+            _ => ("Sua senha foi alterada",
+                $"Olá!\n\nA senha da sua conta do {app} acabou de ser alterada.\n\n" +
+                $"Se foi você, está tudo certo. Se não foi, crie uma nova senha agora em {config.FrontendOrigin}/#/esqueci-senha e fale com a gente.")
+        };
+        return new(recipient, config.Sender, $"{app} — {title}", body + signature);
     }
 
     private async Task FinishAsync(Reservation reservation, EmailTransportResult result, CancellationToken ct)

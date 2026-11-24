@@ -19,8 +19,17 @@ public sealed class SignupService(IServiceScopeFactory scopes, AccountMessageQue
         var name = SignupRules.Name(input.Nome);
         var email = InputText.Required(input.Email, 256);
         SignupRules.RequireNotice(input.AceiteVersao, options.Value);
-        if (!AccountEmailSafety.Deliverable(email, emailOptions.Value)) return Task.FromResult(false);
-        return Execute(async (db, users) =>
+        var password = input.Senha ?? "";
+        return RequestWithPasswordAsync(name, email, password, ct);
+    }
+
+    private async Task<bool> RequestWithPasswordAsync(string name, string email, string password, CancellationToken ct)
+    {
+        // A senha é validada antes de qualquer consulta, para a resposta não revelar se o e-mail já tem conta.
+        await using (var scope = scopes.CreateAsyncScope())
+            await SignupRules.RequireStrongPasswordAsync(scope.ServiceProvider.GetRequiredService<UserManager<Usuario>>(), password);
+        if (!AccountEmailSafety.Deliverable(email, emailOptions.Value)) return false;
+        return await Execute(async (db, users) =>
         {
             var now = await SignupRules.DatabaseNowAsync(db, ct);
             var user = await users.FindByEmailAsync(email);
@@ -39,6 +48,7 @@ public sealed class SignupService(IServiceScopeFactory scopes, AccountMessageQue
                     SignupCreatedAtUtc = now,
                     SignupRequestedAtUtc = now
                 };
+                user.PasswordHash = users.PasswordHasher.HashPassword(user, password);
                 Ensure(await users.CreateAsync(user));
                 return await messages.EnqueueInTransactionAsync(db, user.Id, AccountMessageKind.ConfirmacaoCadastro, ct);
             }
@@ -48,7 +58,9 @@ public sealed class SignupService(IServiceScopeFactory scopes, AccountMessageQue
             {
                 user.Nome = name;
                 user.SignupRequestedAtUtc = now;
-                Ensure(await users.UpdateAsync(user));
+                // O pedido mais recente define a senha e invalida os links anteriores.
+                user.PasswordHash = users.PasswordHasher.HashPassword(user, password);
+                Ensure(await users.UpdateSecurityStampAsync(user));
                 return await messages.EnqueueInTransactionAsync(db, user.Id, AccountMessageKind.ConfirmacaoCadastro, ct);
             }
             return user.EmailConfirmed && await messages.EnqueueInTransactionAsync(db, user.Id, AccountMessageKind.AvisoCadastroExistente, ct);
@@ -69,7 +81,8 @@ public sealed class SignupService(IServiceScopeFactory scopes, AccountMessageQue
             if (link.UsedAt is not null || link.ExpiresAt <= now || link.SecurityStamp != link.User.SecurityStamp ||
                 !SignupRules.Eligible(link.User, now)) throw InvalidLink();
             return new SignupLinkDetails(link.User.Nome, options.Value.PrivacyNoticeVersion,
-                options.Value.PrivacyNoticeUrl, options.Value.TermsUrl, emailOptions.Value.AppName);
+                options.Value.PrivacyNoticeUrl, options.Value.TermsUrl, emailOptions.Value.AppName,
+                link.User.PasswordHash is not null);
         }, ct);
     }
 

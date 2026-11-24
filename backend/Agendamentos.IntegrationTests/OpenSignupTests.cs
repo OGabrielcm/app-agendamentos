@@ -156,7 +156,7 @@ public sealed class OpenSignupTests(PostgresFixture fixture) : DatabaseTest(fixt
             createdAt = pending.SignupCreatedAtUtc!.Value;
             Assert.True(pending.PendingSignup);
             Assert.False(pending.EmailConfirmed);
-            Assert.Null(pending.PasswordHash);
+            Assert.NotNull(pending.PasswordHash);
             Assert.Null(pending.PrivacyNoticeVersion);
             Assert.Null(pending.PrivacyAcceptedAtUtc);
             Assert.Empty(await db.AuditEvents.Where(x => x.ActorId == userId || x.ResourceId == userId).ToListAsync());
@@ -200,7 +200,7 @@ public sealed class OpenSignupTests(PostgresFixture fixture) : DatabaseTest(fixt
         }
 
         var finalName = "Nome informado pelo titular";
-        var password = TestApi.Password();
+        var password = SignupPassword;
         using (var missingConsent = await client.PostAsJsonAsync("/api/acesso/definir-senha", new { token, senha = password, nome = finalName }))
             Assert.Equal(HttpStatusCode.BadRequest, missingConsent.StatusCode);
         using (var missingName = await client.PostAsJsonAsync("/api/acesso/definir-senha", new { token, senha = password, aceiteVersao = NoticeVersion }))
@@ -222,7 +222,7 @@ public sealed class OpenSignupTests(PostgresFixture fixture) : DatabaseTest(fixt
         {
             var pending = await db.Users.AsNoTracking().SingleAsync(x => x.Id == userId);
             Assert.True(pending.PendingSignup);
-            Assert.Null(pending.PasswordHash);
+            Assert.NotNull(pending.PasswordHash);
             Assert.Null(pending.PrivacyNoticeVersion);
             Assert.Null(pending.PrivacyAcceptedAtUtc);
             Assert.Null((await db.AccountLinks.AsNoTracking().SingleAsync(x => x.TokenHash == hash)).UsedAt);
@@ -263,6 +263,73 @@ public sealed class OpenSignupTests(PostgresFixture fixture) : DatabaseTest(fixt
     }
 
     [Fact]
+    public async Task SignupPasswordIsChosenUpfrontAndTheLinkOnlyConfirmsWithThatPassword()
+    {
+        var transport = new MemoryEmailTransport();
+        await using var api = CreateApi(true, true, transport);
+        using var client = api.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+        var email = NewEmail();
+
+        using (var weak = await client.PostAsJsonAsync("/api/acesso/cadastro",
+                   new { nome = "Pessoa", email, aceiteVersao = NoticeVersion, senha = "fraca" }))
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, weak.StatusCode);
+            Assert.Equal("SENHA_FRACA", (await weak.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("codigo").GetString());
+        }
+        using (var missing = await client.PostAsJsonAsync("/api/acesso/cadastro",
+                   new { nome = "Pessoa", email, aceiteVersao = NoticeVersion }))
+            Assert.Equal(HttpStatusCode.BadRequest, missing.StatusCode);
+        await using (var db = Fixture.CreateContext())
+            Assert.False(await db.Users.AnyAsync(x => x.Email == email));
+
+        using (var first = await client.PostAsJsonAsync("/api/acesso/cadastro",
+                   new { nome = "Nome Malicioso <a href=x>", email, aceiteVersao = NoticeVersion, senha = "Primeira!Senha2026" }))
+            Assert.Equal(HttpStatusCode.Accepted, first.StatusCode);
+        Assert.Equal(1, await DispatchAsync(api));
+        var firstMessage = Assert.Single(transport.Messages);
+        var firstToken = ExtractToken(firstMessage.Body);
+        Assert.Contains("Confirme seu e-mail", firstMessage.Subject);
+        Assert.Contains("digite a senha que você escolheu", firstMessage.Body);
+        Assert.DoesNotContain("Malicioso", firstMessage.Body);
+
+        // Um novo pedido para o mesmo e-mail troca a senha e invalida o link anterior.
+        await using (var db = Fixture.CreateContext())
+            await db.Database.ExecuteSqlRawAsync(
+                "UPDATE \"AccountMessageJobs\" SET \"CreatedAtUtc\" = \"CreatedAtUtc\" - interval '2 minutes'");
+        using (var second = await client.PostAsJsonAsync("/api/acesso/cadastro",
+                   new { nome = "Pessoa Real", email, aceiteVersao = NoticeVersion, senha = SignupPassword }))
+            Assert.Equal(HttpStatusCode.Accepted, second.StatusCode);
+        Assert.Equal(1, await DispatchAsync(api));
+        var token = ExtractToken(transport.Messages.Last().Body);
+        using (var old = await client.PostAsJsonAsync("/api/acesso/definir-senha",
+                   new { token = firstToken, senha = "Primeira!Senha2026", nome = "Pessoa Real", aceiteVersao = NoticeVersion }))
+            Assert.Equal(HttpStatusCode.BadRequest, old.StatusCode);
+
+        using (var wrong = await client.PostAsJsonAsync("/api/acesso/definir-senha",
+                   new { token, senha = "Outra!Senha20266", nome = "Pessoa Real", aceiteVersao = NoticeVersion }))
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, wrong.StatusCode);
+            Assert.Equal("SENHA_NAO_CONFERE", (await wrong.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("codigo").GetString());
+        }
+        await using (var db = Fixture.CreateContext())
+            Assert.True((await db.Users.AsNoTracking().SingleAsync(x => x.Email == email)).PendingSignup);
+        using (var login = await client.PostAsJsonAsync("/api/auth/login", new { email, senha = SignupPassword }))
+            Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
+
+        using (var confirmed = await client.PostAsJsonAsync("/api/acesso/definir-senha",
+                   new { token, senha = SignupPassword, nome = "Pessoa Real", aceiteVersao = NoticeVersion }))
+            Assert.Equal(HttpStatusCode.NoContent, confirmed.StatusCode);
+        using (var login = await client.PostAsJsonAsync("/api/auth/login", new { email, senha = SignupPassword }))
+            Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        await using (var db = Fixture.CreateContext())
+        {
+            var user = await db.Users.AsNoTracking().SingleAsync(x => x.Email == email);
+            Assert.False(user.PendingSignup);
+            Assert.True(user.EmailConfirmed);
+        }
+    }
+
+    [Fact]
     public async Task SignupWindowCountsActivatedAccountsAndResendsDoNotUseTheGlobalNewAccountQuota()
     {
         var transport = new MemoryEmailTransport();
@@ -273,7 +340,7 @@ public sealed class OpenSignupTests(PostgresFixture fixture) : DatabaseTest(fixt
             Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
         Assert.Equal(1, await DispatchAsync(signupApi));
         var token = ExtractToken(Assert.Single(transport.Messages).Body);
-        var activatedPassword = TestApi.Password();
+        var activatedPassword = SignupPassword;
         using (var response = await signupClient.PostAsJsonAsync("/api/acesso/definir-senha", new
         {
             token,
@@ -470,6 +537,10 @@ public sealed class OpenSignupTests(PostgresFixture fixture) : DatabaseTest(fixt
             await db.SaveChangesAsync();
         }
 
+        string? hashBefore;
+        await using (var db = Fixture.CreateContext())
+            hashBefore = (await db.Users.AsNoTracking().SingleAsync(x => x.Id == userId)).PasswordHash;
+        Assert.NotNull(hashBefore);
         using (var verify = await client.PostAsJsonAsync("/api/acesso/verificar-email", new { token = verificationToken }))
             Assert.Equal(HttpStatusCode.BadRequest, verify.StatusCode);
         using (var reset = await client.PostAsJsonAsync("/api/acesso/definir-senha", new
@@ -485,7 +556,7 @@ public sealed class OpenSignupTests(PostgresFixture fixture) : DatabaseTest(fixt
             var user = await db.Users.AsNoTracking().SingleAsync(x => x.Id == userId);
             Assert.True(user.PendingSignup);
             Assert.False(user.EmailConfirmed);
-            Assert.Null(user.PasswordHash);
+            Assert.Equal(hashBefore, user.PasswordHash);
             Assert.Equal(3, await db.Set<AccountMessageJob>().CountAsync(x => x.UserId == userId));
             Assert.Equal(1, await db.Set<AccountMessageJob>().CountAsync(x => x.UserId == userId &&
                 x.Kind == AccountMessageKind.RecuperacaoSenha && x.Status == AccountMessageStatus.Cancelled));
@@ -755,7 +826,9 @@ public sealed class OpenSignupTests(PostgresFixture fixture) : DatabaseTest(fixt
     }
 
     private static Task<HttpResponseMessage> RegisterAsync(HttpClient client, string email, string name) =>
-        client.PostAsJsonAsync("/api/acesso/cadastro", new { nome = name, email, aceiteVersao = NoticeVersion });
+        client.PostAsJsonAsync("/api/acesso/cadastro", new { nome = name, email, aceiteVersao = NoticeVersion, senha = SignupPassword });
+
+    private const string SignupPassword = "Cadastro!Forte2026";
 
     private static async Task<ResponseSnapshot> SnapshotAsync(HttpResponseMessage response) => new(
         response.StatusCode,
@@ -778,7 +851,9 @@ public sealed class OpenSignupTests(PostgresFixture fixture) : DatabaseTest(fixt
         const string marker = "token=";
         var index = body.IndexOf(marker, StringComparison.Ordinal);
         Assert.True(index >= 0);
-        return Uri.UnescapeDataString(body[(index + marker.Length)..]);
+        var rest = body[(index + marker.Length)..];
+        var end = rest.IndexOfAny([' ', '\n', '\r']);
+        return Uri.UnescapeDataString(end < 0 ? rest : rest[..end]);
     }
 
     private sealed record SignupCase(string Email, string Name);

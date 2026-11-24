@@ -45,6 +45,7 @@ async function installAuthMocks(
     consultationStatus?: number;
     consultationBody?: unknown;
     staleFirstAcceptance?: boolean;
+    wrongFirstPassword?: boolean;
     recoveryStatus?: number;
   } = {},
 ) {
@@ -106,6 +107,15 @@ async function installAuthMocks(
       );
     if (path === "/api/acesso/definir-senha") {
       definitionCount += 1;
+      if (options.wrongFirstPassword && definitionCount === 1)
+        return respond(
+          route,
+          {
+            codigo: "SENHA_NAO_CONFERE",
+            mensagem: "A senha não confere com a que você criou no cadastro.",
+          },
+          400,
+        );
       if (options.staleFirstAcceptance && definitionCount === 1)
         return respond(
           route,
@@ -304,6 +314,13 @@ test("cadastro consulta textos legais e envia somente a versão da configuraçã
   ).toBeVisible();
   await page.getByLabel("Nome").fill("Pessoa sintética");
   await page.getByLabel("E-mail").fill("pessoa@synthetic.invalid");
+  await page.getByLabel("Senha", { exact: true }).fill("curta");
+  await page.getByLabel("Repita a senha").fill("curta");
+  await expect(
+    page
+      .getByRole("list", { name: "Regras da senha" })
+      .getByText("12 caracteres ou mais"),
+  ).toBeVisible();
   const consent = page.getByRole("checkbox");
   await expect(consent).not.toBeChecked();
   await expect(
@@ -314,9 +331,23 @@ test("cadastro consulta textos legais e envia somente a versão da configuraçã
   ).toHaveAttribute("href", termsV1);
   await consent.check();
   await page.getByRole("button", { name: "Criar conta" }).click();
+  await expect(page.getByRole("alert")).toContainText(
+    "A senha ainda precisa de: 12 caracteres ou mais",
+  );
+  expect(
+    requests.some((request) => request.path === "/api/acesso/cadastro"),
+  ).toBe(false);
+  await page.getByLabel("Senha", { exact: true }).fill("SenhaNova123!");
+  await page.getByLabel("Repita a senha").fill("SenhaNova124!");
+  await page.getByRole("button", { name: "Criar conta" }).click();
+  await expect(page.getByRole("alert")).toContainText(
+    "As duas senhas precisam ser iguais.",
+  );
+  await page.getByLabel("Repita a senha").fill("SenhaNova123!");
+  await page.getByRole("button", { name: "Criar conta" }).click();
   await expect(
     page.getByText(
-      "Se esse e-mail puder ser usado, enviaremos um link em alguns minutos. Abra o link para escolher sua senha. Ele vale 24 horas.",
+      "Se esse e-mail puder ser usado, enviaremos um link de confirmação em alguns minutos. Abra o link e digite a senha que você criou. Ele vale 24 horas.",
     ),
   ).toBeVisible();
   expect(
@@ -326,8 +357,51 @@ test("cadastro consulta textos legais e envia somente a versão da configuraçã
     body: {
       nome: "Pessoa sintética",
       email: "pessoa@synthetic.invalid",
+      senha: "SenhaNova123!",
       aceiteVersao: "v1",
     },
+  });
+});
+
+test("confirmação de cadastro pede só a senha criada e avisa quando não confere", async ({
+  page,
+}) => {
+  const requests = await installAuthMocks(page, {
+    resources: { cadastro: true, recuperacaoSenha: false },
+    wrongFirstPassword: true,
+    consultationBody: {
+      nome: "Nome provisório",
+      aceiteVersao: "v1",
+      avisoPrivacidadeUrl: privacyV1,
+      termosUrl: termsV1,
+      nomeApp: "Agenda sintética",
+      senhaDefinida: true,
+    },
+  });
+  await page.goto("/#/ativar?source=signup&token=synthetic-signup-token");
+  await expect(
+    page.getByRole("heading", { name: "Confirme seu e-mail" }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Nome")).toHaveCount(0);
+  await expect(page.getByLabel("Repita a senha")).toHaveCount(0);
+  await page.getByLabel("Senha criada no cadastro").fill("SenhaErrada123!");
+  await page.getByRole("button", { name: "Confirmar e-mail" }).click();
+  await expect(page.getByRole("alert")).toContainText(
+    "Essa não é a senha criada no cadastro.",
+  );
+  await page.getByLabel("Senha criada no cadastro").fill("SenhaNova123!");
+  await page.getByRole("button", { name: "Confirmar e-mail" }).click();
+  await expect(
+    page.getByRole("heading", { name: "E-mail confirmado" }),
+  ).toBeVisible();
+  const definitions = requests.filter(
+    (request) => request.path === "/api/acesso/definir-senha",
+  );
+  expect(definitions[1].body).toMatchObject({
+    token: "synthetic-signup-token",
+    senha: "SenhaNova123!",
+    nome: "Nome provisório",
+    aceiteVersao: "v1",
   });
 });
 
@@ -402,7 +476,7 @@ test("ativação de cadastro consulta o token sem consumir e atualiza aceite des
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Definir senha" }).click();
   await expect(
-    page.getByRole("heading", { name: "Conta criada" }),
+    page.getByRole("heading", { name: "E-mail confirmado" }),
   ).toBeVisible();
   const definitions = requests.filter(
     (request) => request.path === "/api/acesso/definir-senha",

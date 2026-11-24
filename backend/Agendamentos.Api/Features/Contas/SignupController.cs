@@ -28,7 +28,7 @@ public sealed class SignupController(SignupService signup, IOptions<SignupOption
         if (!signup.Enabled) return NotFound();
         try { await signup.RequestAsync(input, ct); }
         catch (BusinessException error) when (error.Code == "AVISO_DESATUALIZADO") { return NoticeChanged(); }
-        return Accepted(new { mensagem = "Se esse e-mail puder ser usado, enviaremos um link em alguns minutos. Abra o link para escolher sua senha. Ele vale 24 horas." });
+        return Accepted(new { mensagem = "Se esse e-mail puder ser usado, enviaremos um link de confirmação em alguns minutos. Abra o link e digite a senha que você criou. Ele vale 24 horas." });
     }
 
     [HttpPost("cadastro/consultar"), EnableRateLimiting("login"), RequestSizeLimit(8192)]
