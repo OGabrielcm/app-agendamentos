@@ -275,7 +275,11 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section className="landing-faq" aria-labelledby="landing-faq-title">
+      <section
+        id="landing-faq"
+        className="landing-faq"
+        aria-labelledby="landing-faq-title"
+      >
         <span className="eyebrow">PERGUNTAS FREQUENTES</span>
         <h2 id="landing-faq-title" className="landing-section-title">
           Antes de começar
@@ -300,11 +304,73 @@ export default function LandingPage() {
       </section>
 
       <footer className="landing-footer">
-        <span>Atendaly · Gestão de atendimentos</span>
-        <a href="#/login">Já tenho conta</a>
-        <a href="mailto:contato@atendaly.com">contato@atendaly.com</a>
-        <a href="/legal/privacidade-v1.0.html">Privacidade</a>
-        <a href="/legal/termos-v1.0.html">Termos de uso</a>
+        <div className="landing-footer-brand">
+          <Brand />
+          <p>
+            Agenda, clientes e financeiro para quem atende por conta própria.
+          </p>
+          <a className="landing-footer-mail" href="mailto:contato@atendaly.com">
+            <Icon name="mail" size={16} />
+            contato@atendaly.com
+          </a>
+        </div>
+        <nav className="landing-footer-nav" aria-label="Rodapé">
+          <div>
+            <h2>Produto</h2>
+            <ul>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => scrollTo("landing-como-funciona")}
+                >
+                  Como funciona
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => scrollTo("landing-planos")}
+                >
+                  Planos
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => scrollTo("landing-faq")}>
+                  Perguntas frequentes
+                </button>
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h2>Conta</h2>
+            <ul>
+              <li>
+                <a href="#/cadastro">Criar conta grátis</a>
+              </li>
+              <li>
+                <a href="#/login">Entrar</a>
+              </li>
+              <li>
+                <a href="#/esqueci-senha">Esqueci minha senha</a>
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h2>Legal</h2>
+            <ul>
+              <li>
+                <a href="/legal/privacidade-v1.0.html">Aviso de privacidade</a>
+              </li>
+              <li>
+                <a href="/legal/termos-v1.0.html">Termos de uso</a>
+              </li>
+            </ul>
+          </div>
+        </nav>
+        <div className="landing-footer-bottom">
+          <span>© {new Date().getFullYear()} Atendaly. Feito no Brasil.</span>
+          <span>Seus dados são seus: exporte quando quiser.</span>
+        </div>
       </footer>
     </main>
   );

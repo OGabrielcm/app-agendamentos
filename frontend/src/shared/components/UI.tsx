@@ -21,7 +21,8 @@ export function Icon({
     | "lock"
     | "eye"
     | "eyeOff"
-    | "circle";
+    | "circle"
+    | "mail";
   size?: number;
 }) {
   const paths = {
@@ -38,6 +39,7 @@ export function Icon({
     check: "m5 12 4 4L19 6",
     search: "m21 21-5-5m2-6a8 8 0 1 1-16 0 8 8 0 0 1 16 0",
     close: "m6 6 12 12M6 18 18 6",
+    mail: "M3 5h18v14H3V5zm0 0 9 7 9-7",
     edit: "M4 20h4L19 9l-4-4L4 16z",
     chat: "M4 20l1.3-3.9A8 8 0 1 1 8 19.1z",
     lock: "M5 11h14v10H5zm3 0V7a4 4 0 0 1 8 0v4",
