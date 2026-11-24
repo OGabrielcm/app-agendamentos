@@ -58,7 +58,7 @@ test("cadastro pendente não parece ativo nem permite gerar link", async ({
   await page.getByLabel("E-mail").fill("admin@synthetic.invalid");
   await page.getByLabel("Senha").fill("SenhaSintetica123!");
   await page.getByRole("button", { name: "Entrar na agenda" }).click();
-  await page.getByRole("link", { name: "Contas da equipe" }).click();
+  await page.getByRole("link", { name: "Contas do Atendaly" }).click();
 
   const account = page.locator(".catalog-row", {
     hasText: "Pessoa em cadastro",

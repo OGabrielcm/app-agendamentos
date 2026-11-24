@@ -38,11 +38,13 @@ const navigation = [
   { id: "comunicacao", label: "Comunicação", icon: "clock" },
   { id: "financeiro", label: "Planos e financeiro", icon: "work" },
   { id: "assistente", label: "Assistente", icon: "chat" },
-  { id: "contas", label: "Contas da equipe", icon: "users" },
+  { id: "contas", label: "Contas do Atendaly", icon: "users" },
   { id: "ciclos-pagos", label: "Ciclos pagos", icon: "work" },
   { id: "conta", label: "Minha conta", icon: "users" },
   { id: "operacao", label: "Operação", icon: "clock" },
 ] as const;
+const adminRoutes = new Set<string>(["contas", "operacao", "ciclos-pagos"]);
+const bottomNavHidden = new Set<string>(["assistente", ...adminRoutes]);
 const professionalHidden = new Set<string>([
   "empresas",
   "comunicacao",
@@ -462,6 +464,8 @@ function Workspace({
   const active = visibleNavigation.some((item) => item.id === route)
     ? route
     : "agenda";
+  // Telas de administração ficam dentro de Conta no celular, para o menu de baixo ter os mesmos 5 itens de todos.
+  const bottomNavActive = adminRoutes.has(active) ? "conta" : active;
   return (
     <AssistantProvider api={api}>
       <div
@@ -511,7 +515,7 @@ function Workspace({
               <strong>{session.usuario.nome}</strong>
               <small>
                 {session.usuario.gerenciaContas
-                  ? "Gestão de contas"
+                  ? "Administrador"
                   : professionalMode
                     ? profession || "Profissional"
                     : "Minha atuação"}
@@ -613,13 +617,21 @@ function Workspace({
         {professionalMode ? (
           <nav className="bottom-nav" aria-label="Navegação no celular">
             {visibleNavigation
-              .filter((item) => item.id !== "assistente")
+              .filter((item) => !bottomNavHidden.has(item.id))
               .map((item) => (
                 <a
                   key={item.id}
-                  className={active === item.id ? "selected" : undefined}
+                  className={
+                    bottomNavActive === item.id ? "selected" : undefined
+                  }
                   href={`#/${item.id}`}
-                  aria-current={active === item.id ? "page" : undefined}
+                  aria-current={
+                    active === item.id
+                      ? "page"
+                      : bottomNavActive === item.id
+                        ? "true"
+                        : undefined
+                  }
                 >
                   <Icon name={item.icon} />
                   {item.id === "atuacao"

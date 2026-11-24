@@ -9,7 +9,7 @@ import {
   uncertainMessage,
   useQuery,
 } from "../../shared/api";
-import { ErrorBox, Modal, Spinner } from "../../shared/components/UI";
+import { ErrorBox, Icon, Modal, Spinner } from "../../shared/components/UI";
 import {
   formatPhone,
   phoneDigits,
@@ -534,6 +534,31 @@ export default function ProfessionalAccountPage({
           </span>
         ) : null}
       </header>
+      {user.gerenciaContas ? (
+        <nav className="acc-admin" aria-labelledby="acc-admin-title">
+          <h2 id="acc-admin-title">Administração</h2>
+          <a href="#/contas">
+            <span className="acc-admin-icon" aria-hidden="true">
+              <Icon name="users" size={18} />
+            </span>
+            <span>
+              <strong>Contas do Atendaly</strong>
+              <small>Todas as contas, planos e exclusões</small>
+            </span>
+            <Icon name="arrow" size={18} />
+          </a>
+          <a href="#/operacao">
+            <span className="acc-admin-icon" aria-hidden="true">
+              <Icon name="clock" size={18} />
+            </span>
+            <span>
+              <strong>Operação</strong>
+              <small>Backups, verificações e histórico de alterações</small>
+            </span>
+            <Icon name="arrow" size={18} />
+          </a>
+        </nav>
+      ) : null}
       <div className="pro-tabs" role="tablist" aria-label="Minha conta">
         {tabs.map((item) => (
           <button
