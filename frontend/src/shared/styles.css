@@ -5855,7 +5855,165 @@ button.ag-month-cell:hover {
   font-size: 24px;
 }
 .landing-hero {
-  max-width: 680px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  align-items: center;
+  gap: 40px;
+}
+.landing-note {
+  margin: 12px 0 0 !important;
+  font-size: 13px !important;
+}
+.landing-phone {
+  margin: 0;
+  justify-self: center;
+  width: min(300px, 100%);
+  border: 10px solid #16181a;
+  border-radius: 36px;
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
+  background: var(--card);
+  aspect-ratio: 390 / 844;
+}
+.landing-phone img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+.landing-section-title {
+  font-family: var(--font-heading);
+  font-weight: var(--heading-weight);
+  font-size: clamp(22px, 4vw, 30px);
+  line-height: 1.2;
+  margin: 6px 0 20px;
+}
+.landing-step-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+.landing-step-list h3 {
+  font-size: 16px;
+  margin: 12px 0 6px;
+}
+.landing-step-list p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0;
+}
+.landing-step-number {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--pine);
+  color: #fff;
+  font-weight: 800;
+}
+.landing-feature {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  align-items: center;
+  gap: 40px;
+}
+.landing-checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.landing-checklist li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  line-height: 1.5;
+}
+.landing-checklist svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--pine-ink);
+}
+.landing-plan-note {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 0;
+  flex: 1;
+}
+.landing-table-wrap {
+  margin-top: 20px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+.landing-compare {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.landing-compare caption {
+  text-align: left;
+  font-weight: 750;
+  padding: 14px 16px 6px;
+}
+.landing-compare th,
+.landing-compare td {
+  text-align: left;
+  padding: 10px 16px;
+  border-top: 1px solid var(--line);
+  vertical-align: top;
+}
+.landing-compare thead th {
+  color: var(--muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.landing-compare tbody th {
+  font-weight: 600;
+}
+.landing-faq-list {
+  display: grid;
+  gap: 10px;
+}
+.landing-faq-list details {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+}
+.landing-faq-list summary {
+  cursor: pointer;
+  font-weight: 700;
+  list-style-position: outside;
+}
+.landing-faq-list details p {
+  color: var(--muted);
+  line-height: 1.6;
+  margin: 10px 0 0;
+}
+.landing-final {
+  margin-top: 40px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 24px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.landing-final .landing-section-title {
+  margin: 0;
 }
 .landing-hero h1 {
   font-family: var(--font-heading);
@@ -5989,9 +6147,18 @@ button.ag-month-cell:hover {
   color: var(--pine-ink);
   font-weight: 750;
 }
+@media (max-width: 760px) {
+  .landing-hero,
+  .landing-feature {
+    grid-template-columns: 1fr;
+  }
+}
 @media (max-width: 600px) {
   .landing-page {
     gap: 36px;
+  }
+  .landing-final .button {
+    flex: 1 1 100%;
   }
   .landing-actions .button {
     flex: 1 1 100%;
