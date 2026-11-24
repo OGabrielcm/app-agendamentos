@@ -57,6 +57,16 @@ Segue o [contrato de exclusão de conta pessoal](../propostas/contrato-exclusao-
 
 O app guarda por 5 anos os ciclos pagos e um registro do pedido (e-mail, data do pedido e data da exclusão). A conta vira "Conta excluída", sem nome, e-mail, telefone nem senha. Contas com empresa, vínculo ou convite de empresa ainda não podem ser excluídas por esta tela.
 
+## Massa de dados da apresentação
+
+Comando único da [ADR-99](../../ADR.md#adr-99--massa-de-dados-da-apresentação-em-conta-demo-de-produção): preenche uma conta demo comum com uma barbearia fictícia (40 clientes com e-mail `@demo.atendaly.invalid`, 8 serviços, 6 meses de histórico, despesas e 3 semanas de agenda). Antes: a conta demo se cadastra pelo site, confirma o e-mail e recebe o plano pago pelo administrador. Rodar no serviço da API de produção, com autorização de Gabriel:
+
+```bash
+dotnet Agendamentos.Api.dll seed-presentation-demo <e-mail da conta demo> --confirm-presentation-demo
+```
+
+O comando recusa conta de administrador, sem plano pago, sem e-mail confirmado ou com clientes, serviços ou despesas de outra origem. Rodar de novo só completa o que falta até o dia; rodar na véspera da apresentação deixa a agenda do dia cheia. Para apagar a massa, exclui-se a conta demo pelo procedimento de exclusão.
+
 ## Logs e saúde
 
 /health/live confirma processo; /health/ready confirma conexão e migrations. O health check do Railway é uma barreira de publicação, não um monitor contínuo. Consultar logs com a CLI vinculada ao serviço correto. Nunca habilitar log de dados sensíveis nem publicar tokens, connection strings ou dumps em logs/artefatos de CI.
