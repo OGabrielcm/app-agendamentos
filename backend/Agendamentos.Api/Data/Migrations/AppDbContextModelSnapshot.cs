@@ -2451,7 +2451,7 @@ namespace Agendamentos.Api.Data.Migrations
 
                             t.HasCheckConstraint("CK_Account_SignupInvitation", "NOT (\"PendingInvitation\" AND \"PendingSignup\")");
 
-                            t.HasCheckConstraint("CK_Account_SignupState", "(\"PendingSignup\" AND \"SignupRequestedAtUtc\" IS NOT NULL AND \"SignupCreatedAtUtc\" IS NOT NULL AND \"PasswordHash\" IS NULL AND NOT \"EmailConfirmed\" AND NOT \"CanManageUsers\") OR (NOT \"PendingSignup\" AND \"SignupRequestedAtUtc\" IS NULL)");
+                            t.HasCheckConstraint("CK_Account_SignupState", "(\"PendingSignup\" AND \"SignupRequestedAtUtc\" IS NOT NULL AND \"SignupCreatedAtUtc\" IS NOT NULL AND NOT \"EmailConfirmed\" AND NOT \"CanManageUsers\") OR (NOT \"PendingSignup\" AND \"SignupRequestedAtUtc\" IS NULL)");
 
                             t.HasCheckConstraint("CK_Usuario_Nome", "length(btrim(\"Nome\")) > 0");
                         });

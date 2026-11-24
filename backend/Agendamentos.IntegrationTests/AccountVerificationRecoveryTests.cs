@@ -550,7 +550,9 @@ public sealed class AccountVerificationRecoveryTests(PostgresFixture fixture) : 
         const string marker = "token=";
         var index = body.IndexOf(marker, StringComparison.Ordinal);
         Assert.True(index >= 0);
-        return Uri.UnescapeDataString(body[(index + marker.Length)..]);
+        var rest = body[(index + marker.Length)..];
+        var end = rest.IndexOfAny([' ', '\n', '\r']);
+        return Uri.UnescapeDataString(end < 0 ? rest : rest[..end]);
     }
 
     private sealed record TestAccount(Guid Id, string Email, string Password);

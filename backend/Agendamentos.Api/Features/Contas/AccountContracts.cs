@@ -16,5 +16,7 @@ public sealed record AccountLinkDto(string Token, DateTime ExpiraEm, string Fina
 public sealed record AccountEmailInput([Required, EmailAddress, StringLength(256)] string Email);
 public sealed record VerifyAccountEmailInput([Required, StringLength(64, MinimumLength = 64)] string Token);
 public sealed record SignupInput([Required, StringLength(120, MinimumLength = 2)] string Nome,
-    [Required, EmailAddress, StringLength(256)] string Email, [Required, StringLength(80)] string AceiteVersao);
-public sealed record SignupLinkDetails(string Nome, string AceiteVersao, string AvisoPrivacidadeUrl, string TermosUrl, string NomeApp);
+    [Required, EmailAddress, StringLength(256)] string Email, [Required, StringLength(80)] string AceiteVersao,
+    [StringLength(1024)] string? Senha = null);
+public sealed record SignupLinkDetails(string Nome, string AceiteVersao, string AvisoPrivacidadeUrl, string TermosUrl, string NomeApp,
+    bool SenhaDefinida = false);

@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { ApiError, json, makeApi, message } from "../../shared/api";
 import { Brand, ErrorBox } from "../../shared/components/UI";
 import { parseAuthRoute } from "./authRoute";
+import { PasswordChecklist, passwordProblem } from "./PasswordRules";
 const api = makeApi(null);
 type SignupConfiguration = {
   aceiteVersao: string;
@@ -10,7 +11,10 @@ type SignupConfiguration = {
   termosUrl: string;
   nomeApp: string;
 };
-type SignupConfirmation = SignupConfiguration & { nome: string };
+type SignupConfirmation = SignupConfiguration & {
+  nome: string;
+  senhaDefinida?: boolean;
+};
 export default function AccountAccessPage({
   onLogin,
 }: {
@@ -73,11 +77,22 @@ export default function AccountAccessPage({
       });
     return () => abort.abort();
   }, [signupSource, token]);
+  const confirmOnly = Boolean(
+    signupSource && signupConfirmation?.senhaDefinida,
+  );
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (password !== repeat) {
-      setError("As senhas precisam ser iguais.");
-      return;
+    if (confirmOnly) {
+      if (!password) {
+        setError("Digite a senha que você criou no cadastro.");
+        return;
+      }
+    } else {
+      const problem = passwordProblem(password, repeat);
+      if (problem) {
+        setError(problem);
+        return;
+      }
     }
     if (signupSource && (!signupConfirmation || !signupAccepted)) return;
     if (signupSource && signupName.trim().length < 2) {
@@ -95,7 +110,9 @@ export default function AccountAccessPage({
             ? {
                 token,
                 senha: password,
-                nome: signupName.trim(),
+                nome: confirmOnly
+                  ? signupConfirmation?.nome
+                  : signupName.trim(),
                 aceiteVersao: signupConfirmation?.aceiteVersao,
               }
             : { token, senha: password },
@@ -148,6 +165,14 @@ export default function AccountAccessPage({
         setBusy(false);
         return;
       }
+      if (e instanceof ApiError && e.code === "SENHA_NAO_CONFERE") {
+        setPassword("");
+        setError(
+          "Essa não é a senha criada no cadastro. Confira e tente de novo, ou faça um novo cadastro para escolher outra senha.",
+        );
+        setBusy(false);
+        return;
+      }
       if (signupSource && e instanceof ApiError && e.code === "LINK_INVALIDO") {
         setSignupConfirmation(null);
         setSignupLookupError(message(e));
@@ -177,19 +202,23 @@ export default function AccountAccessPage({
         <h1>
           {done
             ? signupSource
-              ? "Conta criada"
+              ? "E-mail confirmado"
               : "Sua senha está pronta"
-            : signupSource
-              ? signupConfirmation?.nomeApp || "Defina sua senha"
-              : "Defina sua senha"}
+            : confirmOnly
+              ? "Confirme seu e-mail"
+              : signupSource
+                ? signupConfirmation?.nomeApp || "Defina sua senha"
+                : "Defina sua senha"}
         </h1>
         {!signupSource || signupConfirmation || done ? (
           <p>
             {done
               ? signupSource
-                ? "Entre com seu e-mail e a senha escolhida."
+                ? "Sua conta está ativa. Entre com seu e-mail e a senha que você criou."
                 : "Entre com seu e-mail e a senha que acabou de escolher."
-              : "Use ao menos 12 caracteres, com maiúscula, minúscula, número e símbolo."}
+              : confirmOnly
+                ? "Para ativar sua conta, digite a senha que você criou no cadastro."
+                : "Crie uma senha seguindo as regras abaixo."}
           </p>
         ) : null}
         {done && companyInvitation ? (
@@ -209,8 +238,8 @@ export default function AccountAccessPage({
           </p>
         ) : null}
         {!done && !unknown && token && (!signupSource || signupConfirmation) ? (
-          <form onSubmit={submit} className="form-grid">
-            {signupSource ? (
+          <form onSubmit={submit} className="form-grid" noValidate>
+            {signupSource && !confirmOnly ? (
               <>
                 <p>
                   Confira seu nome. Ele pode ter sido digitado por outra pessoa.
@@ -220,17 +249,18 @@ export default function AccountAccessPage({
                   <input
                     type="text"
                     autoComplete="name"
-                    required
-                    minLength={2}
                     maxLength={120}
                     value={signupName}
                     onChange={(event) => setSignupName(event.target.value)}
                   />
                 </label>
+              </>
+            ) : null}
+            {signupSource ? (
+              <>
                 <label className="checkbox-row">
                   <input
                     type="checkbox"
-                    required
                     checked={signupAccepted}
                     onChange={(event) =>
                       setSignupAccepted(event.target.checked)
@@ -258,35 +288,53 @@ export default function AccountAccessPage({
                 </label>
               </>
             ) : null}
-            <label>
-              Nova senha
-              <input
-                type="password"
-                autoComplete="new-password"
-                required
-                minLength={12}
-                maxLength={1024}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </label>
-            <label>
-              Repita a senha
-              <input
-                type="password"
-                autoComplete="new-password"
-                required
-                minLength={12}
-                maxLength={1024}
-                value={repeat}
-                onChange={(e) => setRepeat(e.target.value)}
-              />
-            </label>
+            {confirmOnly ? (
+              <label>
+                Senha criada no cadastro
+                <input
+                  type="password"
+                  autoComplete="current-password"
+                  maxLength={1024}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </label>
+            ) : (
+              <>
+                <label>
+                  Nova senha
+                  <input
+                    type="password"
+                    autoComplete="new-password"
+                    maxLength={1024}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                </label>
+                <label>
+                  Repita a senha
+                  <input
+                    type="password"
+                    autoComplete="new-password"
+                    maxLength={1024}
+                    value={repeat}
+                    onChange={(e) => setRepeat(e.target.value)}
+                  />
+                </label>
+                <PasswordChecklist password={password} repeat={repeat} />
+              </>
+            )}
             <button
               className="button primary"
               disabled={busy || (signupSource && !signupAccepted)}
             >
-              {busy ? "Definindo senha…" : "Definir senha"}
+              {busy
+                ? confirmOnly
+                  ? "Confirmando…"
+                  : "Definindo senha…"
+                : confirmOnly
+                  ? "Confirmar e-mail"
+                  : "Definir senha"}
             </button>
           </form>
         ) : null}

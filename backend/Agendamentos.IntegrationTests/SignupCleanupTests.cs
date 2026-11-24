@@ -655,8 +655,13 @@ public sealed class SignupCleanupTests(PostgresFixture fixture) : DatabaseTest(f
             Assert.Contains("Signup creation timestamp is immutable", error.MessageText, StringComparison.Ordinal);
         }
 
-        await AssertSignupCheckViolationAsync(database,
-            "UPDATE \"AspNetUsers\" SET \"PasswordHash\" = 'synthetic-hash' WHERE \"Id\" = @id", userId);
+        // Desde 24/11/2026 o cadastro pendente guarda a senha escolhida no formulário (ainda sem acesso).
+        await using (var setHash = new NpgsqlCommand(
+            "UPDATE \"AspNetUsers\" SET \"PasswordHash\" = 'synthetic-hash' WHERE \"Id\" = @id", database))
+        {
+            setHash.Parameters.AddWithValue("id", userId);
+            Assert.Equal(1, await setHash.ExecuteNonQueryAsync());
+        }
         await AssertSignupCheckViolationAsync(database,
             "UPDATE \"AspNetUsers\" SET \"PendingInvitation\" = TRUE WHERE \"Id\" = @id", userId);
         await AssertSignupCheckViolationAsync(database,

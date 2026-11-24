@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { ApiError, json, makeApi } from "../../shared/api";
 import { ErrorBox, Spinner } from "../../shared/components/UI";
+import { PasswordChecklist, passwordProblem } from "./PasswordRules";
 
 type SignupConfiguration = {
   nomeApp: string;
@@ -12,7 +13,7 @@ type SignupConfiguration = {
 
 const api = makeApi(null);
 const genericResponse =
-  "Se esse e-mail puder ser usado, enviaremos um link em alguns minutos. Abra o link para escolher sua senha. Ele vale 24 horas.";
+  "Se esse e-mail puder ser usado, enviaremos um link de confirmação em alguns minutos. Abra o link e digite a senha que você criou. Ele vale 24 horas.";
 
 function validConfiguration(value: SignupConfiguration) {
   return Boolean(
@@ -29,6 +30,8 @@ export default function SignupPage({ onLogin }: { onLogin: () => void }) {
   const [loadError, setLoadError] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [repeat, setRepeat] = useState("");
   const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -62,6 +65,15 @@ export default function SignupPage({ onLogin }: { onLogin: () => void }) {
       setError("Informe um nome com pelo menos 2 caracteres.");
       return;
     }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError("Informe um e-mail válido, como seu@email.com.");
+      return;
+    }
+    const problem = passwordProblem(password, repeat);
+    if (problem) {
+      setError(problem);
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -70,9 +82,12 @@ export default function SignupPage({ onLogin }: { onLogin: () => void }) {
         json("POST", {
           nome: name.trim(),
           email: email.trim(),
+          senha: password,
           aceiteVersao: configuration.aceiteVersao,
         }),
       );
+      setPassword("");
+      setRepeat("");
       setSubmitted(true);
     } catch (cause) {
       if (
@@ -132,14 +147,13 @@ export default function SignupPage({ onLogin }: { onLogin: () => void }) {
             <form
               onSubmit={(event) => void submit(event)}
               className="form-grid"
+              noValidate
             >
               <label>
                 Nome
                 <input
                   type="text"
                   autoComplete="name"
-                  required
-                  minLength={2}
                   maxLength={120}
                   value={name}
                   onChange={(event) => setName(event.target.value)}
@@ -150,17 +164,36 @@ export default function SignupPage({ onLogin }: { onLogin: () => void }) {
                 <input
                   type="email"
                   autoComplete="email"
-                  required
                   maxLength={256}
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
                   placeholder="seu@email.com"
                 />
               </label>
+              <label>
+                Senha
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  maxLength={1024}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                />
+              </label>
+              <label>
+                Repita a senha
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  maxLength={1024}
+                  value={repeat}
+                  onChange={(event) => setRepeat(event.target.value)}
+                />
+              </label>
+              <PasswordChecklist password={password} repeat={repeat} />
               <label className="checkbox-row">
                 <input
                   type="checkbox"
-                  required
                   checked={accepted}
                   onChange={(event) => setAccepted(event.target.checked)}
                 />
