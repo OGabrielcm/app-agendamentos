@@ -1,7 +1,7 @@
 import { auditActionLabel } from "../../shared/auditLabels";
 import { useQuery } from "../../shared/api";
 import type { Api } from "../../shared/api";
-import { ErrorBox, Spinner } from "../../shared/components/UI";
+import { ErrorBox, Icon, Spinner } from "../../shared/components/UI";
 type Routine = {
   tipo: string;
   sucesso: boolean;
@@ -49,8 +49,12 @@ export default function OperationsPage({ api }: { api: Api }) {
     <section className="page operations-page">
       <header className="page-header">
         <div>
+          <a className="back-link" href="#/conta">
+            <Icon name="back" size={16} />
+            Conta
+          </a>
           <h1>Operação</h1>
-          <p>Backups, verificações e histórico de alterações da equipe.</p>
+          <p>Backups, verificações e histórico de alterações.</p>
         </div>
         <button
           className="button secondary"
