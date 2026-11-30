@@ -199,3 +199,7 @@ Uma proposta Effective sai de Aguardando após a atualização da lista. A jorna
 ## Preencher histórico de migration respeita o ciclo de vida — 17/10/2026
 
 A guarda A2 recusa INSERT de ciclo já anulado. Para provar preservação no upgrade M2, a fixture histórica registra o ciclo e o comando, insere anulação e marca na mesma transação e depois registra o substituto. Não desabilitar triggers nem relaxar assertions para copiar um estado final inválido como origem. Up/rollback vazio preservam ciclos, comandos e auditoria; migrations integradas não são reescritas.
+
+## No-store antes do MVC em um único middleware — 30/11/2026
+
+Complementa a entrada 13. Os cinco middlewares por fatia eram idênticos e viraram um só, `Shared/NoStoreResponseCache.cs`, com um conjunto de controllers ([PR #209](https://github.com/OGabrielcm/app-agendamentos/pull/209)). Uma fatia readonly nova com dado privado entra nesse conjunto, sem middleware próprio. Rotas cobertas por caminho seguem no filtro do `Program.cs` e no `AccountFeatureGuard`. Ao incluir um controller, testar os headers no 401 real produzido antes do MVC. Na revisão desta mudança, `CompanyAuditsController` e `PersonalDataExportController` apareceram fora do conjunto desde antes da consolidação; ficaram registrados para correção própria.
