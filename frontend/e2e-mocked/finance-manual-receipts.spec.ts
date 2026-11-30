@@ -156,6 +156,8 @@ async function app(page: Page, handlers: Handlers = {}) {
       return respond(route, [
         { id: companyId, nome: "Empresa sintética F1", acesso: "Atendente" },
       ]);
+    if (path === "/api/v2/fuso-horario")
+      return respond(route, { timeZoneId: "America/Manaus" });
     if (path.endsWith("/direitos"))
       return respond(route, {
         context: path.includes("/empresas/") ? "Company" : "Personal",
@@ -283,6 +285,9 @@ for (const width of [1440, 390]) {
     ).toBeVisible();
     await expect(panel(page)).toContainText(
       "Declarado por Recebedor sintético F1",
+    );
+    await expect(panel(page)).toContainText(
+      "Registrado em 07/10/2026, 08:34 (fuso America/Manaus).",
     );
     await expect(panel(page)).toContainText("Atendimento concluído");
     expect(posts(log.requests)).toHaveLength(1);
@@ -794,6 +799,9 @@ test("resposta tardia do POST não muda contexto e pendência é reconciliada ao
       exact: true,
     }),
   ).toBeVisible();
+  await expect(dialog(page)).toContainText(
+    "Registrado em 07/10/2026, 08:34 (fuso America/Manaus).",
+  );
   expect(posts(log.requests)).toHaveLength(1);
   expect(log.errors).toEqual([]);
 });
