@@ -1,12 +1,6 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import {
-  ApiError,
-  json,
-  message,
-  uncertainMessage,
-  useQuery,
-} from "../../shared/api";
+import { json, useQuery, failureMessage } from "../../shared/api";
 import type { Api } from "../../shared/api";
 import { ErrorBox, Modal, Spinner } from "../../shared/components/UI";
 import PrivacyInventoryPreview from "../privacidade/PrivacyInventoryPreview";
@@ -23,10 +17,6 @@ type BookingSettings = {
   allowCustomerOverlap: boolean;
   cancellationNoticeHours: number;
 };
-const failure = (cause: unknown) =>
-  cause instanceof ApiError && cause.uncertain
-    ? uncertainMessage
-    : message(cause);
 
 export function CompanySpaceEditor({
   api,
@@ -56,7 +46,7 @@ export function CompanySpaceEditor({
       setConfirmActive(null);
       onSaved();
     } catch (cause) {
-      setError(failure(cause));
+      setError(failureMessage(cause));
     } finally {
       setBusy(false);
     }
@@ -178,7 +168,7 @@ export function CompanyWorkspaceSettings({
       setNotice("Modelo de catálogo atualizado.");
       onCompanyUpdated();
     } catch (cause) {
-      setError(failure(cause));
+      setError(failureMessage(cause));
     } finally {
       setBusy(false);
     }
@@ -200,7 +190,7 @@ export function CompanyWorkspaceSettings({
       setNotice("Política da agenda atualizada.");
       booking.reload();
     } catch (cause) {
-      setError(failure(cause));
+      setError(failureMessage(cause));
     } finally {
       setBusy(false);
     }

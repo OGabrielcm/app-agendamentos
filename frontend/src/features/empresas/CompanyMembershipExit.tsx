@@ -1,13 +1,8 @@
 import { useState, type FormEvent } from "react";
-import {
-  ApiError,
-  json,
-  message,
-  uncertainMessage,
-  useQuery,
-} from "../../shared/api";
+import { ApiError, json, useQuery, failureMessage } from "../../shared/api";
 import type { Api } from "../../shared/api";
 import { ErrorBox, Modal, Spinner } from "../../shared/components/UI";
+import { clock } from "../../shared/time";
 
 type ExitRequest = {
   id: string;
@@ -33,10 +28,6 @@ const states: Record<string, string> = {
   Completed: "Vínculo encerrado",
 };
 const dateLabel = (date: string) => date.split("-").reverse().join("/");
-const failure = (cause: unknown) =>
-  cause instanceof ApiError && cause.uncertain
-    ? uncertainMessage
-    : message(cause);
 
 function ExitImpact({
   api,
@@ -67,8 +58,8 @@ function ExitImpact({
           <ul>
             {affected.data.map((booking) => (
               <li key={booking.id}>
-                {dateLabel(booking.date)} · {booking.startTime.slice(0, 5)}–
-                {booking.endTime.slice(0, 5)} · {booking.spaceName} ·{" "}
+                {dateLabel(booking.date)} · {clock(booking.startTime)}–
+                {clock(booking.endTime)} · {booking.spaceName} ·{" "}
                 {booking.serviceName}
               </li>
             ))}
@@ -113,7 +104,7 @@ function ExitCard({
       reload();
     } catch (cause) {
       setUncertain(cause instanceof ApiError && cause.uncertain);
-      setError(failure(cause));
+      setError(failureMessage(cause));
     } finally {
       setBusy(false);
     }
@@ -126,7 +117,7 @@ function ExitCard({
       setDecision(null);
       reload();
     } catch (cause) {
-      setError(failure(cause));
+      setError(failureMessage(cause));
     }
   }
   return (
@@ -265,7 +256,7 @@ export default function CompanyMembershipExit({
       company.reload();
     } catch (cause) {
       setUncertain(cause instanceof ApiError && cause.uncertain);
-      setError(failure(cause));
+      setError(failureMessage(cause));
       mine.reload();
     } finally {
       setBusy(false);
@@ -278,7 +269,7 @@ export default function CompanyMembershipExit({
       setError("");
       mine.reload();
     } catch (cause) {
-      setError(failure(cause));
+      setError(failureMessage(cause));
     }
   }
   return (

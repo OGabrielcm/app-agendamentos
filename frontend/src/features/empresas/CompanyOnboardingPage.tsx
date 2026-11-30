@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { json, makeApi, message } from "../../shared/api";
 import { Brand, ErrorBox, Spinner } from "../../shared/components/UI";
+import { clock } from "../../shared/time";
 
 type Preview = {
   companyName: string;
@@ -83,7 +84,7 @@ export default function CompanyOnboardingPage() {
                   {preview.periods.map((period, index) => (
                     <li key={index}>
                       {period.spaceName} · {days[period.dayOfWeek]} ·{" "}
-                      {period.startsAt.slice(0, 5)}–{period.endsAt.slice(0, 5)}
+                      {clock(period.startsAt)}–{clock(period.endsAt)}
                     </li>
                   ))}
                 </ul>
