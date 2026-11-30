@@ -1,65 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import { SubscribeOffer } from "./subscribe";
-import type { FormEvent } from "react";
 import type { Api } from "../../shared/api";
-import {
-  ApiError,
-  json,
-  message,
-  uncertainMessage,
-  useQuery,
-} from "../../shared/api";
+import { useQuery } from "../../shared/api";
 import { ErrorBox, Icon, Modal, Spinner } from "../../shared/components/UI";
-import { centsInput, centsLabel, plural } from "../../shared/format";
-import { digits } from "../../shared/phone";
+import { centsLabel, plural } from "../../shared/format";
 import { dateLabel, moveDay, officeStamp, today } from "../../shared/time";
 import { whatsappLink } from "../agenda/agendaModel";
 import PersonalExpensesPanel from "./PersonalExpensesPanel";
 import { pixKeyPath } from "./PixKeySettings";
 import type { PersonalExpense, PersonalExpensePage } from "./personalExpenses";
+import { MethodLabel, MethodsCard, ServicesCard } from "./FinanceCards";
+import { chargeMessage, financeShortDay, statusLabel } from "./financeModel";
+import type { Item, Summary } from "./financeModel";
+import PaymentPanel from "./PaymentPanel";
 
-type Amount = { cents: number; count: number };
-type Item = {
-  bookingId: string;
-  date: string;
-  startTime: string;
-  customerId: string;
-  customerName: string;
-  customerMobile: string;
-  serviceName: string;
-  status: "Pago" | "AReceber" | "Agendado" | "Faltou";
-  priceCents: number | null;
-  paymentMethod: string | null;
-  discountCents: number;
-  amountCents: number | null;
-  paidAtUtc: string | null;
-};
-type Summary = {
-  from: string;
-  to: string;
-  received: Amount;
-  receivable: Amount;
-  scheduled: Amount;
-  missed: Amount;
-  byMethod: { method: string; cents: number; count: number }[];
-  byDay: { date: string; cents: number }[];
-  receivables: Item[];
-  movements: Item[];
-};
-type Receiver = {
-  receiverKind: string;
-  canConfirm: boolean;
-  blockingReasons: string[];
-};
-type Preview = {
-  customerId: string;
-  customerName: string;
-  serviceId: string;
-  serviceName: string;
-  priceCents: number | null;
-  receivers: Receiver[];
-  blockingReasons: string[];
-};
 type Period = "hoje" | "semana" | "mes" | "custom";
 type Tab = "painel" | "receber" | "movimentacoes";
 type Filter = "todos" | Item["status"] | "Despesa";
@@ -101,34 +55,6 @@ async function periodExpenses(api: Api, from: string, signal: AbortSignal) {
   }
   return null;
 }
-
-const methods = [
-  { key: "Pix", label: "Pix", color: "#0e8a5f" },
-  { key: "Credito", label: "Crédito", color: "#c77a1e" },
-  { key: "Debito", label: "Débito", color: "#3d6fcf" },
-  { key: "Dinheiro", label: "Dinheiro", color: "#b8487a" },
-  { key: "NaoInformado", label: "Não informado", color: "#9aa39d" },
-];
-const methodLabel = (key: string | null) =>
-  methods.find((item) => item.key === key)?.label ?? "—";
-const statusLabel: Record<Item["status"], string> = {
-  Pago: "Pago",
-  AReceber: "A receber",
-  Agendado: "Agendado",
-  Faltou: "Faltou",
-};
-const reasonText: Record<string, string> = {
-  FINANCEIRO_BLOQUEADO:
-    "O Financeiro está bloqueado sem plano pago ou teste vigente.",
-  PERSONAL_FINANCIAL_RIGHT_REQUIRED:
-    "Registrar pagamento faz parte do plano pago.",
-  FINANCIAL_SNAPSHOT_REQUIRED: "Este atendimento não tem preço registrado.",
-  ZERO_PRICE_DECISION_PENDING:
-    "Atendimento com preço zero não pode ser registrado.",
-  BOOKING_NOT_CONCLUDED: "O atendimento ainda não foi concluído.",
-};
-const shortDay = (date: string) =>
-  dateLabel(date, { weekday: "short", day: "numeric", month: "short" });
 
 function tabFromHash(): Tab {
   const match = /[?&]aba=([a-z]+)/.exec(window.location.hash);
@@ -192,23 +118,6 @@ function range(
   const next = new Date(from + "T12:00:00Z");
   next.setUTCMonth(next.getUTCMonth() + 1);
   return { from, to: moveDay(next.toISOString().slice(0, 10), -1) };
-}
-
-function chargeMessage(item: Item, pixKey: string | null) {
-  const first = item.customerName.trim().split(/\s+/)[0];
-  const amount = centsLabel(item.amountCents ?? 0);
-  return pixKey
-    ? `Olá, ${first}! Segue a chave Pix para o pagamento de ${item.serviceName} (${shortDay(item.date)}): ${pixKey}. Valor: ${amount}. Obrigado!`
-    : `Olá, ${first}! Passando para lembrar do pagamento de ${item.serviceName} (${shortDay(item.date)}). Valor: ${amount}. Obrigado!`;
-}
-
-async function copyText(text: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 export default function ProfessionalFinancePage({
@@ -750,7 +659,7 @@ export default function ProfessionalFinancePage({
                       <div>
                         <strong>{item.customerName}</strong>
                         <small>
-                          {item.serviceName} · {shortDay(item.date)} ·{" "}
+                          {item.serviceName} · {financeShortDay(item.date)} ·{" "}
                           {age <= 0 ? (
                             "hoje"
                           ) : (
@@ -889,7 +798,7 @@ export default function ProfessionalFinancePage({
                       {visible.map((item) => (
                         <tr key={item.bookingId}>
                           <td className="fin-muted">
-                            {shortDay(item.date)}
+                            {financeShortDay(item.date)}
                             <small>{item.startTime}</small>
                           </td>
                           <td>
@@ -981,7 +890,7 @@ export default function ProfessionalFinancePage({
         <Modal
           side
           title={selected.customerName}
-          subtitle={`${shortDay(selected.date)} · ${selected.startTime}`}
+          subtitle={`${financeShortDay(selected.date)} · ${selected.startTime}`}
           close={() => setDetail(null)}
         >
           <div className="modal-body fin-form">
@@ -1065,393 +974,5 @@ export default function ProfessionalFinancePage({
         />
       ) : null}
     </section>
-  );
-}
-
-function MethodLabel({ method }: { method: string }) {
-  return (
-    <span className="fin-method">
-      <i
-        style={{
-          background: methods.find((entry) => entry.key === method)?.color,
-        }}
-      />
-      {methodLabel(method)}
-    </span>
-  );
-}
-
-function MethodsCard({ data }: { data: Summary }) {
-  const total = data.byMethod.reduce((sum, item) => sum + item.cents, 0);
-  const rows = methods
-    .map((method) => ({
-      ...method,
-      cents:
-        data.byMethod.find((item) => item.method === method.key)?.cents ?? 0,
-    }))
-    .filter((row) => row.key !== "NaoInformado" || row.cents > 0);
-  return (
-    <section className="fin-card" aria-labelledby="fin-methods">
-      <header>
-        <h2 id="fin-methods">Como seus clientes pagam</h2>
-        {total ? <span>{centsLabel(total)} recebidos</span> : null}
-      </header>
-      <div
-        className="fin-bar"
-        role="img"
-        aria-label={rows
-          .map((row) => `${row.label} ${centsLabel(row.cents)}`)
-          .join(", ")}
-      >
-        {total ? (
-          rows
-            .filter((row) => row.cents > 0)
-            .map((row) => (
-              <span
-                key={row.key}
-                title={`${row.label}: ${centsLabel(row.cents)}`}
-                style={{ flex: row.cents, background: row.color }}
-              />
-            ))
-        ) : (
-          <span style={{ flex: 1, background: "var(--line)" }} />
-        )}
-      </div>
-      <ul className="fin-legend">
-        {rows.map((row) => (
-          <li key={row.key}>
-            <i style={{ background: row.color }} />
-            {row.label}
-            <strong>{centsLabel(row.cents)}</strong>
-            <em>{total ? Math.round((row.cents / total) * 100) : 0}%</em>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function ServicesCard({ data }: { data: Summary }) {
-  const rows = Object.values(
-    data.movements
-      .filter((item) => item.status === "Pago" && item.amountCents)
-      .reduce<Record<string, { name: string; cents: number; count: number }>>(
-        (all, item) => {
-          const row = (all[item.serviceName] ??= {
-            name: item.serviceName,
-            cents: 0,
-            count: 0,
-          });
-          row.cents += item.amountCents ?? 0;
-          row.count++;
-          return all;
-        },
-        {},
-      ),
-  ).sort((a, b) => b.cents - a.cents);
-  const top = rows[0]?.cents ?? 0;
-  return (
-    <section className="fin-card" aria-labelledby="fin-services">
-      <header>
-        <h2 id="fin-services">O que mais rende</h2>
-        {rows.length > 5 ? <span>5 de {rows.length} serviços</span> : null}
-      </header>
-      {rows.length ? (
-        <ul className="fin-rank">
-          {rows.slice(0, 5).map((row) => (
-            <li key={row.name}>
-              <div>
-                <span>{row.name}</span>
-                <strong>
-                  {centsLabel(row.cents)} · {row.count}x
-                </strong>
-              </div>
-              <i>
-                <b style={{ width: `${(row.cents / top) * 100}%` }} />
-              </i>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="fin-chart-note">Nenhum atendimento pago neste período.</p>
-      )}
-    </section>
-  );
-}
-
-function PaymentPanel({
-  api,
-  actorId,
-  items,
-  initialId,
-  pixKey,
-  close,
-  done,
-  failed,
-}: {
-  api: Api;
-  actorId: string;
-  items: Item[];
-  initialId: string;
-  pixKey: string | null;
-  close: () => void;
-  done: (text: string) => void;
-  failed: () => void;
-}) {
-  const [bookingId, setBookingId] = useState(initialId);
-  const [method, setMethod] = useState("Pix");
-  const [discount, setDiscount] = useState(0);
-  const [given, setGiven] = useState(0);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [copied, setCopied] = useState("");
-  const item = items.find((entry) => entry.bookingId === bookingId) ?? items[0];
-  const price = item.priceCents ?? 0;
-  const total = price - discount;
-  const change = given - total;
-  useEffect(() => {
-    setDiscount(0);
-    setGiven(0);
-    setError("");
-    setCopied("");
-  }, [bookingId]);
-
-  async function confirm(event: FormEvent) {
-    event.preventDefault();
-    if (item.priceCents === null) {
-      setError(reasonText.FINANCIAL_SNAPSHOT_REQUIRED);
-      return;
-    }
-    if (discount >= price) {
-      setError("O desconto precisa ser menor que o valor do serviço.");
-      return;
-    }
-    if (method === "Dinheiro" && given > 0 && given < total) {
-      setError("O valor recebido em dinheiro é menor que o total.");
-      return;
-    }
-    setBusy(true);
-    setError("");
-    const commandId = crypto.randomUUID();
-    try {
-      if (item.status === "Agendado")
-        await api(
-          `/api/v2/particular/agendamentos/${item.bookingId}/concluir`,
-          json("PUT"),
-        );
-      const preview = await api<Preview>(
-        `/api/v2/financeiro/atendimentos/${item.bookingId}/recebimento`,
-      );
-      const receiver = preview.receivers.find(
-        (entry) => entry.receiverKind === "Personal",
-      );
-      if (!receiver?.canConfirm) {
-        const reasons = [
-          ...(receiver?.blockingReasons ?? []),
-          ...preview.blockingReasons,
-        ];
-        setError(
-          reasons.map((reason) => reasonText[reason] ?? reason).join(" ") ||
-            "Não é possível registrar este pagamento agora.",
-        );
-        failed();
-        return;
-      }
-      await api(
-        `/api/v2/financeiro/atendimentos/${item.bookingId}/recebimento`,
-        json("POST", {
-          commandId,
-          receiverKind: "Personal",
-          receiverUserId: actorId,
-          expectedPriceCents: preview.priceCents,
-          expectedCustomerId: preview.customerId,
-          expectedCustomerName: preview.customerName,
-          expectedServiceId: preview.serviceId,
-          expectedServiceName: preview.serviceName,
-          paymentMethod: method,
-          discountCents: discount,
-        }),
-      );
-      done(
-        `Pagamento de ${item.customerName} registrado: ${centsLabel(total)} no ${methodLabel(method)}.`,
-      );
-    } catch (cause) {
-      if (cause instanceof ApiError && cause.uncertain) {
-        try {
-          const result = await api<{ state: string }>(
-            `/api/v2/financeiro/recebimentos/comandos/${commandId}`,
-          );
-          if (result.state === "Confirmed") {
-            done(
-              `Pagamento de ${item.customerName} registrado: ${centsLabel(total)} no ${methodLabel(method)}.`,
-            );
-            return;
-          }
-        } catch {
-          /* A consulta do comando também falhou; o aviso abaixo orienta conferir. */
-        }
-        setError(uncertainMessage);
-      } else setError(message(cause));
-      failed();
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function copy(text: string, ok: string) {
-    setCopied((await copyText(text)) ? ok : `Não deu para copiar: ${text}`);
-  }
-
-  return (
-    <Modal side title="Registrar pagamento" close={close} busy={busy}>
-      <form
-        className="modal-body fin-form"
-        noValidate
-        onSubmit={(e) => void confirm(e)}
-      >
-        <label className="fin-field">
-          Atendimento
-          <select
-            value={item.bookingId}
-            onChange={(event) => setBookingId(event.target.value)}
-          >
-            {items.map((entry) => (
-              <option key={entry.bookingId} value={entry.bookingId}>
-                {entry.customerName} · {entry.serviceName} ·{" "}
-                {shortDay(entry.date)}
-                {entry.status === "Agendado" ? " · ainda não concluído" : ""}
-              </option>
-            ))}
-          </select>
-          <span className="fin-help">
-            {item.status === "Agendado"
-              ? "Ao confirmar, o atendimento também é marcado como concluído."
-              : "Só aparecem atendimentos finalizados sem pagamento."}
-          </span>
-        </label>
-        <fieldset className="fin-field">
-          <legend>Forma de pagamento</legend>
-          <div className="fin-methods">
-            {methods
-              .filter((entry) => entry.key !== "NaoInformado")
-              .map((entry) => (
-                <button
-                  key={entry.key}
-                  type="button"
-                  aria-pressed={method === entry.key}
-                  onClick={() => setMethod(entry.key)}
-                >
-                  <i style={{ background: entry.color }} />
-                  {entry.label}
-                </button>
-              ))}
-          </div>
-        </fieldset>
-        <label className="fin-field">
-          Desconto (opcional)
-          <span className="fin-money">
-            <span aria-hidden="true">R$</span>
-            <input
-              inputMode="numeric"
-              placeholder="0,00"
-              value={centsInput(discount)}
-              onChange={(event) =>
-                setDiscount(Number(digits(event.target.value) || "0"))
-              }
-            />
-          </span>
-        </label>
-        {method === "Pix" ? (
-          <div className="fin-pix">
-            {pixKey ? (
-              <>
-                <span>Envie a chave Pix ao cliente:</span>
-                <code>{pixKey}</code>
-                <div>
-                  <button
-                    className="button secondary"
-                    type="button"
-                    onClick={() => void copy(pixKey, "Chave Pix copiada.")}
-                  >
-                    Copiar chave
-                  </button>
-                  <button
-                    className="button secondary"
-                    type="button"
-                    onClick={() =>
-                      void copy(
-                        chargeMessage({ ...item, amountCents: total }, pixKey),
-                        "Mensagem de cobrança copiada.",
-                      )
-                    }
-                  >
-                    Copiar mensagem de cobrança
-                  </button>
-                </div>
-              </>
-            ) : (
-              <span>
-                Você ainda não tem chave Pix.{" "}
-                <a href="#/conta?aba=pagamentos">Cadastre em Minha conta</a>.
-              </span>
-            )}
-            {copied ? <small role="status">{copied}</small> : null}
-          </div>
-        ) : null}
-        {method === "Dinheiro" ? (
-          <label className="fin-field">
-            Valor recebido em dinheiro
-            <span className="fin-money">
-              <span aria-hidden="true">R$</span>
-              <input
-                inputMode="numeric"
-                placeholder="0,00"
-                value={centsInput(given)}
-                onChange={(event) =>
-                  setGiven(Number(digits(event.target.value) || "0"))
-                }
-              />
-            </span>
-            {given ? (
-              <span className={change >= 0 ? "fin-change" : "fin-change neg"}>
-                {change >= 0
-                  ? `Troco: ${centsLabel(change)}`
-                  : `Faltam ${centsLabel(-change)}`}
-              </span>
-            ) : null}
-          </label>
-        ) : null}
-        <div className="fin-sum">
-          <div>
-            <span>Serviço</span>
-            <span>
-              {item.priceCents === null ? "Sem preço" : centsLabel(price)}
-            </span>
-          </div>
-          <div>
-            <span>Desconto</span>
-            <span>− {centsLabel(discount)}</span>
-          </div>
-          <div className="fin-total">
-            <span>Total recebido</span>
-            <span>{centsLabel(Math.max(total, 0))}</span>
-          </div>
-        </div>
-        <ErrorBox>{error}</ErrorBox>
-        <div className="fin-form-actions">
-          <button
-            className="button secondary"
-            type="button"
-            onClick={close}
-            disabled={busy}
-          >
-            Cancelar
-          </button>
-          <button className="button primary" disabled={busy}>
-            {busy ? "Registrando…" : "Confirmar pagamento"}
-          </button>
-        </div>
-      </form>
-    </Modal>
   );
 }

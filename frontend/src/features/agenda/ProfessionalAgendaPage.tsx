@@ -13,12 +13,8 @@ import {
 } from "../../shared/time";
 import WeekGrid from "./WeekGrid";
 import QuotaNotice from "./QuotaNotice";
-import {
-  BlockDetail,
-  BlockPanel,
-  BookingDetail,
-  BookingPanel,
-} from "./AgendaPanels";
+import { BookingDetail, BookingPanel } from "./AgendaPanels";
+import { BlockDetail, BlockPanel } from "./BlockPanels";
 import type { Draft } from "./AgendaPanels";
 import type {
   Booking,
