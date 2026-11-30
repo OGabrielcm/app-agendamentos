@@ -267,6 +267,7 @@ export default function ProfessionalFinancePage({
       : lastSpent.current.range === `${from}:${to}`
         ? lastSpent.current.items
         : undefined;
+  const lastPayable = useRef<Item[]>([]);
   const [showAll, setShowAll] = useState(false);
   const [paying, setPaying] = useState<string | "next" | null>(null);
   const [detail, setDetail] = useState<string | null>(null);
@@ -360,6 +361,8 @@ export default function ProfessionalFinancePage({
         ),
       ]
     : [];
+  if (data) lastPayable.current = payable;
+  const panelItems = data ? payable : lastPayable.current;
   const periodSpent =
     spentItems?.filter(
       (item) => item.occurrenceDate >= from && item.occurrenceDate <= to,
@@ -1051,15 +1054,15 @@ export default function ProfessionalFinancePage({
         </Modal>
       ) : null}
       {paying &&
-      data &&
+      (data || summary.loading) &&
       (paying === "next"
-        ? payable.length
-        : payable.some((item) => item.bookingId === paying)) ? (
+        ? panelItems.length
+        : panelItems.some((item) => item.bookingId === paying)) ? (
         <PaymentPanel
           api={api}
           actorId={actorId}
-          items={payable}
-          initialId={paying === "next" ? payable[0].bookingId : paying}
+          items={panelItems}
+          initialId={paying === "next" ? panelItems[0].bookingId : paying}
           pixKey={pixKey}
           close={() => setPaying(null)}
           done={(text) => {
@@ -1211,7 +1214,8 @@ function PaymentPanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState("");
-  const item = items.find((entry) => entry.bookingId === bookingId) ?? items[0];
+  const selected = items.find((entry) => entry.bookingId === bookingId);
+  const item = selected ?? items[0];
   const price = item.priceCents ?? 0;
   const total = price - discount;
   const change = given - total;
@@ -1221,6 +1225,9 @@ function PaymentPanel({
     setError("");
     setCopied("");
   }, [bookingId]);
+  useEffect(() => {
+    if (!selected) close();
+  }, [selected, close]);
 
   async function confirm(event: FormEvent) {
     event.preventDefault();
@@ -1259,6 +1266,15 @@ function PaymentPanel({
         setError(
           reasons.map((reason) => reasonText[reason] ?? reason).join(" ") ||
             "Não é possível registrar este pagamento agora.",
+        );
+        failed();
+        return;
+      }
+      if (preview.priceCents !== item.priceCents) {
+        setError(
+          preview.priceCents === null
+            ? reasonText.FINANCIAL_SNAPSHOT_REQUIRED
+            : `O valor deste atendimento mudou para ${money(preview.priceCents)}. Confira o total e confirme de novo.`,
         );
         failed();
         return;
