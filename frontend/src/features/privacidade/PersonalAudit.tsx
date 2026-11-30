@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState } from "react";
 import type { Api } from "../../shared/api";
-import { message } from "../../shared/api";
 import { auditActionLabel } from "../../shared/auditLabels";
 import { ErrorBox } from "../../shared/components/UI";
 import { instantLabel } from "../../shared/time";
+import { useAuditPages } from "../../shared/useAuditPages";
 
 type Entry = {
   id: string;
@@ -21,95 +20,22 @@ type AuditPage = {
   items: Entry[];
   nextCursor: string | null;
 };
-type State = {
-  api: Api;
-  page: AuditPage | null;
-  busy: boolean;
-  error: string;
-  retryMore: boolean;
-};
 
 export default function PersonalAudit({ api }: { api: Api }) {
-  const request = useRef<AbortController | null>(null);
-  const currentApi = useRef(api);
-  currentApi.current = api;
-  const [state, setState] = useState<State>({
-    api,
-    page: null,
-    busy: false,
-    error: "",
-    retryMore: false,
-  });
-  const { page, busy, error, retryMore } =
-    state.api === api
-      ? state
-      : { page: null, busy: false, error: "", retryMore: false };
-
-  useEffect(() => {
-    setState({ api, page: null, busy: false, error: "", retryMore: false });
-    return () => {
-      request.current?.abort();
-      request.current = null;
-    };
-  }, [api]);
-
-  async function consult(more = false) {
-    if (request.current || (more && !page?.nextCursor)) return;
-    const controller = new AbortController();
-    request.current = controller;
-    setState({
-      api,
-      page: more ? page : null,
-      busy: true,
-      error: "",
-      retryMore: more,
-    });
-    try {
-      const params = new URLSearchParams({ limit: "50" });
-      if (more && page?.nextCursor) params.set("cursor", page.nextCursor);
-      const result = await api<AuditPage>(
-        `/api/v2/particular/auditoria?${params}`,
-        { signal: controller.signal },
-      );
-      if (
-        controller.signal.aborted ||
-        request.current !== controller ||
-        currentApi.current !== api
-      )
-        return;
-      if (result.scope !== "personal-operational")
-        throw new Error(
-          "Não foi possível confirmar o contexto particular. Tente novamente.",
-        );
-      setState({
-        api,
-        page: {
-          ...result,
-          items: more
-            ? [...(page?.items ?? []), ...result.items]
-            : result.items,
-        },
-        busy: false,
-        error: "",
-        retryMore: more,
-      });
-    } catch (cause) {
-      if (
-        !controller.signal.aborted &&
-        request.current === controller &&
-        currentApi.current === api
-      )
-        setState({
-          api,
-          page: more ? page : null,
-          busy: false,
-          error: message(cause),
-          retryMore: more,
-        });
-    } finally {
-      if (request.current === controller) request.current = null;
-    }
-  }
+  const { page, busy, error, retryMore, consult } = useAuditPages<AuditPage>(
+    [api],
+    {
+      load: (params, signal) =>
+        api<AuditPage>(`/api/v2/particular/auditoria?${params}`, { signal }),
+      check: (result) => {
+        if (result.scope !== "personal-operational")
+          throw new Error(
+            "Não foi possível confirmar o contexto particular. Tente novamente.",
+          );
+      },
+      clears: () => false,
+    },
+  );
 
   return (
     <section

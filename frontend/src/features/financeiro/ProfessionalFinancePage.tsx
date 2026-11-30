@@ -145,6 +145,30 @@ function tabFromHash(): Tab {
 const dayMonth = (date: string) =>
   dateLabel(date, { day: "2-digit", month: "2-digit" });
 
+function periodTitles(
+  period: Period,
+  monthName: string,
+  from: string,
+  to: string,
+): [string, string] {
+  switch (period) {
+    case "hoje":
+      return ["hoje", "Balanço de hoje"];
+    case "semana":
+      return ["nesta semana", "Balanço da semana"];
+    case "mes":
+      return [
+        `em ${monthName.toLowerCase()}`,
+        `Balanço de ${monthName.toLowerCase()}`,
+      ];
+    default: {
+      const span =
+        from === to ? dayMonth(from) : `${dayMonth(from)} a ${dayMonth(to)}`;
+      return [from === to ? `em ${span}` : `de ${span}`, `Balanço de ${span}`];
+    }
+  }
+}
+
 function periodError(custom: { from: string; to: string }) {
   if (!custom.from || !custom.to) return "Escolha as duas datas.";
   if (custom.from > custom.to)
@@ -330,16 +354,7 @@ export default function ProfessionalFinancePage({
         c.toUpperCase(),
       )
     : "Mês";
-  const periodName =
-    period === "hoje"
-      ? "hoje"
-      : period === "semana"
-        ? "nesta semana"
-        : period === "mes"
-          ? `em ${monthName.toLowerCase()}`
-          : from === to
-            ? `em ${dayMonth(from)}`
-            : `de ${dayMonth(from)} a ${dayMonth(to)}`;
+  const [periodName, balanceTitle] = periodTitles(period, monthName, from, to);
   const stamp = zoneId ? officeStamp(zoneId).slice(0, 16) : "";
   const payable = data
     ? [
@@ -393,16 +408,6 @@ export default function ProfessionalFinancePage({
   const spentShare =
     data && paidOut ? Math.min(paidOut, data.received.cents) : 0;
   const kept = data ? data.received.cents - spentShare : 0;
-  const balanceTitle =
-    period === "hoje"
-      ? "Balanço de hoje"
-      : period === "semana"
-        ? "Balanço da semana"
-        : period === "mes"
-          ? `Balanço de ${monthName.toLowerCase()}`
-          : from === to
-            ? `Balanço de ${dayMonth(from)}`
-            : `Balanço de ${dayMonth(from)} a ${dayMonth(to)}`;
   function choose(next: Tab) {
     setTab(next);
     setNotice("");
