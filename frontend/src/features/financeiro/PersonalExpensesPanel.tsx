@@ -26,7 +26,7 @@ import type {
   PersonalExpenseCommand,
   PersonalExpensePage,
 } from "./personalExpenses";
-import { dateLabel } from "../../shared/time";
+import { dateLabel, instantLabel } from "../../shared/time";
 import { Confirm, ErrorBox, Modal, Spinner } from "../../shared/components/UI";
 
 type Props = {
@@ -52,12 +52,6 @@ const emptyForm = (paid = false): ExpenseForm => ({
 const shortDate = (date: string) =>
   dateLabel(date, { day: "numeric", month: "short" });
 
-function expenseInstant(value: string) {
-  return `${new Date(value).toLocaleString("pt-BR", {
-    timeZone: "America/Fortaleza",
-  })} (horário de Fortaleza)`;
-}
-
 export default function PersonalExpensesPanel({
   api,
   actorId,
@@ -73,6 +67,13 @@ export default function PersonalExpensesPanel({
   const rights = useQuery<Rights>(`expense-rights:${actorId}`, (signal) =>
     api("/api/v2/particular/direitos", { signal }),
   );
+  const zone = useQuery<{ timeZoneId: string }>("expense-zone", (signal) =>
+    api("/api/v2/fuso-horario", { signal }),
+  );
+  const zoneId =
+    typeof zone.data?.timeZoneId === "string" ? zone.data.timeZoneId : "";
+  const paidInstant = (value: string) =>
+    zoneId ? ` em ${instantLabel(value, zoneId)} (fuso ${zoneId})` : "";
   const page = useQuery<PersonalExpensePage | null>(
     `personal-expenses:${actorId}:${variant}:${cursor || "first"}`,
     async (signal) => {
@@ -149,7 +150,7 @@ export default function PersonalExpensesPanel({
           : `Despesa registrada: ${formatBrlCents(expense.amountCents)}, ocorrida em ${dateLabel(expense.occurrenceDate)}.`
         : variant === "list" && expense.paidOn
           ? `Despesa marcada como paga em ${dateLabel(expense.paidOn)}.`
-          : `Despesa marcada como paga em ${expenseInstant(expense.paidAtUtc!)}.`;
+          : `Despesa marcada como paga${paidInstant(expense.paidAtUtc!)}.`;
     if (kind === "Create") setForm(emptyForm(variant === "form"));
     page.reload();
     changed?.();
@@ -615,10 +616,12 @@ export default function PersonalExpensesPanel({
       {access}
       {createForm}
       {status}
-      {page.loading ? (
+      {page.loading || zone.loading ? (
         <Spinner label="Consultando despesas…" />
-      ) : page.error ? (
-        <ErrorBox retry={page.reload}>{page.error}</ErrorBox>
+      ) : page.error || zone.error ? (
+        <ErrorBox retry={page.error ? page.reload : zone.reload}>
+          {page.error || zone.error}
+        </ErrorBox>
       ) : page.data ? (
         <>
           {page.data.items.map((item) => (
@@ -635,7 +638,7 @@ export default function PersonalExpensesPanel({
               </p>
               <p>
                 Situação: {expenseStatusLabels[item.status]}
-                {item.paidAtUtc ? ` em ${expenseInstant(item.paidAtUtc)}` : ""}.
+                {item.paidAtUtc ? paidInstant(item.paidAtUtc) : ""}.
               </p>
               {item.status === "Planned" ? (
                 <button
