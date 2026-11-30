@@ -227,11 +227,7 @@ app.Use(async (context, next) =>
 app.UseFrontendHosting();
 app.UseRouting();
 app.UseMiddleware<AccountFeatureGuard>();
-app.UseMiddleware<Agendamentos.Api.Privacy.PrivacyInventoryResponseCache>();
-app.UseMiddleware<CompanyBookingExceptionResponseCache>();
-app.UseMiddleware<PersonalAuditResponseCache>();
-app.UseMiddleware<ProfessionalAuditResponseCache>();
-app.UseMiddleware<CompanyOperationalDataExportResponseCache>();
+app.UseMiddleware<NoStoreResponseCache>();
 app.UseCors("Frontend");
 app.UseMiddleware<BrowserRequestGuard>();
 app.UseAuthentication();
