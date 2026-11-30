@@ -178,10 +178,8 @@ public sealed partial class CustomerDuplicateReviewService(AppDbContext db, Comp
 
     private static CustomerDuplicateReviewItem Map(CustomerDuplicateReview review, Guid actor, Guid? companyId)
     {
-        var first = new ContextCustomerDto(review.FirstCustomer.Id, review.FirstCustomer.Name,
-            review.FirstCustomer.Email, review.FirstCustomer.Mobile, review.FirstCustomer.Active);
-        var second = new ContextCustomerDto(review.SecondCustomer.Id, review.SecondCustomer.Name,
-            review.SecondCustomer.Email, review.SecondCustomer.Mobile, review.SecondCustomer.Active);
+        var first = ContextCustomerDto.From(review.FirstCustomer);
+        var second = ContextCustomerDto.From(review.SecondCustomer);
         var fingerprint = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new
         {
             actor,

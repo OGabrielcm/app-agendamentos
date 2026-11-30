@@ -53,7 +53,7 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
             if (!await ManualBookingReceiptService.HoldsPaidProofAsync(check, credential.Actor, null,
                     ManualReceiptReceiverKind.Personal, proof, instant.UtcDateTime, ct)) throw RightRequired();
             var createdAt = Truncate(instant);
-            if (candidate.PaidOn > LocalDay(createdAt)) throw PaidOnInvalid();
+            if (candidate.PaidOn > agendaClock.LocalDay(createdAt)) throw PaidOnInvalid();
             var expense = new PersonalExpense
             {
                 CommandId = command,
@@ -106,7 +106,7 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
             await using var reconcile = await contexts.CreateDbContextAsync(ct);
             await credential.VerifyAsync(reconcile, clock, ct);
             var own = await OwnCommandAsync(reconcile, credential.Actor, command, ct);
-            if (!own.Exists) throw Conflict("EXPENSE_CONCURRENCY_RETRY", "A despesa ou a autorização mudou ao mesmo tempo. Consulte o comando antes de tentar novamente.");
+            if (!own.Exists) throw BusinessException.Conflict("EXPENSE_CONCURRENCY_RETRY", "A despesa ou a autorização mudou ao mesmo tempo. Consulte o comando antes de tentar novamente.");
             return await ReplayCreateAsync(reconcile, credential, own, candidate, ct);
         }
     }
@@ -141,7 +141,7 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
             var instant = clock.GetUtcNow();
             await credential.VerifyAsync(check, new ManualBookingReceiptService.FixedClock(instant), ct);
             var paidAt = Truncate(instant);
-            var today = LocalDay(paidAt);
+            var today = agendaClock.LocalDay(paidAt);
             if (input.PaidOn > today) throw PaidOnInvalid();
             db.Set<PersonalExpensePayment>().Add(new PersonalExpensePayment
             {
@@ -175,7 +175,7 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
             if (own.Exists) return await ReplayPaymentAsync(reconcile, credential, own, expenseId, input.PaidOn, ct);
             if (await reconcile.Set<PersonalExpensePayment>().AsNoTracking().AnyAsync(x =>
                     x.ExpenseId == expenseId && x.PersonalOwnerId == credential.Actor, ct)) throw AlreadyPaid();
-            throw Conflict("EXPENSE_CONCURRENCY_RETRY", "A despesa ou a autorização mudou ao mesmo tempo. Consulte o comando antes de tentar novamente.");
+            throw BusinessException.Conflict("EXPENSE_CONCURRENCY_RETRY", "A despesa ou a autorização mudou ao mesmo tempo. Consulte o comando antes de tentar novamente.");
         }
     }
 
@@ -305,10 +305,7 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
     private PersonalExpenseDto Map(PersonalExpense expense, PersonalExpensePayment? payment) => new(expense.Id,
         expense.AmountCents, expense.Currency, expense.OccurrenceDate, expense.Category, expense.Description,
         payment is null ? "Planned" : "Paid", expense.CreatedAtUtc, payment?.PaidAtUtc,
-        payment is null ? null : payment.PaidOn ?? LocalDay(payment.PaidAtUtc));
-
-    private DateOnly LocalDay(DateTime utc) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(
-        DateTime.SpecifyKind(utc, DateTimeKind.Utc), agendaClock.Zone));
+        payment is null ? null : payment.PaidOn ?? agendaClock.LocalDay(payment.PaidAtUtc));
 
     private static Candidate ValidateCreate(CreatePersonalExpenseInput input)
     {
@@ -345,9 +342,7 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
     private static BusinessException PaidOnInvalid() => new(400, "EXPENSE_PAID_ON_INVALID",
         "A data do pagamento não pode ser depois de hoje.");
 
-    private static BusinessException Mismatch() => Conflict("EXPENSE_COMMAND_MISMATCH", "A chave já foi usada com dados ou comando diferentes.");
+    private static BusinessException Mismatch() => BusinessException.Conflict("EXPENSE_COMMAND_MISMATCH", "A chave já foi usada com dados ou comando diferentes.");
 
-    private static BusinessException AlreadyPaid() => Conflict("EXPENSE_ALREADY_PAID", "A despesa já foi marcada como paga.");
-
-    private static BusinessException Conflict(string code, string message) => new(409, code, message);
+    private static BusinessException AlreadyPaid() => BusinessException.Conflict("EXPENSE_ALREADY_PAID", "A despesa já foi marcada como paga.");
 }

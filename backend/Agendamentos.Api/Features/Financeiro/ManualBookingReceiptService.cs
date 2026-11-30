@@ -147,7 +147,7 @@ public sealed class ManualBookingReceiptService(IDbContextFactory<AppDbContext> 
             EnsureExpectations(data, input);
             EnsureWritable(data);
             if (await db.Set<ManualBookingReceipt>().AnyAsync(x => x.BookingId == bookingId, ct))
-                throw Conflict("RECEIPT_ALREADY_CONFIRMED", "O atendimento já tem um recebimento declarado.");
+                throw BusinessException.Conflict("RECEIPT_ALREADY_CONFIRMED", "O atendimento já tem um recebimento declarado.");
             var proof = await SelectPaidProofAsync(db, credential.Actor, data.Booking.CompanyId, kind,
                 clock.GetUtcNow().UtcDateTime, ct) ?? throw PaidRequired(kind);
             await LockPaidProofAsync(db, proof, ct);
@@ -214,7 +214,7 @@ public sealed class ManualBookingReceiptService(IDbContextFactory<AppDbContext> 
                 await credential.VerifyAsync(check, clock, ct);
                 return Map(existing);
             }
-            throw Conflict("RECEIPT_CONCURRENCY_RETRY", "O atendimento ou a autorização mudou ao mesmo tempo. Consulte o resultado antes de tentar novamente.");
+            throw BusinessException.Conflict("RECEIPT_CONCURRENCY_RETRY", "O atendimento ou a autorização mudou ao mesmo tempo. Consulte o resultado antes de tentar novamente.");
         }
     }
 
@@ -234,7 +234,7 @@ public sealed class ManualBookingReceiptService(IDbContextFactory<AppDbContext> 
         var booking = await db.ContextBookings.AsNoTracking().Include(x => x.Customer).Include(x => x.Professional)
             .SingleOrDefaultAsync(x => x.Id == bookingId, ct) ?? throw BusinessException.NotFound();
         if (booking.Customer.CompanyId != booking.CompanyId || booking.Customer.PersonalOwnerId != booking.PersonalOwnerId)
-            throw Conflict("FINANCIAL_SNAPSHOT_INCONSISTENT", "O cliente não pertence ao contexto do atendimento.");
+            throw BusinessException.Conflict("FINANCIAL_SNAPSHOT_INCONSISTENT", "O cliente não pertence ao contexto do atendimento.");
         return new(booking, await BookingFinancialSnapshotService.ReadVerifiedEvidenceAsync(db, booking, ct));
     }
 
@@ -296,7 +296,7 @@ public sealed class ManualBookingReceiptService(IDbContextFactory<AppDbContext> 
     private static async Task EnsureReceiverAsync(AppDbContext db, Guid actor, BookingData data,
         ManualReceiptReceiverKind kind, Guid receiverUserId, CancellationToken ct)
     {
-        if (receiverUserId != actor) throw Conflict("RECEIPT_RECEIVER_MISMATCH", "Quem confirma deve ser quem recebeu.");
+        if (receiverUserId != actor) throw BusinessException.Conflict("RECEIPT_RECEIVER_MISMATCH", "Quem confirma deve ser quem recebeu.");
         var booking = data.Booking;
         var allowed = kind switch
         {
@@ -403,7 +403,7 @@ public sealed class ManualBookingReceiptService(IDbContextFactory<AppDbContext> 
     private static void EnsureWritable(BookingData data)
     {
         var reason = BlockingReasons(data).FirstOrDefault();
-        if (reason is not null) throw Conflict(reason, "O atendimento não permite declarar este recebimento. Consulte os impedimentos.");
+        if (reason is not null) throw BusinessException.Conflict(reason, "O atendimento não permite declarar este recebimento. Consulte os impedimentos.");
     }
 
     private static ManualReceiptReceiverKind ValidateInput(ConfirmManualBookingReceiptInput input)
@@ -423,11 +423,11 @@ public sealed class ManualBookingReceiptService(IDbContextFactory<AppDbContext> 
     private static void EnsureExpectations(BookingData data, ConfirmManualBookingReceiptInput input)
     {
         var booking = data.Booking;
-        if (data.Evidence.Snapshot is null) throw Conflict("FINANCIAL_SNAPSHOT_REQUIRED", "O atendimento não possui preço capturado verificável.");
+        if (data.Evidence.Snapshot is null) throw BusinessException.Conflict("FINANCIAL_SNAPSHOT_REQUIRED", "O atendimento não possui preço capturado verificável.");
         if (input.ExpectedPriceCents != data.Evidence.Snapshot.PriceCents || input.ExpectedCustomerId != booking.CustomerId ||
             input.ExpectedServiceId != booking.ServiceId || input.ExpectedCustomerName != booking.Customer.Name ||
             input.ExpectedServiceName != booking.ServiceName)
-            throw Conflict("RECEIPT_EXPECTATION_MISMATCH", "Os dados mudaram. Consulte a prévia e confirme novamente.");
+            throw BusinessException.Conflict("RECEIPT_EXPECTATION_MISMATCH", "Os dados mudaram. Consulte a prévia e confirme novamente.");
     }
 
     private static (ManualReceiptPaymentMethod? Method, long Discount) ValidatePayment(ConfirmManualBookingReceiptInput input)
@@ -453,7 +453,7 @@ public sealed class ManualBookingReceiptService(IDbContextFactory<AppDbContext> 
             receipt.CustomerName != input.ExpectedCustomerName || receipt.ServiceId != input.ExpectedServiceId ||
             receipt.ServiceName != input.ExpectedServiceName || receipt.PaymentMethod != payment.Method ||
             receipt.DiscountCents != payment.Discount)
-            throw Conflict("RECEIPT_COMMAND_MISMATCH", "A chave já foi usada com dados diferentes.");
+            throw BusinessException.Conflict("RECEIPT_COMMAND_MISMATCH", "A chave já foi usada com dados diferentes.");
     }
 
     private static Task<ManualBookingReceipt?> OwnCommandAsync(AppDbContext db, Guid actor, Guid command,
@@ -495,8 +495,6 @@ public sealed class ManualBookingReceiptService(IDbContextFactory<AppDbContext> 
     private static BusinessException PaidRequired(ManualReceiptReceiverKind kind) => kind == ManualReceiptReceiverKind.CompanyCash
         ? new(403, "COMPANY_PAID_CYCLE_REQUIRED", "Uma nova declaração exige o direito financeiro pago da modalidade escolhida.")
         : PlanEntitlementPolicy.FinanceBlocked();
-
-    private static BusinessException Conflict(string code, string message) => new(409, code, message);
 
     internal static bool Concurrent(Exception error)
     {
