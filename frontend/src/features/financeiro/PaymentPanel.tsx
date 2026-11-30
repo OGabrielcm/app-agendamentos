@@ -101,15 +101,6 @@ export default function PaymentPanel({
         failed();
         return;
       }
-      if (preview.priceCents !== price) {
-        setError(
-          preview.priceCents === null
-            ? reasonText.FINANCIAL_SNAPSHOT_REQUIRED
-            : `O valor deste atendimento mudou para ${centsLabel(preview.priceCents)}. Confira o total e confirme de novo.`,
-        );
-        failed();
-        return;
-      }
       await api(
         `/api/v2/financeiro/atendimentos/${item.bookingId}/recebimento`,
         json("POST", {
