@@ -8,6 +8,7 @@ using Agendamentos.Api.Models;
 using Agendamentos.Api.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using static Agendamentos.Api.Seed.PersonalDemoAgenda;
 
 namespace Agendamentos.Api.Seed;
 
@@ -86,6 +87,13 @@ public sealed class PresentationDemoSeed(AppDbContext db, UserManager<Usuario> u
         (1, 5, "Aluguel", "Aluguel do espaço"), (2, 10, "Internet", "Internet e telefone"),
         (3, 15, "Material", "Lâminas, pomadas e produtos"), (4, 22, "Equipamento", "Manutenção das máquinas")
     ];
+    private static readonly PersonalDemoAgendaOptions AgendaOptions = new(Slots, 50, Methods, 4,
+        (owner, index) => SeedId(owner, "recebimento", index),
+        [
+            (5, new TimeOnly(14, 0), new TimeOnly(17, 0), "Curso de visagismo"),
+            (12, new TimeOnly(9, 0), new TimeOnly(12, 0), "Manutenção das máquinas")
+        ],
+        (owner, date, start) => SeedId(owner, "bloqueio", date.DayNumber * 100 + start.Hour));
 
     public async Task<PresentationDemoResult> RunAsync(string email, CancellationToken ct)
     {
@@ -109,13 +117,14 @@ public sealed class PresentationDemoSeed(AppDbContext db, UserManager<Usuario> u
         var services = await EnsureServicesAsync(owner, ct);
         await EnsureProfileAsync(owner, now, ct);
 
+        var agenda = new PersonalDemoAgenda(db, agendaClock, bookings, receipts, AgendaOptions, owner);
         var today = DateOnly.FromDateTime(agendaClock.LocalNow);
-        await FinishStaleAsync(owner, now, ct);
-        await EnsureHistoryAsync(owner, today, customers, services, ct);
-        await EnsureReceiptsAsync(owner, today, customers, ct);
+        await agenda.FinishStaleAsync(now, ct);
+        await EnsureHistoryAsync(agenda, owner, today, customers, services, ct);
+        await agenda.EnsureReceiptsAsync(today, customers, ct);
         await EnsureExpensesAsync(owner, today, now, ct);
-        await EnsureBlocksAsync(owner, today, now, ct);
-        await EnsureFutureAsync(owner, today, now, customers, services, ct);
+        await agenda.EnsureBlocksAsync(today, now, ct);
+        await EnsureFutureAsync(agenda, owner, today, now, customers, services, ct);
 
         var all = db.ContextBookings.AsNoTracking().Where(x => x.PersonalOwnerId == owner);
         return new(customers.Length, services.Length,
@@ -206,32 +215,7 @@ public sealed class PresentationDemoSeed(AppDbContext db, UserManager<Usuario> u
         db.ChangeTracker.Clear();
     }
 
-    private static int Hash(DateOnly date, int slot) => (int)(((long)date.DayNumber * 7919 + slot * 104729L) % 1000);
-
-    private static bool WorkingDay(DateOnly date) => date.DayOfWeek is >= DayOfWeek.Tuesday and <= DayOfWeek.Saturday;
-
-    // Metade dos atendimentos vai para 12 clientes fiéis, como numa barbearia de bairro.
-    private static int Customer(int hash, int count) => hash % 100 < 50 ? hash % 12 : hash % count;
-
-    private static int Service(int hash, int slot, int count) => (hash / 7 + slot) % count;
-
-    /// <summary>Atendimentos que eram futuros numa execução anterior e já passaram recebem um resultado.</summary>
-    private async Task FinishStaleAsync(Guid owner, DateTime now, CancellationToken ct)
-    {
-        var stale = await db.ContextBookings.AsNoTracking()
-            .Where(x => x.PersonalOwnerId == owner && x.Status == ContextBookingStatus.Agendado && x.EndsAtUtc < now)
-            .Select(x => new { x.Id, x.Date, x.StartTime }).ToListAsync(ct);
-        foreach (var booking in stale)
-        {
-            var slot = Array.IndexOf(Slots, booking.StartTime);
-            var status = Hash(booking.Date, slot) % 17 == 0 ? ContextBookingStatus.NaoCompareceu : ContextBookingStatus.Concluido;
-            try { await bookings.PersonalFinishAsync(owner, booking.Id, status, ct); }
-            catch (BusinessException) { }
-            db.ChangeTracker.Clear();
-        }
-    }
-
-    private async Task EnsureHistoryAsync(Guid owner, DateOnly today, (Guid Id, string Name)[] customers,
+    private async Task EnsureHistoryAsync(PersonalDemoAgenda agenda, Guid owner, DateOnly today, (Guid Id, string Name)[] customers,
         (Guid Id, string Name, int Minutes, decimal Price)[] services, CancellationToken ct)
     {
         var first = new DateOnly(today.Year, today.Month, 1).AddMonths(-HistoryMonths);
@@ -260,7 +244,7 @@ public sealed class PresentationDemoSeed(AppDbContext db, UserManager<Usuario> u
                     var service = services[Service(hash, slot, services.Length)];
                     var end = start.AddMinutes(service.Minutes);
                     if (hash >= busy || taken.Any(x => x.Date == date && x.StartTime < end && x.EndTime > start)) continue;
-                    var customer = customers[Customer(hash, customers.Length)];
+                    var customer = customers[agenda.Customer(hash, customers.Length)];
                     var status = hash % 17 == 0 ? ContextBookingStatus.NaoCompareceu :
                         hash % 19 == 0 ? ContextBookingStatus.Cancelado : ContextBookingStatus.Concluido;
                     var startsAt = TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(start), agendaClock.Zone);
@@ -293,37 +277,6 @@ public sealed class PresentationDemoSeed(AppDbContext db, UserManager<Usuario> u
             }
             await db.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
-            db.ChangeTracker.Clear();
-        }
-    }
-
-    private async Task EnsureReceiptsAsync(Guid owner, DateOnly today, (Guid Id, string Name)[] customers, CancellationToken ct)
-    {
-        var stamp = await db.Users.AsNoTracking().Where(x => x.Id == owner).Select(x => x.SecurityStamp).SingleAsync(ct);
-        var credential = new PersonalExportCredential(owner, stamp ?? "", false, null, null);
-        var pending = await db.ContextBookings.AsNoTracking()
-            .Where(x => x.PersonalOwnerId == owner && x.Status == ContextBookingStatus.Concluido &&
-                !db.Set<ManualBookingReceipt>().Any(r => r.BookingId == x.Id))
-            .OrderBy(x => x.StartsAtUtc).ToListAsync(ct);
-        foreach (var booking in pending)
-        {
-            var slot = Math.Max(0, Array.IndexOf(Slots, booking.StartTime));
-            var hash = Hash(booking.Date, slot);
-            // Parte dos atendimentos recentes fica sem pagamento, para a lista "A receber" ter o que cobrar.
-            if (hash % 25 == 0 || (today.DayNumber - booking.Date.DayNumber <= 4 && hash % 3 == 0)) continue;
-            var customer = customers.FirstOrDefault(x => x.Id == booking.CustomerId);
-            if (customer.Id == Guid.Empty) continue;
-            var command = SeedId(owner, "recebimento", booking.Date.DayNumber * 10 + slot);
-            try
-            {
-                await receipts.ConfirmAsync(credential, booking.Id, new ConfirmManualBookingReceiptInput(command,
-                    "Personal", owner, checked((long)(booking.Price * 100m)), customer.Id, customer.Name,
-                    booking.ServiceId, booking.ServiceName, Methods[hash % Methods.Length],
-                    hash % 23 == 0 ? 1000 : 0), ct);
-            }
-            catch (BusinessException) { db.ChangeTracker.Clear(); continue; }
-            await db.Database.ExecuteSqlInterpolatedAsync(
-                $"UPDATE \"ManualBookingReceipts\" SET \"ConfirmedAtUtc\" = {booking.EndsAtUtc.AddMinutes(5 + hash % 50)} WHERE \"CommandId\" = {command} AND \"PersonalOwnerId\" = {owner}", ct);
             db.ChangeTracker.Clear();
         }
     }
@@ -380,40 +333,7 @@ public sealed class PresentationDemoSeed(AppDbContext db, UserManager<Usuario> u
         }
     }
 
-    private async Task EnsureBlocksAsync(Guid owner, DateOnly today, DateTime now, CancellationToken ct)
-    {
-        foreach (var (offset, start, end, reason) in new[]
-        {
-            (5, new TimeOnly(14, 0), new TimeOnly(17, 0), "Curso de visagismo"),
-            (12, new TimeOnly(9, 0), new TimeOnly(12, 0), "Manutenção das máquinas")
-        })
-        {
-            var date = today.AddDays(offset);
-            while (!WorkingDay(date)) date = date.AddDays(1);
-            var startsAt = TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(start), agendaClock.Zone);
-            var endsAt = TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(end), agendaClock.Zone);
-            if (await db.Set<PersonalTimeBlock>().AnyAsync(x => x.OwnerId == owner && x.StartsAtUtc < endsAt && x.EndsAtUtc > startsAt, ct) ||
-                await db.ContextBookings.AnyAsync(x => x.ProfessionalId == owner && x.Status != ContextBookingStatus.Cancelado &&
-                    x.StartsAtUtc < endsAt && x.EndsAtUtc > startsAt, ct))
-                continue;
-            db.Set<PersonalTimeBlock>().Add(new PersonalTimeBlock
-            {
-                Id = SeedId(owner, "bloqueio", date.DayNumber * 100 + start.Hour),
-                OwnerId = owner,
-                Date = date,
-                StartTime = start,
-                EndTime = end,
-                StartsAtUtc = startsAt,
-                EndsAtUtc = endsAt,
-                Reason = reason,
-                CreatedAtUtc = now
-            });
-            await db.SaveChangesAsync(ct);
-            db.ChangeTracker.Clear();
-        }
-    }
-
-    private async Task EnsureFutureAsync(Guid owner, DateOnly today, DateTime now, (Guid Id, string Name)[] customers,
+    private async Task EnsureFutureAsync(PersonalDemoAgenda agenda, Guid owner, DateOnly today, DateTime now, (Guid Id, string Name)[] customers,
         (Guid Id, string Name, int Minutes, decimal Price)[] services, CancellationToken ct)
     {
         for (var offset = 0; offset <= FutureDays; offset++)
@@ -431,7 +351,7 @@ public sealed class PresentationDemoSeed(AppDbContext db, UserManager<Usuario> u
                 {
                     // A própria agenda recusa conflito com bloqueio ou outro atendimento.
                     var created = await bookings.PersonalCreateAsync(owner, new CreateContextBookingInput(
-                        customers[Customer(hash, customers.Length)].Id,
+                        customers[agenda.Customer(hash, customers.Length)].Id,
                         services[Service(hash, slot, services.Length)].Id, date, start), ct);
                     if (offset <= 2 && hash % 2 == 0)
                         await db.ContextBookings.Where(x => x.Id == created.Id)
