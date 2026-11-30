@@ -19,6 +19,8 @@ Próximas fases e decisões pendentes: [plano de lançamento](docs/planejamento/
 | 3 | Vários serviços, foto e planos | [#143](https://github.com/OGabrielcm/app-agendamentos/pull/143): três propostas aguardando as decisões abertas de Gabriel |
 | 4 | Produção | Corte, regra de promoção do staging e domínios em atendaly.com (ver Bloqueios) |
 
+Pendências do loop de limpeza ([#209](https://github.com/OGabrielcm/app-agendamentos/pull/209)): [plano de ação](docs/planejamento/plano-acao-pendencias-limpeza-2026-11-30.md), com bugs pré-existentes priorizados, itens gated e a decisão pendente sobre o código congelado de empresa.
+
 Frente congelada pela [ADR-79](ADR.md#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge): [#97](https://github.com/OGabrielcm/app-agendamentos/pull/97). Não retomar sem pedido explícito de Gabriel. [Lista atual de PRs abertas](https://github.com/OGabrielcm/app-agendamentos/pulls?q=is%3Apr+is%3Aopen).
 
 ## Bloqueios e limites
