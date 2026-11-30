@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { Api } from "../../shared/api";
 import { ApiError, json, message, uncertainMessage } from "../../shared/api";
@@ -41,7 +41,11 @@ export default function PaymentPanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState("");
-  const item = items.find((entry) => entry.bookingId === bookingId) ?? items[0];
+  const found = items.find((entry) => entry.bookingId === bookingId);
+  const lastItem = useRef(found ?? items[0]);
+  if (found) lastItem.current = found;
+  const item = found ?? lastItem.current;
+  const options = found ? items : [item, ...items];
   const price = item.priceCents ?? 0;
   const total = price - discount;
   const change = given - total;
@@ -151,7 +155,7 @@ export default function PaymentPanel({
             value={item.bookingId}
             onChange={(event) => setBookingId(event.target.value)}
           >
-            {items.map((entry) => (
+            {options.map((entry) => (
               <option key={entry.bookingId} value={entry.bookingId}>
                 {entry.customerName} · {entry.serviceName} ·{" "}
                 {financeShortDay(entry.date)}
