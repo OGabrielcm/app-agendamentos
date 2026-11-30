@@ -474,3 +474,76 @@ for (const company of companies.slice(2)) {
     expect(calls).toBe(0);
   });
 }
+
+test("falha temporária ao atualizar mantém a lista anterior do mesmo acordo", async ({
+  page,
+}) => {
+  const cursors: (string | null)[] = [];
+  await app(page, async (route) => {
+    cursors.push(new URL(route.request().url()).searchParams.get("cursor"));
+    await respond(
+      route,
+      cursors.length === 2
+        ? {
+            codigo: "FALHA",
+            mensagem: "Auditoria temporariamente indisponível.",
+          }
+        : result(
+            companies[0].id,
+            [cursors.length === 1 ? entries[0] : entries[2]],
+            null,
+          ),
+      cursors.length === 2 ? 503 : 200,
+    );
+  });
+  await panel(page)
+    .getByRole("button", { name: "Consultar auditoria profissional" })
+    .click();
+  await expect(panel(page).locator("article")).toHaveCount(1);
+  await panel(page)
+    .getByRole("button", { name: "Atualizar auditoria" })
+    .click();
+  await expect(panel(page).getByRole("alert")).toContainText(
+    "Auditoria temporariamente indisponível.",
+  );
+  await expect(panel(page).locator("article")).toHaveCount(1);
+  await expect(panel(page)).toContainText(entries[0].recursoId.slice(0, 8));
+  await panel(page).getByRole("button", { name: "Tentar novamente" }).click();
+  await expect(panel(page)).toContainText(entries[2].recursoId.slice(0, 8));
+  await expect(panel(page)).not.toContainText(entries[0].recursoId.slice(0, 8));
+  await expect(panel(page).getByRole("alert")).toHaveCount(0);
+  expect(cursors).toEqual([null, null, null]);
+});
+
+for (const failure of ["403", "resposta incompatível"] as const) {
+  test(`${failure} ao atualizar retira a lista anterior`, async ({ page }) => {
+    let calls = 0;
+    await app(page, async (route) => {
+      calls += 1;
+      if (calls === 1)
+        await respond(route, result(companies[0].id, [entries[0]], null));
+      else if (failure === "403")
+        await respond(
+          route,
+          { codigo: "SEM_ACESSO", mensagem: "Acesso atual não confirmado." },
+          403,
+        );
+      else await respond(route, result(companies[1].id, [entries[1]], null));
+    });
+    await panel(page)
+      .getByRole("button", { name: "Consultar auditoria profissional" })
+      .click();
+    await expect(panel(page).locator("article")).toHaveCount(1);
+    await panel(page)
+      .getByRole("button", { name: "Atualizar auditoria" })
+      .click();
+    await expect(panel(page).getByRole("alert")).toBeVisible();
+    await expect(panel(page).locator("article")).toHaveCount(0);
+    await expect(
+      panel(page).getByRole("button", {
+        name: "Consultar auditoria profissional",
+      }),
+    ).toBeVisible();
+    expect(calls).toBe(2);
+  });
+}
