@@ -1,15 +1,10 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import {
-  ApiError,
-  json,
-  message,
-  uncertainMessage,
-  useQuery,
-} from "../../shared/api";
+import { ApiError, json, useQuery, failureMessage } from "../../shared/api";
 import type { Api } from "../../shared/api";
 import { ErrorBox, Spinner } from "../../shared/components/UI";
 import { clock, dateLabel } from "../../shared/time";
+import { statusText } from "./proposalStatus";
 
 type Proposal = {
   id: string;
@@ -44,13 +39,6 @@ type Props = {
   currentSpaceId?: string;
   canTransfer?: boolean;
   catalogMode?: string;
-};
-const statusText: Record<string, string> = {
-  Pending: "Aguardando resposta do cliente",
-  Accepted: "Aceita pelo cliente",
-  Rejected: "Recusada pelo cliente",
-  Expired: "Prazo encerrado",
-  Invalidated: "Interrompida após mudança no atendimento",
 };
 
 function ProposalPanel({
@@ -128,7 +116,7 @@ function ProposalPanel({
     } catch (cause) {
       const unknown = cause instanceof ApiError && cause.uncertain;
       setUncertain(unknown);
-      setError(unknown ? uncertainMessage : message(cause));
+      setError(failureMessage(cause));
       if (unknown) lookup.reload();
     } finally {
       setBusy(false);
@@ -146,7 +134,7 @@ function ProposalPanel({
     } catch (cause) {
       const unknown = cause instanceof ApiError && cause.uncertain;
       setUncertain(unknown);
-      setError(unknown ? uncertainMessage : message(cause));
+      setError(failureMessage(cause));
       if (unknown) lookup.reload();
     } finally {
       setBusy(false);
