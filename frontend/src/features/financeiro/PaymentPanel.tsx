@@ -62,6 +62,10 @@ export default function PaymentPanel({
       setError(reasonText.FINANCIAL_SNAPSHOT_REQUIRED);
       return;
     }
+    if (price === 0) {
+      setError(reasonText.ZERO_PRICE_DECISION_PENDING);
+      return;
+    }
     if (discount >= price) {
       setError("O desconto precisa ser menor que o valor do serviço.");
       return;
@@ -93,6 +97,15 @@ export default function PaymentPanel({
         setError(
           reasons.map((reason) => reasonText[reason] ?? reason).join(" ") ||
             "Não é possível registrar este pagamento agora.",
+        );
+        failed();
+        return;
+      }
+      if (preview.priceCents !== price) {
+        setError(
+          preview.priceCents === null
+            ? reasonText.FINANCIAL_SNAPSHOT_REQUIRED
+            : `O valor deste atendimento mudou para ${centsLabel(preview.priceCents)}. Confira o total e confirme de novo.`,
         );
         failed();
         return;
