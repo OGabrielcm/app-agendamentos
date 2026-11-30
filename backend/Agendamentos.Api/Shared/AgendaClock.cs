@@ -8,4 +8,8 @@ public sealed class AgendaClock(TimeProvider time, IOptions<AgendaOptions> optio
     public string ZoneId => options.Value.TimeZoneId;
     public TimeZoneInfo Zone => TimeZoneInfo.FindSystemTimeZoneById(ZoneId);
     public DateTime LocalNow => TimeZoneInfo.ConvertTimeFromUtc(time.GetUtcNow().UtcDateTime, Zone);
+
+    public (DateTime StartUtc, DateTime EndUtc) DayRangeUtc(DateOnly from, DateOnly to) =>
+        (TimeZoneInfo.ConvertTimeToUtc(from.ToDateTime(TimeOnly.MinValue), Zone),
+            TimeZoneInfo.ConvertTimeToUtc(to.AddDays(1).ToDateTime(TimeOnly.MinValue), Zone));
 }

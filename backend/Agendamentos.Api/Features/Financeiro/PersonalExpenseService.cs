@@ -2,17 +2,15 @@ using System.Data;
 using System.Globalization;
 using System.Text;
 using Agendamentos.Api.Accounts;
-using Agendamentos.Api.Configuration;
 using Agendamentos.Api.Data;
 using Agendamentos.Api.Services;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 
 namespace Agendamentos.Api.Finance;
 
 public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> contexts, TimeProvider clock,
-    IOptions<AgendaOptions> options)
+    AgendaClock agendaClock)
 {
     public const string CreatedAction = "DespesaPessoal.Criada";
     public const string MarkedPaidAction = "DespesaPessoal.MarcadaPaga";
@@ -311,8 +309,10 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
         payment is null ? "Planned" : "Paid", expense.CreatedAtUtc, payment?.PaidAtUtc,
         payment is null ? null : payment.PaidOn ?? LocalDay(payment.PaidAtUtc));
 
+    private TimeZoneInfo? zone;
+
     private DateOnly LocalDay(DateTime utc) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(
-        DateTime.SpecifyKind(utc, DateTimeKind.Utc), TimeZoneInfo.FindSystemTimeZoneById(options.Value.TimeZoneId)));
+        DateTime.SpecifyKind(utc, DateTimeKind.Utc), zone ??= agendaClock.Zone));
 
     private static Candidate ValidateCreate(CreatePersonalExpenseInput input)
     {

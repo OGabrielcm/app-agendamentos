@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Data;
+using System.Linq.Expressions;
 using Agendamentos.Api.Accounts;
 using Agendamentos.Api.Communications;
 using Agendamentos.Api.Companies;
@@ -64,18 +65,12 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
         return await db.ContextBookings.AsNoTracking()
             .Where(x => x.PersonalOwnerId == actor && x.Date >= from && x.Date <= to)
             .OrderBy(x => x.Date).ThenBy(x => x.StartTime).ThenBy(x => x.Id)
-            .Select(x => new ContextBookingDto(x.Id, x.CustomerId, x.Customer.Name, x.ServiceId,
-                x.ServiceName, x.DurationMinutes, x.Price, x.Date, x.StartTime, x.EndTime,
-                x.Status.ToString(), x.LateCancellation, x.SeriesId, x.SeriesIndex, x.Note,
-                x.ConfirmedAtUtc, x.ArrivedAtUtc)).ToListAsync(ct);
+            .Select(Projection).ToListAsync(ct);
     }
 
     public async Task<ContextBookingDto> PersonalGetAsync(Guid actor, Guid id, CancellationToken ct) =>
         await db.ContextBookings.AsNoTracking().Where(x => x.PersonalOwnerId == actor && x.Id == id)
-            .Select(x => new ContextBookingDto(x.Id, x.CustomerId, x.Customer.Name, x.ServiceId,
-                x.ServiceName, x.DurationMinutes, x.Price, x.Date, x.StartTime, x.EndTime,
-                x.Status.ToString(), x.LateCancellation, x.SeriesId, x.SeriesIndex, x.Note,
-                x.ConfirmedAtUtc, x.ArrivedAtUtc)).SingleOrDefaultAsync(ct) ?? throw BusinessException.NotFound();
+            .Select(Projection).SingleOrDefaultAsync(ct) ?? throw BusinessException.NotFound();
 
     public async Task<ContextBookingDto> PersonalCreateAsync(Guid actor, CreateContextBookingInput input, CancellationToken ct,
         int? expectedDurationMinutes = null, Guid? confirmationId = null)
@@ -486,6 +481,11 @@ public sealed class ContextBookingService(AppDbContext db, AgendaClock agendaClo
         }
         return null;
     }
+
+    private static readonly Expression<Func<ContextBooking, ContextBookingDto>> Projection = x =>
+        new(x.Id, x.CustomerId, x.Customer.Name, x.ServiceId, x.ServiceName, x.DurationMinutes, x.Price, x.Date,
+            x.StartTime, x.EndTime, x.Status.ToString(), x.LateCancellation, x.SeriesId, x.SeriesIndex, x.Note,
+            x.ConfirmedAtUtc, x.ArrivedAtUtc);
 
     private static DateTime Truncate(DateTimeOffset instant) =>
         new(instant.UtcTicks - instant.UtcTicks % 10, DateTimeKind.Utc);

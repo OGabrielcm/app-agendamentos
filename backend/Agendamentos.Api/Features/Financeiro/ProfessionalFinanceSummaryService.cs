@@ -1,11 +1,9 @@
 using System.Data;
 using Agendamentos.Api.Accounts;
-using Agendamentos.Api.Configuration;
 using Agendamentos.Api.Contexts;
 using Agendamentos.Api.Data;
 using Agendamentos.Api.Services;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 
 namespace Agendamentos.Api.Finance;
 
@@ -21,7 +19,7 @@ public sealed record FinanceSummaryDto(DateOnly From, DateOnly To, string TimeZo
     IReadOnlyList<FinanceItemDto> Receivables, IReadOnlyList<FinanceItemDto> Movements);
 
 public sealed class ProfessionalFinanceSummaryService(IDbContextFactory<AppDbContext> contexts, TimeProvider clock,
-    IOptions<AgendaOptions> options)
+    AgendaClock agendaClock)
 {
     private static readonly string[] Methods = ["Pix", "Credito", "Debito", "Dinheiro", "NaoInformado"];
     private static readonly DateOnly FirstDate = new(2000, 1, 1);
@@ -32,9 +30,8 @@ public sealed class ProfessionalFinanceSummaryService(IDbContextFactory<AppDbCon
     {
         if (from is not DateOnly start || to is not DateOnly end || end < start || start < FirstDate || end > LastDate)
             throw BusinessException.Invalid();
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(options.Value.TimeZoneId);
-        var startUtc = TimeZoneInfo.ConvertTimeToUtc(start.ToDateTime(TimeOnly.MinValue), zone);
-        var endUtc = TimeZoneInfo.ConvertTimeToUtc(end.AddDays(1).ToDateTime(TimeOnly.MinValue), zone);
+        var zone = agendaClock.Zone;
+        var (startUtc, endUtc) = agendaClock.DayRangeUtc(start, end);
         var actor = credential.Actor;
         await using var db = await contexts.CreateDbContextAsync(ct);
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
@@ -90,7 +87,7 @@ public sealed class ProfessionalFinanceSummaryService(IDbContextFactory<AppDbCon
         var paidByDay = paid.GroupBy(x => LocalDay(x.PaidAtUtc!.Value))
             .ToDictionary(x => x.Key, x => x.Sum(item => item.AmountCents ?? 0));
 
-        return new(start, end, options.Value.TimeZoneId,
+        return new(start, end, agendaClock.ZoneId,
             Sum(paid),
             Sum(receivable),
             Sum(inRange.Where(x => x.Status == "Agendado")),
