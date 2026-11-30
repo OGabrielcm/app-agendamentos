@@ -5,6 +5,7 @@ import {
   message,
   uncertainMessage,
   useQuery,
+  failureMessage,
 } from "../../shared/api";
 import type { Api } from "../../shared/api";
 import {
@@ -71,12 +72,7 @@ export default function MyFinancialAgreements({ api }: { api: Api }) {
       setError("");
       history.reload();
     } catch (cause) {
-      if (alive.current)
-        setError(
-          cause instanceof ApiError && cause.uncertain
-            ? uncertainMessage
-            : message(cause),
-        );
+      if (alive.current) setError(failureMessage(cause));
     } finally {
       writing.current = false;
       if (alive.current) setBusy(false);

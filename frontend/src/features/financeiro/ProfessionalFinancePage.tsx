@@ -10,7 +10,7 @@ import {
   useQuery,
 } from "../../shared/api";
 import { ErrorBox, Icon, Modal, Spinner } from "../../shared/components/UI";
-import { centsLabel, plural } from "../../shared/format";
+import { centsInput, centsLabel, plural } from "../../shared/format";
 import { digits } from "../../shared/phone";
 import { dateLabel, moveDay, officeStamp, today } from "../../shared/time";
 import { whatsappLink } from "../agenda/agendaModel";
@@ -127,10 +127,6 @@ const reasonText: Record<string, string> = {
     "Atendimento com preço zero não pode ser registrado.",
   BOOKING_NOT_CONCLUDED: "O atendimento ainda não foi concluído.",
 };
-const centsInput = (cents: number) =>
-  cents
-    ? (cents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })
-    : "";
 const shortDay = (date: string) =>
   dateLabel(date, { weekday: "short", day: "numeric", month: "short" });
 

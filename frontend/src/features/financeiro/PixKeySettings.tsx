@@ -1,13 +1,7 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import type { Api } from "../../shared/api";
-import {
-  ApiError,
-  json,
-  message,
-  uncertainMessage,
-  useQuery,
-} from "../../shared/api";
+import { json, useQuery, failureMessage } from "../../shared/api";
 import { ErrorBox, Spinner } from "../../shared/components/UI";
 
 export const pixKeyPath = "/api/v2/financeiro/chave-pix";
@@ -62,11 +56,7 @@ export default function PixKeySettings({ api }: { api: Api }) {
       setNotice(key ? "Chave Pix salva." : "Chave Pix removida.");
       stored.reload();
     } catch (cause) {
-      setError(
-        cause instanceof ApiError && cause.uncertain
-          ? uncertainMessage
-          : message(cause),
-      );
+      setError(failureMessage(cause));
       stored.reload();
     } finally {
       setBusy(false);

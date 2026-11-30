@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { duration, whatsappLink } from "../src/features/agenda/agendaModel.ts";
-import { centsLabel, plural, reais } from "../src/shared/format.ts";
-import { clock, instantLabel } from "../src/shared/time.ts";
+import { centsInput, centsLabel, plural, reais } from "../src/shared/format.ts";
+import { clock, instantLabel, shortDay } from "../src/shared/time.ts";
 
 const NBSP = " ";
 
@@ -102,4 +102,16 @@ test("link de WhatsApp acrescenta 55 só a 10 ou 11 dígitos", () => {
   );
   assert.equal(whatsappLink("85999990000", ""), "https://wa.me/5585999990000");
   assert.equal(whatsappLink("85999990000"), "https://wa.me/5585999990000");
+});
+
+test("centsInput formata em pt-BR e vazio para zero", () => {
+  assert.equal(centsInput(0), "");
+  assert.equal(centsInput(1), "0,01");
+  assert.equal(centsInput(150), "1,50");
+  assert.equal(centsInput(123456), "1.234,56");
+});
+
+test("shortDay abrevia sem pontos", () => {
+  assert.equal(shortDay("2026-11-30"), "seg, 30 de nov");
+  assert.equal(shortDay("2026-09-05"), "sáb, 5 de set");
 });

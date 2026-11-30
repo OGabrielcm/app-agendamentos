@@ -8,6 +8,7 @@ import {
   dateLabel,
   moveDay,
   officeStamp,
+  shortDay,
   today,
 } from "../../shared/time";
 import WeekGrid from "./WeekGrid";
@@ -66,11 +67,6 @@ const longDay = (date: string) =>
   dateLabel(date, { weekday: "long", day: "numeric", month: "long" }).replace(
     /^./,
     (c) => c.toUpperCase(),
-  );
-const shortDay = (date: string) =>
-  dateLabel(date, { weekday: "short", day: "numeric", month: "short" }).replace(
-    /\./g,
-    "",
   );
 function relativeDay(date: string, current: string) {
   const days = Math.round(

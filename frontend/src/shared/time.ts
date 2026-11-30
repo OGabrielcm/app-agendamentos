@@ -27,6 +27,11 @@ export function dateLabel(
     timeZone: "UTC",
   }).format(new Date(date + "T12:00:00Z"));
 }
+export const shortDay = (date: string) =>
+  dateLabel(date, { weekday: "short", day: "numeric", month: "short" }).replace(
+    /\./g,
+    "",
+  );
 export function moveDay(date: string, delta: number) {
   const value = new Date(date + "T12:00:00Z");
   value.setUTCDate(value.getUTCDate() + delta);

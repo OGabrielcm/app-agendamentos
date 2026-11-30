@@ -1,15 +1,9 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import type { Api } from "../../shared/api";
-import {
-  ApiError,
-  json,
-  message,
-  uncertainMessage,
-  useQuery,
-} from "../../shared/api";
+import { json, useQuery, failureMessage } from "../../shared/api";
 import { ErrorBox, Icon, Modal, Spinner } from "../../shared/components/UI";
-import { reais } from "../../shared/format";
+import { centsInput, reais } from "../../shared/format";
 import { duration as durationLabel } from "../agenda/agendaModel";
 import {
   digits,
@@ -45,10 +39,6 @@ const initials = (name: string) => {
     (parts[0]?.[0] ?? "") + (parts.length > 1 ? (parts.at(-1)?.[0] ?? "") : "")
   ).toUpperCase();
 };
-const errorText = (cause: unknown) =>
-  cause instanceof ApiError && cause.uncertain
-    ? uncertainMessage
-    : message(cause);
 
 export default function ProfessionalClientsPage({
   api,
@@ -102,7 +92,7 @@ export default function ProfessionalClientsPage({
           : `${service.name} voltou a aparecer para agendar.`,
       );
     } catch (cause) {
-      setToggleError(errorText(cause));
+      setToggleError(failureMessage(cause));
     } finally {
       setToggling("");
       services.reload();
@@ -395,7 +385,7 @@ function CustomerForm({
       );
       saved(customer ? "Cliente atualizado." : "Cliente cadastrado.");
     } catch (cause) {
-      setError(errorText(cause));
+      setError(failureMessage(cause));
       failed();
     } finally {
       setBusy(false);
@@ -545,7 +535,7 @@ function ServiceForm({
       );
       saved(service ? "Serviço atualizado." : "Serviço cadastrado.");
     } catch (cause) {
-      setError(errorText(cause));
+      setError(failureMessage(cause));
       failed();
     } finally {
       setBusy(false);
@@ -620,13 +610,7 @@ function ServiceForm({
             <input
               inputMode="numeric"
               placeholder="0,00"
-              value={
-                cents
-                  ? (cents / 100).toLocaleString("pt-BR", {
-                      minimumFractionDigits: 2,
-                    })
-                  : ""
-              }
+              value={centsInput(cents)}
               onChange={(event) =>
                 setCents(Number(digits(event.target.value) || "0"))
               }

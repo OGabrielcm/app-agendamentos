@@ -10,7 +10,7 @@ import {
 } from "../../shared/api";
 import { ErrorBox, Modal } from "../../shared/components/UI";
 import { reais } from "../../shared/format";
-import { clock, dateLabel } from "../../shared/time";
+import { clock, dateLabel, shortDay } from "../../shared/time";
 import BookingChangeProposalControl from "./BookingChangeProposalControl";
 import { isQuotaRefusal, quotaReached } from "./QuotaNotice";
 import CustomerBookingShare from "../clientes/CustomerBookingShare";
@@ -44,11 +44,6 @@ export type Draft = {
 type Check = { kind: "ok" | "warn" | "stop"; text: string } | null;
 
 const reasons = ["Almoço", "Pessoal", "Curso", "Folga"];
-const shortDay = (date: string) =>
-  dateLabel(date, { weekday: "short", day: "numeric", month: "short" }).replace(
-    /\./g,
-    "",
-  );
 const failure = (cause: unknown) =>
   cause instanceof ApiError && cause.uncertain
     ? uncertainMessage

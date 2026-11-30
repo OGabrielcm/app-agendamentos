@@ -1,11 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  ApiError,
-  json,
-  message,
-  uncertainMessage,
-  useQuery,
-} from "../../shared/api";
+import { ApiError, json, useQuery, failureMessage } from "../../shared/api";
 import type { Api } from "../../shared/api";
 import { ErrorBox, Spinner } from "../../shared/components/UI";
 
@@ -103,11 +97,7 @@ function NoticeCard({
     } catch (cause) {
       if (!alive.current) return;
       setUncertain(cause instanceof ApiError && cause.uncertain);
-      setError(
-        cause instanceof ApiError && cause.uncertain
-          ? uncertainMessage
-          : message(cause),
-      );
+      setError(failureMessage(cause));
     } finally {
       if (alive.current) setBusy(false);
     }

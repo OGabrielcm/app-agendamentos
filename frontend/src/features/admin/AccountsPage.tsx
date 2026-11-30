@@ -8,6 +8,7 @@ import {
   message,
   uncertainMessage,
   useQuery,
+  failureMessage,
 } from "../../shared/api";
 import type { Api } from "../../shared/api";
 import { ErrorBox, Icon, Modal, Spinner } from "../../shared/components/UI";
@@ -61,9 +62,7 @@ export default function AccountsPage({ api }: { api: Api }) {
       );
       setCopied(false);
     } catch (e) {
-      setError(
-        e instanceof ApiError && e.uncertain ? uncertainMessage : message(e),
-      );
+      setError(failureMessage(e));
     } finally {
       setBusyId("");
     }
