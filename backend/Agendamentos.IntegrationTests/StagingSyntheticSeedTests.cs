@@ -5,6 +5,7 @@ using Agendamentos.Api.Data;
 using Agendamentos.Api.Finance;
 using Agendamentos.Api.Models;
 using Agendamentos.Api.Seed;
+using Agendamentos.Api.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -622,6 +623,95 @@ public sealed class StagingSyntheticSeedTests(PostgresFixture fixture) : Databas
             Assert.False(await db.ContextBookings.Where(x => x.PersonalOwnerId == IndependentProfessionalId &&
                     x.Status != ContextBookingStatus.Cancelado)
                 .GroupBy(x => new { x.Date, x.StartTime }).AnyAsync(x => x.Count() > 1));
+    }
+
+    [Fact]
+    public async Task Independent_demo_rerun_a_week_later_adds_a_second_block_on_a_date_that_already_has_one()
+    {
+        var clock = new ManualReceiptTestData.MutableClock(DateTimeOffset.UtcNow);
+        await using var api = IndependentDemoApi(clock);
+        var configuration = IndependentDemoConfiguration(SeedConfiguration());
+        await RunSeedAsync(api, configuration);
+
+        DateOnly morningBlockDate;
+        List<Guid> afternoon;
+        await using (var db = Fixture.CreateContext())
+        {
+            morningBlockDate = await db.Set<PersonalTimeBlock>()
+                .Where(x => x.OwnerId == IndependentProfessionalId && x.StartTime == new TimeOnly(9, 0))
+                .Select(x => x.Date).SingleAsync();
+            afternoon = await db.ContextBookings.Where(x => x.PersonalOwnerId == IndependentProfessionalId &&
+                    x.Date == morningBlockDate && x.Status == ContextBookingStatus.Agendado &&
+                    x.StartTime < new TimeOnly(17, 30) && x.EndTime > new TimeOnly(14, 30))
+                .Select(x => x.Id).ToListAsync();
+        }
+        foreach (var id in afternoon)
+        {
+            await using var scope = api.Services.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<ContextBookingService>()
+                .PersonalCancelAsync(IndependentProfessionalId, id, CancellationToken.None);
+        }
+
+        var days = morningBlockDate.DayNumber - 4 - (await AgendaTodayAsync(api)).DayNumber;
+        Assert.InRange(days, 7, 9);
+        clock.Now = clock.Now.AddDays(days);
+        await RunSeedAsync(api, configuration);
+
+        await using (var db = Fixture.CreateContext())
+            Assert.Equal([new TimeOnly(9, 0), new TimeOnly(14, 30)], await db.Set<PersonalTimeBlock>()
+                .Where(x => x.OwnerId == IndependentProfessionalId && x.Date == morningBlockDate)
+                .OrderBy(x => x.StartTime).Select(x => x.StartTime).ToListAsync());
+    }
+
+    [Fact]
+    public async Task Independent_demo_history_never_fills_time_that_was_blocked()
+    {
+        var clock = new ManualReceiptTestData.MutableClock(DateTimeOffset.UtcNow);
+        await using var api = IndependentDemoApi(clock);
+        var baseConfiguration = SeedConfiguration();
+        await RunSeedAsync(api, baseConfiguration);
+
+        var today = await AgendaTodayAsync(api);
+        await using (var scope = api.Services.CreateAsyncScope())
+        {
+            var blocks = scope.ServiceProvider.GetRequiredService<PersonalTimeBlockService>();
+            foreach (var date in Enumerable.Range(1, 6).Select(today.AddDays)
+                         .Where(x => x.DayOfWeek is >= DayOfWeek.Tuesday and <= DayOfWeek.Saturday))
+                await blocks.CreateAsync(IndependentProfessionalId, new CreateTimeBlockInput(date, new TimeOnly(9, 0),
+                    new TimeOnly(19, 0), "Férias"), CancellationToken.None);
+        }
+
+        var configuration = IndependentDemoConfiguration(baseConfiguration);
+        await RunSeedAsync(api, configuration);
+        clock.Now = clock.Now.AddDays(10);
+        await RunSeedAsync(api, configuration);
+
+        await using var db = Fixture.CreateContext();
+        var active = await db.ContextBookings.Where(x => x.PersonalOwnerId == IndependentProfessionalId &&
+                x.Status != ContextBookingStatus.Cancelado)
+            .Select(x => new { x.StartsAtUtc, x.EndsAtUtc }).ToListAsync();
+        var blocked = await db.Set<PersonalTimeBlock>().Where(x => x.OwnerId == IndependentProfessionalId).ToListAsync();
+        Assert.Contains(blocked, x => x.Reason == "Férias" && x.Date < DateOnly.FromDateTime(clock.Now.UtcDateTime));
+        Assert.All(blocked, block => Assert.DoesNotContain(active,
+            booking => booking.StartsAtUtc < block.EndsAtUtc && booking.EndsAtUtc > block.StartsAtUtc));
+    }
+
+    private TestApi IndependentDemoApi(TimeProvider clock) => new(Fixture.ConnectionString, services =>
+    {
+        services.AddScoped<StagingSyntheticSeed>();
+        services.RemoveAll<TimeProvider>();
+        services.AddSingleton(clock);
+    });
+
+    private static IConfiguration IndependentDemoConfiguration(IConfiguration seed) => new ConfigurationBuilder()
+        .AddConfiguration(seed)
+        .AddInMemoryCollection([new KeyValuePair<string, string?>("SyntheticStaging:IndependentDemo", "true")])
+        .Build();
+
+    private static async Task<DateOnly> AgendaTodayAsync(TestApi api)
+    {
+        await using var scope = api.Services.CreateAsyncScope();
+        return DateOnly.FromDateTime(scope.ServiceProvider.GetRequiredService<AgendaClock>().LocalNow);
     }
 
     private sealed record IndependentDemoCounts(Dictionary<DateOnly, int> PastByMonth, int StalePending, int Future,

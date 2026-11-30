@@ -1,8 +1,10 @@
 using Agendamentos.Api.Accounts;
 using Agendamentos.Api.Contexts;
+using Agendamentos.Api.Data;
 using Agendamentos.Api.Finance;
 using Agendamentos.Api.Models;
 using Agendamentos.Api.Seed;
+using Agendamentos.Api.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -136,6 +138,110 @@ public sealed class PresentationDemoSeedTests(PostgresFixture fixture) : Databas
             }
         }
     }
+
+    [Fact]
+    public async Task Receipts_for_bookings_that_just_ended_are_never_dated_after_the_run()
+    {
+        var clock = new ManualReceiptTestData.MutableClock(DateTimeOffset.UtcNow);
+        await using var api = DemoApi(clock);
+        var email = NewEmail();
+        var owner = await CreateAccountAsync(api, email);
+        await RunAsync(api, email);
+
+        for (var attempt = 0; attempt < 20; attempt++)
+        {
+            Guid justEnded;
+            await using (var db = Fixture.CreateContext())
+            {
+                var next = await db.ContextBookings.AsNoTracking()
+                    .Where(x => x.PersonalOwnerId == owner && x.Status == ContextBookingStatus.Agendado &&
+                        x.EndsAtUtc > clock.Now.UtcDateTime)
+                    .OrderBy(x => x.EndsAtUtc).FirstAsync();
+                justEnded = next.Id;
+                clock.Now = new DateTimeOffset(next.EndsAtUtc.AddMinutes(1), TimeSpan.Zero);
+            }
+            await RunAsync(api, email);
+            await using (var db = Fixture.CreateContext())
+            {
+                var now = clock.Now.UtcDateTime;
+                Assert.Empty(await db.Set<ManualBookingReceipt>()
+                    .Where(x => x.PersonalOwnerId == owner && x.ConfirmedAtUtc > now).ToListAsync());
+                if (await db.Set<ManualBookingReceipt>().AnyAsync(x => x.BookingId == justEnded)) return;
+            }
+        }
+        Assert.Fail("No booking that had just ended received a receipt.");
+    }
+
+    [Fact]
+    public async Task Bookings_created_off_the_seed_grid_get_their_own_receipt()
+    {
+        var clock = new ManualReceiptTestData.MutableClock(DateTimeOffset.UtcNow);
+        await using var api = DemoApi(clock);
+        var email = NewEmail();
+        var owner = await CreateAccountAsync(api, email);
+        await RunAsync(api, email);
+
+        var nine = new TimeOnly(9, 0);
+        var offGrid = new List<Guid>();
+        await using (var scope = api.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var bookings = scope.ServiceProvider.GetRequiredService<ContextBookingService>();
+            var today = DateOnly.FromDateTime(scope.ServiceProvider.GetRequiredService<AgendaClock>().LocalNow);
+            var customer = await db.ContextCustomers.Where(x => x.PersonalOwnerId == owner).OrderBy(x => x.Email)
+                .Select(x => x.Id).FirstAsync();
+            var service = await db.ContextServices.Where(x => x.PersonalOwnerId == owner && x.Name == "Sobrancelha")
+                .Select(x => new { x.Id, x.DurationMinutes }).SingleAsync();
+            foreach (var date in Enumerable.Range(1, 10).Select(today.AddDays)
+                         .Where(x => x.DayOfWeek is >= DayOfWeek.Tuesday and <= DayOfWeek.Saturday))
+            {
+                if (!await db.ContextBookings.AnyAsync(x => x.PersonalOwnerId == owner && x.Date == date &&
+                        x.StartTime == nine && x.Status != ContextBookingStatus.Cancelado))
+                    await bookings.PersonalCreateAsync(owner, new CreateContextBookingInput(customer, service.Id, date, nine),
+                        CancellationToken.None);
+                db.ChangeTracker.Clear();
+                var taken = await db.ContextBookings.Where(x => x.PersonalOwnerId == owner && x.Date == date &&
+                        x.Status != ContextBookingStatus.Cancelado)
+                    .Select(x => new { x.StartTime, x.EndTime }).ToListAsync();
+                taken.AddRange(await db.Set<PersonalTimeBlock>().Where(x => x.OwnerId == owner && x.Date == date)
+                    .Select(x => new { x.StartTime, x.EndTime }).ToListAsync());
+                var free = Enumerable.Range(0, 120).Select(x => new TimeOnly(9, 5).AddMinutes(x * 5))
+                    .Where(start => start.Minute != 0)
+                    .Select(start => (Start: start, End: start.AddMinutes(service.DurationMinutes)))
+                    .Where(x => x.Start < x.End && x.End <= new TimeOnly(19, 0) &&
+                        !taken.Any(t => t.StartTime < x.End && t.EndTime > x.Start))
+                    .Select(x => (TimeOnly?)x.Start).FirstOrDefault();
+                if (free is TimeOnly start)
+                    offGrid.Add((await bookings.PersonalCreateAsync(owner,
+                        new CreateContextBookingInput(customer, service.Id, date, start), CancellationToken.None)).Id);
+                db.ChangeTracker.Clear();
+            }
+        }
+        Assert.NotEmpty(offGrid);
+
+        clock.Now = clock.Now.AddDays(20);
+        await RunAsync(api, email);
+
+        await using (var db = Fixture.CreateContext())
+        {
+            var receipts = await db.Set<ManualBookingReceipt>().Where(x => x.PersonalOwnerId == owner)
+                .Select(x => x.BookingId).ToListAsync();
+            var receiptAtNine = await db.ContextBookings.Where(x => x.PersonalOwnerId == owner && x.StartTime == nine &&
+                    receipts.Contains(x.Id))
+                .Select(x => x.Date).ToListAsync();
+            var contested = await db.ContextBookings.Where(x => offGrid.Contains(x.Id) &&
+                    x.Status == ContextBookingStatus.Concluido && receiptAtNine.Contains(x.Date))
+                .Select(x => x.Id).ToListAsync();
+            Assert.NotEmpty(contested);
+            Assert.Contains(contested, receipts.Contains);
+        }
+    }
+
+    private TestApi DemoApi(TimeProvider clock) => new(Fixture.ConnectionString, services =>
+    {
+        services.RemoveAll<TimeProvider>();
+        services.AddSingleton(clock);
+    });
 
     [Fact]
     public async Task Refuses_admin_unpaid_unconfirmed_and_accounts_with_real_data()
