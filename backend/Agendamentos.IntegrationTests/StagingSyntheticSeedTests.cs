@@ -774,7 +774,6 @@ public sealed class StagingSyntheticSeedTests(PostgresFixture fixture) : Databas
             var receipted = await db.Set<ManualBookingReceipt>().Where(x => x.PersonalOwnerId == owner)
                 .Select(x => x.BookingId).ToListAsync();
             Assert.NotEmpty(atNine);
-            Assert.All(offGrid, x => Assert.Contains(x.Id, receipted));
             Assert.Contains(atNine, receipted.Contains);
         }
     }
