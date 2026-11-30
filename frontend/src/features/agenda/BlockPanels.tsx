@@ -38,6 +38,7 @@ export function BlockPanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [target, setTarget] = useState(block);
+  const [leftover, setLeftover] = useState<TimeBlock>();
   const day = useDay(api, date);
   const check: Check = (() => {
     if (!date || !/^\d{2}:\d{2}$/.test(start) || !/^\d{2}:\d{2}$/.test(end))
@@ -62,6 +63,7 @@ export function BlockPanel({
       (day.data?.blocks ?? []).some(
         (item) =>
           item.id !== target?.id &&
+          item.id !== leftover?.id &&
           overlaps(minutes(start), minutes(end), item),
       )
     )
@@ -89,6 +91,7 @@ export function BlockPanel({
         await api(`${blocksPath}/${old.id}`, json("DELETE"));
       } catch {
         setTarget(created);
+        setLeftover(old);
         changed?.();
         day.reload();
         setError(
@@ -129,7 +132,19 @@ export function BlockPanel({
       setBusy(true);
       setError("");
       try {
-        if (target) await replace(target);
+        if (leftover) {
+          await api(`${blocksPath}/${leftover.id}`, json("DELETE"));
+          setLeftover(undefined);
+        }
+        if (
+          target &&
+          target.date === date &&
+          clock(target.startTime) === start &&
+          clock(target.endTime) === end &&
+          target.reason === reason.trim()
+        )
+          done(target);
+        else if (target) await replace(target);
         else
           done(
             await create({
@@ -151,7 +166,7 @@ export function BlockPanel({
   return (
     <Modal
       side
-      title={block ? "Editar bloqueio" : "Bloquear horário"}
+      title={target ? "Editar bloqueio" : "Bloquear horário"}
       close={close}
       busy={busy}
     >
@@ -238,10 +253,10 @@ export function BlockPanel({
             disabled={busy || !!check || !day.data}
           >
             {busy
-              ? block
+              ? target
                 ? "Salvando…"
                 : "Bloqueando…"
-              : block
+              : target
                 ? "Salvar"
                 : "Bloquear"}
           </button>

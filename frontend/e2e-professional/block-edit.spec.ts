@@ -63,7 +63,7 @@ function server(
     if (remove && method === "DELETE") {
       calls.push(`DELETE ${remove[1]}`);
       const index = blocks.findIndex((item) => item.id === remove[1]);
-      if (options.failDelete?.includes(remove[1]))
+      if (options.failDelete?.includes(`${remove[1]}:${calls.length}`))
         return respond(route, { codigo: "FALHA", mensagem: "Falha" }, 503);
       if (index < 0)
         return respond(
@@ -113,10 +113,10 @@ test("depois de restaurar o bloqueio, um novo salvar edita o bloqueio restaurado
   expect(api.blocks.map((item) => item.id)).toEqual(["k3"]);
 });
 
-test("depois de mover sem apagar o antigo, um novo salvar não duplica", async ({
+test("depois de mover sem apagar o antigo, um novo salvar apaga o antigo sem duplicar", async ({
   page,
 }) => {
-  const api = server(page, { failDelete: ["k1"] });
+  const api = server(page, { failDelete: ["k1:2"] });
   await api.ready;
   await editAlmoco(page);
   await page.getByLabel("Início").selectOption("16:00");
@@ -127,13 +127,8 @@ test("depois de mover sem apagar o antigo, um novo salvar não duplica", async (
   );
   await page.getByRole("button", { name: "Salvar" }).click();
   await expect(page.getByText(/Bloqueio alterado/)).toBeVisible();
-  expect(api.calls).toEqual([
-    "POST 16:00-17:00",
-    "DELETE k1",
-    "DELETE k2",
-    "POST 16:00-17:00",
-  ]);
-  expect(api.blocks.map((item) => item.id).sort()).toEqual(["k1", "k3"]);
+  expect(api.calls).toEqual(["POST 16:00-17:00", "DELETE k1", "DELETE k1"]);
+  expect(api.blocks.map((item) => item.id)).toEqual(["k2"]);
 });
 
 test("não salva o bloqueio antes de carregar os atendimentos do dia", async ({
