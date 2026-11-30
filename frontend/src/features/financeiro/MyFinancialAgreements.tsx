@@ -1,12 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  ApiError,
-  json,
-  message,
-  uncertainMessage,
-  useQuery,
-  failureMessage,
-} from "../../shared/api";
+import { ApiError, json, useQuery, failureMessage } from "../../shared/api";
 import type { Api } from "../../shared/api";
 import {
   TermSummary,
@@ -100,7 +93,7 @@ export default function MyFinancialAgreements({ api }: { api: Api }) {
       if (!alive.current) return;
       const unknown = cause instanceof ApiError && cause.uncertain;
       setUncertain(unknown);
-      setError(unknown ? uncertainMessage : message(cause));
+      setError(failureMessage(cause));
       if (!unknown) {
         setDecision(null);
         history.reload();

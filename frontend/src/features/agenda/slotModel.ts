@@ -1,10 +1,5 @@
 import type { Api } from "../../shared/api";
-import {
-  ApiError,
-  message,
-  uncertainMessage,
-  useQuery,
-} from "../../shared/api";
+import { ApiError, failureMessage, useQuery } from "../../shared/api";
 import { clock, shortDay } from "../../shared/time";
 import { isQuotaRefusal, quotaReached } from "./QuotaNotice";
 import type { Booking, Span, TimeBlock } from "./agendaModel";
@@ -13,11 +8,9 @@ import { blocksPath, bookingsPath, hhmm, minutes } from "./agendaModel";
 export type Check = { kind: "ok" | "warn" | "stop"; text: string } | null;
 
 export const failure = (cause: unknown) =>
-  cause instanceof ApiError && cause.uncertain
-    ? uncertainMessage
-    : isQuotaRefusal(cause)
-      ? quotaReached()
-      : message(cause);
+  isQuotaRefusal(cause) && !(cause instanceof ApiError && cause.uncertain)
+    ? quotaReached()
+    : failureMessage(cause);
 export const overlaps = (
   start: number,
   end: number,
