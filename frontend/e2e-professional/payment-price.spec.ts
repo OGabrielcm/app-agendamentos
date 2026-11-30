@@ -90,12 +90,12 @@ test("preço da prévia diferente do mostrado não registra o pagamento", async 
   await expect(page.locator(".fin-notice")).toHaveCount(0);
 });
 
-test("desconto é conferido contra o preço da prévia", async ({ page }) => {
+test("desconto maior que o preço da prévia não registra", async ({ page }) => {
   const posts: unknown[] = [];
   await open(page, 12000, 5000, posts);
   await page.getByLabel("Desconto (opcional)").fill("60,00");
   await page.getByRole("button", { name: "Confirmar pagamento" }).click();
-  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByRole("alert")).toContainText("R$ 50,00");
   expect(posts).toEqual([]);
 });
 
