@@ -11,7 +11,7 @@ namespace Agendamentos.Api.Controllers;
 [ApiController, Route("api/contas"), RequestSizeLimit(8192), Authorize(Policy = "AccountManager"), ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class AccountsController(AccountAdministration accounts) : ControllerBase
 {
-    private Guid Actor => Guid.Parse(User.FindFirstValue("sub")!);
+    private Guid Actor => Guid.TryParse(User.FindFirstValue("sub"), out var id) ? id : throw BusinessException.Forbidden();
     [HttpGet]
     public Task<AccountPage> List([FromQuery] int pagina = 1, CancellationToken ct = default) => accounts.ListAsync(Actor, pagina, ct);
     [HttpPost("convites")]
@@ -26,6 +26,7 @@ public sealed class AccountsController(AccountAdministration accounts) : Control
 public sealed class AccountAccessController(AccountAdministration accounts, BrowserSessions sessions,
     IOptions<AccountEmailOptions> emailOptions, IOptions<SignupOptions> signupOptions) : ControllerBase
 {
+    private Guid Actor => Guid.TryParse(User.FindFirstValue("sub"), out var id) ? id : throw BusinessException.Forbidden();
     [AllowAnonymous, HttpPost("recuperar-senha"), EnableRateLimiting("password-recovery"), RequestSizeLimit(8192)]
     public async Task<IActionResult> Recover(AccountEmailInput input, CancellationToken ct)
     {
@@ -38,7 +39,7 @@ public sealed class AccountAccessController(AccountAdministration accounts, Brow
     public async Task<IActionResult> RequestVerification(CancellationToken ct)
     {
         if (!emailOptions.Value.AccountMessages) return NotFound();
-        await accounts.RequestVerificationAsync(Guid.Parse(User.FindFirstValue("sub")!), ct);
+        await accounts.RequestVerificationAsync(Actor, ct);
         return Accepted(new { mensagem = "Se houver uma conta elegível, as instruções serão enviadas." });
     }
 
@@ -63,7 +64,7 @@ public sealed class AccountAccessController(AccountAdministration accounts, Brow
     [Authorize, HttpPut("senha"), EnableRateLimiting("login"), RequestSizeLimit(8192)]
     public async Task<IActionResult> Change(ChangePasswordInput input, CancellationToken ct)
     {
-        await accounts.ChangePasswordAsync(Guid.Parse(User.FindFirstValue("sub")!), input, ct);
+        await accounts.ChangePasswordAsync(Actor, input, ct);
         await sessions.RevokeAsync(HttpContext, ct);
         return NoContent();
     }
