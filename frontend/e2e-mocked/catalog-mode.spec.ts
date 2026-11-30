@@ -59,11 +59,14 @@ test("troca do modo de catálogo com resultado incerto avisa e recarrega", async
   });
   await page.goto("/#/atuacao");
   await page.getByLabel("Atuação").selectOption(companyId);
-  await page.getByRole("button", { name: "Trocar modelo" }).click();
+  const trocar = page.getByRole("button", { name: "Trocar modelo" });
+  await expect(trocar).toBeVisible();
+  const before = companyReads;
+  await trocar.click();
   await expect(page.getByRole("alert")).toContainText(
     "Não conseguimos confirmar o resultado.",
   );
-  await expect.poll(() => companyReads).toBeGreaterThan(1);
+  await expect.poll(() => companyReads).toBeGreaterThan(before);
   await expect(
     page.getByText("Por profissional", { exact: true }),
   ).toBeVisible();
