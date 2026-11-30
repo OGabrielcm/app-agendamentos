@@ -3,7 +3,8 @@ import type { FormEvent } from "react";
 import type { Api } from "../../shared/api";
 import { message } from "../../shared/api";
 import { ErrorBox } from "../../shared/components/UI";
-import { dateLabel } from "../../shared/time";
+import { dateLabel, clock, instantLabel } from "../../shared/time";
+import { reais } from "../../shared/format";
 
 type Booking = {
   id: string;
@@ -42,19 +43,14 @@ type Preview = {
   bookingProposals: Proposal[];
   incomingProposals: Proposal[];
 };
-const money = new Intl.NumberFormat("pt-BR", {
-  style: "currency",
-  currency: "BRL",
-});
-const time = (value: string) => value.slice(0, 5);
 function proposals(items: Proposal[]) {
   return (
     <ul>
       {items.map((item) => (
         <li key={item.id}>
           {item.customerName}: {dateLabel(item.originalDate)} às{" "}
-          {time(item.originalStartTime)} → {dateLabel(item.proposedDate)},{" "}
-          {time(item.proposedStartTime)}–{time(item.proposedEndTime)} ·{" "}
+          {clock(item.originalStartTime)} → {dateLabel(item.proposedDate)},{" "}
+          {clock(item.proposedStartTime)}–{clock(item.proposedEndTime)} ·{" "}
           {item.professionalName} · {item.spaceName}
         </li>
       ))}
@@ -131,21 +127,17 @@ function Panel({ api, companyId }: { api: Api; companyId: string }) {
           <p>
             {preview.companyName} · {dateLabel(preview.date)} · Fuso{" "}
             {preview.timeZoneId}. Consulta em{" "}
-            {new Intl.DateTimeFormat("pt-BR", {
-              timeZone: preview.timeZoneId,
-              dateStyle: "short",
-              timeStyle: "short",
-            }).format(new Date(preview.queriedAtUtc))}
-            . Atualize a consulta se a agenda mudar.
+            {instantLabel(preview.queriedAtUtc, preview.timeZoneId)}. Atualize a
+            consulta se a agenda mudar.
           </p>
           <h3>Atendimentos agendados: {preview.bookings.length}</h3>
           {preview.bookings.length ? (
             <ul>
               {preview.bookings.map((item) => (
                 <li key={item.id}>
-                  {time(item.startTime)}–{time(item.endTime)} ·{" "}
+                  {clock(item.startTime)}–{clock(item.endTime)} ·{" "}
                   {item.customerName} · {item.serviceName} ·{" "}
-                  {item.durationMinutes} min · {money.format(item.price)} ·{" "}
+                  {item.durationMinutes} min · {reais(item.price)} ·{" "}
                   {item.professionalName} · {item.spaceName}
                   {item.seriesId
                     ? ` · Ocorrência ${item.seriesIndex} de uma série`

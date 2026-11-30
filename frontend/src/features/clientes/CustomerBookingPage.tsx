@@ -3,9 +3,8 @@ import {
   ApiError,
   json,
   makeApi,
-  message,
-  uncertainMessage,
   useQuery,
+  failureMessage,
 } from "../../shared/api";
 import { Brand, ErrorBox, Spinner } from "../../shared/components/UI";
 import { clock, dateLabel } from "../../shared/time";
@@ -66,7 +65,7 @@ export default function CustomerBookingPage({ token }: { token: string }) {
     } catch (cause) {
       const uncertain = cause instanceof ApiError && cause.uncertain;
       setUnknown(uncertain);
-      setError(uncertain ? uncertainMessage : message(cause));
+      setError(failureMessage(cause));
       if (uncertain) booking.reload();
     } finally {
       setBusy(false);
@@ -88,7 +87,7 @@ export default function CustomerBookingPage({ token }: { token: string }) {
     } catch (cause) {
       const uncertain = cause instanceof ApiError && cause.uncertain;
       setUnknown(uncertain);
-      setError(uncertain ? uncertainMessage : message(cause));
+      setError(failureMessage(cause));
       if (uncertain) booking.reload();
     } finally {
       setBusy(false);
