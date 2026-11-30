@@ -1,11 +1,5 @@
 import { useState } from "react";
-import {
-  ApiError,
-  json,
-  message,
-  uncertainMessage,
-  useQuery,
-} from "../../shared/api";
+import { ApiError, json, useQuery, failureMessage } from "../../shared/api";
 import type { Api } from "../../shared/api";
 import { ErrorBox, Spinner } from "../../shared/components/UI";
 
@@ -115,11 +109,7 @@ function MemberPermissions({
     } catch (cause) {
       setGrants(before);
       setUnknown(cause instanceof ApiError && cause.uncertain);
-      setError(
-        cause instanceof ApiError && cause.uncertain
-          ? uncertainMessage
-          : message(cause),
-      );
+      setError(failureMessage(cause));
     } finally {
       setBusy(false);
     }

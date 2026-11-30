@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { ApiError, json, message, uncertainMessage } from "../../shared/api";
 import type { Api } from "../../shared/api";
 import { ErrorBox } from "../../shared/components/UI";
-import { dateLabel } from "../../shared/time";
+import { dateLabel, clock } from "../../shared/time";
+import { reais } from "../../shared/format";
 
 type Occurrence = {
   id: string;
@@ -28,10 +29,6 @@ type Props = {
   bookingId: string;
   onChanged: () => void;
 };
-const money = new Intl.NumberFormat("pt-BR", {
-  style: "currency",
-  currency: "BRL",
-});
 
 function Control({ api, basePath, bookingId, onChanged }: Props) {
   const endpoint = `${basePath}/${bookingId}/serie/cancelamento`;
@@ -117,10 +114,10 @@ function Control({ api, basePath, bookingId, onChanged }: Props) {
           <ul>
             {preview.occurrences.map((item) => (
               <li key={item.id}>
-                {dateLabel(item.date)} · {item.startTime.slice(0, 5)}–
-                {item.endTime.slice(0, 5)} · {item.customerName} ·{" "}
-                {item.serviceName} · {item.durationMinutes} min ·{" "}
-                {money.format(item.price)} · {item.professionalName}
+                {dateLabel(item.date)} · {clock(item.startTime)}–
+                {clock(item.endTime)} · {item.customerName} · {item.serviceName}{" "}
+                · {item.durationMinutes} min · {reais(item.price)} ·{" "}
+                {item.professionalName}
                 {item.spaceName ? ` · ${item.spaceName}` : ""}
                 {item.pendingProposalCount > 0
                   ? " · A proposta pendente será interrompida."

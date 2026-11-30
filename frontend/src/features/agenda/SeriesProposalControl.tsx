@@ -3,7 +3,9 @@ import type { FormEvent } from "react";
 import { ApiError, json, message, uncertainMessage } from "../../shared/api";
 import type { Api } from "../../shared/api";
 import { ErrorBox } from "../../shared/components/UI";
-import { dateLabel } from "../../shared/time";
+import { statusText } from "./proposalStatus";
+import { dateLabel, clock, instantLabel } from "../../shared/time";
+import { reais } from "../../shared/format";
 
 type Occurrence = {
   id: string;
@@ -61,25 +63,12 @@ type Props = {
   basePath: string;
   bookingId: string;
 };
-const money = new Intl.NumberFormat("pt-BR", {
-  style: "currency",
-  currency: "BRL",
-});
-const time = (value: string) => value.slice(0, 5);
-const statusText: Record<string, string> = {
-  Pending: "Aguardando resposta do cliente",
-  Accepted: "Aceita pelo cliente",
-  Rejected: "Recusada pelo cliente",
-  Expired: "Prazo encerrado",
-  Invalidated: "Interrompida após mudança no atendimento",
-};
 function original(item: Occurrence) {
   return (
     <p>
-      Original: {dateLabel(item.date)} · {time(item.startTime)}–
-      {time(item.endTime)} · {item.customerName} · {item.serviceName} ·{" "}
-      {item.durationMinutes} min · {money.format(item.price)} ·{" "}
-      {item.professionalName}
+      Original: {dateLabel(item.date)} · {clock(item.startTime)}–
+      {clock(item.endTime)} · {item.customerName} · {item.serviceName} ·{" "}
+      {item.durationMinutes} min · {reais(item.price)} · {item.professionalName}
       {item.spaceName ? ` · ${item.spaceName}` : ""}.
       {item.pendingProposalCount > 0
         ? " Há registro de proposta pendente; a prévia verifica se ainda está válida."
@@ -87,14 +76,6 @@ function original(item: Occurrence) {
     </p>
   );
 }
-function deadline(value: string, timeZone: string) {
-  return new Intl.DateTimeFormat("pt-BR", {
-    timeZone,
-    dateStyle: "short",
-    timeStyle: "short",
-  }).format(new Date(value));
-}
-
 function Control({ api, basePath, bookingId }: Props) {
   const endpoint = `${basePath}/${bookingId}/serie/propostas`;
   const request = useRef<AbortController | null>(null);
@@ -151,7 +132,7 @@ function Control({ api, basePath, bookingId }: Props) {
           bookingId: item.id,
           action: "",
           date: item.date,
-          startTime: time(item.startTime),
+          startTime: clock(item.startTime),
         })),
       );
       setConfirmed(false);
@@ -429,14 +410,18 @@ function Control({ api, basePath, bookingId }: Props) {
                         item.proposedEndTime ? (
                           <p>
                             Alternativa: {dateLabel(item.proposedDate)} ·{" "}
-                            {time(item.proposedStartTime)}–
-                            {time(item.proposedEndTime)}.
+                            {clock(item.proposedStartTime)}–
+                            {clock(item.proposedEndTime)}.
                           </p>
                         ) : null}
                         {item.expiresAtUtc ? (
                           <p>
                             Prazo para este cliente decidir:{" "}
-                            {deadline(item.expiresAtUtc, preview.timeZoneId)}.
+                            {instantLabel(
+                              item.expiresAtUtc,
+                              preview.timeZoneId,
+                            )}
+                            .
                           </p>
                         ) : null}
                       </>
@@ -469,8 +454,9 @@ function Control({ api, basePath, bookingId }: Props) {
                 <li key={item.bookingId}>
                   {statusText[item.status] || item.status} ·{" "}
                   {dateLabel(item.proposedDate)} ·{" "}
-                  {time(item.proposedStartTime)}–{time(item.proposedEndTime)} ·
-                  Prazo: {deadline(item.expiresAtUtc, snapshot.timeZoneId)}.
+                  {clock(item.proposedStartTime)}–{clock(item.proposedEndTime)}{" "}
+                  · Prazo:{" "}
+                  {instantLabel(item.expiresAtUtc, snapshot.timeZoneId)}.
                 </li>
               ))}
             </ul>
