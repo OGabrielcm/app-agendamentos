@@ -45,7 +45,7 @@ public sealed partial class StagingSyntheticSeed
             (4, new TimeOnly(14, 30), new TimeOnly(17, 30), "Curso de coloração"),
             (11, new TimeOnly(9, 0), new TimeOnly(12, 0), "Consulta médica")
         ],
-        (_, date, start) => DemoId(0x87, checked(date.DayNumber * 1440 + start.Hour * 60 + start.Minute)));
+        (_, date, start) => DemoId(0x87, checked(date.DayNumber * 1440 + MinuteOfDay(start))));
 
     private async Task EnsureIndependentDemoAsync(IConfiguration configuration, CancellationToken ct)
     {
