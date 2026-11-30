@@ -3,6 +3,7 @@ import type { Api } from "../../shared/api";
 import { message } from "../../shared/api";
 import { auditActionLabel } from "../../shared/auditLabels";
 import { ErrorBox } from "../../shared/components/UI";
+import { instantLabel } from "../../shared/time";
 
 type Entry = {
   id: string;
@@ -110,14 +111,6 @@ export default function PersonalAudit({ api }: { api: Api }) {
     }
   }
 
-  function when(value: string) {
-    return new Intl.DateTimeFormat("pt-BR", {
-      dateStyle: "short",
-      timeStyle: "short",
-      timeZone: page!.timeZoneId,
-    }).format(new Date(value));
-  }
-
   return (
     <section
       className="panel operations-audit"
@@ -144,7 +137,8 @@ export default function PersonalAudit({ api }: { api: Api }) {
       {page ? (
         <>
           <p>
-            Consulta em {when(page.queriedAtUtc)} · Fuso: {page.timeZoneId}.
+            Consulta em {instantLabel(page.queriedAtUtc, page.timeZoneId)} ·
+            Fuso: {page.timeZoneId}.
           </p>
           {page.items.length ? (
             <div
@@ -162,7 +156,8 @@ export default function PersonalAudit({ api }: { api: Api }) {
                     )}
                   </h3>
                   <p>
-                    {item.autor} · {when(item.ocorridoEm)}
+                    {item.autor} ·{" "}
+                    {instantLabel(item.ocorridoEm, page.timeZoneId)}
                   </p>
                   <small>Referência {item.recursoId.slice(0, 8)}</small>
                 </article>

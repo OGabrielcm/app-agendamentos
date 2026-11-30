@@ -2,13 +2,7 @@ import { useEffect, useState } from "react";
 import { SubscribeOffer } from "../financeiro/subscribe";
 import type { FormEvent } from "react";
 import type { Api } from "../../shared/api";
-import {
-  ApiError,
-  json,
-  message,
-  uncertainMessage,
-  useQuery,
-} from "../../shared/api";
+import { failureMessage, json, useQuery } from "../../shared/api";
 import { ErrorBox, Icon, Modal, Spinner } from "../../shared/components/UI";
 import {
   formatPhone,
@@ -17,7 +11,13 @@ import {
   phonePlaceholder,
   validPhone,
 } from "../../shared/phone";
-import { dateLabel, today } from "../../shared/time";
+import {
+  clock,
+  dateLabel,
+  dayNames,
+  today,
+  weekOrder,
+} from "../../shared/time";
 import type { User } from "../../shared/types";
 import { modes, useTheme, visuals } from "../../shared/theme";
 import PasswordChange from "./PasswordChange";
@@ -67,20 +67,6 @@ const professions = [
   "Boleira",
   "Fotógrafo",
 ];
-const dayNames = [
-  "Domingo",
-  "Segunda",
-  "Terça",
-  "Quarta",
-  "Quinta",
-  "Sexta",
-  "Sábado",
-];
-const order = [1, 2, 3, 4, 5, 6, 0];
-const failure = (cause: unknown) =>
-  cause instanceof ApiError && cause.uncertain
-    ? uncertainMessage
-    : message(cause);
 
 function tabFromHash(): Tab {
   const match = /[?&]aba=([a-z]+)/.exec(window.location.hash);
@@ -161,7 +147,7 @@ function ProfileTab({
       setNotice("Perfil salvo.");
       stored.reload();
     } catch (cause) {
-      setError(failure(cause));
+      setError(failureMessage(cause));
       setChanges(null);
     } finally {
       setBusy(false);
@@ -335,17 +321,14 @@ function HoursTab({ api }: { api: Api }) {
         </div>
       </div>
     );
-  const rows = order.map((day) => {
+  const rows = weekOrder.map((day) => {
     const intervals =
       hours.data?.days.find((item) => item.dayOfWeek === day)?.intervals ?? [];
     return {
       day,
       text: intervals.length
         ? intervals
-            .map(
-              (item) =>
-                `${item.startTime.slice(0, 5)} – ${item.endTime.slice(0, 5)}`,
-            )
+            .map((item) => `${clock(item.startTime)} – ${clock(item.endTime)}`)
             .join(" · ")
         : "Fechado",
     };
@@ -621,7 +604,7 @@ export default function ProfessionalAccountPage({
                     setLeaving(true);
                     setError("");
                     logout().catch((cause) => {
-                      setError(failure(cause));
+                      setError(failureMessage(cause));
                       setLeaving(false);
                     });
                   }}

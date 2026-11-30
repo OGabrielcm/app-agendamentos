@@ -3,6 +3,7 @@ import type { Api } from "../../shared/api";
 import { ApiError, message } from "../../shared/api";
 import { auditActionLabel } from "../../shared/auditLabels";
 import { ErrorBox } from "../../shared/components/UI";
+import { instantLabel } from "../../shared/time";
 
 type Entry = {
   id: string;
@@ -165,14 +166,6 @@ export default function ProfessionalAudit({ api, companyId, userId }: Props) {
     }
   }
 
-  function when(value: string) {
-    return new Intl.DateTimeFormat("pt-BR", {
-      dateStyle: "short",
-      timeStyle: "short",
-      timeZone: page!.timeZoneId,
-    }).format(new Date(value));
-  }
-
   return (
     <section
       className="panel operations-audit"
@@ -205,7 +198,8 @@ export default function ProfessionalAudit({ api, companyId, userId }: Props) {
       {page ? (
         <>
           <p>
-            Consulta em {when(page.queriedAtUtc)} · Fuso: {page.timeZoneId}.
+            Consulta em {instantLabel(page.queriedAtUtc, page.timeZoneId)} ·
+            Fuso: {page.timeZoneId}.
           </p>
           {page.items.length ? (
             <div
@@ -219,7 +213,7 @@ export default function ProfessionalAudit({ api, companyId, userId }: Props) {
                   <h3>{auditActionLabel(item.acao, "Operação registrada")}</h3>
                   <p>
                     {authors[item.categoriaAutor] ?? "Autoria não registrada"} ·{" "}
-                    {when(item.ocorridoEm)}
+                    {instantLabel(item.ocorridoEm, page.timeZoneId)}
                   </p>
                   <small>Referência {item.recursoId.slice(0, 8)}</small>
                 </article>

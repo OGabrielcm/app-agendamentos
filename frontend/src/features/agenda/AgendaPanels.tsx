@@ -9,7 +9,8 @@ import {
   useQuery,
 } from "../../shared/api";
 import { ErrorBox, Modal } from "../../shared/components/UI";
-import { dateLabel } from "../../shared/time";
+import { reais } from "../../shared/format";
+import { clock, dateLabel } from "../../shared/time";
 import BookingChangeProposalControl from "./BookingChangeProposalControl";
 import { isQuotaRefusal, quotaReached } from "./QuotaNotice";
 import CustomerBookingShare from "../clientes/CustomerBookingShare";
@@ -27,7 +28,6 @@ import {
   duration,
   hhmm,
   minutes,
-  money,
   openSpans,
   quarterSteps,
   shown,
@@ -128,7 +128,7 @@ function slotCheck(
   const clashes = [
     ...(day?.bookings ?? [])
       .filter((item) => item.id !== ignore && overlaps(start, end, item))
-      .map((item) => `${item.customerName} às ${item.startTime.slice(0, 5)}`),
+      .map((item) => `${item.customerName} às ${clock(item.startTime)}`),
     ...(day?.blocks ?? [])
       .filter((item) => overlaps(start, end, item))
       .map((item) => `${item.reason} (bloqueio)`),
@@ -307,7 +307,7 @@ export function BookingPanel({
             {services.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.name} · {duration(item.durationMinutes)} ·{" "}
-                {money(item.price)}
+                {reais(item.price)}
               </option>
             ))}
           </select>
@@ -405,7 +405,7 @@ function DirectReschedule({
   const slot = (step: string) =>
     slotState(day.data, spans, stamp, date, length, step, booking.id);
   const check: Check =
-    date === booking.date && time === booking.startTime.slice(0, 5)
+    date === booking.date && time === clock(booking.startTime)
       ? { kind: "stop", text: "Esse já é o horário atual." }
       : slotCheck(
           day.data,
@@ -537,7 +537,7 @@ export function BookingDetail({
     close();
   };
   const state = shown(booking);
-  const started = `${booking.date}T${booking.startTime.slice(0, 5)}` <= stamp;
+  const started = `${booking.date}T${clock(booking.startTime)}` <= stamp;
   const scheduled = state === "agendado" || state === "confirmado";
   const first = booking.customerName.split(" ")[0];
 
@@ -642,12 +642,12 @@ export function BookingDetail({
           <div>
             <dt>Horário</dt>
             <dd>
-              {booking.startTime.slice(0, 5)}–{booking.endTime.slice(0, 5)}
+              {clock(booking.startTime)}–{clock(booking.endTime)}
             </dd>
           </div>
           <div>
             <dt>Valor</dt>
-            <dd>{money(booking.price)}</dd>
+            <dd>{reais(booking.price)}</dd>
           </div>
           {customer?.mobile ? (
             <div>
@@ -776,8 +776,8 @@ export function BlockPanel({
   changed?: () => void;
 }) {
   const [date, setDate] = useState(initialDate);
-  const [start, setStart] = useState(block?.startTime.slice(0, 5) ?? "12:00");
-  const [end, setEnd] = useState(block?.endTime.slice(0, 5) ?? "13:00");
+  const [start, setStart] = useState(block ? clock(block.startTime) : "12:00");
+  const [end, setEnd] = useState(block ? clock(block.endTime) : "13:00");
   const [reason, setReason] = useState(block?.reason ?? reasons[0]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -798,9 +798,7 @@ export function BlockPanel({
       return {
         kind: "stop",
         text: `Há atendimentos nesse intervalo: ${taken
-          .map(
-            (item) => `${item.customerName} às ${item.startTime.slice(0, 5)}`,
-          )
+          .map((item) => `${item.customerName} às ${clock(item.startTime)}`)
           .join(", ")}. Remarque antes de bloquear.`,
       };
     if (
@@ -847,14 +845,14 @@ export function BlockPanel({
       try {
         await create({
           date: old.date,
-          startTime: old.startTime.slice(0, 5),
-          endTime: old.endTime.slice(0, 5),
+          startTime: clock(old.startTime),
+          endTime: clock(old.endTime),
           reason: old.reason,
         });
         setError(`${failure(cause)} O bloqueio anterior foi mantido.`);
       } catch {
         setError(
-          `${failure(cause)} Não foi possível manter o bloqueio anterior (${old.startTime.slice(0, 5)}–${old.endTime.slice(0, 5)}). Bloqueie esse horário de novo.`,
+          `${failure(cause)} Não foi possível manter o bloqueio anterior (${clock(old.startTime)}–${clock(old.endTime)}). Bloqueie esse horário de novo.`,
         );
       }
       changed?.();
@@ -1023,7 +1021,7 @@ export function BlockDetail({
           <div>
             <dt>Horário</dt>
             <dd>
-              {block.startTime.slice(0, 5)}–{block.endTime.slice(0, 5)}
+              {clock(block.startTime)}–{clock(block.endTime)}
             </dd>
           </div>
         </dl>

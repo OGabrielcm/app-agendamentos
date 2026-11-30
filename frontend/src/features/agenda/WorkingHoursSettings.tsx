@@ -9,25 +9,14 @@ import {
   useQuery,
 } from "../../shared/api";
 import { ErrorBox, Spinner } from "../../shared/components/UI";
+import { clock, dayNames, weekOrder } from "../../shared/time";
 import type { WorkingHours } from "./agendaModel";
 import { quarterSteps as steps, workingHoursPath } from "./agendaModel";
 
 type Interval = { startTime: string; endTime: string };
 
-const dayNames = [
-  "Domingo",
-  "Segunda",
-  "Terça",
-  "Quarta",
-  "Quinta",
-  "Sexta",
-  "Sábado",
-];
-const order = [1, 2, 3, 4, 5, 6, 0];
-const hhmm = (value: string) => value.slice(0, 5);
-
 function problem(days: Interval[][]) {
-  for (const day of order) {
+  for (const day of weekOrder) {
     const intervals = days[day];
     for (let index = 0; index < intervals.length; index++) {
       const item = intervals[index];
@@ -55,8 +44,8 @@ export default function WorkingHoursSettings({ api }: { api: Api }) {
       setDays(
         stored.data.days.map((day) =>
           day.intervals.map((item) => ({
-            startTime: hhmm(item.startTime),
-            endTime: hhmm(item.endTime),
+            startTime: clock(item.startTime),
+            endTime: clock(item.endTime),
           })),
         ),
       );
@@ -124,7 +113,7 @@ export default function WorkingHoursSettings({ api }: { api: Api }) {
         onSubmit={(event) => void save(event)}
         noValidate
       >
-        {order.map((day) => {
+        {weekOrder.map((day) => {
           const intervals = days[day];
           const open = intervals.length > 0;
           return (

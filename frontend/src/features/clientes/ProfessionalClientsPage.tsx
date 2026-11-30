@@ -9,6 +9,8 @@ import {
   useQuery,
 } from "../../shared/api";
 import { ErrorBox, Icon, Modal, Spinner } from "../../shared/components/UI";
+import { reais } from "../../shared/format";
+import { duration as durationLabel } from "../agenda/agendaModel";
 import {
   digits,
   formatPhone,
@@ -37,14 +39,6 @@ const customersPath = "/api/v2/particular/clientes";
 const servicesPath = "/api/v2/particular/servicos";
 const durations = [15, 30, 45, 60, 90, 120];
 
-const money = (value: number) =>
-  value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const durationLabel = (minutes: number) => {
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  if (!hours) return `${minutes} min`;
-  return rest ? `${hours}h ${rest}min` : `${hours}h`;
-};
 const initials = (name: string) => {
   const parts = name.trim().split(/\s+/);
   return (
@@ -269,7 +263,7 @@ export default function ProfessionalClientsPage({
                   <span className="pro-pill">
                     {durationLabel(service.durationMinutes)}
                   </span>
-                  <span className="pro-price">{money(service.price)}</span>
+                  <span className="pro-price">{reais(service.price)}</span>
                   <button
                     type="button"
                     role="switch"

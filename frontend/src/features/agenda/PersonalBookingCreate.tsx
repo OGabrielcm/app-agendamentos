@@ -14,6 +14,7 @@ import {
   type MissingMonthDay,
   type RecurrenceFrequency,
 } from "./recurrence";
+import { reais } from "../../shared/format";
 import { dateLabel, moveDay } from "../../shared/time";
 import { ErrorBox, Spinner } from "../../shared/components/UI";
 import { professionalMode } from "../../shared/mode";
@@ -297,10 +298,7 @@ export default function PersonalBookingCreate({
           {selectedService ? (
             <p>
               {selectedService.durationMinutes} minutos ·{" "}
-              {new Intl.NumberFormat("pt-BR", {
-                style: "currency",
-                currency: "BRL",
-              }).format(selectedService.price)}
+              {reais(selectedService.price)}
             </p>
           ) : null}
           <label>

@@ -11,17 +11,10 @@ import type {
   CustomerReviewStatus,
 } from "./customerMergeApi";
 import { ErrorBox } from "../../shared/components/UI";
+import { instantLabel } from "../../shared/time";
 import CustomerMergePreviewControl from "./CustomerMergePreviewControl";
 
 type Props = { api: Api; basePath: string; reloadKey?: string | number };
-
-function when(value: string) {
-  return new Intl.DateTimeFormat("pt-BR", {
-    dateStyle: "short",
-    timeStyle: "short",
-    timeZone: "UTC",
-  }).format(new Date(value));
-}
 
 function customerName(review: CustomerReview, id: string | null) {
   if (id === review.firstCustomer.id) return review.firstCustomer.name;
@@ -307,12 +300,14 @@ function Panel({ api, basePath, reloadKey }: Props) {
                   {!item.secondCustomer.active ? (
                     <p>{item.secondCustomer.name}: cadastro inativo.</p>
                   ) : null}
-                  <p>Detectada em {when(item.createdAtUtc)} · UTC.</p>
+                  <p>
+                    Detectada em {instantLabel(item.createdAtUtc, "UTC")} · UTC.
+                  </p>
                   {item.status === "Different" ? (
                     <p>
                       Pessoas diferentes
                       {item.decidedAtUtc
-                        ? ` · Decisão em ${when(item.decidedAtUtc)} · UTC`
+                        ? ` · Decisão em ${instantLabel(item.decidedAtUtc, "UTC")} · UTC`
                         : ""}
                       .
                     </p>
@@ -324,7 +319,7 @@ function Panel({ api, basePath, reloadKey }: Props) {
                       <p>
                         Unificação registrada
                         {item.decidedAtUtc
-                          ? ` · Decisão em ${when(item.decidedAtUtc)} · UTC`
+                          ? ` · Decisão em ${instantLabel(item.decidedAtUtc, "UTC")} · UTC`
                           : ""}
                         .
                       </p>

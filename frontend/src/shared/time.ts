@@ -32,3 +32,20 @@ export function moveDay(date: string, delta: number) {
   value.setUTCDate(value.getUTCDate() + delta);
   return value.toISOString().slice(0, 10);
 }
+export const clock = (value: string) => value.slice(0, 5);
+export const instantLabel = (value: string, timeZone: string) =>
+  new Intl.DateTimeFormat("pt-BR", {
+    dateStyle: "short",
+    timeStyle: "short",
+    timeZone,
+  }).format(new Date(value));
+export const dayNames = [
+  "Domingo",
+  "Segunda",
+  "Terça",
+  "Quarta",
+  "Quinta",
+  "Sexta",
+  "Sábado",
+] as const;
+export const weekOrder = [1, 2, 3, 4, 5, 6, 0] as const;

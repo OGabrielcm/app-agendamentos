@@ -10,6 +10,7 @@ import {
 } from "../../shared/api";
 import CustomerDuplicateReviewPanel from "./CustomerDuplicateReviewPanel";
 import { ErrorBox, Spinner } from "../../shared/components/UI";
+import { reais } from "../../shared/format";
 import { visibleCustomerDuplicates } from "./customerDuplicates";
 import { professionalMode } from "../../shared/mode";
 
@@ -532,11 +533,7 @@ export default function ContextWorkspacePage({ api }: { api: Api }) {
             {services.data.map((service) => (
               <li key={service.id}>
                 <strong>{service.name}</strong> · {service.durationMinutes} min
-                ·{" "}
-                {new Intl.NumberFormat("pt-BR", {
-                  style: "currency",
-                  currency: "BRL",
-                }).format(service.price)}
+                · {reais(service.price)}
                 {service.active ? "" : " · Inativo"}{" "}
                 {service.canEdit ? (
                   <button

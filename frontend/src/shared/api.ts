@@ -66,6 +66,10 @@ export const message = (error: unknown) =>
     : "Ocorreu uma falha. Tente novamente.";
 export const uncertainMessage =
   "Não conseguimos confirmar o resultado. Confira os dados atualizados antes de tentar novamente.";
+export const failureMessage = (cause: unknown) =>
+  cause instanceof ApiError && cause.uncertain
+    ? uncertainMessage
+    : message(cause);
 export function useQuery<T>(
   key: string,
   fetcher: (signal: AbortSignal) => Promise<T>,

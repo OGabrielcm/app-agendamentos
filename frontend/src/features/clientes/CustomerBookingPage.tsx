@@ -8,7 +8,7 @@ import {
   useQuery,
 } from "../../shared/api";
 import { Brand, ErrorBox, Spinner } from "../../shared/components/UI";
-import { dateLabel } from "../../shared/time";
+import { clock, dateLabel } from "../../shared/time";
 
 type Booking = {
   customerName: string;
@@ -106,9 +106,9 @@ export default function CustomerBookingPage({ token }: { token: string }) {
           <div role="status">
             <h2>Novo horário aceito</h2>
             <p>
-              {dateLabel(accepted.date)} às {accepted.startTime.slice(0, 5)}
+              {dateLabel(accepted.date)} às {clock(accepted.startTime)}
               {" – "}
-              {accepted.endTime.slice(0, 5)}.
+              {clock(accepted.endTime)}.
             </p>
             <p>
               Com {accepted.professionalName}
@@ -126,10 +126,9 @@ export default function CustomerBookingPage({ token }: { token: string }) {
               {booking.data.serviceName}
             </p>
             <p>
-              {dateLabel(booking.data.date)} às{" "}
-              {booking.data.startTime.slice(0, 5)}
+              {dateLabel(booking.data.date)} às {clock(booking.data.startTime)}
               {" – "}
-              {booking.data.endTime.slice(0, 5)}
+              {clock(booking.data.endTime)}
             </p>
             <p>
               Com {booking.data.professionalName}
@@ -153,9 +152,9 @@ export default function CustomerBookingPage({ token }: { token: string }) {
                 <h2>Proposta de novo horário</h2>
                 <p>
                   A equipe propôs {dateLabel(booking.data.proposal.date)} às{" "}
-                  {booking.data.proposal.startTime.slice(0, 5)}
+                  {clock(booking.data.proposal.startTime)}
                   {" – "}
-                  {booking.data.proposal.endTime.slice(0, 5)}.
+                  {clock(booking.data.proposal.endTime)}.
                 </p>
                 <p>
                   Com {booking.data.proposal.professionalName}

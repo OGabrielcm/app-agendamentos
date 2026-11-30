@@ -10,7 +10,10 @@ import {
   useQuery,
 } from "../../shared/api";
 import { ErrorBox, Icon, Modal, Spinner } from "../../shared/components/UI";
+import { centsLabel, plural } from "../../shared/format";
+import { digits } from "../../shared/phone";
 import { dateLabel, moveDay, officeStamp, today } from "../../shared/time";
+import { whatsappLink } from "../agenda/agendaModel";
 import PersonalExpensesPanel from "./PersonalExpensesPanel";
 import { pixKeyPath } from "./PixKeySettings";
 import type { PersonalExpense, PersonalExpensePage } from "./personalExpenses";
@@ -124,17 +127,12 @@ const reasonText: Record<string, string> = {
     "Atendimento com preço zero não pode ser registrado.",
   BOOKING_NOT_CONCLUDED: "O atendimento ainda não foi concluído.",
 };
-const money = (cents: number) =>
-  (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const digits = (value: string) => value.replace(/\D/g, "");
 const centsInput = (cents: number) =>
   cents
     ? (cents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })
     : "";
 const shortDay = (date: string) =>
   dateLabel(date, { weekday: "short", day: "numeric", month: "short" });
-const plural = (count: number, one: string, many: string) =>
-  `${count} ${count === 1 ? one : many}`;
 
 function tabFromHash(): Tab {
   const match = /[?&]aba=([a-z]+)/.exec(window.location.hash);
@@ -178,17 +176,10 @@ function range(
 
 function chargeMessage(item: Item, pixKey: string | null) {
   const first = item.customerName.trim().split(/\s+/)[0];
-  const amount = money(item.amountCents ?? 0);
+  const amount = centsLabel(item.amountCents ?? 0);
   return pixKey
     ? `Olá, ${first}! Segue a chave Pix para o pagamento de ${item.serviceName} (${shortDay(item.date)}): ${pixKey}. Valor: ${amount}. Obrigado!`
     : `Olá, ${first}! Passando para lembrar do pagamento de ${item.serviceName} (${shortDay(item.date)}). Valor: ${amount}. Obrigado!`;
-}
-
-function whatsappLink(mobile: string, text: string) {
-  const phone = digits(mobile);
-  const number =
-    phone.length === 10 || phone.length === 11 ? `55${phone}` : phone;
-  return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
 }
 
 async function copyText(text: string) {
@@ -436,11 +427,11 @@ export default function ProfessionalFinancePage({
         .reduce((sum, item) => sum + item.amountCents, 0);
       const count = plural(periodSpent.length, "despesa", "despesas");
       if (!periodSpent.length) return count;
-      return `${count} · ${money(all)} · ${
+      return `${count} · ${centsLabel(all)} · ${
         paid === all
           ? "todas pagas"
           : paid
-            ? `${money(paid)} pagas`
+            ? `${centsLabel(paid)} pagas`
             : "nenhuma paga"
       }`;
     }
@@ -453,7 +444,7 @@ export default function ProfessionalFinancePage({
       Faltou: ["falta", "faltas"],
     };
     const total = shown.reduce((sum, item) => sum + (item.amountCents ?? 0), 0);
-    return `${plural(shown.length, ...names[filter])} · ${money(total)}`;
+    return `${plural(shown.length, ...names[filter])} · ${centsLabel(total)}`;
   }
   function showExpenses() {
     choose("movimentacoes");
@@ -605,10 +596,12 @@ export default function ProfessionalFinancePage({
               <section className="fin-card fin-hero" aria-labelledby="fin-hero">
                 <span id="fin-hero">{balanceTitle}</span>
                 <strong className={balance < 0 ? "neg" : undefined}>
-                  {balance < 0 ? `− ${money(-balance)}` : money(balance)}
+                  {balance < 0
+                    ? `− ${centsLabel(-balance)}`
+                    : centsLabel(balance)}
                 </strong>
                 <small>
-                  Recebido {money(data.received.cents)} em{" "}
+                  Recebido {centsLabel(data.received.cents)} em{" "}
                   {plural(
                     data.received.count,
                     "atendimento pago",
@@ -617,7 +610,7 @@ export default function ProfessionalFinancePage({
                 </small>
                 {paidOut ? (
                   <small className="fin-spent">
-                    − {money(paidOut)} em despesas pagas ·{" "}
+                    − {centsLabel(paidOut)} em despesas pagas ·{" "}
                     <button
                       className="fin-link"
                       type="button"
@@ -630,7 +623,7 @@ export default function ProfessionalFinancePage({
                 <div
                   className="fin-hero-bar"
                   role="img"
-                  aria-label={`${paidOut ? `Sobrou ${money(kept)}, despesas pagas ${money(spentShare)}` : `Recebido ${money(data.received.cents)}`}, a receber ${money(data.receivable.cents)}, ainda por vir ${money(data.scheduled.cents)}`}
+                  aria-label={`${paidOut ? `Sobrou ${centsLabel(kept)}, despesas pagas ${centsLabel(spentShare)}` : `Recebido ${centsLabel(data.received.cents)}`}, a receber ${centsLabel(data.receivable.cents)}, ainda por vir ${centsLabel(data.scheduled.cents)}`}
                 >
                   {data.received.cents +
                   data.receivable.cents +
@@ -665,25 +658,25 @@ export default function ProfessionalFinancePage({
                       <li>
                         <i className="rec" />
                         <span>Sobrou</span>
-                        <strong>{money(kept)}</strong>
+                        <strong>{centsLabel(kept)}</strong>
                       </li>
                       <li>
                         <i className="spent" />
                         <span>Despesas pagas</span>
-                        <strong>− {money(paidOut)}</strong>
+                        <strong>− {centsLabel(paidOut)}</strong>
                       </li>
                     </>
                   ) : (
                     <li>
                       <i className="rec" />
                       <span>Recebido</span>
-                      <strong>{money(data.received.cents)}</strong>
+                      <strong>{centsLabel(data.received.cents)}</strong>
                     </li>
                   )}
                   <li>
                     <i className="due" />
                     <span>A receber</span>
-                    <strong>{money(data.receivable.cents)}</strong>
+                    <strong>{centsLabel(data.receivable.cents)}</strong>
                     {data.receivable.count ? (
                       <button
                         className="fin-link"
@@ -699,14 +692,14 @@ export default function ProfessionalFinancePage({
                     <span>
                       {period === "hoje" ? "Ainda hoje" : "Ainda por vir"}
                     </span>
-                    <strong>{money(data.scheduled.cents)}</strong>
+                    <strong>{centsLabel(data.scheduled.cents)}</strong>
                   </li>
                 </ul>
                 {data.missed.count ? (
                   <p className="fin-hero-missed">
                     <Icon name="users" size={15} />
                     {plural(data.missed.count, "falta", "faltas")} ·{" "}
-                    {money(data.missed.cents)} que deixaram de entrar
+                    {centsLabel(data.missed.cents)} que deixaram de entrar
                   </p>
                 ) : null}
               </section>
@@ -769,7 +762,7 @@ export default function ProfessionalFinancePage({
                       <span className="fin-amount">
                         {item.amountCents === null
                           ? "Sem preço"
-                          : money(item.amountCents)}
+                          : centsLabel(item.amountCents)}
                       </span>
                       <div className="fin-due-actions">
                         <button
@@ -911,7 +904,7 @@ export default function ProfessionalFinancePage({
                             {item.serviceName}
                             {item.discountCents ? (
                               <small>
-                                desconto de {money(item.discountCents)}
+                                desconto de {centsLabel(item.discountCents)}
                               </small>
                             ) : null}
                           </td>
@@ -940,7 +933,7 @@ export default function ProfessionalFinancePage({
                           <td className="fin-right fin-value">
                             {item.amountCents === null
                               ? "—"
-                              : money(item.amountCents)}
+                              : centsLabel(item.amountCents)}
                           </td>
                         </tr>
                       ))}
@@ -1005,13 +998,13 @@ export default function ProfessionalFinancePage({
                 <span>
                   {selected.priceCents === null
                     ? "Sem preço"
-                    : money(selected.priceCents)}
+                    : centsLabel(selected.priceCents)}
                 </span>
               </div>
               {selected.discountCents ? (
                 <div>
                   <span>Desconto</span>
-                  <span>− {money(selected.discountCents)}</span>
+                  <span>− {centsLabel(selected.discountCents)}</span>
                 </div>
               ) : null}
               <div className="fin-total">
@@ -1019,7 +1012,7 @@ export default function ProfessionalFinancePage({
                 <span>
                   {selected.amountCents === null
                     ? "—"
-                    : money(selected.amountCents)}
+                    : centsLabel(selected.amountCents)}
                 </span>
               </div>
             </div>
@@ -1100,13 +1093,13 @@ function MethodsCard({ data }: { data: Summary }) {
     <section className="fin-card" aria-labelledby="fin-methods">
       <header>
         <h2 id="fin-methods">Como seus clientes pagam</h2>
-        {total ? <span>{money(total)} recebidos</span> : null}
+        {total ? <span>{centsLabel(total)} recebidos</span> : null}
       </header>
       <div
         className="fin-bar"
         role="img"
         aria-label={rows
-          .map((row) => `${row.label} ${money(row.cents)}`)
+          .map((row) => `${row.label} ${centsLabel(row.cents)}`)
           .join(", ")}
       >
         {total ? (
@@ -1115,7 +1108,7 @@ function MethodsCard({ data }: { data: Summary }) {
             .map((row) => (
               <span
                 key={row.key}
-                title={`${row.label}: ${money(row.cents)}`}
+                title={`${row.label}: ${centsLabel(row.cents)}`}
                 style={{ flex: row.cents, background: row.color }}
               />
             ))
@@ -1128,7 +1121,7 @@ function MethodsCard({ data }: { data: Summary }) {
           <li key={row.key}>
             <i style={{ background: row.color }} />
             {row.label}
-            <strong>{money(row.cents)}</strong>
+            <strong>{centsLabel(row.cents)}</strong>
             <em>{total ? Math.round((row.cents / total) * 100) : 0}%</em>
           </li>
         ))}
@@ -1169,7 +1162,7 @@ function ServicesCard({ data }: { data: Summary }) {
               <div>
                 <span>{row.name}</span>
                 <strong>
-                  {money(row.cents)} · {row.count}x
+                  {centsLabel(row.cents)} · {row.count}x
                 </strong>
               </div>
               <i>
@@ -1279,7 +1272,7 @@ function PaymentPanel({
         }),
       );
       done(
-        `Pagamento de ${item.customerName} registrado: ${money(total)} no ${methodLabel(method)}.`,
+        `Pagamento de ${item.customerName} registrado: ${centsLabel(total)} no ${methodLabel(method)}.`,
       );
     } catch (cause) {
       if (cause instanceof ApiError && cause.uncertain) {
@@ -1289,7 +1282,7 @@ function PaymentPanel({
           );
           if (result.state === "Confirmed") {
             done(
-              `Pagamento de ${item.customerName} registrado: ${money(total)} no ${methodLabel(method)}.`,
+              `Pagamento de ${item.customerName} registrado: ${centsLabel(total)} no ${methodLabel(method)}.`,
             );
             return;
           }
@@ -1421,8 +1414,8 @@ function PaymentPanel({
             {given ? (
               <span className={change >= 0 ? "fin-change" : "fin-change neg"}>
                 {change >= 0
-                  ? `Troco: ${money(change)}`
-                  : `Faltam ${money(-change)}`}
+                  ? `Troco: ${centsLabel(change)}`
+                  : `Faltam ${centsLabel(-change)}`}
               </span>
             ) : null}
           </label>
@@ -1430,15 +1423,17 @@ function PaymentPanel({
         <div className="fin-sum">
           <div>
             <span>Serviço</span>
-            <span>{item.priceCents === null ? "Sem preço" : money(price)}</span>
+            <span>
+              {item.priceCents === null ? "Sem preço" : centsLabel(price)}
+            </span>
           </div>
           <div>
             <span>Desconto</span>
-            <span>− {money(discount)}</span>
+            <span>− {centsLabel(discount)}</span>
           </div>
           <div className="fin-total">
             <span>Total recebido</span>
-            <span>{money(Math.max(total, 0))}</span>
+            <span>{centsLabel(Math.max(total, 0))}</span>
           </div>
         </div>
         <ErrorBox>{error}</ErrorBox>
