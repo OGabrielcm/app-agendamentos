@@ -351,8 +351,7 @@ export function PlanCard({ api, rights }: { api: Api; rights?: Rights }) {
         ? api(`${bookingsPath}?from=${range.from}&to=${range.to}`, { signal })
         : Promise.resolve([]),
   );
-  if (zone.error)
-    return <ErrorBox retry={zone.reload}>{zone.error}</ErrorBox>;
+  if (zone.error) return <ErrorBox retry={zone.reload}>{zone.error}</ErrorBox>;
   if (!rights || !range) return <Spinner />;
   const used = (bookings.data ?? []).filter(
     (item) => item.status !== "Cancelado",
