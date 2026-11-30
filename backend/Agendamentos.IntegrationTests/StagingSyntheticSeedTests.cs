@@ -696,6 +696,89 @@ public sealed class StagingSyntheticSeedTests(PostgresFixture fixture) : Databas
             booking => booking.StartsAtUtc < block.EndsAtUtc && booking.EndsAtUtc > block.StartsAtUtc));
     }
 
+    [Fact]
+    public async Task Independent_demo_receipt_at_nine_avoids_a_command_already_taken_by_an_earlier_off_grid_receipt()
+    {
+        var clock = new ManualReceiptTestData.MutableClock(DateTimeOffset.UtcNow);
+        await using var api = IndependentDemoApi(clock);
+        var configuration = IndependentDemoConfiguration(SeedConfiguration());
+        await RunSeedAsync(api, configuration);
+
+        var owner = IndependentProfessionalId;
+        var nine = new TimeOnly(9, 0);
+        var offGrid = new List<(Guid Id, DateOnly Date)>();
+        await using (var scope = api.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var bookings = scope.ServiceProvider.GetRequiredService<ContextBookingService>();
+            var today = DateOnly.FromDateTime(scope.ServiceProvider.GetRequiredService<AgendaClock>().LocalNow);
+            var customer = await db.ContextCustomers.Where(x => x.PersonalOwnerId == owner).OrderBy(x => x.Email)
+                .Select(x => x.Id).FirstAsync();
+            var service = await db.ContextServices.Where(x => x.PersonalOwnerId == owner && x.Name == "Corte masculino")
+                .Select(x => new { x.Id, x.DurationMinutes }).SingleAsync();
+            foreach (var date in Enumerable.Range(1, 10).Select(today.AddDays)
+                         .Where(x => x.DayOfWeek is >= DayOfWeek.Tuesday and <= DayOfWeek.Saturday))
+            {
+                if (!await db.ContextBookings.AnyAsync(x => x.PersonalOwnerId == owner && x.Date == date &&
+                        x.StartTime == nine && x.Status != ContextBookingStatus.Cancelado))
+                    await bookings.PersonalCreateAsync(owner, new CreateContextBookingInput(customer, service.Id, date, nine),
+                        CancellationToken.None);
+                db.ChangeTracker.Clear();
+                var taken = await db.ContextBookings.Where(x => x.PersonalOwnerId == owner && x.Date == date &&
+                        x.Status != ContextBookingStatus.Cancelado)
+                    .Select(x => new { x.StartTime, x.EndTime }).ToListAsync();
+                taken.AddRange(await db.Set<PersonalTimeBlock>().Where(x => x.OwnerId == owner && x.Date == date)
+                    .Select(x => new { x.StartTime, x.EndTime }).ToListAsync());
+                var free = Enumerable.Range(0, 120).Select(x => new TimeOnly(9, 5).AddMinutes(x * 5))
+                    .Where(start => start.Minute is not (0 or 30))
+                    .Select(start => (Start: start, End: start.AddMinutes(service.DurationMinutes)))
+                    .Where(x => x.Start < x.End && x.End <= new TimeOnly(19, 0) &&
+                        !taken.Any(t => t.StartTime < x.End && t.EndTime > x.Start))
+                    .Select(x => (TimeOnly?)x.Start).FirstOrDefault();
+                if (free is TimeOnly start)
+                    offGrid.Add(((await bookings.PersonalCreateAsync(owner,
+                        new CreateContextBookingInput(customer, service.Id, date, start), CancellationToken.None)).Id, date));
+                db.ChangeTracker.Clear();
+            }
+        }
+        Assert.NotEmpty(offGrid);
+
+        clock.Now = clock.Now.AddDays(20);
+        await using (var scope = api.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var bookings = scope.ServiceProvider.GetRequiredService<ContextBookingService>();
+            var receipts = scope.ServiceProvider.GetRequiredService<ManualBookingReceiptService>();
+            var stamp = await db.Users.Where(x => x.Id == owner).Select(x => x.SecurityStamp).SingleAsync();
+            var credential = new PersonalExportCredential(owner, stamp ?? "", false, null, null);
+            foreach (var (id, date) in offGrid)
+            {
+                await bookings.PersonalFinishAsync(owner, id, ContextBookingStatus.Concluido, CancellationToken.None);
+                db.ChangeTracker.Clear();
+                var booking = await db.ContextBookings.AsNoTracking().SingleAsync(x => x.Id == id);
+                var customerName = await db.ContextCustomers.Where(x => x.Id == booking.CustomerId).Select(x => x.Name).SingleAsync();
+                await receipts.ConfirmAsync(credential, id, new ConfirmManualBookingReceiptInput(
+                    Guid.Parse($"82000000-0000-4000-8000-{date.DayNumber * 10:000000000000}"), "Personal", owner,
+                    checked((long)(booking.Price * 100m)), booking.CustomerId, customerName, booking.ServiceId,
+                    booking.ServiceName, "Pix", 0), CancellationToken.None);
+            }
+        }
+        await RunSeedAsync(api, configuration);
+
+        await using (var db = Fixture.CreateContext())
+        {
+            var dates = offGrid.Select(x => x.Date).ToList();
+            var atNine = await db.ContextBookings.Where(x => x.PersonalOwnerId == owner && x.StartTime == nine &&
+                    dates.Contains(x.Date) && x.Status == ContextBookingStatus.Concluido)
+                .Select(x => x.Id).ToListAsync();
+            var receipted = await db.Set<ManualBookingReceipt>().Where(x => x.PersonalOwnerId == owner)
+                .Select(x => x.BookingId).ToListAsync();
+            Assert.NotEmpty(atNine);
+            Assert.All(offGrid, x => Assert.Contains(x.Id, receipted));
+            Assert.Contains(atNine, receipted.Contains);
+        }
+    }
+
     private TestApi IndependentDemoApi(TimeProvider clock) => new(Fixture.ConnectionString, services =>
     {
         services.AddScoped<StagingSyntheticSeed>();
