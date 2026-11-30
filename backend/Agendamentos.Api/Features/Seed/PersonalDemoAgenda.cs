@@ -27,6 +27,14 @@ internal sealed class PersonalDemoAgenda(AppDbContext db, AgendaClock agendaCloc
 
     public int Customer(int hash, int count) => hash % 100 < options.LoyalCustomerPercent ? hash % 12 : hash % count;
 
+    private static int MinuteOfDay(TimeOnly time) => time.Hour * 60 + time.Minute;
+
+    private int SlotKey(TimeOnly start)
+    {
+        var slot = Array.IndexOf(options.Slots, start);
+        return slot >= 0 ? slot : options.Slots.Length + MinuteOfDay(start);
+    }
+
     /// <summary>Atendimentos que eram futuros numa execução anterior e já passaram recebem um resultado.</summary>
     public async Task FinishStaleAsync(DateTime now, CancellationToken ct)
     {
@@ -35,15 +43,15 @@ internal sealed class PersonalDemoAgenda(AppDbContext db, AgendaClock agendaCloc
             .Select(x => new { x.Id, x.Date, x.StartTime }).ToListAsync(ct);
         foreach (var booking in stale)
         {
-            var slot = Array.IndexOf(options.Slots, booking.StartTime);
-            var status = Hash(booking.Date, slot) % 17 == 0 ? ContextBookingStatus.NaoCompareceu : ContextBookingStatus.Concluido;
+            var status = Hash(booking.Date, SlotKey(booking.StartTime)) % 17 == 0 ? ContextBookingStatus.NaoCompareceu : ContextBookingStatus.Concluido;
             try { await bookings.PersonalFinishAsync(owner, booking.Id, status, ct); }
             catch (BusinessException) { }
             db.ChangeTracker.Clear();
         }
     }
 
-    public async Task EnsureReceiptsAsync(DateOnly today, IReadOnlyList<(Guid Id, string Name)> customers, CancellationToken ct)
+    public async Task EnsureReceiptsAsync(DateOnly today, DateTime now, IReadOnlyList<(Guid Id, string Name)> customers,
+        CancellationToken ct)
     {
         var stamp = await db.Users.AsNoTracking().Where(x => x.Id == owner).Select(x => x.SecurityStamp).SingleAsync(ct);
         var credential = new PersonalExportCredential(owner, stamp ?? "", false, null, null);
@@ -53,13 +61,15 @@ internal sealed class PersonalDemoAgenda(AppDbContext db, AgendaClock agendaCloc
             .OrderBy(x => x.StartsAtUtc).ToListAsync(ct);
         foreach (var booking in pending)
         {
-            var slot = Math.Max(0, Array.IndexOf(options.Slots, booking.StartTime));
+            var slot = SlotKey(booking.StartTime);
             var hash = Hash(booking.Date, slot);
             // Parte dos atendimentos recentes fica sem pagamento, para a lista "A receber" ter o que cobrar.
             if (hash % 25 == 0 || (today.DayNumber - booking.Date.DayNumber <= options.UnpaidRecentDays && hash % 3 == 0)) continue;
             var customer = customers.FirstOrDefault(x => x.Id == booking.CustomerId);
             if (customer.Id == Guid.Empty) continue;
-            var command = options.ReceiptCommandId(owner, booking.Date.DayNumber * 10 + slot);
+            var command = options.ReceiptCommandId(owner, slot < options.Slots.Length
+                ? booking.Date.DayNumber * 10 + slot
+                : checked(booking.Date.DayNumber * 1440 + MinuteOfDay(booking.StartTime)));
             try
             {
                 await receipts.ConfirmAsync(credential, booking.Id, new ConfirmManualBookingReceiptInput(command,
@@ -68,8 +78,9 @@ internal sealed class PersonalDemoAgenda(AppDbContext db, AgendaClock agendaCloc
                     hash % 23 == 0 ? 1000 : 0), ct);
             }
             catch (BusinessException) { db.ChangeTracker.Clear(); continue; }
+            var confirmedAt = booking.EndsAtUtc.AddMinutes(5 + hash % 50);
             await db.Database.ExecuteSqlInterpolatedAsync(
-                $"UPDATE \"ManualBookingReceipts\" SET \"ConfirmedAtUtc\" = {booking.EndsAtUtc.AddMinutes(5 + hash % 50)} WHERE \"CommandId\" = {command} AND \"PersonalOwnerId\" = {owner}", ct);
+                $"UPDATE \"ManualBookingReceipts\" SET \"ConfirmedAtUtc\" = {(confirmedAt < now ? confirmedAt : now)} WHERE \"CommandId\" = {command} AND \"PersonalOwnerId\" = {owner}", ct);
             db.ChangeTracker.Clear();
         }
     }
