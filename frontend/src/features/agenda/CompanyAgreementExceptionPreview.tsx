@@ -7,9 +7,16 @@ import {
 } from "react";
 import type { Api } from "../../shared/api";
 import { ApiError, json, message, useQuery } from "../../shared/api";
-import { dateLabel, officeStamp, today } from "../../shared/time";
+import {
+  dateLabel,
+  officeStamp,
+  today,
+  clock,
+  instantLabel,
+} from "../../shared/time";
 import CompanyBookingExceptionProposals from "./CompanyBookingExceptionProposals";
 import { ErrorBox, Spinner } from "../../shared/components/UI";
+import { reais } from "../../shared/format";
 
 type Options = {
   contractVersion: string;
@@ -82,11 +89,6 @@ type Props = {
   onReservationCreated: () => void;
 };
 type Customer = { id: string; name: string; active: boolean };
-const money = new Intl.NumberFormat("pt-BR", {
-  style: "currency",
-  currency: "BRL",
-});
-const time = (value: string) => value.slice(0, 5);
 const weekdays = [
   "Domingo",
   "Segunda-feira",
@@ -308,7 +310,7 @@ function Panel({
         result.serviceId !== serviceId ||
         result.date !== date ||
         typeof result.startTime !== "string" ||
-        time(result.startTime) !== startTime ||
+        clock(result.startTime) !== startTime ||
         result.reservationCreated !== false
       ) {
         throw new Error(
@@ -491,8 +493,8 @@ function Panel({
               {service ? (
                 <p>
                   Serviço atual: {service.durationMinutes} minutos ·{" "}
-                  {money.format(service.price)}. Preço e duração consultivos;
-                  nenhuma captura foi gravada.
+                  {reais(service.price)}. Preço e duração consultivos; nenhuma
+                  captura foi gravada.
                 </p>
               ) : null}
               <label>
@@ -532,29 +534,28 @@ function Panel({
             </p>
             <p>
               {dateLabel(currentPreview.date)} ·{" "}
-              {time(currentPreview.startTime)}–{time(currentPreview.endTime)} ·
-              Fuso {currentPreview.timeZoneId}.
+              {clock(currentPreview.startTime)}–{clock(currentPreview.endTime)}{" "}
+              · Fuso {currentPreview.timeZoneId}.
             </p>
             <p>
-              Preço atual do serviço: {money.format(currentPreview.price)} ·{" "}
+              Preço atual do serviço: {reais(currentPreview.price)} ·{" "}
               {currentPreview.durationMinutes} minutos. Esta consulta não
               congela preço ou condições financeiras.
             </p>
             <p>
               Consulta em{" "}
-              {new Intl.DateTimeFormat("pt-BR", {
-                timeZone: currentPreview.timeZoneId,
-                dateStyle: "short",
-                timeStyle: "short",
-              }).format(new Date(currentPreview.previewedAtUtc))}
+              {instantLabel(
+                currentPreview.previewedAtUtc,
+                currentPreview.timeZoneId,
+              )}
               . Consulte novamente se os fatos mudarem.
             </p>
             <h3>Acordo vigente consultado</h3>
             <ul>
               {currentPreview.agreement.periods.map((period, index) => (
                 <li key={`${period.spaceId}:${period.dayOfWeek}:${index}`}>
-                  {weekdays[period.dayOfWeek]} · {time(period.startsAt)}–
-                  {time(period.endsAt)} · {period.spaceName}
+                  {weekdays[period.dayOfWeek]} · {clock(period.startsAt)}–
+                  {clock(period.endsAt)} · {period.spaceName}
                 </li>
               ))}
             </ul>
