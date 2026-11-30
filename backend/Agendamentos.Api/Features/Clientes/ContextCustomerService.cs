@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Data;
+using System.Linq.Expressions;
 using Agendamentos.Api.Accounts;
 using Agendamentos.Api.Companies;
 using Agendamentos.Api.Communications;
@@ -21,7 +22,15 @@ public sealed record UpdateContextCustomerInput(
     [Required, StringLength(30)] string Mobile,
     [Required] bool? Active);
 
-public sealed record ContextCustomerDto(Guid Id, string Name, string Email, string Mobile, bool Active);
+public sealed record ContextCustomerDto(Guid Id, string Name, string Email, string Mobile, bool Active)
+{
+    public static readonly Expression<Func<ContextCustomer, ContextCustomerDto>> Projection =
+        x => new ContextCustomerDto(x.Id, x.Name, x.Email, x.Mobile, x.Active);
+
+    private static readonly Func<ContextCustomer, ContextCustomerDto> Compiled = Projection.Compile();
+
+    public static ContextCustomerDto From(ContextCustomer customer) => Compiled(customer);
+}
 
 public sealed class ContextCustomerService(AppDbContext db, CompanyService companies,
     NotificationPlanner notifications, CustomerDuplicateReviewService reviews, TimeProvider clock)
@@ -57,7 +66,7 @@ public sealed class ContextCustomerService(AppDbContext db, CompanyService compa
         await db.SaveChangesAsync(ct);
         await reviews.DetectAsync(customer, actor, ct);
         await db.SaveChangesAsync(ct);
-        return Map(customer);
+        return ContextCustomerDto.From(customer);
     }
 
     public Task<ContextCustomerDto> PersonalUpdateAsync(Guid actor, Guid id, UpdateContextCustomerInput input, CancellationToken ct) =>
@@ -78,7 +87,7 @@ public sealed class ContextCustomerService(AppDbContext db, CompanyService compa
         await SaveCustomerUpdate(ct);
         await reviews.DetectAsync(customer, actor, ct);
         await db.SaveChangesAsync(ct);
-        return Map(customer);
+        return ContextCustomerDto.From(customer);
     }
 
     public async Task<IReadOnlyList<ContextCustomerDto>> CompanyListAsync(Guid actor, Guid companyId, CancellationToken ct)
@@ -123,7 +132,7 @@ public sealed class ContextCustomerService(AppDbContext db, CompanyService compa
         await db.SaveChangesAsync(ct);
         await reviews.DetectAsync(customer, actor, ct);
         await db.SaveChangesAsync(ct);
-        return Map(customer);
+        return ContextCustomerDto.From(customer);
     }
 
     public Task<ContextCustomerDto> CompanyUpdateAsync(Guid actor, Guid companyId, Guid id, UpdateContextCustomerInput input, CancellationToken ct) =>
@@ -149,7 +158,7 @@ public sealed class ContextCustomerService(AppDbContext db, CompanyService compa
         await SaveCustomerUpdate(ct);
         await reviews.DetectAsync(customer, actor, ct);
         await db.SaveChangesAsync(ct);
-        return Map(customer);
+        return ContextCustomerDto.From(customer);
     }
 
     private async Task<ContextCustomerDto> InTransactionAsync(Func<Task<ContextCustomerDto>> operation,
@@ -208,11 +217,11 @@ public sealed class ContextCustomerService(AppDbContext db, CompanyService compa
 
     private static async Task<IReadOnlyList<ContextCustomerDto>> ListAsync(IQueryable<ContextCustomer> query, CancellationToken ct) =>
         await query.AsNoTracking().OrderBy(x => x.Name).ThenBy(x => x.Id)
-            .Select(x => new ContextCustomerDto(x.Id, x.Name, x.Email, x.Mobile, x.Active)).ToListAsync(ct);
+            .Select(ContextCustomerDto.Projection).ToListAsync(ct);
 
     private static async Task<ContextCustomerDto> GetAsync(IQueryable<ContextCustomer> query, Guid id, CancellationToken ct) =>
         await query.AsNoTracking().Where(x => x.Id == id)
-            .Select(x => new ContextCustomerDto(x.Id, x.Name, x.Email, x.Mobile, x.Active)).SingleOrDefaultAsync(ct)
+            .Select(ContextCustomerDto.Projection).SingleOrDefaultAsync(ct)
             ?? throw BusinessException.NotFound();
 
     private static (string Name, string Email, string Mobile) Validate(string name, string email, string mobile)
@@ -230,9 +239,6 @@ public sealed class ContextCustomerService(AppDbContext db, CompanyService compa
         customer.Mobile = data.Mobile;
         customer.Active = active;
     }
-
-    private static ContextCustomerDto Map(ContextCustomer customer) =>
-        new(customer.Id, customer.Name, customer.Email, customer.Mobile, customer.Active);
 
     private void Audit(Guid actor, Guid? companyId, string action, Guid resourceId) =>
         db.AuditEvents.Add(new AuditEvent

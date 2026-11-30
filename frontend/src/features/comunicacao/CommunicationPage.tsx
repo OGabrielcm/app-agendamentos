@@ -1,12 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import {
-  ApiError,
-  json,
-  message,
-  uncertainMessage,
-  useQuery,
-} from "../../shared/api";
+import { failureMessage, json, useQuery } from "../../shared/api";
 import type { Api } from "../../shared/api";
 import { ErrorBox, Modal, Spinner } from "../../shared/components/UI";
 
@@ -48,10 +42,6 @@ const kinds: Record<string, string> = {
   ChangeProposed: "Proposta de mudança",
   Cancelled: "Cancelamento",
 };
-const failure = (cause: unknown) =>
-  cause instanceof ApiError && cause.uncertain
-    ? uncertainMessage
-    : message(cause);
 
 function MessageCard({
   api,
@@ -78,7 +68,7 @@ function MessageCard({
       setConfirmRetry(false);
       reload();
     } catch (cause) {
-      setError(failure(cause));
+      setError(failureMessage(cause));
     } finally {
       setBusy(false);
     }
@@ -96,7 +86,7 @@ function MessageCard({
       setCorrecting(false);
       reload();
     } catch (cause) {
-      setError(failure(cause));
+      setError(failureMessage(cause));
     } finally {
       setBusy(false);
     }

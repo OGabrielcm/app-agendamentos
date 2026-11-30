@@ -2,15 +2,19 @@ import { useEffect, useState } from "react";
 import type { Api } from "../../shared/api";
 import { useQuery } from "../../shared/api";
 import { ErrorBox, Spinner } from "../../shared/components/UI";
-import { dateLabel, moveDay, officeStamp, today } from "../../shared/time";
+import { plural, reais } from "../../shared/format";
+import {
+  clock,
+  dateLabel,
+  moveDay,
+  officeStamp,
+  shortDay,
+  today,
+} from "../../shared/time";
 import WeekGrid from "./WeekGrid";
 import QuotaNotice from "./QuotaNotice";
-import {
-  BlockDetail,
-  BlockPanel,
-  BookingDetail,
-  BookingPanel,
-} from "./AgendaPanels";
+import { BookingDetail, BookingPanel } from "./AgendaPanels";
+import { BlockDetail, BlockPanel } from "./BlockPanels";
 import type { Draft } from "./AgendaPanels";
 import type {
   Booking,
@@ -27,7 +31,6 @@ import {
   freeSpans,
   hhmm,
   minutes,
-  money,
   monthRange,
   nextQuarter,
   occupancy,
@@ -61,11 +64,6 @@ const longDay = (date: string) =>
     /^./,
     (c) => c.toUpperCase(),
   );
-const shortDay = (date: string) =>
-  dateLabel(date, { weekday: "short", day: "numeric", month: "short" }).replace(
-    /\./g,
-    "",
-  );
 function relativeDay(date: string, current: string) {
   const days = Math.round(
     (Date.parse(date + "T12:00:00Z") - Date.parse(current + "T12:00:00Z")) /
@@ -76,8 +74,6 @@ function relativeDay(date: string, current: string) {
   if (days === -1) return "ontem";
   return days > 0 ? `em ${days} dias` : `há ${-days} dias`;
 }
-const plural = (count: number, one: string, many: string) =>
-  `${count} ${count === 1 ? one : many}`;
 
 function useNarrow() {
   const query = "(max-width: 760px)";
@@ -245,7 +241,7 @@ export default function ProfessionalAgendaPage({ api }: { api: Api }) {
         ["Já atendidos", String(done.length)],
         [
           `Previsto até ${dateLabel(end, { day: "numeric", month: "short" }).replace(".", "")}`,
-          money(ahead.reduce((sum, item) => sum + item.price, 0)),
+          reais(ahead.reduce((sum, item) => sum + item.price, 0)),
         ],
         [
           "Ocupação dos próximos dias",
@@ -262,7 +258,7 @@ export default function ProfessionalAgendaPage({ api }: { api: Api }) {
       day === current
         ? list.find(
             (item) =>
-              item.startTime.slice(0, 5) >= now && shown(item) !== "finalizado",
+              clock(item.startTime) >= now && shown(item) !== "finalizado",
           )
         : list[0];
     const label = day === current ? "hoje" : shortDay(day);
@@ -270,13 +266,13 @@ export default function ProfessionalAgendaPage({ api }: { api: Api }) {
       [`Atendimentos ${label}`, String(list.length)],
       [
         `Previsto ${label}`,
-        money(list.reduce((sum, item) => sum + item.price, 0)),
+        reais(list.reduce((sum, item) => sum + item.price, 0)),
       ],
       ["Horário livre", rate ? duration(rate.total - rate.used) : "Fechado"],
       [
         day === current ? "Próximo" : "Primeiro",
         next
-          ? `${next.startTime.slice(0, 5)} · ${next.customerName} · ${next.serviceName}`
+          ? `${clock(next.startTime)} · ${next.customerName} · ${next.serviceName}`
           : "Nenhum",
       ],
     ];
@@ -373,8 +369,8 @@ export default function ProfessionalAgendaPage({ api }: { api: Api }) {
                     }
                   >
                     <span className="ag-row-time">
-                      {row.block.startTime.slice(0, 5)}
-                      <small>{row.block.endTime.slice(0, 5)}</small>
+                      {clock(row.block.startTime)}
+                      <small>{clock(row.block.endTime)}</small>
                     </span>
                     <span>
                       <b>{row.block.reason}</b>
@@ -387,8 +383,8 @@ export default function ProfessionalAgendaPage({ api }: { api: Api }) {
               const state = shown(booking);
               const live =
                 date === current &&
-                booking.startTime.slice(0, 5) <= now &&
-                now < booking.endTime.slice(0, 5);
+                clock(booking.startTime) <= now &&
+                now < clock(booking.endTime);
               return (
                 <button
                   type="button"
@@ -397,13 +393,13 @@ export default function ProfessionalAgendaPage({ api }: { api: Api }) {
                   onClick={() => setPanel({ kind: "booking", id: booking.id })}
                 >
                   <span className="ag-row-time">
-                    {booking.startTime.slice(0, 5)}
+                    {clock(booking.startTime)}
                     <small>{duration(booking.durationMinutes)}</small>
                   </span>
                   <span>
                     <b>{booking.customerName}</b>
                     <small>
-                      {booking.serviceName} · {money(booking.price)}
+                      {booking.serviceName} · {reais(booking.price)}
                     </small>
                   </span>
                   <span className={`ag-chip s-${state}`}>
@@ -490,8 +486,7 @@ export default function ProfessionalAgendaPage({ api }: { api: Api }) {
                       key={item.id}
                       className={`ag-month-item s-${shown(item)}`}
                     >
-                      {item.startTime.slice(0, 5)}{" "}
-                      {item.customerName.split(" ")[0]}
+                      {clock(item.startTime)} {item.customerName.split(" ")[0]}
                     </span>
                   ))}
                   {list.length > 3 ? (
@@ -703,7 +698,7 @@ export default function ProfessionalAgendaPage({ api }: { api: Api }) {
             setDate(booking.date);
             reload();
             setNotice(
-              `Agendado: ${booking.customerName}, ${shortDay(booking.date)} às ${booking.startTime.slice(0, 5)}.`,
+              `Agendado: ${booking.customerName}, ${shortDay(booking.date)} às ${clock(booking.startTime)}.`,
             );
           }}
         />
@@ -744,7 +739,7 @@ export default function ProfessionalAgendaPage({ api }: { api: Api }) {
             setDate(block.date);
             reload();
             setNotice(
-              `Horário bloqueado: ${shortDay(block.date)}, ${block.startTime.slice(0, 5)}–${block.endTime.slice(0, 5)}.`,
+              `Horário bloqueado: ${shortDay(block.date)}, ${clock(block.startTime)}–${clock(block.endTime)}.`,
             );
           }}
         />
@@ -763,7 +758,7 @@ export default function ProfessionalAgendaPage({ api }: { api: Api }) {
             setDate(block.date);
             reload();
             setNotice(
-              `Bloqueio alterado: ${shortDay(block.date)}, ${block.startTime.slice(0, 5)}–${block.endTime.slice(0, 5)}.`,
+              `Bloqueio alterado: ${shortDay(block.date)}, ${clock(block.startTime)}–${clock(block.endTime)}.`,
             );
           }}
         />
@@ -773,7 +768,7 @@ export default function ProfessionalAgendaPage({ api }: { api: Api }) {
           api={api}
           block={selectedBlock}
           edit={
-            isPast(selectedBlock.date, selectedBlock.startTime.slice(0, 5))
+            isPast(selectedBlock.date, clock(selectedBlock.startTime))
               ? undefined
               : () => setPanel({ kind: "block-edit", block: selectedBlock })
           }

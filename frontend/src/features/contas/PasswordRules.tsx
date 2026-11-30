@@ -25,10 +25,6 @@ export const passwordRules = [
   },
 ] as const;
 
-export function passwordIsStrong(password: string) {
-  return passwordRules.every((rule) => rule.test(password));
-}
-
 /** Mensagem em português para mostrar ao enviar, ou "" quando está tudo certo. */
 export function passwordProblem(password: string, repeat?: string) {
   if (!password) return "Crie uma senha.";

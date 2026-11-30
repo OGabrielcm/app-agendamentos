@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import type { Api } from "../../shared/api";
 import { message } from "../../shared/api";
 import { ErrorBox, Spinner } from "../../shared/components/UI";
-import { dateLabel } from "../../shared/time";
+import { reais } from "../../shared/format";
+import { clock, dateLabel } from "../../shared/time";
 import PersonalDataExport from "./PersonalDataExport";
 import PrivacyInventoryPreview from "./PrivacyInventoryPreview";
 import PersonalAudit from "./PersonalAudit";
@@ -40,8 +41,6 @@ const statusText: Record<string, string> = {
   Cancelado: "Cancelado",
   NaoCompareceu: "Não compareceu",
 };
-const money = (value: number) =>
-  value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 function MyData({ api }: { api: Api }) {
   const [data, setData] = useState<Export | null>(null);
@@ -139,7 +138,7 @@ function MyData({ api }: { api: Api }) {
           <li key={item.id}>
             <strong>{item.name}</strong>
             <span>
-              {item.durationMinutes} min · {money(item.price)}
+              {item.durationMinutes} min · {reais(item.price)}
               {item.active ? "" : " · Indisponível"}
             </span>
           </li>
@@ -155,11 +154,11 @@ function MyData({ api }: { api: Api }) {
                 month: "short",
                 year: "numeric",
               })}
-              , {item.startTime.slice(0, 5)} ·{" "}
+              , {clock(item.startTime)} ·{" "}
               {names.get(item.customerId) ?? "Cliente"}
             </strong>
             <span>
-              {item.serviceName} · {money(item.price)} ·{" "}
+              {item.serviceName} · {reais(item.price)} ·{" "}
               {statusText[item.status] ?? item.status}
             </span>
           </li>

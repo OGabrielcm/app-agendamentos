@@ -12,10 +12,7 @@ export class ApiError extends Error {
   }
 }
 export type Api = <T>(path: string, options?: RequestInit) => Promise<T>;
-export const baseUrl = (import.meta.env.VITE_API_BASE_URL || "").replace(
-  /\/$/,
-  "",
-);
+const baseUrl = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
 export function makeApi(token: string | null, expired?: () => void): Api {
   return async <T>(path: string, options: RequestInit = {}) => {
     let response: Response;
@@ -69,6 +66,10 @@ export const message = (error: unknown) =>
     : "Ocorreu uma falha. Tente novamente.";
 export const uncertainMessage =
   "Não conseguimos confirmar o resultado. Confira os dados atualizados antes de tentar novamente.";
+export const failureMessage = (cause: unknown) =>
+  cause instanceof ApiError && cause.uncertain
+    ? uncertainMessage
+    : message(cause);
 export function useQuery<T>(
   key: string,
   fetcher: (signal: AbortSignal) => Promise<T>,

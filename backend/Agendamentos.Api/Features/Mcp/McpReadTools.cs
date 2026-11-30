@@ -117,8 +117,7 @@ public sealed class FinanceSummaryTool(ProfessionalFinanceSummaryService summari
 
     private async Task<long> PaidExpensesAsync(Guid actor, DateOnly from, DateOnly to, CancellationToken ct)
     {
-        var startUtc = TimeZoneInfo.ConvertTimeToUtc(from.ToDateTime(TimeOnly.MinValue), agendaClock.Zone);
-        var endUtc = TimeZoneInfo.ConvertTimeToUtc(to.AddDays(1).ToDateTime(TimeOnly.MinValue), agendaClock.Zone);
+        var (startUtc, endUtc) = agendaClock.DayRangeUtc(from, to);
         await using var db = await contexts.CreateDbContextAsync(ct);
         return await db.Set<PersonalExpensePayment>().AsNoTracking()
             .Where(x => x.PersonalOwnerId == actor && (x.PaidOn != null

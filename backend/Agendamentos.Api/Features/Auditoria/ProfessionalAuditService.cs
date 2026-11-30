@@ -1,11 +1,9 @@
 using System.Data;
 using System.Globalization;
-using System.Text;
 using Agendamentos.Api.Accounts;
 using Agendamentos.Api.Data;
 using Agendamentos.Api.Finance;
 using Agendamentos.Api.Services;
-using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Agendamentos.Api.Companies;
@@ -61,8 +59,8 @@ public sealed partial class ProfessionalAuditService(IDbContextFactory<AppDbCont
             {
                 rows.RemoveAt(limit);
                 var last = rows[^1];
-                nextCursor = WebEncoders.Base64UrlEncode(Encoding.ASCII.GetBytes(
-                    $"1|{Scope}|{credential.Actor:N}|{companyId:N}|{agreement.Root.Id:N}|{last.OccurredAt.Ticks.ToString(CultureInfo.InvariantCulture)}|{last.Id:N}"));
+                nextCursor = OpaqueCursor.Encode(Scope, credential.Actor.ToString("N"), companyId.ToString("N"),
+                    agreement.Root.Id.ToString("N"), last.OccurredAt.Ticks.ToString(CultureInfo.InvariantCulture), last.Id.ToString("N"));
             }
             result = new(Scope, companyId, agreement.Root.Id, agendaClock.ZoneId, queriedAt, Coverage,
                 rows.Select(x => new ProfessionalAuditEntry(x.Id, x.Action, x.Kind, x.ResourceId,
@@ -239,18 +237,14 @@ public sealed partial class ProfessionalAuditService(IDbContextFactory<AppDbCont
 
     private static (DateTime OccurredAt, Guid Id) DecodeCursor(string cursor, Guid actor, Guid companyId, Guid rootId)
     {
-        if (cursor.Length is < 1 or > 512 || cursor.Any(x => !char.IsAsciiLetterOrDigit(x) && x is not '-' and not '_'))
-            throw BusinessException.Invalid();
-        string[] parts;
-        try { parts = Encoding.ASCII.GetString(WebEncoders.Base64UrlDecode(cursor)).Split('|'); }
-        catch (FormatException) { throw BusinessException.Invalid(); }
-        if (parts.Length != 7 || parts[0] != "1" || parts[1] != Scope ||
-            !Guid.TryParseExact(parts[2], "N", out var person) || person != actor ||
-            !Guid.TryParseExact(parts[3], "N", out var company) || company != companyId ||
-            !Guid.TryParseExact(parts[4], "N", out var root) || root != rootId ||
-            !long.TryParse(parts[5], NumberStyles.None, CultureInfo.InvariantCulture, out var ticks) ||
+        var parts = OpaqueCursor.Decode(cursor, 6);
+        if (parts[0] != Scope ||
+            !Guid.TryParseExact(parts[1], "N", out var person) || person != actor ||
+            !Guid.TryParseExact(parts[2], "N", out var company) || company != companyId ||
+            !Guid.TryParseExact(parts[3], "N", out var root) || root != rootId ||
+            !long.TryParse(parts[4], NumberStyles.None, CultureInfo.InvariantCulture, out var ticks) ||
             ticks < DateTime.MinValue.Ticks || ticks > DateTime.MaxValue.Ticks ||
-            !Guid.TryParseExact(parts[6], "N", out var id) || id == Guid.Empty) throw BusinessException.Invalid();
+            !Guid.TryParseExact(parts[5], "N", out var id) || id == Guid.Empty) throw BusinessException.Invalid();
         return (new DateTime(ticks, DateTimeKind.Utc), id);
     }
 

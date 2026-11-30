@@ -9,7 +9,7 @@ import {
 } from "../../shared/api";
 import type { Api } from "../../shared/api";
 import { ErrorBox, Spinner } from "../../shared/components/UI";
-import { dateLabel } from "../../shared/time";
+import { clock, dateLabel } from "../../shared/time";
 
 type Proposal = {
   id: string;
@@ -72,7 +72,7 @@ function ProposalPanel({
   const [open, setOpen] = useState(false);
   const [revoking, setRevoking] = useState(false);
   const [date, setDate] = useState(originalDate);
-  const [startTime, setStartTime] = useState(originalStartTime.slice(0, 5));
+  const [startTime, setStartTime] = useState(clock(originalStartTime));
   const [professionalId, setProfessionalId] = useState(
     currentProfessionalId || "",
   );
@@ -161,7 +161,7 @@ function ProposalPanel({
         <p role="status">
           Proposta: {statusText[proposal.status] || proposal.status} ·{" "}
           {dateLabel(proposal.proposedDate)} às{" "}
-          {proposal.proposedStartTime.slice(0, 5)}.
+          {clock(proposal.proposedStartTime)}.
           {companyId
             ? ` Com ${proposal.professionalName}${proposal.spaceName ? ` · ${proposal.spaceName}` : ""}.`
             : ""}

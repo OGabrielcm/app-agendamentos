@@ -1,18 +1,14 @@
 using System.Data;
 using System.Globalization;
-using System.Text;
 using Agendamentos.Api.Accounts;
-using Agendamentos.Api.Configuration;
 using Agendamentos.Api.Data;
 using Agendamentos.Api.Services;
-using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 
 namespace Agendamentos.Api.Finance;
 
 public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> contexts, TimeProvider clock,
-    IOptions<AgendaOptions> options)
+    AgendaClock agendaClock)
 {
     public const string CreatedAction = "DespesaPessoal.Criada";
     public const string MarkedPaidAction = "DespesaPessoal.MarcadaPaga";
@@ -57,7 +53,7 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
             if (!await ManualBookingReceiptService.HoldsPaidProofAsync(check, credential.Actor, null,
                     ManualReceiptReceiverKind.Personal, proof, instant.UtcDateTime, ct)) throw RightRequired();
             var createdAt = Truncate(instant);
-            if (candidate.PaidOn > LocalDay(createdAt)) throw PaidOnInvalid();
+            if (candidate.PaidOn > agendaClock.LocalDay(createdAt)) throw PaidOnInvalid();
             var expense = new PersonalExpense
             {
                 CommandId = command,
@@ -110,7 +106,7 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
             await using var reconcile = await contexts.CreateDbContextAsync(ct);
             await credential.VerifyAsync(reconcile, clock, ct);
             var own = await OwnCommandAsync(reconcile, credential.Actor, command, ct);
-            if (!own.Exists) throw Conflict("EXPENSE_CONCURRENCY_RETRY", "A despesa ou a autorização mudou ao mesmo tempo. Consulte o comando antes de tentar novamente.");
+            if (!own.Exists) throw BusinessException.Conflict("EXPENSE_CONCURRENCY_RETRY", "A despesa ou a autorização mudou ao mesmo tempo. Consulte o comando antes de tentar novamente.");
             return await ReplayCreateAsync(reconcile, credential, own, candidate, ct);
         }
     }
@@ -145,7 +141,7 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
             var instant = clock.GetUtcNow();
             await credential.VerifyAsync(check, new ManualBookingReceiptService.FixedClock(instant), ct);
             var paidAt = Truncate(instant);
-            var today = LocalDay(paidAt);
+            var today = agendaClock.LocalDay(paidAt);
             if (input.PaidOn > today) throw PaidOnInvalid();
             db.Set<PersonalExpensePayment>().Add(new PersonalExpensePayment
             {
@@ -179,7 +175,7 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
             if (own.Exists) return await ReplayPaymentAsync(reconcile, credential, own, expenseId, input.PaidOn, ct);
             if (await reconcile.Set<PersonalExpensePayment>().AsNoTracking().AnyAsync(x =>
                     x.ExpenseId == expenseId && x.PersonalOwnerId == credential.Actor, ct)) throw AlreadyPaid();
-            throw Conflict("EXPENSE_CONCURRENCY_RETRY", "A despesa ou a autorização mudou ao mesmo tempo. Consulte o comando antes de tentar novamente.");
+            throw BusinessException.Conflict("EXPENSE_CONCURRENCY_RETRY", "A despesa ou a autorização mudou ao mesmo tempo. Consulte o comando antes de tentar novamente.");
         }
     }
 
@@ -309,10 +305,7 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
     private PersonalExpenseDto Map(PersonalExpense expense, PersonalExpensePayment? payment) => new(expense.Id,
         expense.AmountCents, expense.Currency, expense.OccurrenceDate, expense.Category, expense.Description,
         payment is null ? "Planned" : "Paid", expense.CreatedAtUtc, payment?.PaidAtUtc,
-        payment is null ? null : payment.PaidOn ?? LocalDay(payment.PaidAtUtc));
-
-    private DateOnly LocalDay(DateTime utc) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(
-        DateTime.SpecifyKind(utc, DateTimeKind.Utc), TimeZoneInfo.FindSystemTimeZoneById(options.Value.TimeZoneId)));
+        payment is null ? null : payment.PaidOn ?? agendaClock.LocalDay(payment.PaidAtUtc));
 
     private static Candidate ValidateCreate(CreatePersonalExpenseInput input)
     {
@@ -330,21 +323,17 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
         new(instant.UtcTicks - instant.UtcTicks % 10, DateTimeKind.Utc);
 
     private static string EncodeCursor(Guid actor, string? status, DateOnly date, Guid id) =>
-        WebEncoders.Base64UrlEncode(Encoding.ASCII.GetBytes(
-            $"1|personal-expenses|{actor:N}|{status ?? "-"}|{date.DayNumber.ToString(CultureInfo.InvariantCulture)}|{id:N}"));
+        OpaqueCursor.Encode("personal-expenses", actor.ToString("N"), status ?? "-",
+            date.DayNumber.ToString(CultureInfo.InvariantCulture), id.ToString("N"));
 
     private static Cursor DecodeCursor(string cursor, Guid actor, string? status)
     {
-        if (cursor.Length is < 1 or > 512 || cursor.Any(x => !char.IsAsciiLetterOrDigit(x) && x is not '-' and not '_'))
-            throw BusinessException.Invalid();
-        string[] parts;
-        try { parts = Encoding.ASCII.GetString(WebEncoders.Base64UrlDecode(cursor)).Split('|'); }
-        catch (FormatException) { throw BusinessException.Invalid(); }
-        if (parts.Length != 6 || parts[0] != "1" || parts[1] != "personal-expenses" || parts[2] != actor.ToString("N") ||
-            parts[3] != (status ?? "-") ||
-            !int.TryParse(parts[4], NumberStyles.None, CultureInfo.InvariantCulture, out var day) ||
+        var parts = OpaqueCursor.Decode(cursor, 5);
+        if (parts[0] != "personal-expenses" || parts[1] != actor.ToString("N") ||
+            parts[2] != (status ?? "-") ||
+            !int.TryParse(parts[3], NumberStyles.None, CultureInfo.InvariantCulture, out var day) ||
             day < DateOnly.MinValue.DayNumber || day > DateOnly.MaxValue.DayNumber ||
-            !Guid.TryParseExact(parts[5], "N", out var id) || id == Guid.Empty) throw BusinessException.Invalid();
+            !Guid.TryParseExact(parts[4], "N", out var id) || id == Guid.Empty) throw BusinessException.Invalid();
         return new(DateOnly.FromDayNumber(day), id);
     }
 
@@ -353,9 +342,7 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
     private static BusinessException PaidOnInvalid() => new(400, "EXPENSE_PAID_ON_INVALID",
         "A data do pagamento não pode ser depois de hoje.");
 
-    private static BusinessException Mismatch() => Conflict("EXPENSE_COMMAND_MISMATCH", "A chave já foi usada com dados ou comando diferentes.");
+    private static BusinessException Mismatch() => BusinessException.Conflict("EXPENSE_COMMAND_MISMATCH", "A chave já foi usada com dados ou comando diferentes.");
 
-    private static BusinessException AlreadyPaid() => Conflict("EXPENSE_ALREADY_PAID", "A despesa já foi marcada como paga.");
-
-    private static BusinessException Conflict(string code, string message) => new(409, code, message);
+    private static BusinessException AlreadyPaid() => BusinessException.Conflict("EXPENSE_ALREADY_PAID", "A despesa já foi marcada como paga.");
 }

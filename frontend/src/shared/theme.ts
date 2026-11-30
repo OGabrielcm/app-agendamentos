@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
-export type Mode = "claro" | "escuro" | "sistema";
-export type Visual = "tersk" | "twitter" | "elegant-luxury" | "great-lab";
+type Mode = "claro" | "escuro" | "sistema";
+type Visual = "tersk" | "twitter" | "elegant-luxury" | "great-lab";
 export const visuals = [
   ["tersk", "tersk"],
   ["twitter", "Twitter"],
@@ -31,17 +31,17 @@ function write(key: string, value: string) {
   } catch {}
 }
 
-export function storedMode(): Mode {
+function storedMode(): Mode {
   const value = read(modeKey);
   return modes.find(([id]) => id === value)?.[0] ?? "sistema";
 }
 
-export function storedVisual(): Visual {
+function storedVisual(): Visual {
   const value = read(visualKey);
   return visuals.find(([id]) => id === value)?.[0] ?? "tersk";
 }
 
-export function applyTheme(visual: Visual, mode: Mode) {
+function applyTheme(visual: Visual, mode: Mode) {
   const dark =
     mode === "escuro" ||
     (mode === "sistema" && window.matchMedia(query).matches);

@@ -1,13 +1,11 @@
 using System.Data;
 using System.Globalization;
 using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using Agendamentos.Api.Accounts;
 using Agendamentos.Api.Companies;
 using Agendamentos.Api.Data;
 using Agendamentos.Api.Services;
-using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -104,8 +102,8 @@ public sealed partial class CustomerDuplicateReviewService(AppDbContext db, Comp
         {
             rows.RemoveAt(50);
             var last = rows[^1];
-            nextCursor = WebEncoders.Base64UrlEncode(Encoding.ASCII.GetBytes(
-                $"1|{actor:N}|{companyId?.ToString("N") ?? "-"}|{status}|{last.CreatedAtUtc.Ticks.ToString(CultureInfo.InvariantCulture)}|{last.Id:N}"));
+            nextCursor = OpaqueCursor.Encode(actor.ToString("N"), companyId?.ToString("N") ?? "-", status,
+                last.CreatedAtUtc.Ticks.ToString(CultureInfo.InvariantCulture), last.Id.ToString("N"));
         }
         var result = new CustomerDuplicateReviewPage(rows.Select(x => Map(x, actor, companyId)).ToArray(), nextCursor);
         await transaction.CommitAsync(ct);
@@ -180,10 +178,8 @@ public sealed partial class CustomerDuplicateReviewService(AppDbContext db, Comp
 
     private static CustomerDuplicateReviewItem Map(CustomerDuplicateReview review, Guid actor, Guid? companyId)
     {
-        var first = new ContextCustomerDto(review.FirstCustomer.Id, review.FirstCustomer.Name,
-            review.FirstCustomer.Email, review.FirstCustomer.Mobile, review.FirstCustomer.Active);
-        var second = new ContextCustomerDto(review.SecondCustomer.Id, review.SecondCustomer.Name,
-            review.SecondCustomer.Email, review.SecondCustomer.Mobile, review.SecondCustomer.Active);
+        var first = ContextCustomerDto.From(review.FirstCustomer);
+        var second = ContextCustomerDto.From(review.SecondCustomer);
         var fingerprint = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new
         {
             actor,
@@ -214,17 +210,12 @@ public sealed partial class CustomerDuplicateReviewService(AppDbContext db, Comp
 
     private static (DateTime CreatedAt, Guid Id) DecodeCursor(string cursor, Guid actor, Guid? companyId, string status)
     {
-        if (cursor.Length is < 1 or > 512 || cursor.Any(x => !char.IsAsciiLetterOrDigit(x) && x is not '-' and not '_'))
-            throw BusinessException.Invalid();
-        string[] parts;
-        try { parts = Encoding.ASCII.GetString(WebEncoders.Base64UrlDecode(cursor)).Split('|'); }
-        catch (FormatException) { throw BusinessException.Invalid(); }
-        if (parts.Length != 6 || parts[0] != "1" ||
-            !Guid.TryParseExact(parts[1], "N", out var encodedActor) || encodedActor != actor ||
-            parts[2] != (companyId?.ToString("N") ?? "-") || parts[3] != status ||
-            !long.TryParse(parts[4], NumberStyles.None, CultureInfo.InvariantCulture, out var ticks) ||
+        var parts = OpaqueCursor.Decode(cursor, 5);
+        if (!Guid.TryParseExact(parts[0], "N", out var encodedActor) || encodedActor != actor ||
+            parts[1] != (companyId?.ToString("N") ?? "-") || parts[2] != status ||
+            !long.TryParse(parts[3], NumberStyles.None, CultureInfo.InvariantCulture, out var ticks) ||
             ticks < DateTime.MinValue.Ticks || ticks > DateTime.MaxValue.Ticks ||
-            !Guid.TryParseExact(parts[5], "N", out var id)) throw BusinessException.Invalid();
+            !Guid.TryParseExact(parts[4], "N", out var id)) throw BusinessException.Invalid();
         return (new DateTime(ticks, DateTimeKind.Utc), id);
     }
 
