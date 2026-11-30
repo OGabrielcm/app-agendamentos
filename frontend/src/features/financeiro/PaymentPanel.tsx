@@ -300,7 +300,7 @@ export default function PaymentPanel({
           >
             Cancelar
           </button>
-          <button className="button primary" disabled={busy}>
+          <button className="button primary" disabled={busy || !found}>
             {busy ? "Registrando…" : "Confirmar pagamento"}
           </button>
         </div>

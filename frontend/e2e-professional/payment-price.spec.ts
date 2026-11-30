@@ -215,7 +215,13 @@ test("aviso de resultado incerto continua visível quando o atendimento sai da l
   await page.getByRole("button", { name: "Registrar pagamento" }).click();
   await page.getByRole("button", { name: "Confirmar pagamento" }).click();
   await expect.poll(() => summaries).toBe(2);
+  await expect(
+    page.getByRole("button", { name: "Registrar pagamento" }),
+  ).toBeDisabled();
   await expect(page.getByRole("alert")).toHaveText(
     "Não conseguimos confirmar o resultado. Confira os dados atualizados antes de tentar novamente.",
   );
+  await expect(
+    page.getByRole("button", { name: "Confirmar pagamento" }),
+  ).toBeDisabled();
 });
