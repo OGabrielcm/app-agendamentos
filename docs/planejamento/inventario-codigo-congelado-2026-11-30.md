@@ -111,6 +111,25 @@ Aplica os helpers que a PR #209 já criou nos arquivos congelados. A ADR-79 pres
 
 Ganho estimado: algumas centenas de linhas e uma fonte única por comportamento (E10). Risco baixo, com as mesmas baterias da #209. O helper de SQLSTATE e as checagens de vínculo continuam gated (seção 3 do plano).
 
+**Estado da etapa 0 (30/11/2026, liberada por Gabriel):** aplicada em `26e0429` (frontend) e `cd5cd1d` (backend), na PR #212.
+- Frontend: −93 linhas em 17 arquivos.
+  - 17 trocas por `failureMessage` e 6 por `reais`;
+  - `clock` e `instantLabel` nos arquivos de empresa e séries;
+  - `statusText` em `features/agenda/proposalStatus.ts`;
+  - nomes curtos dos dias a partir de `dayNames`.
+- Backend:
+  - `BusinessException.Conflict` em `CompanyPaidCycleService`;
+  - `OpaqueCursor` nos cursores da auditoria de empresa e da lista de propostas M2, com strings idênticas.
+- Verificação:
+  - frontend: node 47/47, professional 35/35, mock 199/201 com as 2 falhas da main;
+  - backend: integração 366/366 nas classes de empresa.
+
+Ficaram de fora:
+- `ManualReceiptsPanel` e `PersonalExpensesPanel`: outras sessões estavam editando; entram depois que essas frentes integrarem.
+- `CompanyFinancialTerms` (`failure` local): a edição foi negada pela checagem de permissões da sessão e aguarda Gabriel.
+- O `Conflict` de um argumento em `CompanyBookingExceptionProposalService`: tem mensagem fixa, então não é a mesma função.
+- Os `weekdays` longos de `CompanyAgreementExceptionPreview` e as datas montadas com `split/reverse` em `CompanyMembershipExit` e `CompanyInvitations`: a implementação difere do helper.
+
 ### Etapa 1: interruptor no servidor (pede ADR, porque muda comportamento)
 
 - Um middleware por prefixo de rota, no molde do `AccountFeatureGuard`, que desliga `api/v2/empresas*`, `/convites-empresa` e `/administracao/empresas` quando o módulo de empresa está desligado. Fecha o `POST api/v2/empresas` no MVP.
