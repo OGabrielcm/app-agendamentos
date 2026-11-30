@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { message } from "./api";
 
 type Paged = { items: unknown[]; nextCursor: string | null };
@@ -19,7 +19,6 @@ export function useAuditPages<P extends Paged>(
 ) {
   const request = useRef<AbortController | null>(null);
   const currentScope = useRef(scope);
-  currentScope.current = scope;
   const [state, setState] = useState<{
     scope: readonly unknown[];
     page: P | null;
@@ -30,6 +29,10 @@ export function useAuditPages<P extends Paged>(
   const { page, busy, error, retryMore } = same(state.scope, scope)
     ? state
     : idle;
+
+  useLayoutEffect(() => {
+    currentScope.current = scope;
+  }, scope);
 
   useEffect(() => {
     setState({ scope, ...idle });
@@ -49,7 +52,7 @@ export function useAuditPages<P extends Paged>(
       same(currentScope.current, scope);
     setState({
       scope,
-      page: more ? page : null,
+      page,
       busy: true,
       error: "",
       retryMore: more,
@@ -76,13 +79,13 @@ export function useAuditPages<P extends Paged>(
       });
     } catch (cause) {
       if (current()) {
-        const keep = more && !clears(cause, answered);
+        const keep = !clears(cause, answered);
         setState({
           scope,
           page: keep ? page : null,
           busy: false,
           error: message(cause),
-          retryMore: keep,
+          retryMore: more && keep,
         });
       }
     } finally {
