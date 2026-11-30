@@ -59,6 +59,8 @@ async function app(page: Page, handlers: Handlers = {}) {
         usuario: actor,
       });
     if (path === "/api/v2/empresas") return respond(route, []);
+    if (path === "/api/v2/fuso-horario")
+      return respond(route, { timeZoneId: "America/Manaus" });
     if (path === "/api/v2/financeiro/recebimentos/atendimentos")
       return respond(route, {
         context: "Personal",
@@ -210,9 +212,11 @@ for (const width of [1440, 390]) {
       .getByRole("button", { name: "Confirmar pagamento", exact: true })
       .click();
     await expect(panel(page)).toContainText(
-      "Despesa marcada como paga em 15/10/2026",
+      "Despesa marcada como paga em 15/10/2026, 11:04 (fuso America/Manaus)",
     );
-    await expect(card).toContainText("Situação: Paga em");
+    await expect(card).toContainText(
+      "Situação: Paga em 15/10/2026, 11:04 (fuso America/Manaus)",
+    );
     await expect(
       card.getByRole("button", { name: "Marcar como paga" }),
     ).toHaveCount(0);
@@ -391,7 +395,7 @@ test("pagamento restaurado com resposta contraditória mantém a chave até cons
     })
     .click();
   await expect(panel(page)).toContainText(
-    "Despesa marcada como paga em 15/10/2026",
+    "Despesa marcada como paga em 15/10/2026, 11:04 (fuso America/Manaus)",
   );
   expect(
     await page.evaluate((name) => sessionStorage.getItem(name), key),
