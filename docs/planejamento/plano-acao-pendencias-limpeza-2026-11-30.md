@@ -60,7 +60,7 @@ Recomendação: A até o lançamento do MVP; depois, B. Antes da decisão, levan
 | Próximo passo | Responsável | Estado |
 | --- | --- | --- |
 | Decidir entre A, B e C e registrar ADR nova | Gabriel | Aguardando decisão |
-| Inventário exclusivo × compartilhado | Claude, depois da decisão de levantar | Não iniciado |
+| Inventário exclusivo × compartilhado | Claude | Concluído em 30/11: [inventário do código congelado](inventario-codigo-congelado-2026-11-30.md), com etapas 0 a 3 de limpeza e o achado do `POST api/v2/empresas` aberto |
 
 ## Ordem sugerida
 

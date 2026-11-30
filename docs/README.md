@@ -135,6 +135,7 @@ Todos com status historico.
 - [roadmap-execucao-v2](planejamento/roadmap-execucao-v2.md) — vigente.
 - [Plano de lançamento do Atendaly](planejamento/plano-lancamento-2026-11-10.md) — vigente. Fases e decisões de 10/11 até abrir a produção; não autoriza publicação.
 - [Plano de ação das pendências do loop de limpeza](planejamento/plano-acao-pendencias-limpeza-2026-11-30.md) — vigente. Bugs pré-existentes das revisões da #209, itens gated e decisão sobre o código congelado; não autoriza produção.
+- [Inventário do código congelado](planejamento/inventario-codigo-congelado-2026-11-30.md) — vigente. Exclusivo, compartilhado e acoplado no backend, frontend, schema e testes, com etapas de limpeza; diagnóstico, não decide produto.
 - [Avaliação do plano das 2 sprints até o MVP](planejamento/avaliacao-plano-mvp-2026-10-27.md) — vigente. Avaliação técnica de 27/10 contra a main; não decide produto.
 - [protocolo-revisao-cloud-2026-10-05](planejamento/protocolo-revisao-cloud-2026-10-05.md) — vigente.
 - [orquestracao-cloud-2026-10-05](planejamento/orquestracao-cloud-2026-10-05.md) — vigente.
