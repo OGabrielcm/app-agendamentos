@@ -15,7 +15,7 @@ Classificação usada: **exclusivo** (só fluxos congelados usam), **compartilha
 | Schema | 11 tabelas só de empresa; 10 tabelas do autônomo com `CompanyId` anulável; 5 constraints `EXCLUDE USING gist` com colunas de empresa; 11 de 42 migrations com nome de empresa |
 | Workers sempre ligados | `MembershipExitWorker` (1 min, transação serializável) e `CompanyBookingExceptionExpiryWorker` (30 s), registrados sem flag |
 
-A interface congelada é maior do que "empresa": o modo não profissional inteiro (calendário de contexto, criação de atendimento por contexto, espaço de atuação, planos e recebimentos manuais da interface antiga, comunicação) só aparece com a flag desligada. Staging e produção usam a flag ligada.
+A interface congelada é maior do que "empresa": o modo não profissional inteiro (calendário de contexto, criação de atendimento por contexto, espaço de atuação, planos e recebimentos manuais da interface antiga, comunicação) só aparece com a flag desligada. O staging usa a flag ligada; a produção ainda não serve interface (só a API, conforme o [PROGRESS](../../PROGRESS.md)).
 
 ## Backend
 
@@ -112,8 +112,8 @@ Aplica os helpers que a PR #209 já criou nos arquivos congelados. A ADR-79 pres
 Ganho estimado: algumas centenas de linhas e uma fonte única por comportamento (E10). Risco baixo, com as mesmas baterias da #209. O helper de SQLSTATE e as checagens de vínculo continuam gated (seção 3 do plano).
 
 **Estado da etapa 0 (30/11/2026, liberada por Gabriel):** aplicada em `26e0429` (frontend) e `cd5cd1d` (backend), na PR #212.
-- Frontend: −93 linhas em 17 arquivos.
-  - 17 trocas por `failureMessage` e 6 por `reais`;
+- Frontend: −92 linhas em 18 arquivos, contando o novo `proposalStatus.ts`.
+  - 19 trocas por `failureMessage` e 9 chamadas de `reais` (em 6 arquivos);
   - `clock` e `instantLabel` nos arquivos de empresa e séries;
   - `statusText` em `features/agenda/proposalStatus.ts`;
   - nomes curtos dos dias a partir de `dayNames`.
