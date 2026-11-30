@@ -26,6 +26,7 @@ import type {
   ReceiptPreview,
 } from "./manualReceipts";
 import { ErrorBox, Modal, Spinner } from "../../shared/components/UI";
+import { instantLabel } from "../../shared/time";
 
 type Props = { api: Api; companyId?: string; actorId: string };
 
@@ -52,6 +53,11 @@ function ReceiptWorkspace({ api, companyId, actorId }: Props) {
     (signal) =>
       api(`/api/v2/financeiro/recebimentos/atendimentos?${query}`, { signal }),
   );
+  const zone = useQuery<{ timeZoneId: string }>("receipt-zone", (signal) =>
+    api("/api/v2/fuso-horario", { signal }),
+  );
+  const zoneId =
+    typeof zone.data?.timeZoneId === "string" ? zone.data.timeZoneId : "";
   const request = useRef<AbortController | null>(null);
   const running = useRef(false);
   const payload = useRef<ConfirmReceiptPayload | null>(null);
@@ -388,11 +394,13 @@ function ReceiptWorkspace({ api, companyId, actorId }: Props) {
       ) : null}
       {!dialogOpen ? <ErrorBox>{error}</ErrorBox> : null}
       {!dialogOpen && notice ? <p role="status">{notice}</p> : null}
-      {result ? <ReceiptResult receipt={result} /> : null}
-      {page.loading ? (
+      {result ? <ReceiptResult receipt={result} zoneId={zoneId} /> : null}
+      {page.loading || zone.loading ? (
         <Spinner label="Consultando atendimentos para recebimento…" />
-      ) : page.error ? (
-        <ErrorBox retry={page.reload}>{page.error}</ErrorBox>
+      ) : page.error || zone.error ? (
+        <ErrorBox retry={page.error ? page.reload : zone.reload}>
+          {page.error || zone.error}
+        </ErrorBox>
       ) : page.data ? (
         <>
           {page.data.items.map((item) => (
@@ -466,7 +474,7 @@ function ReceiptWorkspace({ api, companyId, actorId }: Props) {
                 </p>
                 <p>Profissional: {preview.professionalName}.</p>
                 {preview.receipt ? (
-                  <ReceiptResult receipt={preview.receipt} />
+                  <ReceiptResult receipt={preview.receipt} zoneId={zoneId} />
                 ) : (
                   <>
                     <label>
@@ -570,7 +578,13 @@ function BlockingReasons({ reasons }: { reasons: string[] }) {
   ) : null;
 }
 
-function ReceiptResult({ receipt }: { receipt: ManualReceipt }) {
+function ReceiptResult({
+  receipt,
+  zoneId,
+}: {
+  receipt: ManualReceipt;
+  zoneId: string;
+}) {
   return (
     <div className="invitation-card" role="status">
       <h3>Recebimento manual declarado</h3>
@@ -579,13 +593,12 @@ function ReceiptResult({ receipt }: { receipt: ManualReceipt }) {
         Declarado por {receipt.receiverName} ·{" "}
         {receiptReceiverLabels[receipt.receiverKind]}.
       </p>
-      <p>
-        Registrado em{" "}
-        {new Date(receipt.confirmedAtUtc).toLocaleString("pt-BR", {
-          timeZone: "America/Fortaleza",
-        })}{" "}
-        (horário de Fortaleza).
-      </p>
+      {zoneId ? (
+        <p>
+          Registrado em {instantLabel(receipt.confirmedAtUtc, zoneId)} (fuso{" "}
+          {zoneId}).
+        </p>
+      ) : null}
     </div>
   );
 }
