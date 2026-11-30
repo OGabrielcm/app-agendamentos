@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Api } from "../../shared/api";
-import { ApiError, json, message, uncertainMessage } from "../../shared/api";
+import { ApiError, json, failureMessage } from "../../shared/api";
 import { ErrorBox } from "../../shared/components/UI";
 
 type Outcome = "concluir" | "nao-compareceu";
@@ -36,7 +36,7 @@ export default function BookingOutcome({
     } catch (cause) {
       const uncertain = cause instanceof ApiError && cause.uncertain;
       setUnknown(uncertain);
-      setError(uncertain ? uncertainMessage : message(cause));
+      setError(failureMessage(cause));
       if (uncertain) onChanged();
     } finally {
       setBusy(false);

@@ -29,7 +29,8 @@ import type {
 } from "./companyBookingExceptions";
 import type { ExceptionPreview } from "./CompanyAgreementExceptionPreview";
 import { Confirm, ErrorBox, Spinner } from "../../shared/components/UI";
-import { dateLabel } from "../../shared/time";
+import { dateLabel, clock, instantLabel } from "../../shared/time";
+import { reais } from "../../shared/format";
 
 type Props = {
   api: Api;
@@ -61,11 +62,6 @@ type Attempt = {
   action: ExceptionAction | "Create";
 };
 
-const money = new Intl.NumberFormat("pt-BR", {
-  style: "currency",
-  currency: "BRL",
-});
-const time = (value: string) => value.slice(0, 5);
 const filters: { value: ExceptionProposalStatusFilter; label: string }[] = [
   { value: "pending", label: "Aguardando" },
   { value: "closed", label: "Encerradas" },
@@ -74,14 +70,6 @@ const filters: { value: ExceptionProposalStatusFilter; label: string }[] = [
 const commandKind = (
   action: ExceptionAction | "Create",
 ): ExceptionCommandKind => action;
-
-function at(value: string, zone: string) {
-  return new Intl.DateTimeFormat("pt-BR", {
-    timeZone: zone,
-    dateStyle: "short",
-    timeStyle: "short",
-  }).format(new Date(value));
-}
 
 function ProposalCard({
   proposal,
@@ -101,12 +89,12 @@ function ProposalCard({
       <header className="exception-proposal-heading">
         <div>
           <h4>
-            {dateLabel(proposal.date)} · {time(proposal.startTime)}–
-            {time(proposal.endTime)}
+            {dateLabel(proposal.date)} · {clock(proposal.startTime)}–
+            {clock(proposal.endTime)}
           </h4>
           <p>
             {proposal.serviceName} · {proposal.durationMinutes} minutos ·{" "}
-            {money.format(proposal.price)}
+            {reais(proposal.price)}
           </p>
         </div>
         <span
@@ -129,7 +117,10 @@ function ProposalCard({
               : "Aguardando o proprietário da empresa"}
             {proposal.company.acceptedAtUtc ? (
               <small>
-                {at(proposal.company.acceptedAtUtc, proposal.timeZoneId)}
+                {instantLabel(
+                  proposal.company.acceptedAtUtc,
+                  proposal.timeZoneId,
+                )}
               </small>
             ) : null}
           </dd>
@@ -140,7 +131,10 @@ function ProposalCard({
             {proposal.professional.accepted ? "Aceito" : "Aguardando aceite"}
             {proposal.professional.acceptedAtUtc ? (
               <small>
-                {at(proposal.professional.acceptedAtUtc, proposal.timeZoneId)}
+                {instantLabel(
+                  proposal.professional.acceptedAtUtc,
+                  proposal.timeZoneId,
+                )}
               </small>
             ) : null}
           </dd>
@@ -168,7 +162,7 @@ function ProposalCard({
           <dt>Prazo</dt>
           <dd>
             Vence no início do atendimento,{" "}
-            {at(proposal.expiresAtUtc, proposal.timeZoneId)}
+            {instantLabel(proposal.expiresAtUtc, proposal.timeZoneId)}
           </dd>
         </div>
       </dl>
@@ -569,7 +563,7 @@ function Workspace(props: Props) {
       spaceId: preview.spaceId,
       serviceId: preview.serviceId,
       date: preview.date,
-      startTime: time(preview.startTime),
+      startTime: clock(preview.startTime),
       previewDigest: preview.previewDigest,
       confirmSimultaneous,
     };
@@ -872,7 +866,7 @@ function Workspace(props: Props) {
       {confirming ? (
         <Confirm
           title={exceptionActionLabel(confirming.action)}
-          text={`${confirming.proposal.serviceName}, ${dateLabel(confirming.proposal.date)} às ${time(confirming.proposal.startTime)}, ${money.format(confirming.proposal.price)}. Digest consentido: ${confirming.proposal.factsDigest}. A sobreposição do cliente ${confirming.proposal.confirmSimultaneous ? "foi consentida na proposta" : "não foi consentida"}. O servidor verifica sua autoridade atual. Uma decisão pelo lado não substitui a decisão do outro.`}
+          text={`${confirming.proposal.serviceName}, ${dateLabel(confirming.proposal.date)} às ${clock(confirming.proposal.startTime)}, ${reais(confirming.proposal.price)}. Digest consentido: ${confirming.proposal.factsDigest}. A sobreposição do cliente ${confirming.proposal.confirmSimultaneous ? "foi consentida na proposta" : "não foi consentida"}. O servidor verifica sua autoridade atual. Uma decisão pelo lado não substitui a decisão do outro.`}
           action={exceptionActionLabel(confirming.action)}
           close={() => setConfirming(null)}
           confirm={() =>
@@ -886,7 +880,7 @@ function Workspace(props: Props) {
       {confirmCreate && preview?.canPrepareException ? (
         <Confirm
           title="Confirmar fatos da proposta"
-          text={`${preview.serviceName} com ${preview.professionalName}, em ${preview.spaceName}, para ${customerName}, ${dateLabel(preview.date)} às ${time(preview.startTime)}–${time(preview.endTime)}, ${money.format(preview.price)} · ${preview.durationMinutes} minutos. Digest da prévia vinculada: ${preview.previewDigest}. ${confirmSimultaneous ? "Você consentiu na possibilidade de sobreposição do cliente." : "A proposta não consentirá sobreposição do cliente."} Criar a proposta não é aceite de nenhum dos lados. Não haverá reserva; o proprietário atual e o profissional precisam aceitar em atos separados.`}
+          text={`${preview.serviceName} com ${preview.professionalName}, em ${preview.spaceName}, para ${customerName}, ${dateLabel(preview.date)} às ${clock(preview.startTime)}–${clock(preview.endTime)}, ${reais(preview.price)} · ${preview.durationMinutes} minutos. Digest da prévia vinculada: ${preview.previewDigest}. ${confirmSimultaneous ? "Você consentiu na possibilidade de sobreposição do cliente." : "A proposta não consentirá sobreposição do cliente."} Criar a proposta não é aceite de nenhum dos lados. Não haverá reserva; o proprietário atual e o profissional precisam aceitar em atos separados.`}
           action="Criar proposta"
           close={() => setConfirmCreate(false)}
           confirm={() => void create()}

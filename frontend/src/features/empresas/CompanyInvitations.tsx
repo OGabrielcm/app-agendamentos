@@ -1,14 +1,9 @@
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
-import {
-  ApiError,
-  json,
-  message,
-  uncertainMessage,
-  useQuery,
-} from "../../shared/api";
+import { json, useQuery, failureMessage } from "../../shared/api";
 import type { Api } from "../../shared/api";
 import { ErrorBox, Modal, Spinner } from "../../shared/components/UI";
+import { clock } from "../../shared/time";
 
 type Space = { id: string; nome: string; ativo: boolean };
 type Period = {
@@ -69,10 +64,6 @@ const decisions = {
   renovar: "Gerar novo link",
 };
 type Decision = keyof typeof decisions;
-const failure = (cause: unknown) =>
-  cause instanceof ApiError && cause.uncertain
-    ? uncertainMessage
-    : message(cause);
 
 function AgreementImpact({
   api,
@@ -109,7 +100,7 @@ function AgreementImpact({
             {affected.data.map((booking) => (
               <li key={booking.id}>
                 {booking.date.split("-").reverse().join("/")} ·{" "}
-                {booking.startTime.slice(0, 5)}–{booking.endTime.slice(0, 5)} ·{" "}
+                {clock(booking.startTime)}–{clock(booking.endTime)} ·{" "}
                 {booking.spaceName}
               </li>
             ))}
@@ -163,7 +154,7 @@ function InvitationCard({
       setDecision(null);
       reload();
     } catch (cause) {
-      setError(failure(cause));
+      setError(failureMessage(cause));
     } finally {
       setBusy(false);
     }
@@ -185,7 +176,7 @@ function InvitationCard({
             {invitation.previousPeriods.map((period, index) => (
               <li key={index}>
                 {period.spaceName} · {days[period.dayOfWeek]} ·{" "}
-                {period.startsAt.slice(0, 5)}–{period.endsAt.slice(0, 5)}
+                {clock(period.startsAt)}–{clock(period.endsAt)}
               </li>
             ))}
           </ul>
@@ -201,7 +192,7 @@ function InvitationCard({
             {invitation.periods.map((period, index) => (
               <li key={index}>
                 {period.spaceName} · {days[period.dayOfWeek]} ·{" "}
-                {period.startsAt.slice(0, 5)}–{period.endsAt.slice(0, 5)}
+                {clock(period.startsAt)}–{clock(period.endsAt)}
               </li>
             ))}
           </ul>
@@ -471,8 +462,8 @@ export function OwnerCompanyInvitations({
       invitation.periods.map(({ spaceId, dayOfWeek, startsAt, endsAt }) => ({
         spaceId,
         dayOfWeek,
-        startsAt: startsAt.slice(0, 5),
-        endsAt: endsAt.slice(0, 5),
+        startsAt: clock(startsAt),
+        endsAt: clock(endsAt),
       })),
     );
     setError("");
@@ -531,7 +522,7 @@ export function OwnerCompanyInvitations({
       invitations.reload();
       if (ownProposal || amending) onOwnProposal();
     } catch (cause) {
-      setError(failure(cause));
+      setError(failureMessage(cause));
       invitations.reload();
     } finally {
       setBusy(false);
