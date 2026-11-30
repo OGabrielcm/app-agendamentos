@@ -164,7 +164,7 @@ public sealed class CompanyPaidCycleService(IDbContextFactory<AppDbContext> cont
             {
                 var active = PlanEntitlementService.Active(await PlanEntitlementPolicy.CompanyCyclesAsync(db, companyId, ct), now);
                 if (active is null || active.EndsAtUtc != command.StartsAtUtc)
-                    throw Conflict("PAID_CYCLE_FUTURE_START_NOT_ADJACENT",
+                    throw BusinessException.Conflict("PAID_CYCLE_FUTURE_START_NOT_ADJACENT",
                         "Um início futuro só é aceito como renovação que começa exatamente no fim do ciclo vigente.");
             }
             if (await EvidenceUsedAsync(db, command.EvidenceReference, ct)) throw EvidenceDuplicate();
@@ -233,7 +233,7 @@ public sealed class CompanyPaidCycleService(IDbContextFactory<AppDbContext> cont
             var cycle = await db.Set<SubscriptionPaidCycle>().IgnoreQueryFilters().AsNoTracking()
                 .SingleOrDefaultAsync(x => x.Id == cycleId && x.CompanyId == companyId, ct) ?? throw BusinessException.NotFound();
             if (cycle.Origin != PaidCycleOrigin.ApprovedPayment)
-                throw Conflict("PAID_CYCLE_NOT_ANNULLABLE", "Este ciclo não pode ser anulado por esta área.");
+                throw BusinessException.Conflict("PAID_CYCLE_NOT_ANNULLABLE", "Este ciclo não pode ser anulado por esta área.");
             if (cycle.AnnulmentId is not null) throw AlreadyAnnulled();
             var now = Truncate(clock.GetUtcNow());
             if (cycle.RecordedAtUtc > now) throw Retry();
@@ -430,22 +430,20 @@ public sealed class CompanyPaidCycleService(IDbContextFactory<AppDbContext> cont
     private static BusinessException IntervalInvalid() => new(400, "CYCLE_INTERVAL_INVALID",
         "O período deve durar de 1 a 366 dias e começar entre 15 minutos atrás e 90 dias à frente.");
 
-    private static BusinessException EvidenceDuplicate() => Conflict("PAID_CYCLE_EVIDENCE_DUPLICATE",
+    private static BusinessException EvidenceDuplicate() => BusinessException.Conflict("PAID_CYCLE_EVIDENCE_DUPLICATE",
         "A referência do pagamento já está registrada em um ciclo válido.");
 
-    private static BusinessException Overlap() => Conflict("PAID_CYCLE_OVERLAP",
+    private static BusinessException Overlap() => BusinessException.Conflict("PAID_CYCLE_OVERLAP",
         "O período informado coincide com outro ciclo válido da empresa.");
 
-    private static BusinessException AlreadyAnnulled() => Conflict("PAID_CYCLE_ALREADY_ANNULLED",
+    private static BusinessException AlreadyAnnulled() => BusinessException.Conflict("PAID_CYCLE_ALREADY_ANNULLED",
         "Este ciclo já foi anulado.");
 
-    private static BusinessException Mismatch() => Conflict("PAID_CYCLE_COMMAND_MISMATCH",
+    private static BusinessException Mismatch() => BusinessException.Conflict("PAID_CYCLE_COMMAND_MISMATCH",
         "A chave já foi usada com dados ou operação diferentes.");
 
-    private static BusinessException Retry() => Conflict("PAID_CYCLE_CONCURRENCY_RETRY",
+    private static BusinessException Retry() => BusinessException.Conflict("PAID_CYCLE_CONCURRENCY_RETRY",
         "Os ciclos da empresa mudaram ao mesmo tempo. Consulte o registro antes de tentar novamente.");
-
-    private static BusinessException Conflict(string code, string message) => new(409, code, message);
 
     private static bool Concurrent(Exception error)
     {

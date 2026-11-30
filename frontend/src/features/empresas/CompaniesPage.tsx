@@ -15,13 +15,7 @@ import {
 } from "./CompanyWorkspaceSettings";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import {
-  ApiError,
-  json,
-  message,
-  uncertainMessage,
-  useQuery,
-} from "../../shared/api";
+import { json, useQuery, failureMessage } from "../../shared/api";
 import type { Api } from "../../shared/api";
 import { ErrorBox, Spinner } from "../../shared/components/UI";
 
@@ -88,11 +82,7 @@ export default function CompaniesPage({
       companies.reload();
       spaces.reload();
     } catch (cause) {
-      setError(
-        cause instanceof ApiError && cause.uncertain
-          ? uncertainMessage
-          : message(cause),
-      );
+      setError(failureMessage(cause));
     } finally {
       setBusy(false);
     }
@@ -111,11 +101,7 @@ export default function CompaniesPage({
       setSpaceName("");
       spaces.reload();
     } catch (cause) {
-      setError(
-        cause instanceof ApiError && cause.uncertain
-          ? uncertainMessage
-          : message(cause),
-      );
+      setError(failureMessage(cause));
       spaces.reload();
     } finally {
       setBusy(false);
