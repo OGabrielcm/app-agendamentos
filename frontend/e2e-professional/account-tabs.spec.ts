@@ -18,9 +18,31 @@ test("card do plano mostra o erro do fuso e tenta de novo", async ({
   await page.goto("/#/conta?aba=pagamentos");
   const alert = page.getByRole("alert");
   await expect(alert).toContainText("Não foi possível consultar o fuso.");
+  await expect(page.getByRole("heading", { name: "Seu plano" })).toBeVisible();
+  await expect(page.getByText(/Atendimentos em/)).toHaveCount(0);
   zoneUp = true;
   await alert.getByRole("button").click();
-  await expect(page.getByRole("heading", { name: "Seu plano" })).toBeVisible();
+  await expect(alert).toHaveCount(0);
+  await expect(page.getByText(/Atendimentos em/)).toBeVisible();
+});
+
+test("card do plano não mostra zero quando os atendimentos do mês falham", async ({
+  page,
+}) => {
+  await mockApi(page, (route, url) =>
+    url.pathname === "/api/v2/particular/agendamentos"
+      ? respond(route, { codigo: "FALHA", mensagem: "Falha na agenda." }, 500)
+      : url.pathname === "/api/v2/particular/direitos"
+        ? respond(route, {
+            state: "Free",
+            paidCycle: null,
+            monthlyBookingLimit: 30,
+          })
+        : undefined,
+  );
+  await page.goto("/#/conta?aba=pagamentos");
+  await expect(page.getByRole("alert")).toContainText("Falha na agenda.");
+  await expect(page.locator(".acc-tiles")).not.toContainText("0 de 30");
 });
 
 test("nome do perfil é salvo sem espaços nas pontas", async ({ page }) => {

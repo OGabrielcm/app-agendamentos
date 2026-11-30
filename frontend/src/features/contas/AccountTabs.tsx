@@ -351,13 +351,12 @@ export function PlanCard({ api, rights }: { api: Api; rights?: Rights }) {
         ? api(`${bookingsPath}?from=${range.from}&to=${range.to}`, { signal })
         : Promise.resolve([]),
   );
-  if (zone.error) return <ErrorBox retry={zone.reload}>{zone.error}</ErrorBox>;
-  if (!rights || !range) return <Spinner />;
+  if (!rights || (!range && !zone.error)) return <Spinner />;
   const used = (bookings.data ?? []).filter(
     (item) => item.status !== "Cancelado",
   ).length;
   const limit = rights.monthlyBookingLimit;
-  const month = dateLabel(range.from, { month: "long" });
+  const month = range ? dateLabel(range.from, { month: "long" }) : "";
   return (
     <section className="panel access-panel" aria-labelledby="acc-plan">
       <h2 id="acc-plan">Seu plano</h2>
@@ -384,23 +383,28 @@ export function PlanCard({ api, rights }: { api: Api; rights?: Rights }) {
             </strong>
           </div>
         ) : null}
-        <div>
-          <span>Atendimentos em {month}</span>
-          <strong>
-            {bookings.loading ? "…" : used}
-            {limit ? <small> de {limit}</small> : null}
-          </strong>
-          {limit ? (
-            <i className="acc-bar">
-              <i
-                style={{
-                  width: `${Math.min(100, Math.round((used / limit) * 100))}%`,
-                }}
-              />
-            </i>
-          ) : null}
-        </div>
+        {range ? (
+          <div>
+            <span>Atendimentos em {month}</span>
+            <strong>
+              {bookings.loading ? "…" : bookings.error ? "—" : used}
+              {limit ? <small> de {limit}</small> : null}
+            </strong>
+            {limit && !bookings.error ? (
+              <i className="acc-bar">
+                <i
+                  style={{
+                    width: `${Math.min(100, Math.round((used / limit) * 100))}%`,
+                  }}
+                />
+              </i>
+            ) : null}
+          </div>
+        ) : null}
       </div>
+      <ErrorBox retry={zone.error ? zone.reload : bookings.reload}>
+        {zone.error || bookings.error}
+      </ErrorBox>
       {rights.state !== "Paid" ? (
         <div className="acc-offer">
           <p>O plano pago, por R$ 50,00 por mês, libera:</p>
