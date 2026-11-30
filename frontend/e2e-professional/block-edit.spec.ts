@@ -173,13 +173,32 @@ test("não salva o bloqueio antes de carregar os atendimentos do dia", async ({
   });
   await page.goto("/#/agenda?bloquear=1");
   await page.getByRole("dialog").getByLabel("Dia").fill(day);
-  await page
-    .getByRole("button", { name: "Bloquear", exact: true })
-    .click({ timeout: 2000 })
-    .catch(() => undefined);
-  await page.waitForTimeout(500);
+  await expect(
+    page.getByRole("button", { name: "Bloquear", exact: true }),
+  ).toBeDisabled();
   expect(posts).toEqual([]);
   release();
   await expect(page.getByText(/Há atendimentos nesse intervalo/)).toBeVisible();
   expect(posts).toEqual([]);
+});
+
+test("bloqueio antigo removido pela agenda não trava o novo salvar", async ({
+  page,
+}) => {
+  const api = server(page, { failDelete: ["k1:2"] });
+  await api.ready;
+  await editAlmoco(page);
+  await page.getByLabel("Início").selectOption("16:00");
+  await page.getByLabel("Fim").selectOption("17:00");
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await expect(page.getByRole("alert")).toContainText(
+    "o bloqueio antigo continua",
+  );
+  api.blocks.splice(
+    api.blocks.findIndex((item) => item.id === "k1"),
+    1,
+  );
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await expect(page.getByText(/Bloqueio alterado/)).toBeVisible();
+  expect(api.blocks.map((item) => item.id)).toEqual(["k2"]);
 });

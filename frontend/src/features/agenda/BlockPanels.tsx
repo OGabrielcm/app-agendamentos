@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import type { Api } from "../../shared/api";
-import { json } from "../../shared/api";
+import { ApiError, json } from "../../shared/api";
 import { ErrorBox, Modal } from "../../shared/components/UI";
 import { clock, shortDay } from "../../shared/time";
 import type { TimeBlock } from "./agendaModel";
@@ -133,8 +133,14 @@ export function BlockPanel({
       setError("");
       try {
         if (leftover) {
-          await api(`${blocksPath}/${leftover.id}`, json("DELETE"));
+          await api(`${blocksPath}/${leftover.id}`, json("DELETE")).catch(
+            (cause) => {
+              if (!(cause instanceof ApiError && cause.status === 404))
+                throw cause;
+            },
+          );
           setLeftover(undefined);
+          changed?.();
         }
         if (
           target &&
