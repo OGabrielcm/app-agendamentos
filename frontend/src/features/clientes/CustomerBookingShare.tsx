@@ -2,6 +2,8 @@ import { useState } from "react";
 import type { Api } from "../../shared/api";
 import { json, message } from "../../shared/api";
 import { ErrorBox } from "../../shared/components/UI";
+import { digits } from "../../shared/phone";
+import { whatsappLink } from "../agenda/agendaModel";
 
 type IssuedLink = { token: string; customerName: string; mobile: string };
 
@@ -21,12 +23,13 @@ export default function CustomerBookingShare({
   const link = issued
     ? `${window.location.origin}${window.location.pathname}#/atendimento/${issued.token}`
     : "";
-  const digits = issued?.mobile.replace(/\D/g, "") ?? "";
-  const mobile =
-    digits.length === 10 || digits.length === 11 ? `55${digits}` : digits;
-  const whatsapp = issued
-    ? `https://wa.me/${mobile}?text=${encodeURIComponent(`Olá, ${issued.customerName}! Aqui está o link do seu atendimento para consultar os dados ou cancelar, se precisar: ${link}`)}`
-    : "";
+  const whatsapp =
+    issued && digits(issued.mobile)
+      ? whatsappLink(
+          issued.mobile,
+          `Olá, ${issued.customerName}! Aqui está o link do seu atendimento para consultar os dados ou cancelar, se precisar: ${link}`,
+        )
+      : "";
 
   async function generate() {
     setBusy(true);
@@ -79,7 +82,7 @@ export default function CustomerBookingShare({
           >
             Copiar link
           </button>{" "}
-          {mobile ? (
+          {whatsapp ? (
             <a
               className="button"
               href={whatsapp}

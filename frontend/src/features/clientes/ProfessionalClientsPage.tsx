@@ -10,7 +10,7 @@ import {
 } from "../../shared/api";
 import { ErrorBox, Icon, Modal, Spinner } from "../../shared/components/UI";
 import { reais } from "../../shared/format";
-import { duration as durationLabel } from "../agenda/agendaModel";
+import { duration as durationLabel, whatsappLink } from "../agenda/agendaModel";
 import {
   digits,
   formatPhone,
@@ -188,7 +188,7 @@ export default function ProfessionalClientsPage({
                     {phone.length >= 10 ? (
                       <a
                         className="pro-phone"
-                        href={`https://wa.me/55${phone}`}
+                        href={whatsappLink(phone)}
                         target="_blank"
                         rel="noreferrer"
                         aria-label={`Abrir conversa no WhatsApp com ${customer.name}`}
