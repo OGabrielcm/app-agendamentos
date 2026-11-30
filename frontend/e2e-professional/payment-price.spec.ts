@@ -79,6 +79,39 @@ async function open(
   await page.getByRole("button", { name: "Registrar pagamento" }).click();
 }
 
+test("preço da prévia diferente do mostrado não registra o pagamento", async ({
+  page,
+}) => {
+  const posts: unknown[] = [];
+  await open(page, 12000, 15000, posts);
+  await page.getByRole("button", { name: "Confirmar pagamento" }).click();
+  await expect(page.getByRole("alert")).toContainText("R$ 150,00");
+  expect(posts).toEqual([]);
+  await expect(page.locator(".fin-notice")).toHaveCount(0);
+});
+
+test("desconto é conferido contra o preço da prévia", async ({ page }) => {
+  const posts: unknown[] = [];
+  await open(page, 12000, 5000, posts);
+  await page.getByLabel("Desconto (opcional)").fill("60,00");
+  await page.getByRole("button", { name: "Confirmar pagamento" }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  expect(posts).toEqual([]);
+});
+
+test("aviso de sucesso usa o valor registrado", async ({ page }) => {
+  const posts: unknown[] = [];
+  await open(page, 12000, 12000, posts);
+  await page.getByLabel("Desconto (opcional)").fill("20,00");
+  await page.getByRole("button", { name: "Confirmar pagamento" }).click();
+  await expect(page.locator(".fin-notice")).toContainText("R$ 100,00 no Pix");
+  expect(posts).toHaveLength(1);
+  expect(posts[0]).toMatchObject({
+    expectedPriceCents: 12000,
+    discountCents: 2000,
+  });
+});
+
 test("preço zero mostra o motivo de preço zero", async ({ page }) => {
   const posts: unknown[] = [];
   await open(page, 0, 0, posts);
