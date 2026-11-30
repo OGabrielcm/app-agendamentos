@@ -121,7 +121,7 @@ public sealed class PresentationDemoSeed(AppDbContext db, UserManager<Usuario> u
         var today = DateOnly.FromDateTime(agendaClock.LocalNow);
         await agenda.FinishStaleAsync(now, ct);
         await EnsureHistoryAsync(agenda, owner, today, customers, services, ct);
-        await agenda.EnsureReceiptsAsync(today, customers, ct);
+        await agenda.EnsureReceiptsAsync(today, now, customers, ct);
         await EnsureExpensesAsync(owner, today, now, ct);
         await agenda.EnsureBlocksAsync(today, now, ct);
         await EnsureFutureAsync(agenda, owner, today, now, customers, services, ct);
