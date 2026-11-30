@@ -17,7 +17,7 @@ Foram registrados e não corrigidos junto com a refatoração (R7 de [refatoraç
 
 | Prioridade | Bug | Onde | Revisão exigida | Estado |
 | --- | --- | --- | --- | --- |
-| P1 dinheiro | O aviso de pagamento usa o preço da lista, e não o da prévia enviada ao servidor; a checagem do desconto também | `frontend/src/features/financeiro/PaymentPanel.tsx` | ADR-95 | Aberto |
+| P1 dinheiro | O aviso de pagamento usa o preço da lista, e não o da prévia enviada ao servidor; a checagem do desconto também | `frontend/src/features/financeiro/PaymentPanel.tsx` | ADR-95 | Em revisão: [#211](https://github.com/OGabrielcm/app-agendamentos/pull/211), draft; redação nova aguarda Gabriel |
 | P1 dinheiro | Erro do pagamento some: `failed()` recarrega o resumo, o painel desmonta e perde o erro (inclusive o aviso de resultado incerto) | `ProfessionalFinancePage.tsx` + `PaymentPanel.tsx` | ADR-95 | Em revisão: [#211](https://github.com/OGabrielcm/app-agendamentos/pull/211), draft |
 | P1 segurança | Claim `sub` inválido responde 500 em vez de 403 (`Guid.Parse`) | `backend/.../Features/Contas/AccountsController.cs` | `/security-review` | Em revisão: [#213](https://github.com/OGabrielcm/app-agendamentos/pull/213), draft |
 | P1 segurança | `PersonalDataExportController` fora do no-store anterior ao MVC; um 401 sai sem `no-store` | `backend/.../Shared/NoStoreResponseCache.cs` | `/security-review` | Em revisão: [#214](https://github.com/OGabrielcm/app-agendamentos/pull/214), draft. Medido na main: o 401 já saía com `no-store`; faltava `Pragma: no-cache` |
