@@ -1,10 +1,8 @@
 using System.Data;
 using System.Globalization;
-using System.Text;
 using Agendamentos.Api.Accounts;
 using Agendamentos.Api.Data;
 using Agendamentos.Api.Services;
-using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Agendamentos.Api.Finance;
@@ -328,21 +326,17 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
         new(instant.UtcTicks - instant.UtcTicks % 10, DateTimeKind.Utc);
 
     private static string EncodeCursor(Guid actor, string? status, DateOnly date, Guid id) =>
-        WebEncoders.Base64UrlEncode(Encoding.ASCII.GetBytes(
-            $"1|personal-expenses|{actor:N}|{status ?? "-"}|{date.DayNumber.ToString(CultureInfo.InvariantCulture)}|{id:N}"));
+        OpaqueCursor.Encode("personal-expenses", actor.ToString("N"), status ?? "-",
+            date.DayNumber.ToString(CultureInfo.InvariantCulture), id.ToString("N"));
 
     private static Cursor DecodeCursor(string cursor, Guid actor, string? status)
     {
-        if (cursor.Length is < 1 or > 512 || cursor.Any(x => !char.IsAsciiLetterOrDigit(x) && x is not '-' and not '_'))
-            throw BusinessException.Invalid();
-        string[] parts;
-        try { parts = Encoding.ASCII.GetString(WebEncoders.Base64UrlDecode(cursor)).Split('|'); }
-        catch (FormatException) { throw BusinessException.Invalid(); }
-        if (parts.Length != 6 || parts[0] != "1" || parts[1] != "personal-expenses" || parts[2] != actor.ToString("N") ||
-            parts[3] != (status ?? "-") ||
-            !int.TryParse(parts[4], NumberStyles.None, CultureInfo.InvariantCulture, out var day) ||
+        var parts = OpaqueCursor.Decode(cursor, 5);
+        if (parts[0] != "personal-expenses" || parts[1] != actor.ToString("N") ||
+            parts[2] != (status ?? "-") ||
+            !int.TryParse(parts[3], NumberStyles.None, CultureInfo.InvariantCulture, out var day) ||
             day < DateOnly.MinValue.DayNumber || day > DateOnly.MaxValue.DayNumber ||
-            !Guid.TryParseExact(parts[5], "N", out var id) || id == Guid.Empty) throw BusinessException.Invalid();
+            !Guid.TryParseExact(parts[4], "N", out var id) || id == Guid.Empty) throw BusinessException.Invalid();
         return new(DateOnly.FromDayNumber(day), id);
     }
 

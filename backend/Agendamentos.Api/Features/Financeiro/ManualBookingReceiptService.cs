@@ -1,12 +1,10 @@
 using System.Data;
 using System.Globalization;
-using System.Text;
 using Agendamentos.Api.Accounts;
 using Agendamentos.Api.Companies;
 using Agendamentos.Api.Contexts;
 using Agendamentos.Api.Data;
 using Agendamentos.Api.Services;
-using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -480,21 +478,17 @@ public sealed class ManualBookingReceiptService(IDbContextFactory<AppDbContext> 
     };
 
     private static string EncodeCursor(Guid actor, string context, Guid? company, DateOnly date, Guid booking) =>
-        WebEncoders.Base64UrlEncode(Encoding.ASCII.GetBytes(
-            $"1|manual-receipts|{actor:N}|{context}|{company?.ToString("N") ?? "-"}|{date.DayNumber.ToString(CultureInfo.InvariantCulture)}|{booking:N}"));
+        OpaqueCursor.Encode("manual-receipts", actor.ToString("N"), context, company?.ToString("N") ?? "-",
+            date.DayNumber.ToString(CultureInfo.InvariantCulture), booking.ToString("N"));
 
     private static Cursor DecodeCursor(string cursor, Guid actor, string context, Guid? company)
     {
-        if (cursor.Length is < 1 or > 512 || cursor.Any(x => !char.IsAsciiLetterOrDigit(x) && x is not '-' and not '_'))
-            throw BusinessException.Invalid();
-        string[] parts;
-        try { parts = Encoding.ASCII.GetString(WebEncoders.Base64UrlDecode(cursor)).Split('|'); }
-        catch (FormatException) { throw BusinessException.Invalid(); }
-        if (parts.Length != 7 || parts[0] != "1" || parts[1] != "manual-receipts" || parts[2] != actor.ToString("N") ||
-            parts[3] != context || parts[4] != (company?.ToString("N") ?? "-") ||
-            !int.TryParse(parts[5], NumberStyles.None, CultureInfo.InvariantCulture, out var day) ||
+        var parts = OpaqueCursor.Decode(cursor, 6);
+        if (parts[0] != "manual-receipts" || parts[1] != actor.ToString("N") ||
+            parts[2] != context || parts[3] != (company?.ToString("N") ?? "-") ||
+            !int.TryParse(parts[4], NumberStyles.None, CultureInfo.InvariantCulture, out var day) ||
             day < DateOnly.MinValue.DayNumber || day > DateOnly.MaxValue.DayNumber ||
-            !Guid.TryParseExact(parts[6], "N", out var booking) || booking == Guid.Empty) throw BusinessException.Invalid();
+            !Guid.TryParseExact(parts[5], "N", out var booking) || booking == Guid.Empty) throw BusinessException.Invalid();
         return new(DateOnly.FromDayNumber(day), booking);
     }
 

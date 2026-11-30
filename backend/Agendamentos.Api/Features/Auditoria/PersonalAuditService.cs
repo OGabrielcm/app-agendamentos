@@ -1,10 +1,8 @@
 using System.Data;
 using System.Globalization;
-using System.Text;
 using Agendamentos.Api.Contexts;
 using Agendamentos.Api.Data;
 using Agendamentos.Api.Services;
-using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Agendamentos.Api.Accounts;
@@ -51,8 +49,8 @@ public sealed class PersonalAuditService(IDbContextFactory<AppDbContext> factory
             {
                 rows.RemoveAt(limit);
                 var last = rows[^1];
-                nextCursor = WebEncoders.Base64UrlEncode(Encoding.ASCII.GetBytes(
-                    $"1|{Scope}|{credential.Actor:N}|{last.OccurredAt.Ticks.ToString(CultureInfo.InvariantCulture)}|{last.Id:N}"));
+                nextCursor = OpaqueCursor.Encode(Scope, credential.Actor.ToString("N"),
+                    last.OccurredAt.Ticks.ToString(CultureInfo.InvariantCulture), last.Id.ToString("N"));
             }
             var items = rows.Select(x => new PersonalAuditEntry(x.Id, x.ActorId,
                 x.ActorId is not null ? name : NullAuthor(x.Action), x.Action, x.Kind, x.ResourceId, x.OccurredAt)).ToArray();
@@ -207,16 +205,12 @@ public sealed class PersonalAuditService(IDbContextFactory<AppDbContext> factory
 
     private static (DateTime OccurredAt, Guid Id) DecodeCursor(string cursor, Guid actor)
     {
-        if (cursor.Length is < 1 or > 512 || cursor.Any(x => !char.IsAsciiLetterOrDigit(x) && x is not '-' and not '_'))
-            throw BusinessException.Invalid();
-        string[] parts;
-        try { parts = Encoding.ASCII.GetString(WebEncoders.Base64UrlDecode(cursor)).Split('|'); }
-        catch (FormatException) { throw BusinessException.Invalid(); }
-        if (parts.Length != 5 || parts[0] != "1" || parts[1] != Scope ||
-            !Guid.TryParseExact(parts[2], "N", out var context) || context != actor ||
-            !long.TryParse(parts[3], NumberStyles.None, CultureInfo.InvariantCulture, out var ticks) ||
+        var parts = OpaqueCursor.Decode(cursor, 4);
+        if (parts[0] != Scope ||
+            !Guid.TryParseExact(parts[1], "N", out var context) || context != actor ||
+            !long.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out var ticks) ||
             ticks < DateTime.MinValue.Ticks || ticks > DateTime.MaxValue.Ticks ||
-            !Guid.TryParseExact(parts[4], "N", out var id)) throw BusinessException.Invalid();
+            !Guid.TryParseExact(parts[3], "N", out var id)) throw BusinessException.Invalid();
         return (new DateTime(ticks, DateTimeKind.Utc), id);
     }
 
