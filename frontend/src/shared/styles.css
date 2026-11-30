@@ -1056,37 +1056,6 @@ svg {
   border-top: 1px solid var(--bd-edf0e8);
 }
 
-.empty {
-  text-align: center;
-  padding: 47px 24px 52px;
-  max-width: 520px;
-  margin: auto;
-}
-.empty-icon {
-  width: 66px;
-  height: 66px;
-  margin: 0 auto 20px;
-  border: 1px solid var(--bd-dce6cf);
-  border-radius: calc(var(--radius) * 1.58);
-  background: var(--bg-f6f9ef);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--fg-53654e);
-}
-.empty h3 {
-  font-size: 14px;
-  margin-bottom: 8px;
-}
-.empty p {
-  font-size: 11px;
-  color: var(--fg-53654e);
-  max-width: 300px;
-  margin: 0 auto 20px;
-}
-.empty .button {
-  font-size: 11px;
-}
 .app-footer {
   padding: 28px 40px 20px;
   font-size: 9px;
@@ -1751,9 +1720,6 @@ svg {
   .list-footer {
     padding: 13px 15px;
     font-size: 8px;
-  }
-  .empty {
-    padding: 38px 20px;
   }
   .app-footer {
     padding: 20px 17px;

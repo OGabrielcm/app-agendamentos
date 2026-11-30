@@ -12,10 +12,7 @@ export class ApiError extends Error {
   }
 }
 export type Api = <T>(path: string, options?: RequestInit) => Promise<T>;
-export const baseUrl = (import.meta.env.VITE_API_BASE_URL || "").replace(
-  /\/$/,
-  "",
-);
+const baseUrl = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
 export function makeApi(token: string | null, expired?: () => void): Api {
   return async <T>(path: string, options: RequestInit = {}) => {
     let response: Response;

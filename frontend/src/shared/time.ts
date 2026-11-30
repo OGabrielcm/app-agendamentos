@@ -32,8 +32,3 @@ export function moveDay(date: string, delta: number) {
   value.setUTCDate(value.getUTCDate() + delta);
   return value.toISOString().slice(0, 10);
 }
-export const statusLabel = {
-  Agendado: "Agendado",
-  Cancelado: "Cancelado",
-  Concluido: "Concluído",
-};
