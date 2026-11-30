@@ -30,7 +30,6 @@ public sealed class ProfessionalFinanceSummaryService(IDbContextFactory<AppDbCon
     {
         if (from is not DateOnly start || to is not DateOnly end || end < start || start < FirstDate || end > LastDate)
             throw BusinessException.Invalid();
-        var zone = agendaClock.Zone;
         var (startUtc, endUtc) = agendaClock.DayRangeUtc(start, end);
         var actor = credential.Actor;
         await using var db = await contexts.CreateDbContextAsync(ct);
@@ -83,7 +82,7 @@ public sealed class ProfessionalFinanceSummaryService(IDbContextFactory<AppDbCon
         var paid = items.Where(x => x.PaidAtUtc is DateTime at && at >= startUtc && at < endUtc).ToList();
         var receivable = items.Where(x => x.Status == "AReceber").OrderBy(x => x.Date).ThenBy(x => x.StartTime).ToList();
         var inRange = items.Where(x => x.Date >= start && x.Date <= end).ToList();
-        DateOnly LocalDay(DateTime utc) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(utc, zone));
+        DateOnly LocalDay(DateTime utc) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(utc, agendaClock.Zone));
         var paidByDay = paid.GroupBy(x => LocalDay(x.PaidAtUtc!.Value))
             .ToDictionary(x => x.Key, x => x.Sum(item => item.AmountCents ?? 0));
 

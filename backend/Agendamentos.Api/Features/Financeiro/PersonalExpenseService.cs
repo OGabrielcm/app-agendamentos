@@ -309,10 +309,8 @@ public sealed class PersonalExpenseService(IDbContextFactory<AppDbContext> conte
         payment is null ? "Planned" : "Paid", expense.CreatedAtUtc, payment?.PaidAtUtc,
         payment is null ? null : payment.PaidOn ?? LocalDay(payment.PaidAtUtc));
 
-    private TimeZoneInfo? zone;
-
     private DateOnly LocalDay(DateTime utc) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(
-        DateTime.SpecifyKind(utc, DateTimeKind.Utc), zone ??= agendaClock.Zone));
+        DateTime.SpecifyKind(utc, DateTimeKind.Utc), agendaClock.Zone));
 
     private static Candidate ValidateCreate(CreatePersonalExpenseInput input)
     {

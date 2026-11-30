@@ -6,7 +6,9 @@ namespace Agendamentos.Api.Services;
 public sealed class AgendaClock(TimeProvider time, IOptions<AgendaOptions> options)
 {
     public string ZoneId => options.Value.TimeZoneId;
-    public TimeZoneInfo Zone => TimeZoneInfo.FindSystemTimeZoneById(ZoneId);
+    private TimeZoneInfo? zone;
+
+    public TimeZoneInfo Zone => zone ??= TimeZoneInfo.FindSystemTimeZoneById(ZoneId);
     public DateTime LocalNow => TimeZoneInfo.ConvertTimeFromUtc(time.GetUtcNow().UtcDateTime, Zone);
 
     public (DateTime StartUtc, DateTime EndUtc) DayRangeUtc(DateOnly from, DateOnly to) =>
