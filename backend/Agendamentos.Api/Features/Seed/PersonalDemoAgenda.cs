@@ -27,7 +27,7 @@ internal sealed class PersonalDemoAgenda(AppDbContext db, AgendaClock agendaCloc
 
     public int Customer(int hash, int count) => hash % 100 < options.LoyalCustomerPercent ? hash % 12 : hash % count;
 
-    private static int MinuteOfDay(TimeOnly time) => time.Hour * 60 + time.Minute;
+    public static int MinuteOfDay(TimeOnly time) => time.Hour * 60 + time.Minute;
 
     private int SlotKey(TimeOnly start)
     {
@@ -59,6 +59,8 @@ internal sealed class PersonalDemoAgenda(AppDbContext db, AgendaClock agendaCloc
             .Where(x => x.PersonalOwnerId == owner && x.Status == ContextBookingStatus.Concluido &&
                 !db.Set<ManualBookingReceipt>().Any(r => r.BookingId == x.Id))
             .OrderBy(x => x.StartsAtUtc).ToListAsync(ct);
+        var commandHolders = await db.Set<ManualBookingReceipt>().AsNoTracking().Where(x => x.ActorId == owner)
+            .ToDictionaryAsync(x => x.CommandId, x => x.BookingId, ct);
         foreach (var booking in pending)
         {
             var slot = SlotKey(booking.StartTime);
@@ -67,9 +69,11 @@ internal sealed class PersonalDemoAgenda(AppDbContext db, AgendaClock agendaCloc
             if (hash % 25 == 0 || (today.DayNumber - booking.Date.DayNumber <= options.UnpaidRecentDays && hash % 3 == 0)) continue;
             var customer = customers.FirstOrDefault(x => x.Id == booking.CustomerId);
             if (customer.Id == Guid.Empty) continue;
-            var command = options.ReceiptCommandId(owner, slot < options.Slots.Length
-                ? booking.Date.DayNumber * 10 + slot
-                : checked(booking.Date.DayNumber * 1440 + MinuteOfDay(booking.StartTime)));
+            var minuteCommand = options.ReceiptCommandId(owner, checked(booking.Date.DayNumber * 1440 + MinuteOfDay(booking.StartTime)));
+            var command = slot < options.Slots.Length
+                ? options.ReceiptCommandId(owner, booking.Date.DayNumber * 10 + slot)
+                : minuteCommand;
+            if (commandHolders.TryGetValue(command, out var holder) && holder != booking.Id) command = minuteCommand;
             try
             {
                 await receipts.ConfirmAsync(credential, booking.Id, new ConfirmManualBookingReceiptInput(command,
