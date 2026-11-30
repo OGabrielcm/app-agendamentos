@@ -4,8 +4,8 @@ import {
   ApiError,
   json,
   message,
-  uncertainMessage,
   useQuery,
+  failureMessage,
 } from "../../shared/api";
 import {
   isValidRecurrenceCount,
@@ -14,8 +14,15 @@ import {
   type MissingMonthDay,
   type RecurrenceFrequency,
 } from "./recurrence";
-import { dateLabel, moveDay, officeStamp } from "../../shared/time";
+import {
+  dateLabel,
+  moveDay,
+  officeStamp,
+  clock,
+  dayNames,
+} from "../../shared/time";
 import { ErrorBox, Spinner } from "../../shared/components/UI";
+import { reais } from "../../shared/format";
 
 type Customer = { id: string; name: string; active: boolean };
 type Service = {
@@ -58,9 +65,7 @@ type CompanySeriesPreview = {
     customerOverlapApproved: boolean;
   }[];
 };
-const weekdayNames = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
-const shortTime = (value: string) => value.slice(0, 5);
 const minutes = (value: string) =>
   Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));
 
@@ -365,7 +370,7 @@ export default function CompanyBookingCreate({
       );
       if (repeat && cause instanceof ApiError && cause.status === 409)
         setPreview(null);
-      setError(uncertain ? uncertainMessage : message(cause));
+      setError(failureMessage(cause));
       if (uncertain) onCreated(date);
     } finally {
       setBusy(false);
@@ -449,7 +454,7 @@ export default function CompanyBookingCreate({
                 setStartTime(
                   next === ""
                     ? ""
-                    : shortTime(
+                    : clock(
                         professional?.periods[Number(next)]?.startsAt ?? "",
                       ),
                 );
@@ -459,8 +464,7 @@ export default function CompanyBookingCreate({
               <option value="">Escolha um período</option>
               {professional?.periods.map((item, index) => (
                 <option key={`${item.spaceId}:${index}`} value={index}>
-                  {item.spaceName} · {shortTime(item.startsAt)}–
-                  {shortTime(item.endsAt)}
+                  {item.spaceName} · {clock(item.startsAt)}–{clock(item.endsAt)}
                 </option>
               ))}
             </select>
@@ -504,11 +508,7 @@ export default function CompanyBookingCreate({
           </label>
           {service ? (
             <p>
-              {service.durationMinutes} minutos ·{" "}
-              {new Intl.NumberFormat("pt-BR", {
-                style: "currency",
-                currency: "BRL",
-              }).format(service.price)}
+              {service.durationMinutes} minutos · {reais(service.price)}
             </p>
           ) : null}
           <label>
@@ -517,8 +517,8 @@ export default function CompanyBookingCreate({
               type="time"
               required
               value={startTime}
-              min={period ? shortTime(period.startsAt) : undefined}
-              max={period ? shortTime(period.endsAt) : undefined}
+              min={period ? clock(period.startsAt) : undefined}
+              max={period ? clock(period.endsAt) : undefined}
               disabled={!period}
               onChange={(event) => {
                 setStartTime(event.target.value);
@@ -572,7 +572,7 @@ export default function CompanyBookingCreate({
               {frequency === "weekdays" ? (
                 <fieldset>
                   <legend>Dias da semana</legend>
-                  {weekdayNames.map((name, day) => (
+                  {dayNames.map((name, day) => (
                     <label key={day}>
                       <input
                         type="checkbox"
@@ -585,7 +585,7 @@ export default function CompanyBookingCreate({
                           )
                         }
                       />{" "}
-                      {name}
+                      {name.slice(0, 3)}
                     </label>
                   ))}
                 </fieldset>
