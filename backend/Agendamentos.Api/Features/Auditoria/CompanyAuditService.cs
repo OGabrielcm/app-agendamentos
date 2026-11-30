@@ -1,10 +1,8 @@
 using System.Data;
 using System.Globalization;
-using System.Text;
 using Agendamentos.Api.Data;
 using Agendamentos.Api.Finance;
 using Agendamentos.Api.Services;
-using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Agendamentos.Api.Companies;
@@ -45,8 +43,8 @@ public sealed class CompanyAuditService(AppDbContext db, AgendaClock agendaClock
         {
             items.RemoveAt(limit);
             var last = items[^1];
-            nextCursor = WebEncoders.Base64UrlEncode(Encoding.ASCII.GetBytes(
-                $"1|{companyId:N}|{last.OcorridoEm.Ticks.ToString(CultureInfo.InvariantCulture)}|{last.Id:N}"));
+            nextCursor = OpaqueCursor.Encode(companyId.ToString("N"),
+                last.OcorridoEm.Ticks.ToString(CultureInfo.InvariantCulture), last.Id.ToString("N"));
         }
         var result = new CompanyAuditPage(company.Id, company.Nome, agendaClock.ZoneId,
             clock.GetUtcNow().UtcDateTime, items, nextCursor);
@@ -56,16 +54,11 @@ public sealed class CompanyAuditService(AppDbContext db, AgendaClock agendaClock
 
     private static (DateTime OccurredAt, Guid Id) DecodeCursor(string cursor, Guid companyId)
     {
-        if (cursor.Length is < 1 or > 512 || cursor.Any(x => !char.IsAsciiLetterOrDigit(x) && x is not '-' and not '_'))
-            throw BusinessException.Invalid();
-        string[] parts;
-        try { parts = Encoding.ASCII.GetString(WebEncoders.Base64UrlDecode(cursor)).Split('|'); }
-        catch (FormatException) { throw BusinessException.Invalid(); }
-        if (parts.Length != 4 || parts[0] != "1" ||
-            !Guid.TryParseExact(parts[1], "N", out var context) || context != companyId ||
-            !long.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out var ticks) ||
+        var parts = OpaqueCursor.Decode(cursor, 3);
+        if (!Guid.TryParseExact(parts[0], "N", out var context) || context != companyId ||
+            !long.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var ticks) ||
             ticks < DateTime.MinValue.Ticks || ticks > DateTime.MaxValue.Ticks ||
-            !Guid.TryParseExact(parts[3], "N", out var id)) throw BusinessException.Invalid();
+            !Guid.TryParseExact(parts[2], "N", out var id)) throw BusinessException.Invalid();
         return (new DateTime(ticks, DateTimeKind.Utc), id);
     }
 }
