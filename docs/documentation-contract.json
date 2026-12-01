@@ -1199,6 +1199,12 @@
       "status": "vigente"
     },
     {
+      "path": "docs/planejamento/blueprint-etapa2-isolamento-2026-12-01.md",
+      "role": "planejamento",
+      "domain": "transversal",
+      "status": "proposta"
+    },
+    {
       "path": "docs/planejamento/avaliacao-plano-mvp-2026-10-27.md",
       "role": "planejamento",
       "domain": "transversal",

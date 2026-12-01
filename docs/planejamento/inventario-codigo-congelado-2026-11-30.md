@@ -151,6 +151,8 @@ Ficaram de fora:
   - O schema não muda.
 - É uma reestruturação grande: pede auditoria e blueprint aprovados antes de fatiar, seguindo o strangler da R4.
 
+**Estado da etapa 2 (01/12/2026):** auditoria e blueprint em [blueprint da etapa 2](blueprint-etapa2-isolamento-2026-12-01.md), na [PR #224](https://github.com/OGabrielcm/app-agendamentos/pull/224), aguardando o portão do dono. A auditoria corrige este inventário em quatro pontos: o pacote do MVP, `MyAccountPage`, o peso real dos 8 serviços e as rotas compartilhadas.
+
 ### Etapa 3: remover (opção C do plano)
 
 Só com decisão de produto e ADR nova. Exige:
