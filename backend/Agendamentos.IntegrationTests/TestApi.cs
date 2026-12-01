@@ -33,6 +33,7 @@ public sealed class TestApi(string connectionString, Action<IServiceCollection>?
         builder.UseSetting("Jwt:Key", Key);
         builder.UseSetting("Jwt:Issuer", Issuer);
         builder.UseSetting("Jwt:Audience", Audience);
+        builder.UseSetting("Companies:Enabled", "true");
         foreach (var (key, value) in settings ?? new Dictionary<string, string>()) builder.UseSetting(key, value);
         builder.ConfigureServices(services =>
         {
@@ -43,13 +44,13 @@ public sealed class TestApi(string connectionString, Action<IServiceCollection>?
             var expiry = services.SingleOrDefault(x => x.ServiceType == typeof(IHostedService) &&
                 x.ImplementationType == typeof(BookingProposalExpiryWorker));
             if (expiry is not null) services.Remove(expiry);
+            configure?.Invoke(services);
             var exceptionExpiry = services.SingleOrDefault(x => x.ServiceType == typeof(IHostedService) &&
                 x.ImplementationType == typeof(CompanyBookingExceptionExpiryWorker));
             if (exceptionExpiry is not null) services.Remove(exceptionExpiry);
             var exits = services.SingleOrDefault(x => x.ServiceType == typeof(IHostedService) &&
                 x.ImplementationType == typeof(MembershipExitWorker));
             if (exits is not null) services.Remove(exits);
-            configure?.Invoke(services);
             var accountMessages = services.SingleOrDefault(x => x.ServiceType == typeof(IHostedService) &&
                 x.ImplementationType == typeof(Agendamentos.Api.Accounts.AccountMessageWorker));
             if (accountMessages is not null) services.Remove(accountMessages);

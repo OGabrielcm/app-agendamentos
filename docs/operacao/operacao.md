@@ -27,6 +27,7 @@ O [procedimento Vercel → Railway de 15/10](migracao-vercel-railway-2026-10-15.
 - AllowedHosts: domínio da API e healthcheck.railway.app, além de localhost para diagnóstico interno.
 - PORT: porta exposta pela plataforma. A aplicação a respeita e não depende de porta local fixa.
 - Session__SecureCookie: `true` na publicação HTTPS; `false` apenas em QA local HTTP.
+- Companies__Enabled: ausente ou `false` (padrão, [ADR-100](../../ADR.md#adr-100--módulo-de-empresa-desligado-no-servidor-por-padrão)); `true` só no QA local que exercita empresa.
 
 CORS não aceita wildcard, origem HTTP externa ou caminho e só permite credenciais de origens exatas. Interface e `/api` saem da mesma origem, sem proxy. O JWT fica em memória; o cookie `AgendaSession` é HttpOnly, Secure e SameSite=Strict e restaura a sessão após recarga. A própria API aplica CSP, bloqueio de frames, HSTS, nosniff, Referrer-Policy e Permissions-Policy ([host estático](../../backend/Agendamentos.Api/Configuration/FrontendHosting.cs)). Proxies confiáveis e limites devem ser revistos se o tráfego ou a topologia crescerem; o limitador de login usa o endereço da conexão e não confia em cabeçalho enviado diretamente pelo cliente. Ver [contas e sessões](../contratos/contas-e-sessoes.md).
 
