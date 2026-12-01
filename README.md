@@ -66,6 +66,10 @@ A fila de mensagens de conta usa somente transporte local e fica desligada por p
 
 O worker reserva no PostgreSQL antes do transporte, com até três tentativas por job e fencing de respostas atrasadas. A captura persiste somente o identificador da tentativa e a data: corpo, destinatário e link não são gravados na captura nem em logs. Esta etapa ainda não expõe endpoints de verificação, recuperação ou cadastro. A migration é aditiva e sua reversão é bloqueada; correções seguem para frente ou exigem restauração validada. Não habilitar no staging ou em produção por inferência.
 
+### Módulo de empresa
+
+Empresa está congelada na interface ([ADR-79](ADR.md#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge)) e desligada no servidor por padrão ([ADR-100](ADR.md#adr-100--módulo-de-empresa-desligado-no-servidor-por-padrão)): com `Companies:Enabled=false`, as rotas `api/v2/empresas`, `api/v2/convites-empresa`, `api/v2/administracao/empresas`, `api/v2/financeiro/avisos` e `api/v2/financeiro/meus-acordos` respondem 404, e os workers de saída de vínculo e de expiração das propostas M2 não rodam. Para exercitar empresa localmente (QA de interface, demo com duas empresas), defina `Companies__Enabled=true`. Não ligue no staging ou na produção por inferência.
+
 Com a API iniciada:
 
 ```bash
