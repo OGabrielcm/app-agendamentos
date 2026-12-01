@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { ApiError, json, message, uncertainMessage } from "../../shared/api";
 import type { Api } from "../../shared/api";
 import { ErrorBox, Modal, Spinner } from "../../shared/components/UI";
+import { today as zoneToday } from "../../shared/time";
 
 type Count = { category: string; count: number };
 type Blocker = { code: string; message: string };
@@ -68,15 +69,6 @@ export const erasureLabels: Record<string, string> = {
 
 const label = (category: string) => erasureLabels[category] ?? category;
 const WINDOW_DAYS = 15;
-
-function localToday(timeZone: string) {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
-}
 
 function daysBetween(from: string, to: string) {
   return Math.round(
@@ -151,7 +143,7 @@ export default function AccountErasureModal({
       .catch(() => {})
       .finally(() => {
         setTimeZone(zone);
-        setRequestedOn(localToday(zone));
+        setRequestedOn(zoneToday(zone));
         void api<Preview>(`${base}/previa`)
           .then((value) => {
             if (value?.userId !== account.id || !Array.isArray(value.deleted))
@@ -162,7 +154,7 @@ export default function AccountErasureModal({
       });
   }, [api, base, account.id]);
 
-  const today = localToday(timeZone);
+  const today = zoneToday(timeZone);
   const late = requestedOn
     ? daysBetween(requestedOn, today) > WINDOW_DAYS
     : false;

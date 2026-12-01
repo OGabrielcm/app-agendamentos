@@ -1,15 +1,10 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import type { Api } from "../../shared/api";
-import {
-  ApiError,
-  json,
-  message,
-  uncertainMessage,
-  useQuery,
-} from "../../shared/api";
+import { json, useQuery, failureMessage } from "../../shared/api";
 import CustomerDuplicateReviewPanel from "./CustomerDuplicateReviewPanel";
 import { ErrorBox, Spinner } from "../../shared/components/UI";
+import { reais } from "../../shared/format";
 import { visibleCustomerDuplicates } from "./customerDuplicates";
 import { professionalMode } from "../../shared/mode";
 
@@ -137,11 +132,7 @@ export default function ContextWorkspacePage({ api }: { api: Api }) {
       clearServiceForm();
       services.reload();
     } catch (cause) {
-      setServiceError(
-        cause instanceof ApiError && cause.uncertain
-          ? uncertainMessage
-          : message(cause),
-      );
+      setServiceError(failureMessage(cause));
       services.reload();
     } finally {
       setServiceBusy(false);
@@ -163,7 +154,10 @@ export default function ContextWorkspacePage({ api }: { api: Api }) {
       services.reload();
       setServiceNotice("Modelo de catálogo atualizado.");
     } catch (cause) {
-      setServiceError(message(cause));
+      setServiceError(failureMessage(cause));
+      companies.reload();
+      catalogAccess.reload();
+      services.reload();
     } finally {
       setServiceBusy(false);
     }
@@ -194,11 +188,7 @@ export default function ContextWorkspacePage({ api }: { api: Api }) {
       customers.reload();
       setCustomerReviewRevision((value) => value + 1);
     } catch (cause) {
-      setError(
-        cause instanceof ApiError && cause.uncertain
-          ? uncertainMessage
-          : message(cause),
-      );
+      setError(failureMessage(cause));
       customers.reload();
       setCustomerReviewRevision((value) => value + 1);
     } finally {
@@ -532,11 +522,7 @@ export default function ContextWorkspacePage({ api }: { api: Api }) {
             {services.data.map((service) => (
               <li key={service.id}>
                 <strong>{service.name}</strong> · {service.durationMinutes} min
-                ·{" "}
-                {new Intl.NumberFormat("pt-BR", {
-                  style: "currency",
-                  currency: "BRL",
-                }).format(service.price)}
+                · {reais(service.price)}
                 {service.active ? "" : " · Inativo"}{" "}
                 {service.canEdit ? (
                   <button

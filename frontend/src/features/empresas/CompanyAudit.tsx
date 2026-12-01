@@ -3,6 +3,7 @@ import type { Api } from "../../shared/api";
 import { message } from "../../shared/api";
 import { auditActionLabel } from "../../shared/auditLabels";
 import { ErrorBox } from "../../shared/components/UI";
+import { instantLabel } from "../../shared/time";
 
 type Entry = {
   id: string;
@@ -61,13 +62,6 @@ function Panel({ api, companyId }: { api: Api; companyId: string }) {
         setBusy(false);
     }
   }
-  function when(value: string) {
-    return new Intl.DateTimeFormat("pt-BR", {
-      dateStyle: "short",
-      timeStyle: "short",
-      timeZone: page!.timeZoneId,
-    }).format(new Date(value));
-  }
   return (
     <section
       className="panel operations-audit"
@@ -91,7 +85,8 @@ function Panel({ api, companyId }: { api: Api; companyId: string }) {
       {page ? (
         <>
           <p>
-            Consulta de {page.companyName} em {when(page.queriedAtUtc)} · Fuso:{" "}
+            Consulta de {page.companyName} em{" "}
+            {instantLabel(page.queriedAtUtc, page.timeZoneId)} · Fuso:{" "}
             {page.timeZoneId}.
           </p>
           {page.items.length ? (
@@ -105,7 +100,8 @@ function Panel({ api, companyId }: { api: Api; companyId: string }) {
                 <article className="audit-item" key={item.id}>
                   <h3>{auditActionLabel(item.acao, item.acao)}</h3>
                   <p>
-                    {item.autor} · {when(item.ocorridoEm)}
+                    {item.autor} ·{" "}
+                    {instantLabel(item.ocorridoEm, page.timeZoneId)}
                   </p>
                   {item.motivo ? <p>{item.motivo}</p> : null}
                   {item.recursoId ? (

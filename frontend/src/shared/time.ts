@@ -27,13 +27,30 @@ export function dateLabel(
     timeZone: "UTC",
   }).format(new Date(date + "T12:00:00Z"));
 }
+export const shortDay = (date: string) =>
+  dateLabel(date, { weekday: "short", day: "numeric", month: "short" }).replace(
+    /\./g,
+    "",
+  );
 export function moveDay(date: string, delta: number) {
   const value = new Date(date + "T12:00:00Z");
   value.setUTCDate(value.getUTCDate() + delta);
   return value.toISOString().slice(0, 10);
 }
-export const statusLabel = {
-  Agendado: "Agendado",
-  Cancelado: "Cancelado",
-  Concluido: "Concluído",
-};
+export const clock = (value: string) => value.slice(0, 5);
+export const instantLabel = (value: string, timeZone: string) =>
+  new Intl.DateTimeFormat("pt-BR", {
+    dateStyle: "short",
+    timeStyle: "short",
+    timeZone,
+  }).format(new Date(value));
+export const dayNames = [
+  "Domingo",
+  "Segunda",
+  "Terça",
+  "Quarta",
+  "Quinta",
+  "Sexta",
+  "Sábado",
+] as const;
+export const weekOrder = [1, 2, 3, 4, 5, 6, 0] as const;

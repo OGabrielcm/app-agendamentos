@@ -27,6 +27,7 @@ O [procedimento Vercel → Railway de 15/10](migracao-vercel-railway-2026-10-15.
 - AllowedHosts: domínio da API e healthcheck.railway.app, além de localhost para diagnóstico interno.
 - PORT: porta exposta pela plataforma. A aplicação a respeita e não depende de porta local fixa.
 - Session__SecureCookie: `true` na publicação HTTPS; `false` apenas em QA local HTTP.
+- Companies__Enabled: ausente ou `false` (padrão, [ADR-100](../../ADR.md#adr-100--módulo-de-empresa-desligado-no-servidor-por-padrão)); `true` só no QA local que exercita empresa.
 
 CORS não aceita wildcard, origem HTTP externa ou caminho e só permite credenciais de origens exatas. Interface e `/api` saem da mesma origem, sem proxy. O JWT fica em memória; o cookie `AgendaSession` é HttpOnly, Secure e SameSite=Strict e restaura a sessão após recarga. A própria API aplica CSP, bloqueio de frames, HSTS, nosniff, Referrer-Policy e Permissions-Policy ([host estático](../../backend/Agendamentos.Api/Configuration/FrontendHosting.cs)). Proxies confiáveis e limites devem ser revistos se o tráfego ou a topologia crescerem; o limitador de login usa o endereço da conexão e não confia em cabeçalho enviado diretamente pelo cliente. Ver [contas e sessões](../contratos/contas-e-sessoes.md).
 
@@ -56,6 +57,16 @@ Segue o [contrato de exclusão de conta pessoal](../propostas/contrato-exclusao-
 5. Copie a resposta pronta da tela e responda ao pedido pelo contato@atendaly.com.
 
 O app guarda por 5 anos os ciclos pagos e um registro do pedido (e-mail, data do pedido e data da exclusão). A conta vira "Conta excluída", sem nome, e-mail, telefone nem senha. Contas com empresa, vínculo ou convite de empresa ainda não podem ser excluídas por esta tela.
+
+## Massa de dados da apresentação
+
+Comando único da [ADR-99](../../ADR.md#adr-99--massa-de-dados-da-apresentação-em-conta-demo-de-produção): preenche uma conta demo comum com uma barbearia fictícia (40 clientes com e-mail `@demo.atendaly.invalid`, 8 serviços, 6 meses de histórico, despesas e 3 semanas de agenda). Antes: a conta demo se cadastra pelo site, confirma o e-mail e recebe o plano pago pelo administrador com a referência contendo `conta demo` (ex.: `Cortesia - conta demo`); sem essa marca o comando recusa. Rodar pelo Railway SSH no serviço da API. Rodar no serviço da API de produção, com autorização de Gabriel:
+
+```bash
+dotnet Agendamentos.Api.dll seed-presentation-demo <e-mail da conta demo> --confirm-presentation-demo
+```
+
+O comando recusa conta de administrador, sem plano pago, sem e-mail confirmado ou com clientes, serviços ou despesas de outra origem. Rodar de novo só completa o que falta até o dia; rodar na véspera da apresentação deixa a agenda do dia cheia. Cliente, serviço ou despesa criado à mão na conta demo durante ensaios faz a nova execução recusar; apague-os antes. Para apagar a massa, exclui-se a conta demo pelo procedimento de exclusão.
 
 ## Logs e saúde
 

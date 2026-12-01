@@ -12,7 +12,13 @@ import SeriesCancellationControl from "./SeriesCancellationControl";
 import SeriesProposalControl from "./SeriesProposalControl";
 import AgendaAssistant from "./AgendaAssistant";
 import BookingFinancialSnapshot from "../financeiro/BookingFinancialSnapshot";
-import { dateLabel, moveDay, officeStamp, today } from "../../shared/time";
+import {
+  clock,
+  dateLabel,
+  moveDay,
+  officeStamp,
+  today,
+} from "../../shared/time";
 
 type Company = {
   id: string;
@@ -81,7 +87,6 @@ const dayFormat: Intl.DateTimeFormatOptions = {
   day: "numeric",
   month: "long",
 };
-const time = (value: string) => value.slice(0, 5);
 const bookingBasePath = (
   contextId: string,
   item: OwnBooking | CompanyBooking,
@@ -167,7 +172,7 @@ export default function ContextCalendarPage({
   const renderAppointment = (item: OwnBooking | CompanyBooking) => (
     <article className="context-calendar-appointment" key={item.id}>
       <strong>
-        {time(item.startTime)}–{time(item.endTime)}
+        {clock(item.startTime)}–{clock(item.endTime)}
       </strong>
       <div>
         <h3>{item.customerName}</h3>
@@ -195,7 +200,7 @@ export default function ContextCalendarPage({
       </div>
       {item.status === "Agendado" &&
       zoneId &&
-      `${item.date}T${time(item.startTime)}` >
+      `${item.date}T${clock(item.startTime)}` >
         officeStamp(zoneId).slice(0, 16) &&
       (contextId === "mine" || (item as CompanyBooking).canManage) ? (
         <>
@@ -255,7 +260,7 @@ export default function ContextCalendarPage({
       {contextId === "mine" &&
       item.status === "Agendado" &&
       zoneId &&
-      `${item.date}T${time(item.startTime)}` <=
+      `${item.date}T${clock(item.startTime)}` <=
         officeStamp(zoneId).slice(0, 16) ? (
         <BookingOutcome
           api={api}
@@ -269,7 +274,7 @@ export default function ContextCalendarPage({
       (item as CompanyBooking).canManage &&
       item.status === "Agendado" &&
       zoneId &&
-      `${item.date}T${time(item.startTime)}` <=
+      `${item.date}T${clock(item.startTime)}` <=
         officeStamp(zoneId).slice(0, 16) ? (
         <BookingOutcome
           api={api}
@@ -448,7 +453,7 @@ export default function ContextCalendarPage({
                       key={`${block.companyId}:${index}`}
                     >
                       <strong>
-                        {time(block.startTime)}–{time(block.endTime)}
+                        {clock(block.startTime)}–{clock(block.endTime)}
                       </strong>
                       <span>
                         {`Reservado · ${block.companyName} · ${block.spaceName}`}

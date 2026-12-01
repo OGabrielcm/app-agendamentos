@@ -1,15 +1,10 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import {
-  ApiError,
-  json,
-  message,
-  uncertainMessage,
-  useQuery,
-} from "../../shared/api";
+import { ApiError, json, useQuery, failureMessage } from "../../shared/api";
 import type { Api } from "../../shared/api";
 import { ErrorBox, Spinner } from "../../shared/components/UI";
-import { dateLabel } from "../../shared/time";
+import { clock, dateLabel } from "../../shared/time";
+import { statusText } from "./proposalStatus";
 
 type Proposal = {
   id: string;
@@ -45,13 +40,6 @@ type Props = {
   canTransfer?: boolean;
   catalogMode?: string;
 };
-const statusText: Record<string, string> = {
-  Pending: "Aguardando resposta do cliente",
-  Accepted: "Aceita pelo cliente",
-  Rejected: "Recusada pelo cliente",
-  Expired: "Prazo encerrado",
-  Invalidated: "Interrompida após mudança no atendimento",
-};
 
 function ProposalPanel({
   api,
@@ -72,7 +60,7 @@ function ProposalPanel({
   const [open, setOpen] = useState(false);
   const [revoking, setRevoking] = useState(false);
   const [date, setDate] = useState(originalDate);
-  const [startTime, setStartTime] = useState(originalStartTime.slice(0, 5));
+  const [startTime, setStartTime] = useState(clock(originalStartTime));
   const [professionalId, setProfessionalId] = useState(
     currentProfessionalId || "",
   );
@@ -128,7 +116,7 @@ function ProposalPanel({
     } catch (cause) {
       const unknown = cause instanceof ApiError && cause.uncertain;
       setUncertain(unknown);
-      setError(unknown ? uncertainMessage : message(cause));
+      setError(failureMessage(cause));
       if (unknown) lookup.reload();
     } finally {
       setBusy(false);
@@ -146,7 +134,7 @@ function ProposalPanel({
     } catch (cause) {
       const unknown = cause instanceof ApiError && cause.uncertain;
       setUncertain(unknown);
-      setError(unknown ? uncertainMessage : message(cause));
+      setError(failureMessage(cause));
       if (unknown) lookup.reload();
     } finally {
       setBusy(false);
@@ -161,7 +149,7 @@ function ProposalPanel({
         <p role="status">
           Proposta: {statusText[proposal.status] || proposal.status} ·{" "}
           {dateLabel(proposal.proposedDate)} às{" "}
-          {proposal.proposedStartTime.slice(0, 5)}.
+          {clock(proposal.proposedStartTime)}.
           {companyId
             ? ` Com ${proposal.professionalName}${proposal.spaceName ? ` · ${proposal.spaceName}` : ""}.`
             : ""}

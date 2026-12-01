@@ -109,6 +109,7 @@ A tabela segue a ordem histórica das entradas: ADR-65–67 aparecem depois da A
 | [ADR-95](#adr-95--revisão-sem-codex-por-agente-revisor-independente) | Revisão sem Codex, por agente revisor independente | vigente |
 | [ADR-96](#adr-96--ciclo-pago-pessoal-registrado-pelo-administrador) | Ciclo pago pessoal registrado pelo administrador | vigente |
 | [ADR-97](#adr-97--assistente-com-haiku-na-produção) | Assistente com Haiku na produção | vigente |
+| [ADR-100](#adr-100--módulo-de-empresa-desligado-no-servidor-por-padrão) | Módulo de empresa desligado no servidor por padrão | vigente |
 
 ---
 
@@ -1006,3 +1007,37 @@ O plano pessoal pago da [ADR-75](#adr-75--planos-mensais-e-contratação-manual)
 **Por quê.** Facilita a vida de quem se cadastra, e exigir a mesma senha no link impede que alguém cadastre o e-mail de outra pessoa e assuma a conta só por ter visto o link. Novo pedido para a mesma conta pendente troca o hash e invalida os links anteriores, mas só quando um e-mail novo vai sair; pedido barrado pelos limites de envio não derruba o link que a pessoa já tem. A senha é validada e o hash calculado antes de olhar o e-mail, em todos os casos, para que nem a resposta nem o tempo dela revelem se ele já existe. A tela de confirmação mostra de novo o aviso de privacidade e os termos, com aceite explícito.
 
 **Risco aceito.** Quem souber o e-mail de um cadastro pendente pode pedir de novo com outra senha e obrigar o dono a recomeçar, dentro dos limites de envio (3 por hora e 8 por dia por pessoa). Não há tomada de conta. Ligar a senha a cada link, em vez da conta, elimina isso e fica para depois do MVP. Senha errada no link não consome o link nem conta tentativas; o link é secreto e o limite de requisições por IP vale. A restrição `CK_Account_SignupState` deixa de exigir senha vazia na conta pendente; o `Down` da migration limpa esses hashes antes de restaurá-la.
+
+## ADR-99 — Massa de dados da apresentação em conta demo de produção
+
+**Data:** 24/11/2026. **Estado:** pedido direto de Gabriel no chat, vigente até a apresentação de 10/12/2026.
+
+**Decisão.** A apresentação usa atendaly.com com uma conta demo separada, de profissão barbeiro, preenchida pelo comando `seed-presentation-demo`. O comando só escreve na conta indicada por e-mail, que precisa ser comum (sem gestão de contas), ativa, com e-mail confirmado e plano pago vigente liberado com a referência contendo "conta demo" — a marca positiva que impede preencher por engano a conta de um cliente pagante —, e recusa se ela já tiver clientes, serviços ou despesas de outra origem. Clientes e serviços passam pelos serviços normais do app, com auditoria; o histórico passado é inserido como no seed da staging, com retrato financeiro e recebimentos pelos serviços de recebimento. Clientes usam o domínio reservado `.invalid` e telefones `(11) 00000-00NN`, que não existem, então nem e-mail nem o botão de WhatsApp alcançam pessoas reais. Bloqueios entram na conta de ocupação do histórico, e despesas futuras nascem com a data de execução, para poderem ser pagas pelo app. Os identificadores derivam da conta, então rodar de novo só completa o que falta.
+
+**Por quê.** Apresentar no endereço real, com números que contam uma história, sem misturar dados fictícios na conta de administração de Gabriel e sem abrir caminho para escrever em contas de terceiros. A massa some com a exclusão da conta demo.
+
+## ADR-100 — Módulo de empresa desligado no servidor por padrão
+
+**Data:** 30/11/2026. **Estado:** pedido direto de Gabriel no chat, vigente. Complementa a [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) e é a etapa 1 do [inventário do código congelado](docs/planejamento/inventario-codigo-congelado-2026-11-30.md).
+
+**Decisão.** A ADR-79 congelou empresa só na interface: a API continuava aberta, de modo que qualquer conta habilitada criava empresa com `POST api/v2/empresas`, e dois workers de empresa rodavam sempre. O módulo de empresa passa a ter um interruptor no servidor, `Companies:Enabled` (variável `Companies__Enabled`), **desligado por padrão**. Desligado:
+- as rotas HTTP próprias do módulo respondem 404 com `no-store`, no molde do `AccountFeatureGuard`. Valem os prefixos `api/v2/empresas`, `api/v2/convites-empresa`, `api/v2/administracao/empresas`, `api/v2/financeiro/avisos` e `api/v2/financeiro/meus-acordos`;
+- `CompanyBookingExceptionExpiryWorker` (expiração das propostas M2) não é registrado.
+
+O `MembershipExitWorker` continua sempre ligado. Ele conclui saídas de vínculo já aprovadas, e é isso que libera de novo a agenda pessoal do profissional: enquanto o vínculo está ativo, o `ContextBookingService` recusa atendimento particular no período contratado com a empresa. Desligá-lo deixaria o autônomo bloqueado no MVP.
+
+**Por quê.** Desligado por padrão, a proteção vale em qualquer ambiente que receba o código, sem depender de configurar o provedor. Os serviços continuam registrados, porque o MVP do autônomo, o seed do staging e os comandos administrativos usam `CompanyService` e `CompanyBookingService` por dentro, e não pelas rotas. Código, schema, regras de disponibilidade e contratos ficam como estão (ADR-79).
+
+**Quem liga.** Os testes de integração, o QA local de interface e a demonstração com empresas ligam o módulo explicitamente. Ligar no staging ou na produção é configuração de provedor e segue os gates de [AGENTS](AGENTS.md).
+
+**Consequências.**
+- Propostas M2 pendentes deixam de expirar enquanto o módulo estiver desligado, e voltam a expirar quando ele for ligado. Saídas de vínculo já aprovadas continuam sendo concluídas.
+- Rotas compartilhadas fora desses prefixos seguem abertas e ainda alcançam atendimentos de empresa já existentes:
+  - recebimentos com `context=Company` em `api/v2/financeiro/recebimentos` e `api/v2/financeiro/atendimentos/{id}/recebimento`;
+  - o retrato financeiro em `api/v2/financeiro/atendimentos/{id}/snapshot`;
+  - os links do cliente em `api/v2/cliente/...`.
+
+  Elas conferem a autorização de sempre e só servem a dados de empresa que já existam. O tratamento por contexto fica para a etapa 2 do inventário.
+- A tela `#/convite-empresa`, alcançável antes do login, passa a receber 404 ao consultar o convite.
+- O texto "Abra Empresas → Convites recebidos" do acesso à conta segue como está.
+- O destino desses dois pontos aguarda Gabriel, porque mudá-los exige texto novo.

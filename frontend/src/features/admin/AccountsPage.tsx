@@ -2,13 +2,7 @@ import { useState } from "react";
 import PersonalPaidCyclesModal from "./PersonalPaidCyclesModal";
 import AccountErasureModal from "./AccountErasureModal";
 import type { FormEvent } from "react";
-import {
-  ApiError,
-  json,
-  message,
-  uncertainMessage,
-  useQuery,
-} from "../../shared/api";
+import { ApiError, json, useQuery, failureMessage } from "../../shared/api";
 import type { Api } from "../../shared/api";
 import { ErrorBox, Icon, Modal, Spinner } from "../../shared/components/UI";
 
@@ -61,9 +55,7 @@ export default function AccountsPage({ api }: { api: Api }) {
       );
       setCopied(false);
     } catch (e) {
-      setError(
-        e instanceof ApiError && e.uncertain ? uncertainMessage : message(e),
-      );
+      setError(failureMessage(e));
     } finally {
       setBusyId("");
     }
@@ -319,7 +311,7 @@ function AccountForm({
     } catch (e) {
       const uncertain = e instanceof ApiError && e.uncertain;
       setUnknown(uncertain);
-      setError(uncertain ? uncertainMessage : message(e));
+      setError(failureMessage(e));
     } finally {
       setBusy(false);
     }

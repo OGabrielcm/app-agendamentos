@@ -52,7 +52,7 @@ const emptyForm = (paid = false): ExpenseForm => ({
 const shortDate = (date: string) =>
   dateLabel(date, { day: "numeric", month: "short" });
 
-function instantLabel(value: string) {
+function expenseInstant(value: string) {
   return `${new Date(value).toLocaleString("pt-BR", {
     timeZone: "America/Fortaleza",
   })} (horário de Fortaleza)`;
@@ -149,7 +149,7 @@ export default function PersonalExpensesPanel({
           : `Despesa registrada: ${formatBrlCents(expense.amountCents)}, ocorrida em ${dateLabel(expense.occurrenceDate)}.`
         : variant === "list" && expense.paidOn
           ? `Despesa marcada como paga em ${dateLabel(expense.paidOn)}.`
-          : `Despesa marcada como paga em ${instantLabel(expense.paidAtUtc!)}.`;
+          : `Despesa marcada como paga em ${expenseInstant(expense.paidAtUtc!)}.`;
     if (kind === "Create") setForm(emptyForm(variant === "form"));
     page.reload();
     changed?.();
@@ -635,7 +635,7 @@ export default function PersonalExpensesPanel({
               </p>
               <p>
                 Situação: {expenseStatusLabels[item.status]}
-                {item.paidAtUtc ? ` em ${instantLabel(item.paidAtUtc)}` : ""}.
+                {item.paidAtUtc ? ` em ${expenseInstant(item.paidAtUtc)}` : ""}.
               </p>
               {item.status === "Planned" ? (
                 <button

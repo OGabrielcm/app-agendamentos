@@ -1,11 +1,13 @@
 using System.Data.Common;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 using Agendamentos.Api.Companies;
 using Agendamentos.Api.Contexts;
 using Agendamentos.Api.Finance;
 using Agendamentos.Api.Models;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -397,6 +399,69 @@ public sealed class ManualBookingReceiptTests(PostgresFixture fixture) : Databas
         }
         foreach (var query in new[] { "", "?context=Company", $"?context=Personal&companyId={first.CompanyId}", "?context=All", "?context=Personal&limit=101" })
             Assert.Equal(HttpStatusCode.BadRequest, (await first.Owner.Client.GetAsync($"/api/v2/financeiro/recebimentos/atendimentos{query}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task ListCursorPagesInOrderAndIsRejectedWhenTamperedOrReplayedByAnotherActorOrScope()
+    {
+        var data = new ManualReceiptTestData(Fixture);
+        await using var api = data.Api();
+        using var scope = await data.Company(api);
+        using var other = await data.Company(api);
+        await data.Paid(null, scope.CompanyId);
+        await data.Paid(scope.Owner.Id, null);
+        await data.Paid(null, other.CompanyId);
+        using var reader = await data.Attendant(api, scope);
+        await data.Grant(scope, reader, FuncoesEmpresa.FinanceiroDashboardLer, true);
+        var bookings = new[] { await data.Book(scope, "09:00"), await data.Book(scope, "10:00"), await data.Book(scope, "11:00") };
+        var expected = bookings.OrderByDescending(x => x.ToString("N"), StringComparer.Ordinal).ToArray();
+        var path = ManualReceiptTestData.ListPath(scope.CompanyId);
+        var first = await Page(scope.Owner, $"{path}&limit=2");
+        Assert.Equal(expected[..2], first.Items.Select(x => x.BookingId));
+        Assert.NotNull(first.NextCursor);
+        var cursor = first.NextCursor!;
+        var second = await Page(scope.Owner, $"{path}&limit=2&cursor={cursor}");
+        Assert.Equal(expected[2..], second.Items.Select(x => x.BookingId));
+        Assert.Null(second.NextCursor);
+        var decoded = Encoding.ASCII.GetString(WebEncoders.Base64UrlDecode(cursor)).Split('|');
+        Assert.Equal(7, decoded.Length);
+        Assert.Equal(new[] { "1", "manual-receipts", scope.Owner.Id.ToString("N"), "Company", scope.CompanyId!.Value.ToString("N") },
+            decoded[..5]);
+        Assert.Equal(expected[1].ToString("N"), decoded[6]);
+        string Encode(params string[] parts) => WebEncoders.Base64UrlEncode(Encoding.ASCII.GetBytes(string.Join('|', parts)));
+        string[] With(int index, string value) => decoded.Select((x, i) => i == index ? value : x).ToArray();
+        var tampered = new[]
+        {
+            "%21%21", new string('A', 513), Encode("not-a-cursor"), cursor[..^2], Encode(With(0, "2")),
+            Encode(With(1, "personal-expenses")), Encode(With(5, "-1")), Encode(With(6, Guid.Empty.ToString("N"))),
+            Encode(With(2, scope.Owner.Id.ToString("N").ToUpperInvariant())), Encode([.. decoded, "x"])
+        };
+        foreach (var value in tampered)
+            await AssertInvalid(scope.Owner, $"{path}&limit=2&cursor={value}");
+        Assert.Equal(cursor, Encode(decoded));
+        Assert.Equal(expected[..2], (await Page(reader, $"{path}&limit=2")).Items.Select(x => x.BookingId));
+        await AssertInvalid(reader, $"{path}&limit=2&cursor={cursor}");
+        Assert.Empty((await Page(scope.Owner, $"{ManualReceiptTestData.ListPath()}&limit=2")).Items);
+        await AssertInvalid(scope.Owner, $"{ManualReceiptTestData.ListPath()}&limit=2&cursor={cursor}");
+        Assert.Empty((await Page(other.Owner, $"{ManualReceiptTestData.ListPath(other.CompanyId)}&limit=2")).Items);
+        await AssertInvalid(other.Owner, $"{ManualReceiptTestData.ListPath(other.CompanyId)}&limit=2&cursor={cursor}");
+        await AssertInvalid(scope.Owner, $"{ManualReceiptTestData.ListPath(other.CompanyId)}&limit=2&cursor={cursor}");
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await scope.Owner.Client.GetAsync($"{ManualReceiptTestData.ListPath(other.CompanyId)}&limit=2")).StatusCode);
+
+        static async Task<ManualBookingReceiptPageDto> Page(ManualReceiptTestData.Actor actor, string url)
+        {
+            var response = await actor.Client.GetAsync(url);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            return (await response.Content.ReadFromJsonAsync<ManualBookingReceiptPageDto>())!;
+        }
+
+        static async Task AssertInvalid(ManualReceiptTestData.Actor actor, string url)
+        {
+            var response = await actor.Client.GetAsync(url);
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            Assert.Equal("DADOS_INVALIDOS", (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("codigo").GetString());
+        }
     }
 
     [Fact]

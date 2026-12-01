@@ -51,7 +51,7 @@ Na main há 28 migrations; a candidata de identidade acrescenta a 29ª às [migr
 
 [BrowserSessions](backend/Agendamentos.Api/Features/Contas/BrowserSessions.cs) usa cookie opaco HttpOnly, SameSite Strict, Secure por padrão, path `/api` e SHA-256 no banco. JWT usa `sub` e provas de credencial/sessão. Conta, SecurityStamp e sessão são reconsultados; `manageUsers`/AccountManager limita-se à administração global.
 
-A autorização empresarial reconsulta `Empresa.ProprietarioId`, `VinculoEmpresa` ativo e funções efetivas em `PermissaoVinculo`. Financeiro possui funções e direitos próprios: permissão de agenda não abre valores financeiros. [BrowserRequestGuard](backend/Agendamentos.Api/Features/Contas/BrowserRequestGuard.cs) exige `X-Agenda-Request: 1` nas mutações de navegador e verifica Origin quando presente; CORS aceita origens exatas configuradas. Respostas autenticadas e rotas sensíveis aplicam no-store, inclusive antes da autenticação nos middlewares específicos.
+A autorização empresarial reconsulta `Empresa.ProprietarioId`, `VinculoEmpresa` ativo e funções efetivas em `PermissaoVinculo`. Financeiro possui funções e direitos próprios: permissão de agenda não abre valores financeiros. [BrowserRequestGuard](backend/Agendamentos.Api/Features/Contas/BrowserRequestGuard.cs) exige `X-Agenda-Request: 1` nas mutações de navegador e verifica Origin quando presente; CORS aceita origens exatas configuradas. Respostas autenticadas e rotas sensíveis aplicam no-store, inclusive antes da autenticação (`NoStoreResponseCache`, filtro por caminho e `AccountFeatureGuard`).
 
 No cadastro por convite, conta pendente, acordo e link de acesso são criados atomicamente. Definir a senha ativa a conta, mas não aceita o vínculo empresarial; o aceite autenticado revalida os períodos. Links públicos individuais do atendimento armazenam somente o hash do segredo e têm limitação por IP. [Contrato de autenticação](docs/contratos/auth.md) e [cadastro pelo convite](docs/contratos/empresas/sdd-v2-cadastro-pelo-convite.md).
 
@@ -83,7 +83,7 @@ A unificação persistente de clientes, composta da PR #62 e integrada pela #64,
 
 Os workers registrados em `Program.cs` executam no processo da API, criando seus próprios contextos. São eles:
 
-- `CompanyBookingExceptionExpiryWorker` (candidata #82): lotes de 100, Serializable/SKIP LOCKED; causa no início e registro no processamento, sem avisos.
+- `CompanyBookingExceptionExpiryWorker` (só com `Companies:Enabled`): lotes de 100, Serializable/SKIP LOCKED; causa no início e registro no processamento, sem avisos.
 - `BookingProposalExpiryWorker`: expira propostas vencidas, invalida aviso e audita em transação; seleciona linhas com FOR UPDATE SKIP LOCKED.
 - `MembershipExitWorker`: conclui saída aprovada na data ou depois somente sem atendimentos pendentes; filtra elegíveis antes do limite e revalida sob Serializable/FOR UPDATE SKIP LOCKED. Pedido sem resposta não encerra vínculo.
 - `LocalNotificationWorker`: despacha jobs vencidos após revalidar sua relevância; `DatabaseLocalNotificationSink` captura em `LocalInboxEntries`, com estado concorrente, bloqueio de linha e chave única.

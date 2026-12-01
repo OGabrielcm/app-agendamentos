@@ -125,7 +125,7 @@ public sealed class AccountErasureService(IDbContextFactory<AppDbContext> contex
             catch (Exception error) when (attempt < 2 && Concurrent(error)) { }
             catch (Exception error) when (Concurrent(error))
             {
-                throw Conflict("EXCLUSAO_OCUPADA",
+                throw BusinessException.Conflict("EXCLUSAO_OCUPADA",
                     "A conta está sendo usada neste momento. Tente de novo em instantes; o mesmo pedido não é aplicado duas vezes.");
             }
         }
@@ -143,7 +143,7 @@ public sealed class AccountErasureService(IDbContextFactory<AppDbContext> contex
             .SingleOrDefaultAsync(x => x.ActorId == credential.Actor && x.CommandId == command.CommandId, ct);
         if (own is not null)
         {
-            if (own.UserId != userId || own.PayloadHash != command.Hash) throw Conflict("COMANDO_REUTILIZADO",
+            if (own.UserId != userId || own.PayloadHash != command.Hash) throw BusinessException.Conflict("COMANDO_REUTILIZADO",
                 "A chave já foi usada com dados diferentes.");
             await transaction.CommitAsync(ct);
             return Map(own);
@@ -157,16 +157,16 @@ public sealed class AccountErasureService(IDbContextFactory<AppDbContext> contex
         var now = Truncate(clock.GetUtcNow());
 
         if (!string.Equals(user.Email, command.Email, StringComparison.OrdinalIgnoreCase))
-            throw Conflict("EMAIL_NAO_CONFERE", "O e-mail informado não é o e-mail atual da conta.");
-        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(now, agenda.Zone));
+            throw BusinessException.Conflict("EMAIL_NAO_CONFERE", "O e-mail informado não é o e-mail atual da conta.");
+        var today = agenda.LocalDay(now);
         if (command.RequestedOn > today || (today.DayNumber - command.RequestedOn.DayNumber > RequestWindowDays &&
                 command.DelayReason is null))
-            throw Conflict("PRAZO_DO_PEDIDO",
+            throw BusinessException.Conflict("PRAZO_DO_PEDIDO",
                 $"A data do pedido não pode estar no futuro. Depois de {RequestWindowDays} dias, explique o motivo do atraso.");
         var blockers = await BlockersAsync(db, credential, user, now, ct);
-        if (blockers.Count > 0) throw Conflict(blockers[0].Code, blockers[0].Message);
+        if (blockers.Count > 0) throw BusinessException.Conflict(blockers[0].Code, blockers[0].Message);
         if (await ActivePaidCycleAsync(db, userId, now, ct) is not null && !command.RefundHandled)
-            throw Conflict("DEVOLUCAO_NAO_CONFIRMADA",
+            throw BusinessException.Conflict("DEVOLUCAO_NAO_CONFIRMADA",
                 "A conta tem plano pago vigente. Confirme que a devolução proporcional foi tratada.");
 
         var deleted = await CountAsync(db, Deleted, userId, ct);
@@ -360,19 +360,17 @@ public sealed class AccountErasureService(IDbContextFactory<AppDbContext> contex
     public static Task<bool> ErasedAsync(AppDbContext db, Guid userId, CancellationToken ct) =>
         db.Set<AccountErasureRecord>().AnyAsync(x => x.UserId == userId, ct);
 
-    public static BusinessException Erased() => Conflict("CONTA_EXCLUIDA", "Esta conta foi excluída e não pode ser alterada.");
+    public static BusinessException Erased() => BusinessException.Conflict("CONTA_EXCLUIDA", "Esta conta foi excluída e não pode ser alterada.");
 
     private static AccountErasureBlockerDto Blocker(BusinessException error) => new(error.Code, error.Message);
 
     private static DateTime Truncate(DateTimeOffset instant) =>
         new(instant.UtcTicks - instant.UtcTicks % 10, DateTimeKind.Utc);
 
-    private static BusinessException AlreadyErased() => Conflict("CONTA_JA_EXCLUIDA", "Esta conta já foi excluída.");
+    private static BusinessException AlreadyErased() => BusinessException.Conflict("CONTA_JA_EXCLUIDA", "Esta conta já foi excluída.");
 
     private static BusinessException Incomplete() => new(500, "EXCLUSAO_INCOMPLETA",
         "A exclusão não pôde apagar todos os dados e foi desfeita. Nada foi alterado.");
-
-    private static BusinessException Conflict(string code, string message) => new(409, code, message);
 
     private static bool Concurrent(Exception error)
     {

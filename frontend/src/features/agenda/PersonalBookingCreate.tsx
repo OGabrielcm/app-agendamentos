@@ -4,8 +4,8 @@ import {
   ApiError,
   json,
   message,
-  uncertainMessage,
   useQuery,
+  failureMessage,
 } from "../../shared/api";
 import {
   isValidRecurrenceCount,
@@ -14,7 +14,8 @@ import {
   type MissingMonthDay,
   type RecurrenceFrequency,
 } from "./recurrence";
-import { dateLabel, moveDay } from "../../shared/time";
+import { reais } from "../../shared/format";
+import { dateLabel, moveDay, dayNames } from "../../shared/time";
 import { ErrorBox, Spinner } from "../../shared/components/UI";
 import { professionalMode } from "../../shared/mode";
 
@@ -37,7 +38,6 @@ type SeriesPreview = {
     issue: string | null;
   }[];
 };
-const weekdayNames = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
 export default function PersonalBookingCreate({
   api,
@@ -235,7 +235,7 @@ export default function PersonalBookingCreate({
       setUnknown(uncertain);
       if (repeat && cause instanceof ApiError && cause.status === 409)
         setPreview(null);
-      setError(uncertain ? uncertainMessage : message(cause));
+      setError(failureMessage(cause));
       if (uncertain) onCreated(date);
     } finally {
       setBusy(false);
@@ -297,10 +297,7 @@ export default function PersonalBookingCreate({
           {selectedService ? (
             <p>
               {selectedService.durationMinutes} minutos ·{" "}
-              {new Intl.NumberFormat("pt-BR", {
-                style: "currency",
-                currency: "BRL",
-              }).format(selectedService.price)}
+              {reais(selectedService.price)}
             </p>
           ) : null}
           <label>
@@ -359,7 +356,7 @@ export default function PersonalBookingCreate({
               {frequency === "weekdays" ? (
                 <fieldset>
                   <legend>Dias da semana</legend>
-                  {weekdayNames.map((name, day) => (
+                  {dayNames.map((name, day) => (
                     <label key={day}>
                       <input
                         type="checkbox"
@@ -372,7 +369,7 @@ export default function PersonalBookingCreate({
                           )
                         }
                       />{" "}
-                      {name}
+                      {name.slice(0, 3)}
                     </label>
                   ))}
                 </fieldset>
