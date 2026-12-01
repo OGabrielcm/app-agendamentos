@@ -24,7 +24,7 @@ A presença de cada tela no pacote foi estimada por amostra de literais de texto
 
 1. **O contexto é genérico por desenho.** Um único `ContextBooking` com o par anulável `PersonalOwnerId`/`CompanyId` levou os serviços a receber `Guid? companyId` e ramificar dentro do mesmo método (`SeriesCancellationService.cs:26-97`, `BookingChangeProposalService.cs:380-394`, `NotificationManagementService.cs:135-148`). Quando a [ADR-79](../../ADR.md#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) congelou empresa, o código já era compartilhado, e o congelamento foi aplicado na borda (menu, depois prefixo de rota), não nas costuras.
 2. **O modo profissional nasceu como ramo, não como substituto.** A ADR-79 manteve a interface legada como padrão (`shared/mode.ts:1-2`, `Dockerfile:7`). O MVP cresceu em ternários dentro de `App.tsx` (linhas 553-601) e de telas compartilhadas.
-3. **Ocultar no menu não é ocultar no código.** `empresas`, `comunicacao` e `ciclos-pagos` saem só da navegação (`App.tsx:48-52` e `:454`). As rotas continuam alcançáveis no `switch` (`:553`, `:576`) sem depender da constante de build, por isso `CompaniesPage` e `CommunicationPage` entram no pacote do MVP.
+3. **Ocultar no menu não é ocultar no código.** `empresas` e `comunicacao` saem só da navegação (`App.tsx:48-52` e `:454`); `ciclos-pagos` já tem guarda estática (`!professionalMode`, `App.tsx:599`). Em execução, uma rota oculta cai na agenda (`App.tsx:464-466`), mas os ramos `empresas` e `comunicacao` do `switch` (`:553`, `:576`) não dependem da constante de build. Por isso `CompaniesPage` e `CommunicationPage` entram no pacote do MVP.
 4. **Não há uma costura única de permissão de empresa.** Além dos 8 serviços que injetam `CompanyService`, 14 arquivos do MVP leem tabelas de empresa direto pelo EF (49 ocorrências), com cópias da regra de permissão (`ManualBookingReceiptService.cs:224-233`, `BookingFinancialSnapshotService.cs:196-197`, `MyContextCalendarService.cs:26-45`). Uma interface estreita cobre só a dependência de construtor.
 5. **A configuração de produção quase não é testada.** `TestApi.cs:36` liga `Companies:Enabled` em toda a integração; só os 4 testes de `CompanyModuleGuardTests` rodam com o módulo desligado. No frontend, `e2e-mocked` roda sem a flag (`playwright.mock.config.ts`), isto é, sobre a interface legada.
 
@@ -118,7 +118,7 @@ Cada fatia é uma PR própria, sem schema, revertida com `git revert` do merge. 
 **B1. Interface estreita de acesso a empresa (backend).**
 - Objetivo: `ICompanyAccess` com `GetAsync` e `HasPermissionAsync`, assinaturas e `EmpresaDto` idênticos, implementada pelo próprio `CompanyService`. Os 8 serviços passam a injetá-la. Registro: `AddScoped<ICompanyAccess>(sp => sp.GetRequiredService<CompanyService>())`, mesma instância por escopo.
 - Arquivos: os 8 serviços, `CompanyService.cs` (só o `: ICompanyAccess`), `Program.cs`.
-- Fora: `CompanyBookingService`, `ExcecoesEmpresa/*` (`new CompanyService` em 3 arquivos), seed, lógica de permissão, implementação nula.
+- Fora: `CompanyBookingService`, `ExcecoesEmpresa/*` (`new CompanyService` em 4 arquivos, um deles com `new(db, clock)` em `CompanyBookingExceptionPreviewService.cs:68`), seed, lógica de permissão, implementação nula.
 - Caracterização: as classes de integração dos 8 (`BookingChangeProposalTests`, `SeriesCancellationTests`, `SeriesProposalTests`, `PlanEntitlementTests`, `ServiceCatalogLifecycleTests`, revisões, links e comunicação) como base. Mais um teste em `CompanyModuleGuardTests` com as rotas pessoais desses serviços dando o mesmo status com o módulo ligado e desligado.
 - Revisão: `/security-review` e revisor da [ADR-95](../../ADR.md#adr-95--revisão-sem-codex-por-agente-revisor-independente) (gate de direitos).
 
@@ -134,6 +134,7 @@ Cada fatia é uma PR própria, sem schema, revertida com `git revert` do merge. 
 - Continuam sempre registrados: `CompanyService`, `CompanyBookingService`, `MembershipExit*`, `FinancialTermsService`, `BookingFinancialSnapshotService` e `CompanyPilotAdministration` (este conforme o item 3).
 - Caracterização: teste que enumera os endpoints e exige que todo controller com dependência de serviço só de empresa esteja sob `CompanyModuleGuard.Blocks`; teste que ativa todos os controllers fora do guard com o módulo desligado; `StagingSyntheticSeedGuardTests` como base.
 - Risco: um controller fora dos prefixos daria 500 em vez de 404.
+- Revisa a frase "os serviços continuam registrados" da [ADR-100](../../ADR.md#adr-100--módulo-de-empresa-desligado-no-servidor-por-padrão): exige entrada nova no ADR (item 9 do portão).
 - Revisão: `/code-review` e ADR-95.
 
 **B4. Séries sem `CompanyBookingService` (backend), conforme o item 4.**
@@ -162,6 +163,7 @@ Ordem proposta: F1 → F2 → B1 → B3 → (B2) → (B4) → L1. As fatias de f
 6. Autorizar uma contagem somente leitura de `Empresas`, `VinculosEmpresa` e atendimentos com `CompanyId` em produção, para dimensionar a L1: sim ou não?
 7. Para cada grupo da L1 (recebimentos e retrato; links do cliente; `minha-agenda`), com o módulo desligado: **A)** mantém o atendimento de empresa visível, como hoje, ou **B)** responde 404?
 8. F1, F2 e B1 não mudam comportamento. Podem entrar antes do lançamento, revendo a recomendação 4 do inventário: sim ou não?
+9. B3 registra 9 serviços só com o módulo ligado, o que revisa a ADR-100: sim (com ADR nova) ou não?
 
 ## 5. Fora de escopo
 
