@@ -528,7 +528,7 @@ export function BookingDetail({
             </button>
           </div>
         ) : null}
-        {mode === "remarcar" && live && !started ? (
+        {mode === "remarcar" && live ? (
           <div className="ag-reschedule">
             <DirectReschedule
               api={api}

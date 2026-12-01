@@ -86,6 +86,7 @@ test("mantém o painel aberto com o erro ao falhar marcar confirmado", async ({
 
   await page.getByRole("button", { name: "Marcar confirmado" }).click();
 
+  await expect(page.getByText(refusal.mensagem)).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Marcar confirmado" }),
   ).toBeDisabled();
@@ -114,6 +115,7 @@ test("mantém a confirmação de cancelamento e o erro ao falhar cancelar", asyn
   await expect(
     page.getByRole("button", { name: "Confirmar cancelamento" }),
   ).toHaveCount(0);
+  await expect(page.getByText(refusal.mensagem)).toBeVisible();
 });
 
 test("fecha o painel quando a recarga depois da falha também falha", async ({
