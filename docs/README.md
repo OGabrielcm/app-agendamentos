@@ -136,6 +136,7 @@ Todos com status historico.
 - [Plano de lançamento do Atendaly](planejamento/plano-lancamento-2026-11-10.md) — vigente. Fases e decisões de 10/11 até abrir a produção; não autoriza publicação.
 - [Plano de ação das pendências do loop de limpeza](planejamento/plano-acao-pendencias-limpeza-2026-11-30.md) — vigente. Bugs pré-existentes das revisões da #209, itens gated e decisão sobre o código congelado; não autoriza produção.
 - [Inventário do código congelado](planejamento/inventario-codigo-congelado-2026-11-30.md) — vigente. Exclusivo, compartilhado e acoplado no backend, frontend, schema e testes, com etapas de limpeza; diagnóstico, não decide produto.
+- [Auditoria e blueprint da etapa 2](planejamento/blueprint-etapa2-isolamento-2026-12-01.md) — proposta. Isolar a interface legada e o módulo de empresa sem apagar, em fatias strangler; aguarda o portão do dono.
 - [Avaliação do plano das 2 sprints até o MVP](planejamento/avaliacao-plano-mvp-2026-10-27.md) — vigente. Avaliação técnica de 27/10 contra a main; não decide produto.
 - [protocolo-revisao-cloud-2026-10-05](planejamento/protocolo-revisao-cloud-2026-10-05.md) — vigente.
 - [orquestracao-cloud-2026-10-05](planejamento/orquestracao-cloud-2026-10-05.md) — vigente.
@@ -149,6 +150,7 @@ Todos com status historico.
 
 ### propostas
 
+- [Gateway de pagamento do plano pessoal](propostas/proposta-gateway-pagamento-2026-11-10.md) — proposta. Pesquisa de taxas (D3), decisão de Gabriel em 10/11: Mercado Pago em sandbox (Asaas como alternativa); conta de produção e custo pendentes. Desenho do webhook idempotente sem dependência nova.
 - [Exclusão de conta pessoal pelo administrador v1.0](propostas/contrato-exclusao-conta-pessoal-2026-11-11.md) — aprovada; implementação pendente. Botão em Contas, anonimiza a conta e guarda só ciclos pagos e o registro do pedido (Fase 3).
 - [Aviso de privacidade v1.0](propostas/aviso-privacidade-v1.0-2026-11-10.md) — proposta. D2/D-C4; aguarda aprovação de Gabriel, sem revisão jurídica.
 - [Termos de uso v1.0](propostas/termos-uso-v1.0-2026-11-10.md) — proposta. D2/D-C4; plano pago pela ADR-96; aguarda aprovação de Gabriel, sem revisão jurídica.

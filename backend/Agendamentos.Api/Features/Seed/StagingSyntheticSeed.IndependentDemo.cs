@@ -45,7 +45,7 @@ public sealed partial class StagingSyntheticSeed
             (4, new TimeOnly(14, 30), new TimeOnly(17, 30), "Curso de coloração"),
             (11, new TimeOnly(9, 0), new TimeOnly(12, 0), "Consulta médica")
         ],
-        (_, date, _) => DemoId(0x87, date.DayNumber));
+        (_, date, start) => DemoId(0x87, checked(date.DayNumber * 1440 + MinuteOfDay(start))));
 
     private async Task EnsureIndependentDemoAsync(IConfiguration configuration, CancellationToken ct)
     {
@@ -69,7 +69,7 @@ public sealed partial class StagingSyntheticSeed
         var today = DateOnly.FromDateTime(agendaClock.LocalNow);
         await agenda.FinishStaleAsync(now, ct);
         await EnsureIndependentHistoryAsync(agenda, owner, today, customers, services, ct);
-        await agenda.EnsureReceiptsAsync(today, customers.Select(x => (x.Id, x.Name)).ToArray(), ct);
+        await agenda.EnsureReceiptsAsync(today, now, customers.Select(x => (x.Id, x.Name)).ToArray(), ct);
         await EnsureIndependentExpensesAsync(owner, today, ct);
         await agenda.EnsureBlocksAsync(today, now, ct);
         await EnsureIndependentFutureAsync(agenda, owner, today, now, customers, services, ct);
@@ -109,10 +109,14 @@ public sealed partial class StagingSyntheticSeed
         ServiceDefinition[] services, CancellationToken ct)
     {
         var first = new DateOnly(today.Year, today.Month, 1).AddMonths(-IndependentHistoryMonths);
-        var existing = (await db.ContextBookings.AsNoTracking()
+        var taken = (await db.ContextBookings.AsNoTracking()
                 .Where(x => x.PersonalOwnerId == owner && x.Date >= first && x.Date < today)
-                .Select(x => new { x.Date, x.StartTime }).ToListAsync(ct))
-            .Select(x => (x.Date, x.StartTime)).ToHashSet();
+                .Select(x => new { x.Date, x.StartTime, x.EndTime }).ToListAsync(ct))
+            .Select(x => (x.Date, x.StartTime, x.EndTime)).ToList();
+        taken.AddRange((await db.Set<PersonalTimeBlock>().AsNoTracking()
+                .Where(x => x.OwnerId == owner && x.Date >= first && x.Date < today)
+                .Select(x => new { x.Date, x.StartTime, x.EndTime }).ToListAsync(ct))
+            .Select(x => (x.Date, x.StartTime, x.EndTime)));
         for (var month = first; month < today; month = month.AddMonths(1))
         {
             await using var transaction = await db.Database.BeginTransactionAsync(ct);
@@ -123,12 +127,13 @@ public sealed partial class StagingSyntheticSeed
                 for (var slot = 0; slot < IndependentSlots.Length; slot++)
                 {
                     var hash = Hash(date, slot);
-                    if (hash >= busy || existing.Contains((date, IndependentSlots[slot]))) continue;
+                    var start = IndependentSlots[slot];
                     var service = services[Service(hash, slot, services.Length)];
+                    var end = start.AddMinutes(service.DurationMinutes);
+                    if (hash >= busy || taken.Any(x => x.Date == date && x.StartTime < end && x.EndTime > start)) continue;
                     var customer = customers[agenda.Customer(hash, customers.Length)];
                     var status = hash % 17 == 0 ? ContextBookingStatus.NaoCompareceu :
                         hash % 19 == 0 ? ContextBookingStatus.Cancelado : ContextBookingStatus.Concluido;
-                    var start = IndependentSlots[slot];
                     var startsAt = TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(start), agendaClock.Zone);
                     var booking = new ContextBooking
                     {
@@ -143,7 +148,7 @@ public sealed partial class StagingSyntheticSeed
                         Price = service.Price,
                         Date = date,
                         StartTime = start,
-                        EndTime = start.AddMinutes(service.DurationMinutes),
+                        EndTime = end,
                         StartsAtUtc = startsAt,
                         EndsAtUtc = startsAt.AddMinutes(service.DurationMinutes),
                         CreatedAtUtc = startsAt.AddDays(-(hash % 9 + 1)),
@@ -154,6 +159,7 @@ public sealed partial class StagingSyntheticSeed
                     };
                     db.ContextBookings.Add(booking);
                     await financialSnapshots.CaptureAsync(owner, booking, null, ct);
+                    taken.Add((date, start, end));
                 }
             }
             await db.SaveChangesAsync(ct);

@@ -85,6 +85,12 @@ export default function App() {
     isNewAuthRoute(hash),
     authRouteRevision,
   );
+  const leaveLoginRoute = useCallback(() => {
+    if (parseAuthRoute(window.location.hash).path === "login") {
+      window.history.replaceState(null, "", "#/agenda");
+      setHash("#/agenda");
+    }
+  }, []);
   useEffect(() => {
     const changed = () => {
       setHash(window.location.hash);
@@ -106,7 +112,10 @@ export default function App() {
     const abort = new AbortController();
     void publicApi<Session>("/api/auth/session", { signal: abort.signal })
       .then((value) => {
-        if (!abort.signal.aborted && validSession(value)) setSession(value);
+        if (!abort.signal.aborted && validSession(value)) {
+          leaveLoginRoute();
+          setSession(value);
+        }
       })
       .catch(() => {
         /* Sem sessão válida, o formulário de login é o próximo passo. */
@@ -115,7 +124,7 @@ export default function App() {
         if (!abort.signal.aborted) setRestoring(false);
       });
     return () => abort.abort();
-  }, []);
+  }, [leaveLoginRoute]);
   const expire = useCallback(() => {
     if (loggingOut.current) return;
     setSession(null);
@@ -219,6 +228,7 @@ export default function App() {
         loggedIn={(value) => {
           loggingOut.current = false;
           setReason("");
+          leaveLoginRoute();
           setSession(value);
         }}
       />
