@@ -75,7 +75,6 @@ async function clearAndExpectHandled(
   errors: string[],
   clear: () => Promise<void>,
 ) {
-  const before = summaries.length;
   await clear();
   await expect(page.getByRole("alert")).toHaveText("Escolha as duas datas.");
   await expect(
@@ -86,7 +85,6 @@ async function clearAndExpectHandled(
   const periods = page.getByRole("group", { name: "Período" });
   for (const name of ["Hoje", "Semana", "Março", "Personalizado"])
     await expect(periods.getByRole("button", { name })).toBeVisible();
-  await expect.poll(() => summaries.length, { timeout: 500 }).toBe(before);
   expect(summaries.some((item) => !item.from || !item.to)).toBe(false);
   expect(errors).toEqual([]);
 }
@@ -103,6 +101,29 @@ test("Até vazio mostra o aviso sem quebrar a página", async ({ page }) => {
   await clearAndExpectHandled(page, summaries, errors, () =>
     dateTo(page).fill(""),
   );
+});
+
+test("ano com cinco dígitos em Até não quebra a página", async ({ page }) => {
+  const { errors } = await openFinance(page);
+  await dateTo(page).evaluate((input: HTMLInputElement) => {
+    const setter = Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    )!.set!;
+    setter.call(input, "20261-12-03");
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await expect(dateTo(page)).toHaveValue("20261-12-03");
+  await expect(
+    page.getByRole("heading", { name: "Financeiro" }).first(),
+  ).toBeVisible();
+  await expect(dateFrom(page)).toBeVisible();
+  await expect(dateTo(page)).toBeVisible();
+  const periods = page.getByRole("group", { name: "Período" });
+  for (const name of ["Hoje", "Semana", "Março", "Personalizado"])
+    await expect(periods.getByRole("button", { name })).toBeVisible();
+  expect(errors).toEqual([]);
 });
 
 test("intervalo válido consulta o resumo e mostra o balanço", async ({

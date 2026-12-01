@@ -84,7 +84,8 @@ function periodTitles(
         `Balanço de ${monthName.toLowerCase()}`,
       ];
     default: {
-      if (!from || !to) return ["", ""];
+      const day = /^\d{4}-\d{2}-\d{2}$/;
+      if (!day.test(from) || !day.test(to)) return ["", ""];
       const span =
         from === to ? dayMonth(from) : `${dayMonth(from)} a ${dayMonth(to)}`;
       return [from === to ? `em ${span}` : `de ${span}`, `Balanço de ${span}`];
