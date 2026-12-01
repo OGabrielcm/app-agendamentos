@@ -15,12 +15,7 @@ public sealed partial class CompanyBookingExceptionCreationTests
         new(api.Services.GetRequiredService<IDbContextFactory<AppDbContext>>(), clock,
             NullLogger<CompanyBookingExceptionExpiryWorker>.Instance);
 
-    private static DateTime SoonStart(ManualReceiptTestData data)
-    {
-        var target = data.Clock.Now.UtcDateTime.AddMinutes(20);
-        var start = new DateTime(target.Year, target.Month, target.Day, target.Hour, target.Minute, 0, DateTimeKind.Utc);
-        return start.AddMinutes(30).Date == start.Date ? start : start.Date.AddDays(1);
-    }
+    private static DateTime SoonStart(ManualReceiptTestData data) => data.SoonStart();
 
     private async Task<CreateCompanyBookingExceptionProposalInput> ExpiryInput(ManualReceiptTestData.Scope scope,
         ManualReceiptTestData data)
