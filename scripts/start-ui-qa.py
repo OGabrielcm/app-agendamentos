@@ -39,7 +39,7 @@ pgport=ports['5432/tcp'][0]['HostPort'];apiport=port();uiport=port()
 apiurl=f'http://127.0.0.1:{apiport}';uiurl=f'http://127.0.0.1:{uiport}'
 env=os.environ.copy();env.pop('PORT',None)
 env.update({'ConnectionStrings__Default':f'Host=127.0.0.1;Port={pgport};Database=agendamentos;Username=agendamentos;Password={password}',
- 'Session__SecureCookie':'false','Agenda__TimeZoneId':'America/Fortaleza','AgendaAi__Enabled':'false','AgendaAssistant__Enabled':'false','Jwt__Key':jwt,'Jwt__Issuer':'qa-local','Jwt__Audience':'qa-local','Cors__AllowedOrigins__0':uiurl,'ASPNETCORE_URLS':apiurl})
+ 'Session__SecureCookie':'false','Agenda__TimeZoneId':'America/Fortaleza','AgendaAi__Enabled':'false','AgendaAssistant__Enabled':'false','Companies__Enabled':'true','Jwt__Key':jwt,'Jwt__Issuer':'qa-local','Jwt__Audience':'qa-local','Cors__AllowedOrigins__0':uiurl,'ASPNETCORE_URLS':apiurl})
 dll=ROOT/'backend/Agendamentos.Api/bin/Release/net10.0/Agendamentos.Api.dll'
 run(['dotnet',str(dll),'migrate'],env)
 accounts={'staff':{'email':'gestor-qa@example.test','password':'Qa!9'+secrets.token_hex(16),'name':'Gestor QA'},'provider':{'email':'profissional-qa@example.test','password':'Qa!9'+secrets.token_hex(16),'name':'Profissional QA'}}
