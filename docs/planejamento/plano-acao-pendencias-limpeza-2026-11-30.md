@@ -29,7 +29,7 @@ Foram registrados e não corrigidos junto com a refatoração (R7 de [refatoraç
 | P2 | Despesas pagas sempre em horário de Fortaleza, com o rótulo fixo, mesmo com outro fuso configurado (muda texto visível: confirmar redação com Gabriel) | `financeiro/PersonalExpensesPanel.tsx` | `/code-review` | Aberto |
 | P2 | PUT do modo de catálogo mostra a mensagem comum em vez do aviso de resultado incerto e não recarrega a lista | `clientes/ContextWorkspacePage.tsx` | `/code-review` | Integrado em 01/12/2026: [#217](https://github.com/OGabrielcm/app-agendamentos/pull/217) |
 | P3 | Painéis de auditoria: página malformada derruba a tela, render descartado deixa "Consultando registros…" preso, atualizar apaga a lista antes da resposta | `frontend/src/shared/useAuditPages.ts`, `privacidade/PersonalAudit.tsx` | `/code-review` | Aberto |
-| P3 | Seeds de demo: ID de bloqueio só pela data (reexecução de 7 a 9 dias quebra o seed do staging), histórico por cima de bloqueios, recibo com hora futura, horário fora da grade sem recibo | `backend/.../Features/Seed/` | ADR-95 | Aberto. Afeta só contas sintéticas |
+| P3 | Seeds de demo: ID de bloqueio só pela data (reexecução de 7 a 9 dias quebra o seed do staging), histórico por cima de bloqueios, recibo com hora futura, horário fora da grade sem recibo | `backend/.../Features/Seed/` | ADR-95 | Integrado em 01/12/2026: [#226](https://github.com/OGabrielcm/app-agendamentos/pull/226), recomposição da #210 |
 | P3 | `AgendaClock.DayRangeUtc` lança exceção quando a meia-noite local não existe (horário de verão às 00:00) | `backend/.../Shared/AgendaClock.cs` | ADR-95 | Aberto. Confirmar o `Agenda__TimeZoneId` do staging; com Fortaleza é inalcançável |
 
 ## 3. Duplicações em área gated (sem bug conhecido)
