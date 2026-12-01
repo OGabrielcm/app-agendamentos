@@ -175,6 +175,8 @@ export default function ProfessionalFinancePage({
     (signal) =>
       listExpenses ? periodExpenses(api, from, signal) : Promise.resolve(null),
   );
+  const lastPayable = useRef<Item[]>([]);
+  const paymentShown = useRef(false);
   const lastSpent = useRef<{ range: string; items: PersonalExpense[] | null }>({
     range: "",
     items: null,
@@ -271,6 +273,15 @@ export default function ProfessionalFinancePage({
         ),
       ]
     : [];
+  if (data) lastPayable.current = payable;
+  const payItems = data ? payable : lastPayable.current;
+  const showPayment =
+    paying !== null &&
+    (paymentShown.current ||
+      (paying === "next"
+        ? payItems.length > 0
+        : payItems.some((item) => item.bookingId === paying)));
+  paymentShown.current = showPayment;
   const periodSpent =
     spentItems?.filter(
       (item) => item.occurrenceDate >= from && item.occurrenceDate <= to,
@@ -953,16 +964,14 @@ export default function ProfessionalFinancePage({
           </div>
         </Modal>
       ) : null}
-      {paying &&
-      data &&
-      (paying === "next"
-        ? payable.length
-        : payable.some((item) => item.bookingId === paying)) ? (
+      {showPayment ? (
         <PaymentPanel
           api={api}
           actorId={actorId}
-          items={payable}
-          initialId={paying === "next" ? payable[0].bookingId : paying}
+          items={payItems}
+          initialId={
+            paying === "next" ? (payItems[0]?.bookingId ?? "") : paying
+          }
           pixKey={pixKey}
           close={() => setPaying(null)}
           done={(text) => {
