@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import type { Api } from "../../shared/api";
-import { json, message, useQuery, failureMessage } from "../../shared/api";
+import { json, useQuery, failureMessage } from "../../shared/api";
 import CustomerDuplicateReviewPanel from "./CustomerDuplicateReviewPanel";
 import { ErrorBox, Spinner } from "../../shared/components/UI";
 import { reais } from "../../shared/format";
@@ -154,7 +154,10 @@ export default function ContextWorkspacePage({ api }: { api: Api }) {
       services.reload();
       setServiceNotice("Modelo de catálogo atualizado.");
     } catch (cause) {
-      setServiceError(message(cause));
+      setServiceError(failureMessage(cause));
+      companies.reload();
+      catalogAccess.reload();
+      services.reload();
     } finally {
       setServiceBusy(false);
     }
