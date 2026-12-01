@@ -149,6 +149,7 @@ Todos com status historico.
 
 ### propostas
 
+- [Gateway de pagamento do plano pessoal](propostas/proposta-gateway-pagamento-2026-11-10.md) — proposta. Pesquisa de taxas (D3), recomendação Asaas em sandbox ou Mercado Pago e desenho do webhook idempotente sem dependência nova.
 - [Exclusão de conta pessoal pelo administrador v1.0](propostas/contrato-exclusao-conta-pessoal-2026-11-11.md) — aprovada; implementação pendente. Botão em Contas, anonimiza a conta e guarda só ciclos pagos e o registro do pedido (Fase 3).
 - [Aviso de privacidade v1.0](propostas/aviso-privacidade-v1.0-2026-11-10.md) — proposta. D2/D-C4; aguarda aprovação de Gabriel, sem revisão jurídica.
 - [Termos de uso v1.0](propostas/termos-uso-v1.0-2026-11-10.md) — proposta. D2/D-C4; plano pago pela ADR-96; aguarda aprovação de Gabriel, sem revisão jurídica.
