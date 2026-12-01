@@ -68,3 +68,14 @@ Recomendação: A até o lançamento do MVP; depois, B. Antes da decisão, levan
 2. As 2 falhas mockadas da seção 1, para voltar a ter a suíte mock inteira verde.
 3. P2 da seção 2, agrupados por tela.
 4. Decisão da seção 4. Depois dela, a seção 3 e os P3.
+
+## 5. Achados das jornadas mockadas do MVP (01/12/2026)
+
+As jornadas novas de `frontend/e2e-professional/` encontraram estes problemas. Todos já existiam antes do loop de limpeza: o código anterior à #209 se comporta igual. Foram registrados sem correção (R7), e os testes que os exporiam ficaram de fora.
+
+| Prioridade | Problema | Onde | Revisão exigida | Estado |
+| --- | --- | --- | --- | --- |
+| P2 | O erro de uma ação de status do atendimento (confirmar, chegou, concluir, não compareceu, cancelar) some. `act()` grava o erro e chama `changed("")`; o recarregamento deixa `data` indefinido, o `BookingDetail` desmonta e volta sem a mensagem. Mesmo padrão do pagamento corrigido na #211 | `frontend/src/features/agenda/AgendaPanels.tsx`, `ProfessionalAgendaPage.tsx`, `useQuery` em `frontend/src/shared/api.ts` | `/code-review` | Aberto |
+| P2 | No Financeiro, período "Personalizado" com o campo "De" ou "Até" vazio derruba a página inteira: o título do período chama `dateLabel("")`, que lança `RangeError`, antes de a validação mostrar "Escolha as duas datas." | `frontend/src/features/financeiro/ProfessionalFinancePage.tsx` (`periodTitles`) | `/code-review` | Aberto |
+| P3 | Depois do login feito em `#/login`, a URL continua `#/login` enquanto a agenda aparece | `frontend/src/app/App.tsx` | `/code-review` | Aberto |
+| P3 | O valor da despesa não aceita separador de milhar ("1.234,50" é recusado), embora a tela exiba valores nesse formato | `frontend/src/features/financeiro/personalExpenses.ts` (`parseBrlCents`) | `/code-review` | Aberto. Decidir com Gabriel se é para aceitar |
