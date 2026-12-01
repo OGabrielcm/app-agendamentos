@@ -347,6 +347,7 @@ export function BookingDetail({
   close,
   changed,
   bookAgain,
+  refreshing,
 }: {
   api: Api;
   booking: Booking;
@@ -357,6 +358,7 @@ export function BookingDetail({
   close: () => void;
   changed: (text: string) => void;
   bookAgain: () => void;
+  refreshing?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -370,6 +372,7 @@ export function BookingDetail({
   const state = shown(booking);
   const started = `${booking.date}T${clock(booking.startTime)}` <= stamp;
   const scheduled = state === "agendado" || state === "confirmado";
+  const live = scheduled && booking.status !== "Cancelado";
   const first = booking.customerName.split(" ")[0];
 
   async function act(action: string, text: string, leave = false) {
@@ -499,7 +502,7 @@ export function BookingDetail({
               key={item.key}
               type="button"
               className={`button ${item.tone}`}
-              disabled={busy}
+              disabled={busy || refreshing}
               aria-pressed={item.key === mode ? true : undefined}
               onClick={item.run}
             >
@@ -507,7 +510,7 @@ export function BookingDetail({
             </button>
           ))}
         </div>
-        {mode === "cancelar" ? (
+        {mode === "cancelar" && live ? (
           <div className="ag-confirm">
             <p>
               Cancelar o atendimento de {first} libera o horário. O cliente não
@@ -516,7 +519,7 @@ export function BookingDetail({
             <button
               type="button"
               className="button danger"
-              disabled={busy}
+              disabled={busy || refreshing}
               onClick={() =>
                 void act("cancelar", "Agendamento cancelado.", true)
               }
@@ -525,7 +528,7 @@ export function BookingDetail({
             </button>
           </div>
         ) : null}
-        {mode === "remarcar" ? (
+        {mode === "remarcar" && live && !started ? (
           <div className="ag-reschedule">
             <DirectReschedule
               api={api}

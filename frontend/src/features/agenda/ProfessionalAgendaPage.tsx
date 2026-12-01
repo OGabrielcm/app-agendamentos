@@ -725,6 +725,7 @@ export default function ProfessionalAgendaPage({ api }: { api: Api }) {
           current={current}
           stamp={stamp}
           close={() => setPanel(null)}
+          refreshing={bookings.data === undefined}
           changed={(text) => {
             setHeld(text === "" ? { key, booking: selectedBooking } : null);
             reload();

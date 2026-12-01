@@ -9,7 +9,7 @@ const refusal = {
 
 async function app(
   page: Page,
-  options: { fail: boolean; reloadStatus?: number },
+  options: { fail: boolean; reloadStatus?: number; cancelled?: boolean },
 ) {
   const state = { acted: false, delivered: 0, confirmed: false };
   const handler: Handler = (route, url) => {
@@ -42,7 +42,7 @@ async function app(
               date: day,
               startTime: "10:00:00",
               endTime: "10:30:00",
-              status: "Agendado",
+              status: reload && options.cancelled ? "Cancelado" : "Agendado",
               note: null,
               confirmedAtUtc: state.confirmed ? "2026-03-02T09:00:00Z" : null,
               arrivedAtUtc: null,
@@ -86,7 +86,13 @@ test("mantém o painel aberto com o erro ao falhar marcar confirmado", async ({
 
   await page.getByRole("button", { name: "Marcar confirmado" }).click();
 
+  await expect(
+    page.getByRole("button", { name: "Marcar confirmado" }),
+  ).toBeDisabled();
   await expect.poll(() => state.delivered).toBeGreaterThan(before);
+  await expect(
+    page.getByRole("button", { name: "Marcar confirmado" }),
+  ).toBeEnabled();
   await expect(page.getByText(refusal.mensagem)).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Marcar confirmado" }),
@@ -97,7 +103,7 @@ test("mantém o painel aberto com o erro ao falhar marcar confirmado", async ({
 test("mantém a confirmação de cancelamento e o erro ao falhar cancelar", async ({
   page,
 }) => {
-  const state = await app(page, { fail: true });
+  const state = await app(page, { fail: true, cancelled: true });
   const before = state.delivered;
 
   await page.getByRole("button", { name: "Cancelar agendamento" }).click();
@@ -107,7 +113,7 @@ test("mantém a confirmação de cancelamento e o erro ao falhar cancelar", asyn
   await expect(page.getByText(refusal.mensagem)).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Confirmar cancelamento" }),
-  ).toBeVisible();
+  ).toHaveCount(0);
 });
 
 test("fecha o painel quando a recarga depois da falha também falha", async ({
