@@ -276,8 +276,13 @@ test("mostra a recusa do servidor ao cancelar sem travar nova tentativa", async 
   expect(loads(server)).toBe(initial);
 
   await confirmCancel(page).click();
+  await expect.poll(() => sent(server, "cancelar").length).toBe(2);
+  await expect(confirmCancel(page)).toHaveCount(0);
   await expect(page.getByRole("alert")).toHaveCount(0);
-  expect(sent(server, "cancelar")).toHaveLength(2);
+  await expect(
+    page.getByRole("button", { name: "Cancelar atendimento" }),
+  ).toBeVisible();
+  await expect.poll(() => loads(server)).toBe(initial + 1);
   expect(sent(server, "cancelar")[1].body).toEqual({ token, note: "" });
 });
 

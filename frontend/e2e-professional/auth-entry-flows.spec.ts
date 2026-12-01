@@ -500,9 +500,8 @@ test("verificar e-mail sem token mostra o alerta sem chamar a API", async ({
     page.getByRole("button", { name: "Ir para entrar" }),
   ).toBeVisible();
   await expect(page.getByText("E-mail confirmado.")).toHaveCount(0);
-  await expect
-    .poll(() => sent.length, { timeout: 1000, intervals: [100] })
-    .toBe(0);
+  await page.waitForTimeout(500);
+  expect(sent).toHaveLength(0);
 });
 
 test("convite define a senha, avisa e leva ao login", async ({ page }) => {
@@ -616,9 +615,8 @@ test("convite sem token avisa que o link está incompleto", async ({ page }) => 
   await expect(page.getByRole("button", { name: "Definir senha" })).toHaveCount(
     0,
   );
-  await expect
-    .poll(() => sent.length, { timeout: 1000, intervals: [100] })
-    .toBe(0);
+  await page.waitForTimeout(500);
+  expect(sent).toHaveLength(0);
 });
 
 test("ativação de cadastro confirma o nome, o aceite e a senha", async ({

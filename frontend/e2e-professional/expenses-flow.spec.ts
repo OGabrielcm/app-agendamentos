@@ -119,6 +119,17 @@ async function openFinance(page: Page, hash: string, server: Server) {
   await mockApi(page, (route, url) => {
     const path = url.pathname;
     const method = route.request().method();
+    if (url.pathname === "/api/auth/session")
+      return respond(route, {
+        accessToken: "synthetic-interface-session",
+        expiresAt: new Date(
+          Date.parse(`${todayUtc}T12:00:00Z`) + 86400000,
+        ).toISOString(),
+        usuario: {
+          id: "00000000-0000-0000-0000-000000000001",
+          nome: "Conta sintética",
+        },
+      });
     if (path === "/api/v2/particular/direitos")
       return respond(route, {
         state: "Paid",
@@ -183,6 +194,7 @@ async function openFinance(page: Page, hash: string, server: Server) {
     }
     return undefined;
   });
+  await page.clock.setFixedTime(new Date(`${todayUtc}T12:00:00Z`));
   await page.goto(hash);
 }
 

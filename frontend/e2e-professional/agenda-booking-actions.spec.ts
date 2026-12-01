@@ -49,10 +49,11 @@ const moment = "2026-01-01T09:00:00Z";
 async function agenda(
   page: Page,
   row: Row,
-  actions: Record<string, (row: Row) => Row | null> = {},
+  actions: Record<string, (row: Row) => Row> = {},
 ) {
   const sent: { method: string; path: string; body: string | null }[] = [];
   let current: Row | null = row;
+  const lists = { total: 0, afterPut: 0 };
   await page.clock.setFixedTime(noon);
   await mockApi(page, (route, url) => {
     const method = route.request().method();
@@ -96,6 +97,8 @@ async function agenda(
     if (path === "/api/v2/particular/agendamentos" && method === "GET") {
       const from = url.searchParams.get("from") ?? "";
       const to = url.searchParams.get("to") ?? "";
+      lists.total += 1;
+      if (sent.length) lists.afterPut += 1;
       return respond(
         route,
         current && current.date >= from && current.date <= to ? [current] : [],
@@ -106,7 +109,7 @@ async function agenda(
     );
     if (match && method === "PUT") {
       sent.push({ method, path, body: route.request().postData() });
-      current = actions[match[1]]?.(current!) ?? null;
+      current = actions[match[1]](current!);
       return respond(route, {});
     }
     return undefined;
@@ -121,7 +124,7 @@ async function agenda(
     .click();
   const dialog = page.getByRole("dialog", { name: "Ana Souza" });
   await expect(dialog).toBeVisible();
-  return { sent, dialog };
+  return { sent, dialog, lists };
 }
 
 test("confirma, registra a chegada e finaliza o atendimento em sequência", async ({
@@ -208,8 +211,8 @@ test("marca não compareceu num atendimento que já começou", async ({
 test("cancela só depois da confirmação e remove o atendimento da agenda", async ({
   page,
 }) => {
-  const { sent, dialog } = await agenda(page, seed("15:00", "15:30"), {
-    cancelar: () => null,
+  const { sent, dialog, lists } = await agenda(page, seed("15:00", "15:30"), {
+    cancelar: (row) => ({ ...row, status: "Cancelado" }),
   });
 
   await dialog.getByRole("button", { name: "Cancelar agendamento" }).click();
@@ -224,6 +227,10 @@ test("cancela só depois da confirmação e remove o atendimento da agenda", asy
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(
     page.getByRole("status").filter({ hasText: "Agendamento cancelado." }),
+  ).toBeVisible();
+  await expect.poll(() => lists.afterPut).toBeGreaterThan(0);
+  await expect(
+    page.getByRole("button", { name: /^12:00.*até 18:00.*Horário livre/ }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: /15:00, Ana Souza/ }),
