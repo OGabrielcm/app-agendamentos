@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { Api } from "../../shared/api";
 import { useQuery } from "../../shared/api";
 import { ErrorBox, Spinner } from "../../shared/components/UI";
@@ -164,12 +164,13 @@ export default function ProfessionalAgendaPage({ api }: { api: Api }) {
   const services = useQuery<Service[]>("agenda-services", (signal) =>
     api("/api/v2/particular/servicos", { signal }),
   );
-  const lastBookings = useRef<Booking[]>([]);
-  const lastChangeFailed = useRef(false);
-  if (bookings.data) {
-    lastBookings.current = bookings.data;
-    lastChangeFailed.current = false;
-  }
+  const [held, setHeld] = useState<{ key: string; booking: Booking } | null>(
+    null,
+  );
+  const reloaded = bookings.data !== undefined || bookings.error !== undefined;
+  useEffect(() => {
+    if (reloaded) setHeld(null);
+  }, [reloaded]);
   const [quotaVersion, setQuotaVersion] = useState(0);
   const reload = () => {
     bookings.reload();
@@ -524,10 +525,11 @@ export default function ProfessionalAgendaPage({ api }: { api: Api }) {
 
   const selectedBooking =
     panel?.kind === "booking"
-      ? (
-          bookings.data ??
-          (lastChangeFailed.current ? lastBookings.current : [])
-        ).find((item) => item.id === panel.id)
+      ? bookings.data
+        ? bookings.data.find((item) => item.id === panel.id)
+        : !bookings.error && held?.key === key && held.booking.id === panel.id
+          ? held.booking
+          : undefined
       : undefined;
   const selectedBlock =
     panel?.kind === "block"
@@ -724,7 +726,7 @@ export default function ProfessionalAgendaPage({ api }: { api: Api }) {
           stamp={stamp}
           close={() => setPanel(null)}
           changed={(text) => {
-            lastChangeFailed.current = text === "";
+            setHeld(text === "" ? { key, booking: selectedBooking } : null);
             reload();
             setNotice(text);
           }}
