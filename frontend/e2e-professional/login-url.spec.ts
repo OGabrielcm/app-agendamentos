@@ -57,3 +57,13 @@ test("login após sessão ausente em #/financeiro mantém a rota", async ({
   );
   await expect(page).toHaveURL(/#\/financeiro$/);
 });
+
+test("sessão restaurada em #/login troca a URL para a agenda", async ({
+  page,
+}) => {
+  await mockApi(page);
+  await page.goto("/#/login");
+
+  await expect(navLink(page, "Agenda")).toHaveAttribute("aria-current", "page");
+  await expect(page).toHaveURL(/#\/agenda$/);
+});
