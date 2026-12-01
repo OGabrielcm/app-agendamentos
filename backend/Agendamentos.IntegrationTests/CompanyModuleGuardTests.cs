@@ -69,13 +69,13 @@ public sealed class CompanyModuleGuardTests(PostgresFixture fixture) : DatabaseT
     }
 
     [Fact]
-    public async Task Disabled_module_does_not_register_the_company_workers()
+    public async Task Disabled_module_keeps_the_exit_worker_and_drops_the_exception_expiry_worker()
     {
         var registered = new List<Type>();
         using var api = new TestApi(Fixture.ConnectionString, Capture(registered), settings: Disabled);
         using var client = api.CreateClient();
-        Assert.Empty(registered);
-        Assert.DoesNotContain(api.Services.GetServices<IHostedService>(), x => CompanyWorkers.Contains(x.GetType()));
+        Assert.Equal([typeof(MembershipExitWorker)], registered);
+        Assert.DoesNotContain(api.Services.GetServices<IHostedService>(), x => x is CompanyBookingExceptionExpiryWorker);
         Assert.False(api.Services.GetRequiredService<IOptions<CompanyModuleOptions>>().Value.Enabled);
         await using var scope = api.Services.CreateAsyncScope();
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<CompanyService>());

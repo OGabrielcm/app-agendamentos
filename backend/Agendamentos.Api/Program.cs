@@ -113,7 +113,7 @@ builder.Services.AddScoped<CompanyPilotAdministration>();
 builder.Services.AddScoped<CompanyInvitationService>();
 builder.Services.AddScoped<MembershipExitPolicy>();
 builder.Services.AddScoped<MembershipExitService>();
-if (companiesEnabled) builder.Services.AddHostedService<MembershipExitWorker>();
+builder.Services.AddHostedService<MembershipExitWorker>();
 builder.Services.AddScoped<CompanyOnboardingService>();
 builder.Services.AddScoped<ContextCustomerService>();
 builder.Services.AddScoped<CustomerDuplicateReviewService>();
