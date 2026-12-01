@@ -164,6 +164,13 @@ export default function ProfessionalAgendaPage({ api }: { api: Api }) {
   const services = useQuery<Service[]>("agenda-services", (signal) =>
     api("/api/v2/particular/servicos", { signal }),
   );
+  const [held, setHeld] = useState<{ key: string; booking: Booking } | null>(
+    null,
+  );
+  const reloaded = bookings.data !== undefined || bookings.error !== undefined;
+  useEffect(() => {
+    if (reloaded) setHeld(null);
+  }, [reloaded]);
   const [quotaVersion, setQuotaVersion] = useState(0);
   const reload = () => {
     bookings.reload();
@@ -518,7 +525,11 @@ export default function ProfessionalAgendaPage({ api }: { api: Api }) {
 
   const selectedBooking =
     panel?.kind === "booking"
-      ? (bookings.data ?? []).find((item) => item.id === panel.id)
+      ? bookings.data
+        ? bookings.data.find((item) => item.id === panel.id)
+        : !bookings.error && held?.key === key && held.booking.id === panel.id
+          ? held.booking
+          : undefined
       : undefined;
   const selectedBlock =
     panel?.kind === "block"
@@ -714,7 +725,9 @@ export default function ProfessionalAgendaPage({ api }: { api: Api }) {
           current={current}
           stamp={stamp}
           close={() => setPanel(null)}
+          refreshing={bookings.data === undefined}
           changed={(text) => {
+            setHeld(text === "" ? { key, booking: selectedBooking } : null);
             reload();
             setNotice(text);
           }}
