@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import type { Api } from "../../shared/api";
-import { json } from "../../shared/api";
+import { ApiError, json } from "../../shared/api";
 import { ErrorBox, Modal } from "../../shared/components/UI";
 import { clock, shortDay } from "../../shared/time";
 import type { TimeBlock } from "./agendaModel";
@@ -37,6 +37,8 @@ export function BlockPanel({
   const [reason, setReason] = useState(block?.reason ?? reasons[0]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [target, setTarget] = useState(block);
+  const [leftover, setLeftover] = useState<TimeBlock>();
   const day = useDay(api, date);
   const check: Check = (() => {
     if (!date || !/^\d{2}:\d{2}$/.test(start) || !/^\d{2}:\d{2}$/.test(end))
@@ -60,7 +62,9 @@ export function BlockPanel({
     if (
       (day.data?.blocks ?? []).some(
         (item) =>
-          item.id !== block?.id && overlaps(minutes(start), minutes(end), item),
+          item.id !== target?.id &&
+          item.id !== leftover?.id &&
+          overlaps(minutes(start), minutes(end), item),
       )
     )
       return { kind: "stop", text: "Já existe um bloqueio nesse intervalo." };
@@ -86,7 +90,10 @@ export function BlockPanel({
       try {
         await api(`${blocksPath}/${old.id}`, json("DELETE"));
       } catch {
+        setTarget(created);
+        setLeftover(old);
         changed?.();
+        day.reload();
         setError(
           "O novo horário foi bloqueado, mas o bloqueio antigo continua. Remova-o pela agenda.",
         );
@@ -99,29 +106,51 @@ export function BlockPanel({
       done(await create(next));
     } catch (cause) {
       try {
-        await create({
-          date: old.date,
-          startTime: clock(old.startTime),
-          endTime: clock(old.endTime),
-          reason: old.reason,
-        });
+        setTarget(
+          await create({
+            date: old.date,
+            startTime: clock(old.startTime),
+            endTime: clock(old.endTime),
+            reason: old.reason,
+          }),
+        );
         setError(`${failure(cause)} O bloqueio anterior foi mantido.`);
       } catch {
+        setTarget(undefined);
         setError(
           `${failure(cause)} Não foi possível manter o bloqueio anterior (${clock(old.startTime)}–${clock(old.endTime)}). Bloqueie esse horário de novo.`,
         );
       }
       changed?.();
+      day.reload();
     }
   }
 
   async function save(event: FormEvent) {
     event.preventDefault();
-    if (!check && date) {
+    if (!check && date && day.data) {
       setBusy(true);
       setError("");
       try {
-        if (block) await replace(block);
+        if (leftover) {
+          await api(`${blocksPath}/${leftover.id}`, json("DELETE")).catch(
+            (cause) => {
+              if (!(cause instanceof ApiError && cause.status === 404))
+                throw cause;
+            },
+          );
+          setLeftover(undefined);
+          changed?.();
+        }
+        if (
+          target &&
+          target.date === date &&
+          clock(target.startTime) === start &&
+          clock(target.endTime) === end &&
+          target.reason === reason.trim()
+        )
+          done(target);
+        else if (target) await replace(target);
         else
           done(
             await create({
@@ -143,7 +172,7 @@ export function BlockPanel({
   return (
     <Modal
       side
-      title={block ? "Editar bloqueio" : "Bloquear horário"}
+      title={target ? "Editar bloqueio" : "Bloquear horário"}
       close={close}
       busy={busy}
     >
@@ -214,6 +243,7 @@ export function BlockPanel({
           Ninguém consegue agendar neste horário enquanto o bloqueio existir.
         </p>
         <CheckBox check={check} />
+        <ErrorBox retry={day.reload}>{day.error}</ErrorBox>
         <ErrorBox>{error}</ErrorBox>
         <div className="ag-form-actions">
           <button
@@ -224,12 +254,15 @@ export function BlockPanel({
           >
             Cancelar
           </button>
-          <button className="button primary" disabled={busy || !!check}>
+          <button
+            className="button primary"
+            disabled={busy || !!check || !day.data}
+          >
             {busy
-              ? block
+              ? target
                 ? "Salvando…"
                 : "Bloqueando…"
-              : block
+              : target
                 ? "Salvar"
                 : "Bloquear"}
           </button>

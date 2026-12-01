@@ -502,6 +502,43 @@ public sealed class PersonalDataExportTests(PostgresFixture fixture) : DatabaseT
     }
 
     [Theory]
+    [InlineData("anonymous")]
+    [InlineData("revoked")]
+    [InlineData("snapshot")]
+    public async Task UnauthorizedExportResponsesPreventStorage(string state)
+    {
+        var observer = new SqlObserver();
+        await using var api = Api(observer);
+        using var anonymous = api.CreateClient();
+        var client = anonymous;
+        if (state != "anonymous")
+        {
+            var (account, actor) = await Account(api, true);
+            client = account;
+            if (state == "revoked")
+            {
+                await using var db = Fixture.CreateContext();
+                await db.BrowserSessions.Where(x => x.UserId == actor).ExecuteUpdateAsync(set => set.SetProperty(x => x.RevokedAt, DateTime.UtcNow));
+            }
+            else
+            {
+                await Seed(actor);
+                observer.DuringCustomers = async () =>
+                {
+                    await using var db = Fixture.CreateContext();
+                    await db.BrowserSessions.Where(x => x.UserId == actor).ExecuteUpdateAsync(set => set.SetProperty(x => x.RevokedAt, DateTime.UtcNow));
+                };
+                observer.Enabled = true;
+            }
+        }
+        var response = await client.GetAsync(Route);
+        if (client != anonymous) client.Dispose();
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.True(response.Headers.CacheControl?.NoStore);
+        Assert.Contains(response.Headers.Pragma, x => x.Name == "no-cache");
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task CredentialRevokedDuringSnapshotPreventsDelivery(bool cookie)
