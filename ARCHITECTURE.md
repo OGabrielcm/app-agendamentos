@@ -83,7 +83,7 @@ A unificação persistente de clientes, composta da PR #62 e integrada pela #64,
 
 Os workers registrados em `Program.cs` executam no processo da API, criando seus próprios contextos. São eles:
 
-- `CompanyBookingExceptionExpiryWorker` (candidata #82): lotes de 100, Serializable/SKIP LOCKED; causa no início e registro no processamento, sem avisos.
+- `CompanyBookingExceptionExpiryWorker` (só com `Companies:Enabled`): lotes de 100, Serializable/SKIP LOCKED; causa no início e registro no processamento, sem avisos.
 - `BookingProposalExpiryWorker`: expira propostas vencidas, invalida aviso e audita em transação; seleciona linhas com FOR UPDATE SKIP LOCKED.
 - `MembershipExitWorker`: conclui saída aprovada na data ou depois somente sem atendimentos pendentes; filtra elegíveis antes do limite e revalida sob Serializable/FOR UPDATE SKIP LOCKED. Pedido sem resposta não encerra vínculo.
 - `LocalNotificationWorker`: despacha jobs vencidos após revalidar sua relevância; `DatabaseLocalNotificationSink` captura em `LocalInboxEntries`, com estado concorrente, bloqueio de linha e chave única.
