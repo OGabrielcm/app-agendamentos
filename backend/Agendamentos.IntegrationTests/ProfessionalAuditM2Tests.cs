@@ -299,7 +299,7 @@ public sealed class ProfessionalAuditM2Tests(PostgresFixture fixture) : Database
         var data = new ManualReceiptTestData(Fixture);
         await using var api = data.Api();
         using var scope = await data.Company(api);
-        var upcoming = data.Clock.Now.UtcDateTime.AddMinutes(10);
+        var upcoming = data.SoonStart();
         var start = new TimeOnly(upcoming.Hour, upcoming.Minute);
         await using (var periodDb = Fixture.CreateContext())
             await periodDb.ContractedPeriods.Where(x => x.InvitationId == scope.AgreementId)
@@ -307,6 +307,7 @@ public sealed class ProfessionalAuditM2Tests(PostgresFixture fixture) : Database
                     .SetProperty(x => x.StartsAt, new TimeOnly(0, 0)).SetProperty(x => x.EndsAt, new TimeOnly(0, 1)));
         var nearProposal = await Create(scope, start, date: DateOnly.FromDateTime(upcoming));
         data.Clock.Now = new DateTimeOffset(nearProposal.StartsAtUtc.AddMinutes(1));
+        data.AgendaTime.Now = data.Clock.Now;
         var response = await scope.Owner.Client.PostAsJsonAsync(
             $"{ExceptionPath(scope)}/propostas/{nearProposal.Id}/desistir",
             new CompanyBookingExceptionCommandInput(Guid.NewGuid(), nearProposal.FactsDigest), Json);

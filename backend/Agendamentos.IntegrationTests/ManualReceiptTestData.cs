@@ -44,6 +44,12 @@ internal sealed class ManualReceiptTestData(PostgresFixture fixture)
     public MutableClock Clock { get; } = new(DateTimeOffset.UtcNow);
     public MutableClock AgendaTime { get; } = new(DateTimeOffset.UtcNow);
     public DateOnly Date => DateOnly.FromDateTime(Clock.Now.UtcDateTime).AddDays(7);
+    public DateTime SoonStart()
+    {
+        var target = Clock.Now.UtcDateTime.AddMinutes(20);
+        var start = new DateTime(target.Year, target.Month, target.Day, target.Hour, target.Minute, 0, DateTimeKind.Utc);
+        return start.AddMinutes(30).Date == start.Date ? start : start.Date.AddDays(1);
+    }
     public static string ReceiptPath(Guid booking) => $"/api/v2/financeiro/atendimentos/{booking}/recebimento";
     public static string CommandPath(Guid command) => $"/api/v2/financeiro/recebimentos/comandos/{command}";
     public static string ListPath(Guid? company = null) => company is Guid id
