@@ -230,6 +230,7 @@ try {
     $apiEnvironment['ASPNETCORE_ENVIRONMENT'] = 'Testing'; $apiEnvironment['DOTNET_ENVIRONMENT'] = 'Testing'
     $apiEnvironment['AgendaAssistant__Enabled'] = 'false'
     $apiEnvironment['AgendaAi__Enabled'] = 'false'
+    $apiEnvironment['Companies__Enabled'] = 'true'
     $stage = 'migrate-seed-accounts'
     $null = Invoke-OwnedNative -File $dotnet -Arguments @($dll, 'migrate') -ChildEnvironment $apiEnvironment
     $accounts = [ordered]@{
