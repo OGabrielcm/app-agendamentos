@@ -69,30 +69,40 @@ const dateFrom = (page: Page) =>
 const dateTo = (page: Page) =>
   page.getByRole("textbox", { name: "Até", exact: true });
 
-async function expectIncompleteHandled(
+async function clearAndExpectHandled(
   page: Page,
   summaries: Range[],
   errors: string[],
+  clear: () => Promise<void>,
 ) {
+  const before = summaries.length;
+  await clear();
   await expect(page.getByRole("alert")).toHaveText("Escolha as duas datas.");
   await expect(
     page.getByRole("heading", { name: "Financeiro" }).first(),
   ).toBeVisible();
-  await page.waitForTimeout(300);
-  expect(errors).toEqual([]);
+  await expect(dateFrom(page)).toBeVisible();
+  await expect(dateTo(page)).toBeVisible();
+  const periods = page.getByRole("group", { name: "Período" });
+  for (const name of ["Hoje", "Semana", "Março", "Personalizado"])
+    await expect(periods.getByRole("button", { name })).toBeVisible();
+  await expect.poll(() => summaries.length, { timeout: 500 }).toBe(before);
   expect(summaries.some((item) => !item.from || !item.to)).toBe(false);
+  expect(errors).toEqual([]);
 }
 
 test("De vazio mostra o aviso sem quebrar a página", async ({ page }) => {
   const { summaries, errors } = await openFinance(page);
-  await dateFrom(page).fill("");
-  await expectIncompleteHandled(page, summaries, errors);
+  await clearAndExpectHandled(page, summaries, errors, () =>
+    dateFrom(page).fill(""),
+  );
 });
 
 test("Até vazio mostra o aviso sem quebrar a página", async ({ page }) => {
   const { summaries, errors } = await openFinance(page);
-  await dateTo(page).fill("");
-  await expectIncompleteHandled(page, summaries, errors);
+  await clearAndExpectHandled(page, summaries, errors, () =>
+    dateTo(page).fill(""),
+  );
 });
 
 test("intervalo válido consulta o resumo e mostra o balanço", async ({
