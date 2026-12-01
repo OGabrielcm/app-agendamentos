@@ -1307,6 +1307,12 @@
       "status": "proposta"
     },
     {
+      "path": "docs/propostas/proposta-gateway-pagamento-2026-11-10.md",
+      "role": "proposta",
+      "domain": "financeiro",
+      "status": "proposta"
+    },
+    {
       "path": "docs/propostas/contrato-data-pagamento-despesa-2026-10-27.md",
       "role": "proposta",
       "domain": "financeiro",
