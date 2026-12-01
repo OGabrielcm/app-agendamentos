@@ -219,6 +219,10 @@ export default function App() {
         loggedIn={(value) => {
           loggingOut.current = false;
           setReason("");
+          if (parseAuthRoute(window.location.hash).path === "login") {
+            window.history.replaceState(null, "", "#/agenda");
+            setHash("#/agenda");
+          }
           setSession(value);
         }}
       />
