@@ -10,6 +10,7 @@ public sealed class NoStoreResponseCache(RequestDelegate next)
         typeof(PrivacyInventoryController),
         typeof(CompanyBookingExceptionProposalsController),
         typeof(PersonalAuditsController),
+        typeof(PersonalDataExportController),
         typeof(ProfessionalAuditsController),
         typeof(CompanyOperationalDataExportsController)
     ];
