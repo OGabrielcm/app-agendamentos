@@ -136,7 +136,7 @@ Ficaram de fora:
 - Registrar `MembershipExitWorker` e `CompanyBookingExceptionExpiryWorker` só com o módulo ligado.
 - Decidir o destino de `#/convite-empresa` e do texto "Abra Empresas → Convites recebidos" no modo profissional.
 
-**Estado da etapa 1 (30/11/2026, liberada por Gabriel):** decisão registrada na [ADR-100](../../ADR.md#adr-100--módulo-de-empresa-desligado-no-servidor-por-padrão). O interruptor `Companies:Enabled` vem desligado por padrão e fecha as rotas do módulo e os dois workers; os serviços seguem registrados. Ainda aguardam Gabriel: o destino de `#/convite-empresa` e o texto "Abra Empresas → Convites recebidos".
+**Estado da etapa 1 (30/11/2026, liberada por Gabriel):** decisão registrada na [ADR-100](../../ADR.md#adr-100--módulo-de-empresa-desligado-no-servidor-por-padrão). O interruptor `Companies:Enabled` vem desligado por padrão e fecha as rotas próprias do módulo e o worker de expiração M2. O worker de saída de vínculo segue ligado, porque libera a agenda pessoal de quem já saiu, e os serviços seguem registrados. Rotas compartilhadas que ainda alcançam atendimentos de empresa existentes (recebimentos, retrato financeiro, links do cliente) ficam para a etapa 2. Ainda aguardam Gabriel: o destino de `#/convite-empresa` e o texto "Abra Empresas → Convites recebidos".
 
 ### Etapa 2: isolar sem apagar (opção B do plano)
 

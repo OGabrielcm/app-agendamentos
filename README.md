@@ -68,7 +68,7 @@ O worker reserva no PostgreSQL antes do transporte, com até três tentativas po
 
 ### Módulo de empresa
 
-Empresa está congelada na interface ([ADR-79](ADR.md#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge)) e desligada no servidor por padrão ([ADR-100](ADR.md#adr-100--módulo-de-empresa-desligado-no-servidor-por-padrão)): com `Companies:Enabled=false`, as rotas `api/v2/empresas`, `api/v2/convites-empresa`, `api/v2/administracao/empresas`, `api/v2/financeiro/avisos` e `api/v2/financeiro/meus-acordos` respondem 404, e os workers de saída de vínculo e de expiração das propostas M2 não rodam. Para exercitar empresa localmente (QA de interface, demo com duas empresas), defina `Companies__Enabled=true`. Não ligue no staging ou na produção por inferência.
+Empresa está congelada na interface ([ADR-79](ADR.md#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge)) e desligada no servidor por padrão ([ADR-100](ADR.md#adr-100--módulo-de-empresa-desligado-no-servidor-por-padrão)): com `Companies:Enabled=false`, as rotas `api/v2/empresas`, `api/v2/convites-empresa`, `api/v2/administracao/empresas`, `api/v2/financeiro/avisos` e `api/v2/financeiro/meus-acordos` respondem 404, e o worker de expiração das propostas M2 não roda. O worker de saída de vínculo segue ligado, porque libera a agenda pessoal de quem já saiu. Para exercitar empresa localmente (QA de interface, demo com duas empresas), defina `Companies__Enabled=true`. Não ligue no staging ou na produção por inferência.
 
 Com a API iniciada:
 

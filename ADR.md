@@ -1021,15 +1021,23 @@ O plano pessoal pago da [ADR-75](#adr-75--planos-mensais-e-contratação-manual)
 **Data:** 30/11/2026. **Estado:** pedido direto de Gabriel no chat, vigente. Complementa a [ADR-79](#adr-79--foco-no-autônomo-e-verificação-local-antes-do-merge) e é a etapa 1 do [inventário do código congelado](docs/planejamento/inventario-codigo-congelado-2026-11-30.md).
 
 **Decisão.** A ADR-79 congelou empresa só na interface: a API continuava aberta, de modo que qualquer conta habilitada criava empresa com `POST api/v2/empresas`, e dois workers de empresa rodavam sempre. O módulo de empresa passa a ter um interruptor no servidor, `Companies:Enabled` (variável `Companies__Enabled`), **desligado por padrão**. Desligado:
-- as rotas HTTP do módulo respondem 404 com `no-store`, no molde do `AccountFeatureGuard`. Valem os prefixos `api/v2/empresas`, `api/v2/convites-empresa`, `api/v2/administracao/empresas`, `api/v2/financeiro/avisos` e `api/v2/financeiro/meus-acordos`;
-- `MembershipExitWorker` e `CompanyBookingExceptionExpiryWorker` não são registrados.
+- as rotas HTTP próprias do módulo respondem 404 com `no-store`, no molde do `AccountFeatureGuard`. Valem os prefixos `api/v2/empresas`, `api/v2/convites-empresa`, `api/v2/administracao/empresas`, `api/v2/financeiro/avisos` e `api/v2/financeiro/meus-acordos`;
+- `CompanyBookingExceptionExpiryWorker` (expiração das propostas M2) não é registrado.
+
+O `MembershipExitWorker` continua sempre ligado. Ele conclui saídas de vínculo já aprovadas, e é isso que libera de novo a agenda pessoal do profissional: enquanto o vínculo está ativo, o `ContextBookingService` recusa atendimento particular no período contratado com a empresa. Desligá-lo deixaria o autônomo bloqueado no MVP.
 
 **Por quê.** Desligado por padrão, a proteção vale em qualquer ambiente que receba o código, sem depender de configurar o provedor. Os serviços continuam registrados, porque o MVP do autônomo, o seed do staging e os comandos administrativos usam `CompanyService` e `CompanyBookingService` por dentro, e não pelas rotas. Código, schema, regras de disponibilidade e contratos ficam como estão (ADR-79).
 
 **Quem liga.** Os testes de integração, o QA local de interface e a demonstração com empresas ligam o módulo explicitamente. Ligar no staging ou na produção é configuração de provedor e segue os gates de [AGENTS](AGENTS.md).
 
 **Consequências.**
-- Pedidos de saída de vínculo e propostas M2 pendentes deixam de ser processados enquanto o módulo estiver desligado, e voltam a ser quando ele for ligado.
+- Propostas M2 pendentes deixam de expirar enquanto o módulo estiver desligado, e voltam a expirar quando ele for ligado. Saídas de vínculo já aprovadas continuam sendo concluídas.
+- Rotas compartilhadas fora desses prefixos seguem abertas e ainda alcançam atendimentos de empresa já existentes:
+  - recebimentos com `context=Company` em `api/v2/financeiro/recebimentos` e `api/v2/financeiro/atendimentos/{id}/recebimento`;
+  - o retrato financeiro em `api/v2/financeiro/atendimentos/{id}/snapshot`;
+  - os links do cliente em `api/v2/cliente/...`.
+
+  Elas conferem a autorização de sempre e só servem a dados de empresa que já existam. O tratamento por contexto fica para a etapa 2 do inventário.
 - A tela `#/convite-empresa`, alcançável antes do login, passa a receber 404 ao consultar o convite.
 - O texto "Abra Empresas → Convites recebidos" do acesso à conta segue como está.
 - O destino desses dois pontos aguarda Gabriel, porque mudá-los exige texto novo.
