@@ -3,6 +3,8 @@ using Agendamentos.Api.Contexts;
 using Agendamentos.Api.Data;
 using Agendamentos.Api.Finance;
 using Agendamentos.Api.Models;
+using System.Text;
+using System.Text.Json.Nodes;
 using Agendamentos.Api.Seed;
 using Agendamentos.Api.Services;
 using Microsoft.AspNetCore.Identity;
@@ -15,7 +17,7 @@ namespace Agendamentos.IntegrationTests;
 public sealed class PresentationDemoSeedTests(PostgresFixture fixture) : DatabaseTest(fixture), IClassFixture<PostgresFixture>
 {
     private async Task<Guid> CreateAccountAsync(TestApi api, string email, bool paid = true, bool admin = false,
-        bool confirmed = true, string evidence = "Cortesia - conta demo")
+        bool confirmed = true, string evidence = "Cortesia-conta-demo")
     {
         await using var scope = api.Services.CreateAsyncScope();
         var users = scope.ServiceProvider.GetRequiredService<UserManager<Usuario>>();
@@ -254,7 +256,7 @@ public sealed class PresentationDemoSeedTests(PostgresFixture fixture) : Databas
         var unconfirmed = NewEmail();
         await CreateAccountAsync(api, unconfirmed, confirmed: false);
         var noMarker = NewEmail();
-        await CreateAccountAsync(api, noMarker, evidence: "Pix 123");
+        await CreateAccountAsync(api, noMarker, evidence: "Pix-123");
         var withData = NewEmail();
         var withDataId = await CreateAccountAsync(api, withData);
         await using (var scope = api.Services.CreateAsyncScope())
@@ -266,6 +268,34 @@ public sealed class PresentationDemoSeedTests(PostgresFixture fixture) : Databas
         await using var db = Fixture.CreateContext();
         Assert.Equal(1, await db.ContextCustomers.CountAsync(x => x.PersonalOwnerId == withDataId));
         Assert.False(await db.ContextBookings.AnyAsync(x => x.PersonalOwnerId == withDataId));
+    }
+
+    [Fact]
+    public async Task Accepts_a_cycle_registered_through_the_admin_validation_path()
+    {
+        await using var api = new TestApi(Fixture.ConnectionString);
+        var (_, adminEmail, adminPassword) = await api.AccountAsync();
+        var (user, email, _) = await api.AccountAsync();
+        await using (var db = Fixture.CreateContext())
+        {
+            await db.Users.Where(x => x.Email == adminEmail).ExecuteUpdateAsync(s => s.SetProperty(x => x.CanManageUsers, true));
+            await db.Users.Where(x => x.Id == user.Id).ExecuteUpdateAsync(s => s.SetProperty(x => x.EmailConfirmed, true));
+        }
+        var admin = api.CreateClient();
+        admin.DefaultRequestHeaders.Authorization = new("Bearer", await api.LoginAsync(admin, adminEmail, adminPassword));
+        var now = DateTime.UtcNow;
+        var body = new JsonObject
+        {
+            ["commandId"] = Guid.NewGuid(),
+            ["startsAtUtc"] = CompanyPaidCyclePayload.Format(now.AddMinutes(-1)),
+            ["endsAtUtc"] = CompanyPaidCyclePayload.Format(now.AddMonths(1)),
+            ["evidenceReference"] = "Cortesia-conta-demo"
+        };
+        var response = await admin.PostAsync($"/api/v2/administracao/contas/{user.Id}/ciclos-pagos",
+            new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json"));
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+
+        Assert.Equal(40, (await RunAsync(api, email)).Customers);
     }
 
     [Fact]
