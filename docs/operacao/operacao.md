@@ -60,7 +60,7 @@ O app guarda por 5 anos os ciclos pagos e um registro do pedido (e-mail, data do
 
 ## Massa de dados da apresentação
 
-Comando único da [ADR-99](../../ADR.md#adr-99--massa-de-dados-da-apresentação-em-conta-demo-de-produção): preenche uma conta demo comum com uma barbearia fictícia (40 clientes com e-mail `@demo.atendaly.invalid`, 8 serviços, 6 meses de histórico, despesas e 3 semanas de agenda). Antes: a conta demo se cadastra pelo site, confirma o e-mail e recebe o plano pago pelo administrador com a referência contendo `conta demo` (ex.: `Cortesia - conta demo`); sem essa marca o comando recusa. Rodar pelo Railway SSH no serviço da API. Rodar no serviço da API de produção, com autorização de Gabriel:
+Comando único da [ADR-99](../../ADR.md#adr-99--massa-de-dados-da-apresentação-em-conta-demo-de-produção): preenche uma conta demo comum com uma barbearia fictícia (40 clientes com e-mail `@demo.atendaly.invalid`, 8 serviços, 6 meses de histórico, despesas e 3 semanas de agenda). Antes: a conta demo se cadastra pelo site, confirma o e-mail e recebe o plano pago pelo administrador com a referência contendo `conta-demo` (ex.: `Cortesia-conta-demo`; a referência aceita só letras, números, ponto, hífen ou sublinhado, então o espaço não vale); sem essa marca o comando recusa. Rodar pelo Railway SSH no serviço da API. Rodar no serviço da API de produção, com autorização de Gabriel:
 
 ```bash
 dotnet Agendamentos.Api.dll seed-presentation-demo <e-mail da conta demo> --confirm-presentation-demo

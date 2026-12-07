@@ -15,7 +15,7 @@ namespace Agendamentos.Api.Seed;
 /// <summary>
 /// Comando único da apresentação (ADR-99): preenche uma conta de demonstração, indicada por e-mail, com uma
 /// barbearia fictícia — seis meses de histórico, despesas e três semanas de agenda. Só aceita conta comum,
-/// ativa, com e-mail confirmado e plano pago vigente liberado com a referência "conta demo", e recusa se a conta já tiver clientes, serviços ou despesas
+/// ativa, com e-mail confirmado e plano pago vigente liberado com a referência "conta-demo", e recusa se a conta já tiver clientes, serviços ou despesas
 /// que não vieram deste comando. Clientes usam e-mails .invalid e telefones (11) 00000-00NN, que não existem: nem e-mail nem WhatsApp chegam a alguém. Rodar de
 /// novo só completa o que falta até a data do dia.
 /// </summary>
@@ -57,7 +57,9 @@ public sealed class PresentationDemoSeed(AppDbContext db, UserManager<Usuario> u
     BookingFinancialSnapshotService financialSnapshots, ManualBookingReceiptService receipts, TimeProvider clock)
 {
     public const string CustomerEmailDomain = "@demo.atendaly.invalid";
-    public const string DemoMarker = "conta demo";
+    public const string DemoMarker = "conta-demo";
+    private const string DemoMarkerSpaced = "%conta demo%";
+    private const string DemoMarkerUnderscored = "%conta\\_demo%";
     private const int HistoryMonths = 6;
     private const int FutureDays = 21;
     private static readonly TimeOnly[] Slots =
@@ -108,7 +110,9 @@ public sealed class PresentationDemoSeed(AppDbContext db, UserManager<Usuario> u
         // Marca positiva: o plano pago vigente precisa ter sido liberado como cortesia de demonstração. Assim um
         // e-mail digitado errado não preenche a conta de um cliente pagante.
         if (!await db.Set<SubscriptionPaidCycle>().AnyAsync(x => x.PersonalOwnerId == owner && x.AnnulmentId == null &&
-                x.StartsAtUtc <= now && x.EndsAtUtc > now && EF.Functions.ILike(x.EvidenceReference, "%" + DemoMarker + "%"), ct))
+                x.StartsAtUtc <= now && x.EndsAtUtc > now && (EF.Functions.ILike(x.EvidenceReference, "%" + DemoMarker + "%") ||
+                    EF.Functions.ILike(x.EvidenceReference, DemoMarkerUnderscored) ||
+                    EF.Functions.ILike(x.EvidenceReference, DemoMarkerSpaced)), ct))
             throw new PresentationDemoRefusedException(
                 $"Libere o plano pago da conta demo com a referência contendo \"{DemoMarker}\" antes de gerar a massa.");
         await RefuseForeignDataAsync(owner, ct);
