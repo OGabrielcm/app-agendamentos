@@ -67,6 +67,7 @@ const invalid = {
     { ...entries[0], ocorridoEm: "não é data" },
   ]),
   "registro sem referência": result([{ ...entries[0], recursoId: null }]),
+  "registro nulo": result([null as never]),
 };
 
 for (const [name, body] of Object.entries(invalid)) {
@@ -98,7 +99,50 @@ for (const [name, body] of Object.entries(invalid)) {
   });
 }
 
-test("falha temporária ao atualizar mantém a lista anterior até a nova consulta", async ({
+function gate() {
+  let resolve!: () => void;
+  const promise = new Promise<void>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
+test("atualização em andamento mantém a lista anterior até a resposta", async ({
+  page,
+}) => {
+  const release = gate();
+  const refreshing = gate();
+  let calls = 0;
+  await app(page, async (route) => {
+    calls += 1;
+    if (calls === 1) await respond(route, result([entries[0]]));
+    else {
+      refreshing.resolve();
+      await release.promise;
+      await respond(route, result([entries[1]]));
+    }
+  });
+  await panel(page)
+    .getByRole("button", { name: "Consultar auditoria" })
+    .click();
+  await expect(panel(page).locator("article")).toHaveCount(1);
+  await panel(page)
+    .getByRole("button", { name: "Atualizar auditoria" })
+    .click();
+  await refreshing.promise;
+  await expect(panel(page).getByRole("status")).toHaveText(
+    "Consultando registros…",
+  );
+  await expect(panel(page).locator("article")).toHaveCount(1);
+  await expect(panel(page)).toContainText(entries[0].recursoId.slice(0, 8));
+  release.resolve();
+  await expect(panel(page).getByRole("status")).toHaveCount(0);
+  await expect(panel(page).locator("article")).toHaveCount(1);
+  await expect(panel(page)).toContainText(entries[1].recursoId.slice(0, 8));
+  await expect(panel(page)).not.toContainText(entries[0].recursoId.slice(0, 8));
+});
+
+test("falha ao carregar mais mantém os registros e repete o cursor", async ({
   page,
 }) => {
   const cursors: (string | null)[] = [];
@@ -107,8 +151,6 @@ test("falha temporária ao atualizar mantém a lista anterior até a nova consul
     if (cursors.length === 1)
       await respond(route, result([entries[0]], cursor));
     else if (cursors.length === 2)
-      await respond(route, result([entries[1]], null));
-    else if (cursors.length === 3)
       await respond(
         route,
         {
@@ -117,25 +159,76 @@ test("falha temporária ao atualizar mantém a lista anterior até a nova consul
         },
         503,
       );
-    else await respond(route, result([entries[2]], null));
+    else await respond(route, result([entries[1]], null));
   });
   await panel(page)
     .getByRole("button", { name: "Consultar auditoria" })
     .click();
   await panel(page).getByRole("button", { name: "Mostrar mais" }).click();
-  await expect(panel(page).locator("article")).toHaveCount(2);
-  await panel(page)
-    .getByRole("button", { name: "Atualizar auditoria" })
-    .click();
   await expect(panel(page).getByRole("alert")).toContainText(
     "Auditoria temporariamente indisponível.",
   );
-  await expect(panel(page).locator("article")).toHaveCount(2);
-  await expect(panel(page)).toContainText(entries[0].recursoId.slice(0, 8));
-  await expect(panel(page)).toContainText(entries[1].recursoId.slice(0, 8));
-  await panel(page).getByRole("button", { name: "Tentar novamente" }).click();
   await expect(panel(page).locator("article")).toHaveCount(1);
-  await expect(panel(page)).toContainText(entries[2].recursoId.slice(0, 8));
+  await panel(page).getByRole("button", { name: "Tentar novamente" }).click();
+  await expect(panel(page).locator("article")).toHaveCount(2);
   await expect(panel(page).getByRole("alert")).toHaveCount(0);
-  expect(cursors).toEqual([null, cursor, null, null]);
+  expect(cursors).toEqual([null, cursor, cursor]);
 });
+
+const refreshFailures = {
+  "409 de dados inconsistentes": {
+    status: 409,
+    body: {
+      codigo: "AUDITORIA_DADOS_INCONSISTENTES",
+      mensagem: "Auditoria com dados inconsistentes.",
+    },
+  },
+  "503 temporário": {
+    status: 503,
+    body: {
+      codigo: "FALHA",
+      mensagem: "Auditoria temporariamente indisponível.",
+    },
+  },
+};
+
+for (const [name, failure] of Object.entries(refreshFailures)) {
+  test(`atualização com ${name} retira os registros e repete a consulta inicial`, async ({
+    page,
+  }) => {
+    const cursors: (string | null)[] = [];
+    await app(page, async (route) => {
+      cursors.push(new URL(route.request().url()).searchParams.get("cursor"));
+      if (cursors.length === 1)
+        await respond(route, result([entries[0]], cursor));
+      else if (cursors.length === 2)
+        await respond(route, result([entries[1]], null));
+      else if (cursors.length === 3)
+        await respond(route, failure.body, failure.status);
+      else await respond(route, result([entries[2]], null));
+    });
+    await panel(page)
+      .getByRole("button", { name: "Consultar auditoria" })
+      .click();
+    await panel(page).getByRole("button", { name: "Mostrar mais" }).click();
+    await expect(panel(page).locator("article")).toHaveCount(2);
+    await panel(page)
+      .getByRole("button", { name: "Atualizar auditoria" })
+      .click();
+    await expect(panel(page).getByRole("alert")).toContainText(
+      failure.body.mensagem,
+    );
+    await expect(panel(page).locator("article")).toHaveCount(0);
+    await expect(panel(page)).not.toContainText(
+      entries[0].recursoId.slice(0, 8),
+    );
+    await expect(
+      panel(page).getByRole("button", { name: "Consultar auditoria" }),
+    ).toBeVisible();
+    await panel(page).getByRole("button", { name: "Tentar novamente" }).click();
+    await expect(panel(page).locator("article")).toHaveCount(1);
+    await expect(panel(page)).toContainText(entries[2].recursoId.slice(0, 8));
+    await expect(panel(page).getByRole("alert")).toHaveCount(0);
+    expect(cursors).toEqual([null, cursor, null, null]);
+  });
+}

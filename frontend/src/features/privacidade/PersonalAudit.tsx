@@ -38,7 +38,7 @@ export default function PersonalAudit({ api }: { api: Api }) {
         api<AuditPage>(`/api/v2/particular/auditoria?${params}`, { signal }),
       check: (result) => {
         if (
-          result.scope !== "personal-operational" ||
+          result?.scope !== "personal-operational" ||
           !knownZone(result.timeZoneId) ||
           !Number.isFinite(Date.parse(result.queriedAtUtc)) ||
           !Array.isArray(result.items) ||
@@ -47,7 +47,7 @@ export default function PersonalAudit({ api }: { api: Api }) {
           ) ||
           result.items.some(
             (item) =>
-              typeof item.id !== "string" ||
+              typeof item?.id !== "string" ||
               typeof item.autor !== "string" ||
               typeof item.acao !== "string" ||
               typeof item.recursoId !== "string" ||

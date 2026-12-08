@@ -79,13 +79,13 @@ export function useAuditPages<P extends Paged>(
       });
     } catch (cause) {
       if (current()) {
-        const keep = !clears(cause, answered);
+        const keep = more && !clears(cause, answered);
         setState({
           scope,
           page: keep ? page : null,
           busy: false,
           error: message(cause),
-          retryMore: more && keep,
+          retryMore: keep,
         });
       }
     } finally {

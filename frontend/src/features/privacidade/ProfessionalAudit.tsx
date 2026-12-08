@@ -46,7 +46,7 @@ export default function ProfessionalAudit({ api, companyId, userId }: Props) {
         ),
       check: (result, previous, more) => {
         if (
-          result.scope !== "professional-operational-partial" ||
+          result?.scope !== "professional-operational-partial" ||
           result.empresaId !== companyId ||
           typeof result.agreementInvitationId !== "string" ||
           !result.agreementInvitationId ||
@@ -57,7 +57,7 @@ export default function ProfessionalAudit({ api, companyId, userId }: Props) {
           ) ||
           result.items.some(
             (item) =>
-              item.pessoaAfetadaId !== userId ||
+              item?.pessoaAfetadaId !== userId ||
               item.agreementInvitationId !== result.agreementInvitationId ||
               typeof item.id !== "string" ||
               typeof item.acao !== "string" ||

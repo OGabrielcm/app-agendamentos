@@ -475,7 +475,42 @@ for (const company of companies.slice(2)) {
   });
 }
 
-test("falha temporária ao atualizar mantém a lista anterior do mesmo acordo", async ({
+test("atualização em andamento mantém a lista anterior até a resposta", async ({
+  page,
+}) => {
+  const release = gate();
+  const refreshing = gate();
+  let calls = 0;
+  await app(page, async (route) => {
+    calls += 1;
+    if (calls === 1)
+      await respond(route, result(companies[0].id, [entries[0]], null));
+    else {
+      refreshing.resolve();
+      await release.promise;
+      await respond(route, result(companies[0].id, [entries[2]], null));
+    }
+  });
+  await panel(page)
+    .getByRole("button", { name: "Consultar auditoria profissional" })
+    .click();
+  await expect(panel(page).locator("article")).toHaveCount(1);
+  await panel(page)
+    .getByRole("button", { name: "Atualizar auditoria" })
+    .click();
+  await refreshing.promise;
+  await expect(panel(page).getByRole("status")).toHaveText(
+    "Consultando registros…",
+  );
+  await expect(panel(page).locator("article")).toHaveCount(1);
+  await expect(panel(page)).toContainText(entries[0].recursoId.slice(0, 8));
+  release.resolve();
+  await expect(panel(page).getByRole("status")).toHaveCount(0);
+  await expect(panel(page)).toContainText(entries[2].recursoId.slice(0, 8));
+  await expect(panel(page)).not.toContainText(entries[0].recursoId.slice(0, 8));
+});
+
+test("503 ao atualizar retira a lista anterior e repete a consulta inicial", async ({
   page,
 }) => {
   const cursors: (string | null)[] = [];
@@ -506,8 +541,13 @@ test("falha temporária ao atualizar mantém a lista anterior do mesmo acordo", 
   await expect(panel(page).getByRole("alert")).toContainText(
     "Auditoria temporariamente indisponível.",
   );
-  await expect(panel(page).locator("article")).toHaveCount(1);
-  await expect(panel(page)).toContainText(entries[0].recursoId.slice(0, 8));
+  await expect(panel(page).locator("article")).toHaveCount(0);
+  await expect(panel(page)).not.toContainText(entries[0].recursoId.slice(0, 8));
+  await expect(
+    panel(page).getByRole("button", {
+      name: "Consultar auditoria profissional",
+    }),
+  ).toBeVisible();
   await panel(page).getByRole("button", { name: "Tentar novamente" }).click();
   await expect(panel(page)).toContainText(entries[2].recursoId.slice(0, 8));
   await expect(panel(page)).not.toContainText(entries[0].recursoId.slice(0, 8));
