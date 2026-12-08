@@ -54,3 +54,40 @@ test("mascara o WhatsApp do perfil e mostra o erro no campo", async ({
   await page.getByRole("button", { name: "Salvar perfil" }).click();
   await expect(page.getByRole("dialog")).toContainText("(85) 3322-1100");
 });
+
+test("abre o WhatsApp do cliente sem repetir o código do país", async ({
+  page,
+}) => {
+  await mockApi(page, (route, url) =>
+    url.pathname === "/api/v2/particular/clientes" &&
+    route.request().method() === "GET"
+      ? respond(route, [
+          {
+            id: "c1",
+            name: "Ana Costa",
+            email: "ana@synthetic.invalid",
+            mobile: "+55 85 99999-0000",
+            active: true,
+          },
+          {
+            id: "c2",
+            name: "Rui Melo",
+            email: "rui@synthetic.invalid",
+            mobile: "(21) 3456-7890",
+            active: true,
+          },
+        ])
+      : undefined,
+  );
+  await page.goto("/#/atuacao");
+  const ana = page.getByRole("link", {
+    name: "Abrir conversa no WhatsApp com Ana Costa",
+  });
+  await expect(ana).toHaveAttribute("href", "https://wa.me/5585999990000");
+  await expect(ana).toHaveText("(85) 99999-0000");
+  await expect(
+    page.getByRole("link", {
+      name: "Abrir conversa no WhatsApp com Rui Melo",
+    }),
+  ).toHaveAttribute("href", "https://wa.me/552134567890");
+});
