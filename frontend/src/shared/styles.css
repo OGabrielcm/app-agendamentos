@@ -4931,7 +4931,7 @@ button.ag-month-cell:hover {
 .landing-faq-list summary {
   cursor: pointer;
   font-weight: 700;
-  list-style-position: outside;
+  list-style-position: inside;
 }
 .landing-faq-list details p {
   color: var(--muted);
