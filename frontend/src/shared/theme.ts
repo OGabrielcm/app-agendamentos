@@ -3,10 +3,10 @@ import { useEffect, useState } from "react";
 type Mode = "claro" | "escuro" | "sistema";
 type Visual = "tersk" | "twitter" | "elegant-luxury" | "great-lab";
 export const visuals = [
-  ["tersk", "tersk"],
-  ["twitter", "Twitter"],
-  ["elegant-luxury", "Elegant Luxury"],
-  ["great-lab", "great lab."],
+  ["tersk", "Floresta"],
+  ["twitter", "Mar"],
+  ["elegant-luxury", "Carmim"],
+  ["great-lab", "Areia"],
 ] as const satisfies readonly (readonly [Visual, string])[];
 export const modes = [
   ["claro", "Claro"],
