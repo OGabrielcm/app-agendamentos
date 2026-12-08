@@ -411,6 +411,9 @@
 * {
   box-sizing: border-box;
 }
+html {
+  scrollbar-gutter: stable;
+}
 body {
   margin: 0;
 }
@@ -4931,7 +4934,9 @@ button.ag-month-cell:hover {
 .landing-faq-list summary {
   cursor: pointer;
   font-weight: 700;
-  list-style-position: outside;
+  list-style-position: inside;
+  padding-left: 1.1em;
+  text-indent: -1.1em;
 }
 .landing-faq-list details p {
   color: var(--muted);
