@@ -21,6 +21,15 @@ type AuditPage = {
   nextCursor: string | null;
 };
 
+function knownZone(timeZone: unknown) {
+  try {
+    new Intl.DateTimeFormat("pt-BR", { timeZone: timeZone as string });
+    return typeof timeZone === "string";
+  } catch {
+    return false;
+  }
+}
+
 export default function PersonalAudit({ api }: { api: Api }) {
   const { page, busy, error, retryMore, consult } = useAuditPages<AuditPage>(
     [api],
@@ -28,7 +37,23 @@ export default function PersonalAudit({ api }: { api: Api }) {
       load: (params, signal) =>
         api<AuditPage>(`/api/v2/particular/auditoria?${params}`, { signal }),
       check: (result) => {
-        if (result.scope !== "personal-operational")
+        if (
+          result?.scope !== "personal-operational" ||
+          !knownZone(result.timeZoneId) ||
+          !Number.isFinite(Date.parse(result.queriedAtUtc)) ||
+          !Array.isArray(result.items) ||
+          !(
+            result.nextCursor === null || typeof result.nextCursor === "string"
+          ) ||
+          result.items.some(
+            (item) =>
+              typeof item?.id !== "string" ||
+              typeof item.autor !== "string" ||
+              typeof item.acao !== "string" ||
+              typeof item.recursoId !== "string" ||
+              !Number.isFinite(Date.parse(item.ocorridoEm)),
+          )
+        )
           throw new Error(
             "Não foi possível confirmar o contexto particular. Tente novamente.",
           );
